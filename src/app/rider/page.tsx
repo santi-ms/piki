@@ -14,6 +14,33 @@ export default async function RiderHome() {
   const rider = await getMyRider();
   if (!rider) redirect("/rider/onboarding");
 
+  if (rider.status !== "active") {
+    const isPending = rider.status === "pending_approval";
+    const isRejected = rider.status === "rejected";
+    return (
+      <div className="px-4 py-12 max-w-md mx-auto">
+        <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
+          <div className="size-16 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4 text-primary text-2xl">
+            {isPending ? "⏳" : isRejected ? "✕" : "⏸"}
+          </div>
+          <h1 className="text-headline-lg font-bold mb-2">
+            {isPending && "Estamos revisando tu solicitud"}
+            {isRejected && "Tu solicitud fue rechazada"}
+            {!isPending && !isRejected && "Tu cuenta de rider está suspendida"}
+          </h1>
+          <p className="text-body-md text-on-surface-variant">
+            {isPending &&
+              "Te avisamos por email apenas te habilitemos para hacer entregas."}
+            {isRejected &&
+              "Si pensás que es un error, escribinos a soporte."}
+            {!isPending && !isRejected &&
+              "Contactanos para resolver el motivo."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const [pickups, mine] = await Promise.all([
     getAvailablePickups(),
     getMyActiveDeliveries(rider.id),

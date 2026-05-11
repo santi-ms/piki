@@ -1,0 +1,75 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { OBERA_CENTER } from "@/lib/queries";
+
+export async function addAddressAction(_prev: unknown, formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión." };
+
+  const label = String(formData.get("label") ?? "").trim() || "Casa";
+  const street = String(formData.get("street") ?? "").trim();
+  const number = String(formData.get("number") ?? "").trim();
+  const apartment = String(formData.get("apartment") ?? "").trim();
+  const neighborhood = String(formData.get("neighborhood") ?? "").trim();
+  const reference = String(formData.get("reference") ?? "").trim();
+  const lat = Number(formData.get("lat") ?? OBERA_CENTER.lat);
+  const lng = Number(formData.get("lng") ?? OBERA_CENTER.lng);
+  const is_default = formData.get("is_default") === "on";
+
+  if (!street) return { error: "Ingresá la calle." };
+
+  if (is_default) {
+    await supabase
+      .from("addresses")
+      .update({ is_default: false })
+      .eq("user_id", user.id);
+  }
+
+  const { error } = await supabase.from("addresses").insert({
+    user_id: user.id,
+    label,
+    street,
+    number: number || null,
+    apartment: apartment || null,
+    neighborhood: neighborhood || null,
+    reference: reference || null,
+    location: `SRID=4326;POINT(${lng} ${lat})`,
+    is_default,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/perfil/direcciones");
+  return { ok: true } as const;
+}
+
+export async function deleteAddressAction(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("addresses").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/perfil/direcciones");
+  return { ok: true } as const;
+}
+
+export async function setDefaultAddressAction(id: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Iniciá sesión." };
+  await supabase
+    .from("addresses")
+    .update({ is_default: false })
+    .eq("user_id", user.id);
+  const { error } = await supabase
+    .from("addresses")
+    .update({ is_default: true })
+    .eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/perfil/direcciones");
+  return { ok: true } as const;
+}

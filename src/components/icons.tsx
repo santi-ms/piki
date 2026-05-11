@@ -28,6 +28,13 @@ import {
   CircleEllipsis,
   LogOut,
   Loader2,
+  Trash2,
+  Pencil,
+  Check,
+  CheckCircle2,
+  AlertCircle,
+  Phone,
+  Mail,
 } from "lucide-react";
 
 export {
@@ -60,6 +67,13 @@ export {
   CircleEllipsis,
   LogOut,
   Loader2,
+  Trash2,
+  Pencil,
+  Check,
+  CheckCircle2,
+  AlertCircle,
+  Phone,
+  Mail,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {

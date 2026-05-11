@@ -10,21 +10,21 @@ export default async function AdminIndexPage() {
   if (businesses.length === 0) {
     return (
       <div className="px-6 py-16 max-w-md mx-auto text-center">
-        <div className="size-20 mx-auto rounded-full bg-surface-container-high flex items-center justify-center mb-4">
-          <Store className="size-9 text-on-surface-variant" />
+        <div className="size-20 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4">
+          <Store className="size-9 text-primary" />
         </div>
         <h1 className="text-headline-lg font-bold mb-2">
-          Todavía no tenés comercios
+          Sumá tu comercio a Piki
         </h1>
         <p className="text-body-md text-on-surface-variant mb-6">
-          Pronto vas a poder dar de alta tu comercio desde acá. Por ahora,
-          contactanos para activar tu cuenta.
+          Completá un formulario corto y nuestro equipo lo revisa antes de
+          activarlo.
         </p>
         <Link
-          href="/inicio"
-          className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+          href="/admin/nuevo"
+          className="inline-block bg-primary text-on-primary px-6 py-3 rounded-full font-semibold"
         >
-          Volver al inicio
+          Empezar
         </Link>
       </div>
     );

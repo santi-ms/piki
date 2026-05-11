@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { logoutAction } from "@/app/(auth)/actions";
-import { LogOut, User, Store, Bike } from "@/components/icons";
+import {
+  LogOut,
+  User,
+  Store,
+  Bike,
+  MapPin,
+  Pencil,
+  ChevronRight,
+} from "@/components/icons";
 
 export default async function PerfilPage() {
   const supabase = await createClient();
@@ -60,6 +68,19 @@ export default async function PerfilPage() {
           </>
         ) : null}
       </div>
+
+      <ul className="space-y-2 mb-4">
+        <RowLink
+          href="/perfil/editar"
+          icon={<Pencil className="size-4" />}
+          label="Editar perfil"
+        />
+        <RowLink
+          href="/perfil/direcciones"
+          icon={<MapPin className="size-4" />}
+          label="Mis direcciones"
+        />
+      </ul>
       {(profile?.role === "business" || profile?.role === "admin") && (
         <Link
           href="/admin"
@@ -96,5 +117,30 @@ export default async function PerfilPage() {
         </button>
       </form>
     </div>
+  );
+}
+
+function RowLink({
+  href,
+  icon,
+  label,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-2xl px-5 py-4 shadow-card hover:bg-surface-container-low"
+      >
+        <span className="flex items-center gap-3 font-semibold">
+          {icon}
+          {label}
+        </span>
+        <ChevronRight className="size-4 text-on-surface-variant" />
+      </Link>
+    </li>
   );
 }

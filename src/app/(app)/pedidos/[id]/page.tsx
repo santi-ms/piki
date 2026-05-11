@@ -123,7 +123,7 @@ export default async function OrderDetailPage(props: {
       )}
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 mb-5">
           <div className="size-12 rounded-full bg-primary-container/30 text-primary flex items-center justify-center">
             <CircleEllipsis className="size-6" />
           </div>
@@ -134,6 +134,7 @@ export default async function OrderDetailPage(props: {
             </p>
           </div>
         </div>
+        <OrderTimeline status={order.status as string} />
       </section>
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
@@ -244,5 +245,64 @@ function Row({ label, value }: { label: React.ReactNode; value: React.ReactNode 
       <dt className="text-on-surface-variant">{label}</dt>
       <dd>{value}</dd>
     </div>
+  );
+}
+
+const TIMELINE_STEPS: { key: string; label: string; matches: string[] }[] = [
+  { key: "received", label: "Recibido", matches: ["pending_payment", "pending_business"] },
+  { key: "preparing", label: "Preparando", matches: ["preparing"] },
+  { key: "ready", label: "Listo", matches: ["ready_for_pickup", "awaiting_rider"] },
+  { key: "in_transit", label: "En camino", matches: ["picked_up", "in_transit"] },
+  { key: "delivered", label: "Entregado", matches: ["delivered"] },
+];
+
+function OrderTimeline({ status }: { status: string }) {
+  if (status === "cancelled" || status === "rejected_by_business") return null;
+  const activeIdx = TIMELINE_STEPS.findIndex((s) => s.matches.includes(status));
+  return (
+    <ol className="flex items-center justify-between">
+      {TIMELINE_STEPS.map((step, i) => {
+        const done = activeIdx > i;
+        const active = activeIdx === i;
+        return (
+          <li key={step.key} className="flex-1 flex flex-col items-center relative">
+            {i > 0 && (
+              <div
+                className={
+                  "absolute right-1/2 top-3 h-0.5 w-full -z-0 " +
+                  (done || active
+                    ? "bg-primary"
+                    : "bg-outline-variant/60")
+                }
+              />
+            )}
+            <div
+              className={
+                "relative z-10 size-6 rounded-full flex items-center justify-center text-[10px] font-bold " +
+                (done
+                  ? "bg-primary text-on-primary"
+                  : active
+                  ? "bg-primary text-on-primary ring-4 ring-primary/20"
+                  : "bg-surface-container-high text-on-surface-variant")
+              }
+            >
+              {done ? "✓" : i + 1}
+            </div>
+            <span
+              className={
+                "mt-1.5 text-[10px] text-center " +
+                (active
+                  ? "text-primary font-bold"
+                  : done
+                  ? "text-on-surface"
+                  : "text-on-surface-variant")
+              }
+            >
+              {step.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

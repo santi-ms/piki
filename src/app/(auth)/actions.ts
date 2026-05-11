@@ -2,11 +2,19 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+
+function safeNext(raw: string | null | undefined, fallback: string): string {
+  if (!raw) return fallback;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  return raw;
+}
 
 export async function loginAction(_prev: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const next = safeNext(String(formData.get("next") ?? ""), "/inicio");
 
   if (!email || !password) {
     return { error: "Ingresá tu email y contraseña." };
@@ -18,6 +26,39 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   if (error) return { error: "Email o contraseña incorrectos." };
 
   revalidatePath("/", "layout");
+  redirect(next);
+}
+
+export async function requestPasswordResetAction(
+  _prev: unknown,
+  formData: FormData,
+) {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "Ingresá tu email." };
+
+  const h = await headers();
+  const origin =
+    h.get("origin") ??
+    (h.get("x-forwarded-proto") && h.get("x-forwarded-host")
+      ? `${h.get("x-forwarded-proto")}://${h.get("x-forwarded-host")}`
+      : "https://piki-chi.vercel.app");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/restablecer`,
+  });
+  if (error) return { error: error.message };
+  return { sent: true } as const;
+}
+
+export async function resetPasswordAction(_prev: unknown, formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) {
+    return { error: "La contraseña debe tener al menos 8 caracteres." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
   redirect("/inicio");
 }
 
@@ -35,6 +76,7 @@ export async function signupAction(_prev: unknown, formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const phone = String(formData.get("phone") ?? "").trim();
   const roleRaw = String(formData.get("role") ?? "customer");
+  const next = String(formData.get("next") ?? "");
   const role: SignupRole =
     roleRaw === "business" || roleRaw === "rider" ? roleRaw : "customer";
 
@@ -64,7 +106,11 @@ export async function signupAction(_prev: unknown, formData: FormData) {
   if (error) return { error: error.message };
 
   revalidatePath("/", "layout");
-  redirect(POST_SIGNUP_REDIRECT[role]);
+  const target =
+    role === "customer"
+      ? safeNext(next, POST_SIGNUP_REDIRECT[role])
+      : POST_SIGNUP_REDIRECT[role];
+  redirect(target);
 }
 
 export async function logoutAction() {
