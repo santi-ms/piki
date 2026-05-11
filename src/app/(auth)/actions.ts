@@ -21,10 +21,22 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   redirect("/inicio");
 }
 
+type SignupRole = "customer" | "business" | "rider";
+
+const POST_SIGNUP_REDIRECT: Record<SignupRole, string> = {
+  customer: "/inicio",
+  business: "/admin",
+  rider: "/rider",
+};
+
 export async function signupAction(_prev: unknown, formData: FormData) {
   const fullName = String(formData.get("fullName") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const phone = String(formData.get("phone") ?? "").trim();
+  const roleRaw = String(formData.get("role") ?? "customer");
+  const role: SignupRole =
+    roleRaw === "business" || roleRaw === "rider" ? roleRaw : "customer";
 
   if (!fullName || !email || !password) {
     return { error: "Completá todos los campos." };
@@ -32,18 +44,27 @@ export async function signupAction(_prev: unknown, formData: FormData) {
   if (password.length < 8) {
     return { error: "La contraseña debe tener al menos 8 caracteres." };
   }
+  if ((role === "business" || role === "rider") && !phone) {
+    return { error: "Ingresá un teléfono de contacto." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: {
+      data: {
+        full_name: fullName,
+        ...(phone ? { phone } : {}),
+        role,
+      },
+    },
   });
 
   if (error) return { error: error.message };
 
   revalidatePath("/", "layout");
-  redirect("/inicio");
+  redirect(POST_SIGNUP_REDIRECT[role]);
 }
 
 export async function logoutAction() {
