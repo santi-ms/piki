@@ -82,15 +82,16 @@ function Hero() {
     <section className="relative overflow-hidden">
       {/* Background blobs */}
       <div aria-hidden className="absolute inset-0 -z-10">
-        <div className="absolute -top-40 -right-40 size-[600px] rounded-full bg-primary-container/20 blur-3xl" />
-        <div className="absolute top-1/3 -left-40 size-[500px] rounded-full bg-tertiary-container/15 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-primary-container/25 via-background to-background" />
+        <div className="absolute -top-40 -right-40 size-[700px] rounded-full bg-primary/35 blur-3xl" />
+        <div className="absolute top-1/3 -left-40 size-[500px] rounded-full bg-primary-container/40 blur-3xl" />
         <div
-          className="absolute inset-0 opacity-[0.04]"
+          className="absolute inset-0 opacity-[0.05]"
           style={{
             backgroundImage:
               "radial-gradient(circle, currentColor 1px, transparent 1px)",
             backgroundSize: "24px 24px",
-            color: "var(--color-on-surface)",
+            color: "var(--color-primary)",
           }}
         />
       </div>
@@ -276,7 +277,7 @@ function HowItWorks() {
     },
   ];
   return (
-    <section id="como-funciona" className="py-20 bg-surface-container-low/60 border-y border-outline-variant/40">
+    <section id="como-funciona" className="py-20 bg-primary-container/12 border-y border-primary-container/30">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <Reveal>
           <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
@@ -416,7 +417,7 @@ function ForBusinesses() {
   return (
     <section
       id="comercios"
-      className="bg-surface-container-low/60 border-y border-outline-variant/40 py-20"
+      className="bg-primary-container/12 border-y border-primary-container/30 py-20"
     >
       <div className="max-w-7xl mx-auto px-4 md:px-8 grid md:grid-cols-2 gap-12 items-center">
         <Reveal>
@@ -649,7 +650,7 @@ function WhyPiki() {
     },
   ];
   return (
-    <section className="bg-surface-container-low/60 border-y border-outline-variant/40 py-20">
+    <section className="bg-primary-container/12 border-y border-primary-container/30 py-20">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <Reveal>
           <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
@@ -759,7 +760,7 @@ function FAQSection() {
   return (
     <section
       id="faq"
-      className="bg-surface-container-low/60 border-y border-outline-variant/40 py-20"
+      className="bg-primary-container/12 border-y border-primary-container/30 py-20"
     >
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
