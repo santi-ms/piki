@@ -1,0 +1,52 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Home, ListOrdered, Heart, User } from "@/components/icons";
+import { cn } from "@/lib/utils";
+
+const items = [
+  { href: "/", label: "Inicio", icon: Home },
+  { href: "/pedidos", label: "Pedidos", icon: ListOrdered },
+  { href: "/favoritos", label: "Favoritos", icon: Heart },
+  { href: "/perfil", label: "Perfil", icon: User },
+];
+
+export function SideDrawer() {
+  const pathname = usePathname();
+  return (
+    <nav className="hidden md:flex flex-col h-screen sticky top-0 w-72 shrink-0 bg-surface-container-low border-r border-outline-variant/60 py-6 px-3 z-40">
+      <div className="px-4 mb-6">
+        <h1 className="text-headline-xl text-primary font-black">Piki</h1>
+        <p className="text-body-sm text-on-surface-variant mt-1">
+          Oberá, Misiones
+        </p>
+      </div>
+      <ul className="flex-1 space-y-1">
+        {items.map(({ href, label, icon: Icon }) => {
+          const active =
+            href === "/" ? pathname === "/" : pathname.startsWith(href);
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                className={cn(
+                  "flex items-center gap-3 px-4 py-2.5 rounded-lg text-body-md transition-colors",
+                  active
+                    ? "bg-primary-container/20 text-primary font-semibold"
+                    : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
+                )}
+              >
+                <Icon className="size-5" strokeWidth={active ? 2.4 : 2} />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="px-4 pt-6 border-t border-outline-variant/40">
+        <p className="text-label-md text-on-surface-variant">Versión MVP</p>
+      </div>
+    </nav>
+  );
+}

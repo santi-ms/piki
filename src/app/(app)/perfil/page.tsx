@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { logoutAction } from "@/app/(auth)/actions";
+import { LogOut, User } from "@/components/icons";
+
+export default async function PerfilPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return (
+      <div className="px-4 md:px-12 py-12 max-w-md mx-auto text-center">
+        <div className="size-20 mx-auto rounded-full bg-surface-container-high flex items-center justify-center mb-4">
+          <User className="size-9 text-on-surface-variant" />
+        </div>
+        <h1 className="text-headline-lg font-bold mb-2">Tu cuenta</h1>
+        <p className="text-body-md text-on-surface-variant mb-6">
+          Iniciá sesión para gestionar tus pedidos y direcciones.
+        </p>
+        <div className="flex flex-col gap-3">
+          <Link
+            href="/iniciar-sesion"
+            className="bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+          >
+            Iniciar sesión
+          </Link>
+          <Link
+            href="/registro"
+            className="bg-surface-container px-5 py-3 rounded-full font-semibold text-on-surface"
+          >
+            Crear cuenta
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, role, phone")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return (
+    <div className="px-4 md:px-12 py-8 max-w-2xl mx-auto">
+      <h1 className="text-headline-lg font-bold mb-6">Perfil</h1>
+      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+        <p className="text-label-md text-on-surface-variant">Nombre</p>
+        <p className="text-body-lg font-semibold mb-3">
+          {profile?.full_name ?? "Sin nombre"}
+        </p>
+        <p className="text-label-md text-on-surface-variant">Email</p>
+        <p className="text-body-md mb-3">{user.email}</p>
+        {profile?.phone ? (
+          <>
+            <p className="text-label-md text-on-surface-variant">Teléfono</p>
+            <p className="text-body-md">{profile.phone}</p>
+          </>
+        ) : null}
+      </div>
+      <form action={logoutAction}>
+        <button
+          type="submit"
+          className="w-full flex items-center justify-center gap-2 bg-error-container text-on-error-container font-semibold py-3 rounded-full"
+        >
+          <LogOut className="size-4" />
+          Cerrar sesión
+        </button>
+      </form>
+    </div>
+  );
+}

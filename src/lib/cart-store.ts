@@ -1,0 +1,113 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type CartItem = {
+  productId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  imageUrl?: string | null;
+};
+
+export type CartState = {
+  businessId: string | null;
+  businessName: string | null;
+  businessSlug: string | null;
+  items: CartItem[];
+  add: (
+    business: { id: string; name: string; slug: string },
+    item: Omit<CartItem, "quantity">,
+  ) => void;
+  inc: (productId: string) => void;
+  dec: (productId: string) => void;
+  remove: (productId: string) => void;
+  clear: () => void;
+};
+
+export const useCart = create<CartState>()(
+  persist(
+    (set, get) => ({
+      businessId: null,
+      businessName: null,
+      businessSlug: null,
+      items: [],
+      add: (business, item) => {
+        const state = get();
+        if (state.businessId && state.businessId !== business.id) {
+          if (
+            !confirm(
+              "Tu carrito tiene productos de otro comercio. ¿Vaciar y empezar uno nuevo?",
+            )
+          )
+            return;
+          set({
+            businessId: business.id,
+            businessName: business.name,
+            businessSlug: business.slug,
+            items: [{ ...item, quantity: 1 }],
+          });
+          return;
+        }
+        const existing = state.items.find((i) => i.productId === item.productId);
+        if (existing) {
+          set({
+            items: state.items.map((i) =>
+              i.productId === item.productId
+                ? { ...i, quantity: i.quantity + 1 }
+                : i,
+            ),
+          });
+        } else {
+          set({
+            businessId: business.id,
+            businessName: business.name,
+            businessSlug: business.slug,
+            items: [...state.items, { ...item, quantity: 1 }],
+          });
+        }
+      },
+      inc: (productId) =>
+        set((s) => ({
+          items: s.items.map((i) =>
+            i.productId === productId ? { ...i, quantity: i.quantity + 1 } : i,
+          ),
+        })),
+      dec: (productId) =>
+        set((s) => {
+          const next = s.items
+            .map((i) =>
+              i.productId === productId
+                ? { ...i, quantity: i.quantity - 1 }
+                : i,
+            )
+            .filter((i) => i.quantity > 0);
+          return {
+            items: next,
+            ...(next.length === 0
+              ? { businessId: null, businessName: null, businessSlug: null }
+              : {}),
+          };
+        }),
+      remove: (productId) =>
+        set((s) => {
+          const next = s.items.filter((i) => i.productId !== productId);
+          return {
+            items: next,
+            ...(next.length === 0
+              ? { businessId: null, businessName: null, businessSlug: null }
+              : {}),
+          };
+        }),
+      clear: () =>
+        set({
+          businessId: null,
+          businessName: null,
+          businessSlug: null,
+          items: [],
+        }),
+    }),
+    { name: "piki-cart-v1" },
+  ),
+);

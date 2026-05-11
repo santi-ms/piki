@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Piki Design System
+   Tokens derived from Stitch design system
+   ============================================================ */
+
+:root {
+  /* Surfaces */
+  --color-background: #fff8f6;
+  --color-surface: #fff8f6;
+  --color-surface-dim: #efd5cb;
+  --color-surface-bright: #fff8f6;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fff1ec;
+  --color-surface-container: #ffe9e2;
+  --color-surface-container-high: #fde3d9;
+  --color-surface-container-highest: #f7ddd3;
+  --color-surface-variant: #f7ddd3;
+  --color-inverse-surface: #3d2d26;
+  --color-inverse-on-surface: #ffede7;
+
+  /* Foreground */
+  --color-on-surface: #261813;
+  --color-on-surface-variant: #5a4137;
+  --color-on-background: #261813;
+  --color-outline: #8e7165;
+  --color-outline-variant: #e2bfb2;
+
+  /* Primary (vibrant orange) */
+  --color-primary: #a43e00;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #ff6b1a;
+  --color-on-primary-container: #591e00;
+  --color-inverse-primary: #ffb596;
+
+  /* Secondary */
+  --color-secondary: #a63b00;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #fe651a;
+  --color-on-secondary-container: #561b00;
+
+  /* Tertiary (blue accent) */
+  --color-tertiary: #006493;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #00a2eb;
+  --color-on-tertiary-container: #003550;
+
+  /* Feedback */
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-success: #22c55e;
+}
+
+@theme inline {
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-on-background);
+
+  --color-surface: var(--color-surface);
+  --color-surface-dim: var(--color-surface-dim);
+  --color-surface-bright: var(--color-surface-bright);
+  --color-surface-container-lowest: var(--color-surface-container-lowest);
+  --color-surface-container-low: var(--color-surface-container-low);
+  --color-surface-container: var(--color-surface-container);
+  --color-surface-container-high: var(--color-surface-container-high);
+  --color-surface-container-highest: var(--color-surface-container-highest);
+  --color-surface-variant: var(--color-surface-variant);
+  --color-inverse-surface: var(--color-inverse-surface);
+  --color-inverse-on-surface: var(--color-inverse-on-surface);
+
+  --color-on-surface: var(--color-on-surface);
+  --color-on-surface-variant: var(--color-on-surface-variant);
+  --color-outline: var(--color-outline);
+  --color-outline-variant: var(--color-outline-variant);
+
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-container: var(--color-primary-container);
+  --color-on-primary-container: var(--color-on-primary-container);
+  --color-inverse-primary: var(--color-inverse-primary);
+
+  --color-secondary: var(--color-secondary);
+  --color-on-secondary: var(--color-on-secondary);
+  --color-secondary-container: var(--color-secondary-container);
+  --color-on-secondary-container: var(--color-on-secondary-container);
+
+  --color-tertiary: var(--color-tertiary);
+  --color-on-tertiary: var(--color-on-tertiary);
+  --color-tertiary-container: var(--color-tertiary-container);
+  --color-on-tertiary-container: var(--color-on-tertiary-container);
+
+  --color-error: var(--color-error);
+  --color-on-error: var(--color-on-error);
+  --color-error-container: var(--color-error-container);
+  --color-on-error-container: var(--color-on-error-container);
+  --color-success: var(--color-success);
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 9999px;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-on-background);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.text-headline-xl { font-size: 32px; font-weight: 700; line-height: 40px; letter-spacing: -0.02em; }
+.text-headline-lg { font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: -0.01em; }
+.text-headline-md { font-size: 20px; font-weight: 600; line-height: 28px; }
+.text-body-lg { font-size: 18px; font-weight: 400; line-height: 26px; }
+.text-body-md { font-size: 16px; font-weight: 400; line-height: 24px; }
+.text-body-sm { font-size: 14px; font-weight: 400; line-height: 20px; }
+.text-label-md { font-size: 12px; font-weight: 600; line-height: 16px; }
+
+.shadow-card { box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.05); }
+.shadow-floating { box-shadow: 0px 8px 24px rgba(229, 84, 0, 0.15); }
+
+html { scroll-behavior: smooth; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
