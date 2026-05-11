@@ -6,7 +6,7 @@ import { Home, ListOrdered, Heart, User, Store, Bike } from "@/components/icons"
 import { cn } from "@/lib/utils";
 
 const items = [
-  { href: "/", label: "Inicio", icon: Home },
+  { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/pedidos", label: "Pedidos", icon: ListOrdered },
   { href: "/favoritos", label: "Favoritos", icon: Heart },
   { href: "/perfil", label: "Perfil", icon: User },
@@ -31,7 +31,7 @@ export function SideDrawer({
       <ul className="flex-1 space-y-1">
         {items.map(({ href, label, icon: Icon }) => {
           const active =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
+            href === "/inicio" ? pathname === "/inicio" : pathname.startsWith(href);
           return (
             <li key={href}>
               <Link

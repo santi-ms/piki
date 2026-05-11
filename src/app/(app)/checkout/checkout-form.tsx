@@ -80,7 +80,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           Tu carrito está vacío.
         </p>
         <Link
-          href="/"
+          href="/inicio"
           className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
         >
           Volver a comercios

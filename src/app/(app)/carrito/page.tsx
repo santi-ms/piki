@@ -50,7 +50,7 @@ export default function CartPage() {
           Explorá los comercios y agregá productos para empezar tu pedido.
         </p>
         <Link
-          href="/"
+          href="/inicio"
           className="inline-flex items-center gap-2 bg-primary text-on-primary px-6 py-3 rounded-full font-semibold"
         >
           Ver comercios

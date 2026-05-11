@@ -47,7 +47,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-outline-variant/40">
       <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
-        <Link href="/landing" className="text-headline-md font-black text-primary tracking-tight">
+        <Link href="/" className="text-headline-md font-black text-primary tracking-tight">
           Piki
         </Link>
         <nav className="hidden md:flex items-center gap-8 text-body-sm font-semibold text-on-surface-variant">
@@ -64,7 +64,7 @@ function Header() {
             Iniciar sesión
           </Link>
           <Link
-            href="/"
+            href="/inicio"
             className="inline-flex items-center px-4 py-2 rounded-full text-body-sm font-bold bg-primary text-on-primary hover:opacity-95"
           >
             Abrir Piki
@@ -124,7 +124,7 @@ function Hero() {
           <Reveal delay={240}>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Link
-                href="/"
+                href="/inicio"
                 className="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-bold px-6 py-4 rounded-full text-body-md hover:opacity-95 shadow-floating"
               >
                 Empezar a pedir
@@ -357,7 +357,7 @@ function FeaturedBusinesses() {
         </Reveal>
         <Reveal delay={80}>
           <Link
-            href="/"
+            href="/inicio"
             className="text-body-sm font-bold text-primary flex items-center gap-1"
           >
             Ver todos
@@ -808,7 +808,7 @@ function FinalCTA() {
             </p>
             <div className="relative flex flex-col sm:flex-row gap-3 justify-center">
               <Link
-                href="/"
+                href="/inicio"
                 className="inline-flex items-center justify-center gap-2 bg-on-primary text-primary font-bold px-7 py-4 rounded-full text-body-md hover:opacity-95"
               >
                 Abrir Piki
