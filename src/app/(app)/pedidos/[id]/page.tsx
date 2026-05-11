@@ -1,0 +1,230 @@
+import Link from "next/link";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  Bike,
+  Clock,
+  MapPin,
+  CircleEllipsis,
+} from "@/components/icons";
+import { getMyOrder } from "@/lib/queries";
+import { formatARS } from "@/lib/utils";
+
+const STATUS_LABEL: Record<string, { label: string; description: string }> = {
+  pending_payment: {
+    label: "Esperando pago",
+    description: "Confirmá el pago para que el comercio prepare tu pedido.",
+  },
+  pending_business: {
+    label: "Esperando confirmación",
+    description: "El comercio está revisando tu pedido.",
+  },
+  rejected_by_business: {
+    label: "Rechazado",
+    description: "El comercio no pudo aceptar este pedido.",
+  },
+  preparing: {
+    label: "En preparación",
+    description: "El comercio está cocinando lo tuyo.",
+  },
+  ready_for_pickup: {
+    label: "Listo para retirar",
+    description: "Tu pedido espera al rider.",
+  },
+  awaiting_rider: {
+    label: "Buscando rider",
+    description: "Estamos asignando un repartidor.",
+  },
+  picked_up: {
+    label: "El rider lo levantó",
+    description: "En camino al punto de partida.",
+  },
+  in_transit: {
+    label: "En camino",
+    description: "El rider va para tu casa.",
+  },
+  delivered: {
+    label: "Entregado",
+    description: "¡Disfrutalo! Te invitamos a calificar.",
+  },
+  cancelled: {
+    label: "Cancelado",
+    description: "Este pedido fue cancelado.",
+  },
+};
+
+export default async function OrderDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ nuevo?: string }>;
+}) {
+  const { id } = await props.params;
+  const { nuevo } = await props.searchParams;
+  const order = await getMyOrder(id);
+  if (!order) notFound();
+
+  const status = STATUS_LABEL[order.status] ?? {
+    label: order.status,
+    description: "",
+  };
+  const addr = (order.delivery_address_snapshot ?? {}) as Record<
+    string,
+    string | number | null
+  >;
+
+  return (
+    <div className="max-w-2xl mx-auto px-4 md:px-8 py-6">
+      <div className="flex items-center gap-3 mb-4">
+        <Link
+          href="/pedidos"
+          className="size-10 rounded-full bg-surface-container-low flex items-center justify-center"
+          aria-label="Volver"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div>
+          <h1 className="text-headline-lg font-bold">
+            Pedido #{order.order_number}
+          </h1>
+          <p className="text-body-sm text-on-surface-variant">
+            En {order.business?.name}
+          </p>
+        </div>
+      </div>
+
+      {nuevo && (
+        <div className="bg-primary-container/20 border border-primary/30 text-on-surface rounded-2xl p-4 mb-4">
+          <p className="text-body-md font-semibold text-primary">
+            ¡Tu pedido fue enviado!
+          </p>
+          <p className="text-body-sm">
+            El comercio recibió la notificación y va a confirmarlo en unos
+            minutos.
+          </p>
+        </div>
+      )}
+
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+        <div className="flex items-center gap-3">
+          <div className="size-12 rounded-full bg-primary-container/30 text-primary flex items-center justify-center">
+            <CircleEllipsis className="size-6" />
+          </div>
+          <div>
+            <p className="text-headline-md font-semibold">{status.label}</p>
+            <p className="text-body-sm text-on-surface-variant">
+              {status.description}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+        <h2 className="text-headline-md font-semibold mb-3">Productos</h2>
+        <ul className="space-y-3">
+          {order.items?.map((it) => (
+            <li key={it.id} className="flex items-center gap-3">
+              {it.product_image_url ? (
+                <div className="relative size-14 rounded-lg overflow-hidden bg-surface-container-high">
+                  <Image
+                    src={it.product_image_url}
+                    alt={it.product_name}
+                    fill
+                    sizes="56px"
+                    className="object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="size-14 rounded-lg bg-surface-container-high" />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-body-md font-semibold line-clamp-1">
+                  {it.product_name}
+                </p>
+                <p className="text-body-sm text-on-surface-variant">
+                  {it.quantity}× {formatARS(Number(it.unit_price))}
+                </p>
+              </div>
+              <p className="text-body-md font-semibold">
+                {formatARS(Number(it.subtotal))}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+        <h2 className="text-headline-md font-semibold mb-3">Resumen</h2>
+        <dl className="space-y-2 text-body-md">
+          <Row label="Subtotal" value={formatARS(Number(order.subtotal))} />
+          <Row
+            label={
+              <span className="flex items-center gap-1.5">
+                <Bike className="size-4" />
+                Envío
+                {order.distance_km
+                  ? ` (${Number(order.distance_km).toFixed(1)} km)`
+                  : ""}
+              </span>
+            }
+            value={formatARS(Number(order.delivery_fee))}
+          />
+          <Row
+            label={<span className="font-bold">Total</span>}
+            value={
+              <span className="font-bold text-primary">
+                {formatARS(Number(order.total))}
+              </span>
+            }
+          />
+        </dl>
+        <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1.5">
+          <Clock className="size-3.5" />
+          Realizado el{" "}
+          {new Date(order.created_at).toLocaleString("es-AR", {
+            dateStyle: "short",
+            timeStyle: "short",
+          })}
+        </p>
+        <p className="text-label-md text-on-surface-variant flex items-center gap-1.5">
+          Pago: {order.payment_method === "cash" ? "Efectivo" : "Mercado Pago"}
+          {order.cash_change_for
+            ? ` (cambio para ${formatARS(Number(order.cash_change_for))})`
+            : ""}
+        </p>
+      </section>
+
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+        <h2 className="text-headline-md font-semibold mb-3 flex items-center gap-2">
+          <MapPin className="size-5 text-primary" />
+          Entrega
+        </h2>
+        <p className="text-body-md font-semibold">{addr.label}</p>
+        <p className="text-body-sm text-on-surface-variant">
+          {addr.street} {addr.number ?? ""}
+          {addr.apartment ? `, dto ${addr.apartment}` : ""}
+          {addr.neighborhood ? ` · ${addr.neighborhood}` : ""}
+        </p>
+        {addr.reference ? (
+          <p className="text-label-md text-on-surface-variant mt-1">
+            {addr.reference}
+          </p>
+        ) : null}
+        {order.customer_notes ? (
+          <p className="text-body-sm mt-3 bg-surface-container-low rounded-lg p-3">
+            <span className="font-semibold">Aclaraciones:</span>{" "}
+            {order.customer_notes}
+          </p>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: React.ReactNode; value: React.ReactNode }) {
+  return (
+    <div className="flex justify-between items-center">
+      <dt className="text-on-surface-variant">{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}

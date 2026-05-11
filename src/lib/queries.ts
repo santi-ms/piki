@@ -1,6 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
+export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
+
 export async function getCategories() {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -60,6 +62,65 @@ export async function getBusinessBySlug(slug: string) {
     `,
     )
     .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function getMyAddresses() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from("addresses")
+    .select(
+      "id, label, street, number, apartment, neighborhood, reference, is_default",
+    )
+    .eq("user_id", user.id)
+    .order("is_default", { ascending: false })
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getMyOrders() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      `
+      id, order_number, status, payment_method, payment_status,
+      subtotal, delivery_fee, total, distance_km,
+      created_at, delivered_at, cancelled_at, customer_notes,
+      business:businesses ( slug, name, cover_url )
+    `,
+    )
+    .eq("customer_id", user.id)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getMyOrder(orderId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      `
+      id, order_number, status, payment_method, payment_status,
+      subtotal, delivery_fee, total, distance_km, customer_notes,
+      cash_change_for, delivery_address_snapshot,
+      created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
+      business:businesses ( slug, name, phone, cover_url ),
+      items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url )
+    `,
+    )
+    .eq("id", orderId)
+    .eq("customer_id", user.id)
     .maybeSingle();
   if (error) throw error;
   return data;
