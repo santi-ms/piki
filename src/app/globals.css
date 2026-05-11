@@ -28,17 +28,17 @@
   --color-outline-variant: #e2bfb2;
 
   /* Primary (vibrant orange) */
-  --color-primary: #a43e00;
+  --color-primary: #ea580c;
   --color-on-primary: #ffffff;
-  --color-primary-container: #ff6b1a;
-  --color-on-primary-container: #591e00;
+  --color-primary-container: #ff7a1f;
+  --color-on-primary-container: #4a1700;
   --color-inverse-primary: #ffb596;
 
   /* Secondary */
-  --color-secondary: #a63b00;
+  --color-secondary: #ea580c;
   --color-on-secondary: #ffffff;
-  --color-secondary-container: #fe651a;
-  --color-on-secondary-container: #561b00;
+  --color-secondary-container: #ff7a1f;
+  --color-on-secondary-container: #4a1700;
 
   /* Tertiary (blue accent) */
   --color-tertiary: #006493;
@@ -123,7 +123,7 @@ body {
 .text-label-md { font-size: 12px; font-weight: 600; line-height: 16px; }
 
 .shadow-card { box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.05); }
-.shadow-floating { box-shadow: 0px 8px 24px rgba(229, 84, 0, 0.15); }
+.shadow-floating { box-shadow: 0px 10px 28px rgba(234, 88, 12, 0.28); }
 
 html { scroll-behavior: smooth; }
 
