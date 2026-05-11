@@ -1592,6 +1592,194 @@ export type Database = {
       }
       postgis_version: { Args: never; Returns: string }
       postgis_wagyu_version: { Args: never; Returns: string }
+      register_as_rider: {
+        Args: {
+          p_dni: string
+          p_vehicle_plate?: string
+          p_vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }
+        Returns: {
+          availability: Database["public"]["Enums"]["rider_availability"]
+          created_at: string
+          current_location: unknown
+          dni: string
+          dni_back_url: string | null
+          dni_front_url: string | null
+          id: string
+          last_location_update: string | null
+          license_url: string | null
+          rating_avg: number | null
+          rating_count: number
+          status: Database["public"]["Enums"]["rider_status"]
+          total_deliveries: number
+          updated_at: string
+          user_id: string
+          vehicle_photo_url: string | null
+          vehicle_plate: string | null
+          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "riders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rider_claim_order: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rider_mark_delivered: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rider_mark_in_transit: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_rider_availability: {
+        Args: { p_avail: Database["public"]["Enums"]["rider_availability"] }
+        Returns: {
+          availability: Database["public"]["Enums"]["rider_availability"]
+          created_at: string
+          current_location: unknown
+          dni: string
+          dni_back_url: string | null
+          dni_front_url: string | null
+          id: string
+          last_location_update: string | null
+          license_url: string | null
+          rating_avg: number | null
+          rating_count: number
+          status: Database["public"]["Enums"]["rider_status"]
+          total_deliveries: number
+          updated_at: string
+          user_id: string
+          vehicle_photo_url: string | null
+          vehicle_plate: string | null
+          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "riders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       st_3dclosestpoint: {
         Args: { geom1: unknown; geom2: unknown }
         Returns: unknown

@@ -1,0 +1,472 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, X, Loader2 } from "@/components/icons";
+import { formatARS } from "@/lib/utils";
+import {
+  createCategoryAction,
+  renameCategoryAction,
+  deleteCategoryAction,
+  createProductAction,
+  updateProductAction,
+  toggleProductAvailableAction,
+  deleteProductAction,
+  type ProductInput,
+} from "./actions";
+
+type Category = { id: string; name: string; display_order: number };
+type Product = {
+  id: string;
+  product_category_id: string | null;
+  name: string;
+  description: string | null;
+  price: number;
+  image_url: string | null;
+  is_available: boolean;
+};
+
+export function MenuEditor({
+  slug,
+  businessId,
+  categories,
+  products,
+}: {
+  slug: string;
+  businessId: string;
+  categories: Category[];
+  products: Product[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [newProductCat, setNewProductCat] = useState<string | null>(null);
+  const [newCategory, setNewCategory] = useState("");
+
+  const grouped = categories.map((c) => ({
+    ...c,
+    items: products.filter((p) => p.product_category_id === c.id),
+  }));
+  const orphan = products.filter((p) => !p.product_category_id);
+
+  const run = (
+    fn: () => Promise<{ ok: true } | { error: string }>,
+    onSuccess?: () => void,
+  ) => {
+    setError(null);
+    startTransition(async () => {
+      const r = await fn();
+      if (r && "error" in r) setError(r.error ?? "Algo salió mal.");
+      else {
+        onSuccess?.();
+        router.refresh();
+      }
+    });
+  };
+
+  const addCategory = () => {
+    if (!newCategory.trim()) return;
+    run(
+      () => createCategoryAction(slug, businessId, newCategory),
+      () => setNewCategory(""),
+    );
+  };
+
+  return (
+    <>
+      <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card mb-4 flex gap-2">
+        <input
+          type="text"
+          value={newCategory}
+          onChange={(e) => setNewCategory(e.target.value)}
+          placeholder="Nueva categoría (ej: Pizzas)"
+          className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") addCategory();
+          }}
+        />
+        <button
+          type="button"
+          onClick={addCategory}
+          disabled={pending || !newCategory.trim()}
+          className="bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+        >
+          <Plus className="size-4" />
+          Crear
+        </button>
+      </div>
+
+      {error && (
+        <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mb-3">
+          {error}
+        </p>
+      )}
+
+      <div className="space-y-6">
+        {grouped.map((cat) => (
+          <CategoryBlock
+            key={cat.id}
+            slug={slug}
+            category={cat}
+            onRename={(name) =>
+              run(() => renameCategoryAction(slug, cat.id, name))
+            }
+            onDelete={() => {
+              if (cat.items.length > 0) {
+                setError(
+                  "Eliminá o moví los productos antes de borrar la categoría.",
+                );
+                return;
+              }
+              if (confirm(`¿Eliminar la categoría "${cat.name}"?`))
+                run(() => deleteCategoryAction(slug, cat.id));
+            }}
+            onAddProduct={() => setNewProductCat(cat.id)}
+            onEditProduct={(p) => setEditingProduct(p)}
+            onToggleProduct={(p) =>
+              run(() =>
+                toggleProductAvailableAction(slug, p.id, !p.is_available),
+              )
+            }
+            onDeleteProduct={(p) => {
+              if (confirm(`¿Eliminar "${p.name}"?`))
+                run(() => deleteProductAction(slug, p.id));
+            }}
+          />
+        ))}
+
+        {orphan.length > 0 && (
+          <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
+            <h3 className="text-headline-md font-semibold mb-3">
+              Sin categoría
+            </h3>
+            {orphan.map((p) => (
+              <ProductRow
+                key={p.id}
+                product={p}
+                onEdit={() => setEditingProduct(p)}
+                onToggle={() =>
+                  run(() =>
+                    toggleProductAvailableAction(slug, p.id, !p.is_available),
+                  )
+                }
+                onDelete={() => {
+                  if (confirm(`¿Eliminar "${p.name}"?`))
+                    run(() => deleteProductAction(slug, p.id));
+                }}
+              />
+            ))}
+          </section>
+        )}
+
+        {categories.length === 0 && (
+          <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
+            Empezá creando una categoría arriba.
+          </p>
+        )}
+      </div>
+
+      {(editingProduct || newProductCat) && (
+        <ProductModal
+          product={editingProduct}
+          defaultCategoryId={newProductCat ?? editingProduct?.product_category_id}
+          categories={categories}
+          onClose={() => {
+            setEditingProduct(null);
+            setNewProductCat(null);
+          }}
+          onSave={(input) => {
+            const fn = editingProduct
+              ? () => updateProductAction(slug, editingProduct.id, input)
+              : () => createProductAction(slug, businessId, input);
+            run(fn, () => {
+              setEditingProduct(null);
+              setNewProductCat(null);
+            });
+          }}
+          pending={pending}
+        />
+      )}
+    </>
+  );
+}
+
+function CategoryBlock({
+  slug: _slug,
+  category,
+  onRename,
+  onDelete,
+  onAddProduct,
+  onEditProduct,
+  onToggleProduct,
+  onDeleteProduct,
+}: {
+  slug: string;
+  category: { id: string; name: string; items: Product[] };
+  onRename: (name: string) => void;
+  onDelete: () => void;
+  onAddProduct: () => void;
+  onEditProduct: (p: Product) => void;
+  onToggleProduct: (p: Product) => void;
+  onDeleteProduct: (p: Product) => void;
+}) {
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(category.name);
+
+  return (
+    <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
+      <header className="flex items-center justify-between gap-2 mb-3">
+        {renaming ? (
+          <div className="flex flex-1 gap-2">
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                onRename(name);
+                setRenaming(false);
+              }}
+              className="bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md"
+            >
+              Guardar
+            </button>
+          </div>
+        ) : (
+          <h3
+            className="text-headline-md font-semibold cursor-pointer"
+            onClick={() => setRenaming(true)}
+          >
+            {category.name}
+          </h3>
+        )}
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onAddProduct}
+            className="bg-primary-container/20 text-primary font-semibold px-3 py-1.5 rounded-full text-label-md flex items-center gap-1"
+          >
+            <Plus className="size-3.5" /> Producto
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="text-error font-semibold px-2 py-1.5 text-label-md"
+          >
+            Eliminar
+          </button>
+        </div>
+      </header>
+      {category.items.length === 0 ? (
+        <p className="text-body-sm text-on-surface-variant">
+          Sin productos todavía.
+        </p>
+      ) : (
+        <ul className="divide-y divide-outline-variant/40">
+          {category.items.map((p) => (
+            <ProductRow
+              key={p.id}
+              product={p}
+              onEdit={() => onEditProduct(p)}
+              onToggle={() => onToggleProduct(p)}
+              onDelete={() => onDeleteProduct(p)}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ProductRow({
+  product,
+  onEdit,
+  onToggle,
+  onDelete,
+}: {
+  product: Product;
+  onEdit: () => void;
+  onToggle: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <li className="py-3 flex items-center gap-3">
+      <div className="flex-1 min-w-0">
+        <p className="text-body-md font-semibold line-clamp-1">
+          {product.name}
+        </p>
+        {product.description ? (
+          <p className="text-body-sm text-on-surface-variant line-clamp-1">
+            {product.description}
+          </p>
+        ) : null}
+        <p className="text-body-sm font-bold text-primary">
+          {formatARS(Number(product.price))}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`text-label-md font-semibold px-2.5 py-1 rounded-full ${
+            product.is_available
+              ? "bg-success/15 text-success"
+              : "bg-surface-container-high text-on-surface-variant"
+          }`}
+        >
+          {product.is_available ? "Disponible" : "Pausado"}
+        </button>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="text-primary font-semibold text-label-md px-2 py-1"
+        >
+          Editar
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label="Eliminar"
+          className="text-error p-1"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function ProductModal({
+  product,
+  defaultCategoryId,
+  categories,
+  onClose,
+  onSave,
+  pending,
+}: {
+  product: Product | null;
+  defaultCategoryId?: string | null;
+  categories: Category[];
+  onClose: () => void;
+  onSave: (input: ProductInput) => void;
+  pending: boolean;
+}) {
+  const [name, setName] = useState(product?.name ?? "");
+  const [description, setDescription] = useState(product?.description ?? "");
+  const [price, setPrice] = useState(String(product?.price ?? ""));
+  const [imageUrl, setImageUrl] = useState(product?.image_url ?? "");
+  const [categoryId, setCategoryId] = useState<string | "">(
+    (defaultCategoryId ?? product?.product_category_id ?? "") as string,
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-on-surface/40 flex items-end md:items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-surface w-full max-w-md rounded-2xl p-5 shadow-floating"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-headline-md font-semibold">
+            {product ? "Editar producto" : "Nuevo producto"}
+          </h3>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1">
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="space-y-3">
+          <Field label="Nombre">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+            />
+          </Field>
+          <Field label="Descripción (opcional)">
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Precio (ARS)">
+              <input
+                type="number"
+                inputMode="decimal"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+              />
+            </Field>
+            <Field label="Categoría">
+              <select
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+              >
+                <option value="">Sin categoría</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field label="URL de la imagen (opcional)">
+            <input
+              type="url"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder="https://..."
+              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+            />
+          </Field>
+        </div>
+        <div className="flex justify-end gap-2 mt-5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-full text-body-sm font-semibold text-on-surface-variant bg-surface-container"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={pending || !name.trim() || !price}
+            onClick={() =>
+              onSave({
+                name,
+                description,
+                price: Number(price),
+                image_url: imageUrl,
+                product_category_id: categoryId || null,
+              })
+            }
+            className="bg-primary text-on-primary font-bold px-5 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+          >
+            {pending && <Loader2 className="size-4 animate-spin" />}
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-label-md text-on-surface-variant">{label}</span>
+      <div className="mt-1">{children}</div>
+    </label>
+  );
+}

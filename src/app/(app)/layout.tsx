@@ -13,6 +13,7 @@ export default async function AppLayout({
     data: { user },
   } = await supabase.auth.getUser();
   let isOwner = false;
+  let isRider = false;
   if (user) {
     const { data } = await supabase
       .from("profiles")
@@ -20,11 +21,12 @@ export default async function AppLayout({
       .eq("id", user.id)
       .maybeSingle();
     isOwner = data?.role === "business" || data?.role === "admin";
+    isRider = data?.role === "rider";
   }
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
-      <SideDrawer isOwner={isOwner} />
+      <SideDrawer isOwner={isOwner} isRider={isRider} />
       <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden">
         {children}
       </main>
