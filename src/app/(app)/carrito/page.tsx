@@ -15,8 +15,6 @@ import {
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 
-const DEFAULT_DELIVERY_FEE = 800; // ARS — placeholder until business-level delivery zones
-
 export default function CartPage() {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -30,8 +28,6 @@ export default function CartPage() {
   const clear = useCart((s) => s.clear);
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
-  const deliveryFee = items.length > 0 ? DEFAULT_DELIVERY_FEE : 0;
-  const total = subtotal + deliveryFee;
 
   if (!hydrated) {
     return (
@@ -152,24 +148,15 @@ export default function CartPage() {
       </ul>
 
       <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">
-        <h3 className="text-headline-md font-semibold mb-3">Resumen</h3>
-        <dl className="space-y-2 text-body-md">
-          <div className="flex justify-between">
-            <dt className="text-on-surface-variant">Subtotal</dt>
-            <dd className="font-semibold">{formatARS(subtotal)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-on-surface-variant flex items-center gap-1.5">
-              <Bike className="size-4" /> Envío
-            </dt>
-            <dd className="font-semibold">{formatARS(deliveryFee)}</dd>
-          </div>
-          <div className="flex justify-between text-headline-md font-bold pt-2 border-t border-outline-variant/40">
-            <dt>Total</dt>
-            <dd className="text-primary">{formatARS(total)}</dd>
-          </div>
-        </dl>
-        <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1.5">
+        <h3 className="text-headline-md font-semibold mb-3">Subtotal</h3>
+        <p className="text-headline-lg font-bold text-primary">
+          {formatARS(subtotal)}
+        </p>
+        <p className="text-label-md text-on-surface-variant mt-2 flex items-center gap-1.5">
+          <Bike className="size-3.5" />
+          El envío se calcula según la distancia en el siguiente paso.
+        </p>
+        <p className="text-label-md text-on-surface-variant flex items-center gap-1.5">
           <Clock className="size-3.5" />
           Tiempo estimado de entrega: 30–45 min
         </p>
@@ -183,17 +170,15 @@ export default function CartPage() {
         >
           Vaciar
         </button>
-        <button
-          type="button"
-          disabled
-          className="flex-1 bg-primary text-on-primary px-5 py-3 rounded-full text-body-md font-bold disabled:opacity-70"
-          title="Próximamente"
+        <Link
+          href="/checkout"
+          className="flex-1 bg-primary text-on-primary px-5 py-3 rounded-full text-body-md font-bold text-center"
         >
-          Confirmar pedido
-        </button>
+          Continuar
+        </Link>
       </div>
       <p className="text-label-md text-center text-on-surface-variant mt-3">
-        El pago con Mercado Pago llega pronto.
+        El envío se calcula al confirmar.
       </p>
     </div>
   );

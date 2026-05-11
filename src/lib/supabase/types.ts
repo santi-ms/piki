@@ -1139,6 +1139,19 @@ export type Database = {
             }
             Returns: string
           }
+      calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
+      create_order: {
+        Args: {
+          p_address_id?: string
+          p_business_id: string
+          p_cash_change_for?: number
+          p_customer_notes?: string
+          p_items: Json
+          p_new_address?: Json
+          p_payment_method: Database["public"]["Enums"]["payment_method"]
+        }
+        Returns: string
+      }
       disablelongtransactions: { Args: never; Returns: string }
       dropgeometrycolumn:
         | {
@@ -1172,6 +1185,8 @@ export type Database = {
         | { Args: { table_name: string }; Returns: string }
       enablelongtransactions: { Args: never; Returns: string }
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean }
+      geog_lat: { Args: { g: unknown }; Returns: number }
+      geog_lng: { Args: { g: unknown }; Returns: number }
       geometry: { Args: { "": string }; Returns: unknown }
       geometry_above: {
         Args: { geom1: unknown; geom2: unknown }

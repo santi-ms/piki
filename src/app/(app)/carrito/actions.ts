@@ -1,0 +1,61 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+export type CheckoutItem = { product_id: string; quantity: number };
+
+export type NewAddressInput = {
+  label: string;
+  street: string;
+  number?: string;
+  apartment?: string;
+  neighborhood?: string;
+  reference?: string;
+  lat: number;
+  lng: number;
+  is_default?: boolean;
+};
+
+export type CheckoutInput = {
+  businessId: string;
+  items: CheckoutItem[];
+  paymentMethod: "cash" | "mercadopago";
+  cashChangeFor?: number;
+  customerNotes?: string;
+  addressId?: string;
+  newAddress?: NewAddressInput;
+};
+
+export async function checkoutAction(
+  input: CheckoutInput,
+): Promise<{ error: string } | never> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión." };
+
+  if (!input.items.length) return { error: "Tu carrito está vacío." };
+  if (!input.addressId && !input.newAddress) {
+    return { error: "Elegí una dirección de entrega." };
+  }
+
+  const { data, error } = await supabase.rpc("create_order", {
+    p_business_id: input.businessId,
+    p_items: input.items,
+    p_payment_method: input.paymentMethod,
+    p_address_id: input.addressId ?? undefined,
+    p_new_address: input.newAddress ?? undefined,
+    p_customer_notes: input.customerNotes ?? undefined,
+    p_cash_change_for: input.cashChangeFor ?? undefined,
+  });
+
+  if (error) {
+    return { error: error.message ?? "No pudimos crear el pedido." };
+  }
+
+  revalidatePath("/pedidos", "page");
+  redirect(`/pedidos/${data}?nuevo=1`);
+}
