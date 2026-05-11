@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -5,6 +6,30 @@ import { ArrowLeft, Star, Clock, Bike, MapPin } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { getBusinessBySlug, getBusinessMenu } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/server";
+import { FavoriteButton } from "@/app/(app)/favoritos/favorite-button";
+
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await props.params;
+  const business = await getBusinessBySlug(slug);
+  if (!business) return { title: "Comercio no encontrado · Piki" };
+  const cat = Array.isArray(business.category)
+    ? business.category[0]
+    : business.category;
+  return {
+    title: `${business.name} · Piki Oberá`,
+    description:
+      business.description ??
+      `Pedí en ${business.name} (${cat?.name ?? "comercio"}) y te lo llevamos en 30 minutos.`,
+    openGraph: {
+      title: `${business.name} en Piki`,
+      description: business.description ?? `Delivery rápido en Oberá.`,
+      images: business.cover_url ? [business.cover_url] : undefined,
+    },
+  };
+}
 
 export default async function BusinessPage(props: {
   params: Promise<{ slug: string }>;
@@ -12,6 +37,21 @@ export default async function BusinessPage(props: {
   const { slug } = await props.params;
   const business = await getBusinessBySlug(slug);
   if (!business) notFound();
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  let isFavorite = false;
+  if (user) {
+    const { data } = await supabase
+      .from("favorites")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .eq("business_id", business.id)
+      .maybeSingle();
+    isFavorite = Boolean(data);
+  }
 
   const { categories, products } = await getBusinessMenu(business.id);
   const businessLite = {
@@ -47,6 +87,11 @@ export default async function BusinessPage(props: {
         >
           <ArrowLeft className="size-5" />
         </Link>
+        {user && (
+          <div className="absolute top-4 right-4">
+            <FavoriteButton businessId={business.id} initial={isFavorite} />
+          </div>
+        )}
       </div>
 
       <div className="max-w-4xl mx-auto px-4 md:px-8 -mt-10 relative">

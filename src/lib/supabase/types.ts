@@ -1139,6 +1139,77 @@ export type Database = {
             }
             Returns: string
           }
+      admin_set_business_status: {
+        Args: {
+          p_id: string
+          p_status: Database["public"]["Enums"]["business_status"]
+        }
+        Returns: {
+          accepts_scheduled: boolean
+          avg_prep_time_minutes: number | null
+          category_id: string
+          city: string
+          commission_rate: number
+          cover_url: string | null
+          created_at: string
+          description: string | null
+          email: string | null
+          id: string
+          is_open_now: boolean
+          location: unknown
+          logo_url: string | null
+          min_order_amount: number | null
+          name: string
+          neighborhood: string | null
+          number: string | null
+          owner_id: string
+          phone: string
+          rating_avg: number | null
+          rating_count: number
+          slug: string
+          status: Database["public"]["Enums"]["business_status"]
+          street: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "businesses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_set_rider_status: {
+        Args: {
+          p_id: string
+          p_status: Database["public"]["Enums"]["rider_status"]
+        }
+        Returns: {
+          availability: Database["public"]["Enums"]["rider_availability"]
+          created_at: string
+          current_location: unknown
+          dni: string
+          dni_back_url: string | null
+          dni_front_url: string | null
+          id: string
+          last_location_update: string | null
+          license_url: string | null
+          rating_avg: number | null
+          rating_count: number
+          status: Database["public"]["Enums"]["rider_status"]
+          total_deliveries: number
+          updated_at: string
+          user_id: string
+          vehicle_photo_url: string | null
+          vehicle_plate: string | null
+          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "riders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       business_accept_order: {
         Args: { p_order_id: string }
         Returns: {
@@ -1592,6 +1663,52 @@ export type Database = {
       }
       postgis_version: { Args: never; Returns: string }
       postgis_wagyu_version: { Args: never; Returns: string }
+      register_as_business: {
+        Args: {
+          p_category_slug: string
+          p_description?: string
+          p_lat?: number
+          p_lng?: number
+          p_name: string
+          p_neighborhood?: string
+          p_number?: string
+          p_phone: string
+          p_street: string
+        }
+        Returns: {
+          accepts_scheduled: boolean
+          avg_prep_time_minutes: number | null
+          category_id: string
+          city: string
+          commission_rate: number
+          cover_url: string | null
+          created_at: string
+          description: string | null
+          email: string | null
+          id: string
+          is_open_now: boolean
+          location: unknown
+          logo_url: string | null
+          min_order_amount: number | null
+          name: string
+          neighborhood: string | null
+          number: string | null
+          owner_id: string
+          phone: string
+          rating_avg: number | null
+          rating_count: number
+          slug: string
+          status: Database["public"]["Enums"]["business_status"]
+          street: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "businesses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       register_as_rider: {
         Args: {
           p_dni: string
