@@ -1,0 +1,100 @@
+"use client";
+
+import { useTransition } from "react";
+import { Star, Trash2 } from "@/components/icons";
+import {
+  deleteAddressAction,
+  setDefaultAddressAction,
+} from "./actions";
+
+type Address = {
+  id: string;
+  label: string;
+  street: string;
+  number: string | null;
+  apartment: string | null;
+  neighborhood: string | null;
+  reference: string | null;
+  is_default: boolean;
+};
+
+export function AddressList({ addresses }: { addresses: Address[] }) {
+  const [pending, start] = useTransition();
+
+  if (addresses.length === 0) {
+    return (
+      <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
+        Todavía no tenés direcciones. Agregá la primera abajo.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="space-y-3">
+      {addresses.map((a) => (
+        <li
+          key={a.id}
+          className="bg-surface-container-lowest rounded-2xl p-4 shadow-card"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <p className="text-body-md font-semibold">{a.label}</p>
+                {a.is_default && (
+                  <span className="text-label-md font-bold px-2 py-0.5 rounded-full bg-primary text-on-primary">
+                    Predet.
+                  </span>
+                )}
+              </div>
+              <p className="text-body-sm text-on-surface">
+                {a.street} {a.number ?? ""}
+                {a.apartment ? `, dpto ${a.apartment}` : ""}
+              </p>
+              {a.neighborhood && (
+                <p className="text-label-md text-on-surface-variant">
+                  {a.neighborhood}
+                </p>
+              )}
+              {a.reference && (
+                <p className="text-label-md text-on-surface-variant italic">
+                  Ref: {a.reference}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              {!a.is_default && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      await setDefaultAddressAction(a.id);
+                    })
+                  }
+                  className="text-label-md text-primary font-semibold inline-flex items-center gap-1 hover:underline"
+                >
+                  <Star className="size-3.5" />
+                  Predet.
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  if (!confirm("¿Eliminar esta dirección?")) return;
+                  start(async () => {
+                    await deleteAddressAction(a.id);
+                  });
+                }}
+                className="text-label-md text-error font-semibold inline-flex items-center gap-1 hover:underline"
+              >
+                <Trash2 className="size-3.5" />
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

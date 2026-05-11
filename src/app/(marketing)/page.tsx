@@ -845,17 +845,17 @@ function Footer() {
         <FooterCol
           title="Empresa"
           links={[
-            ["Sobre Piki", "#"],
-            ["Trabajá con nosotros", "#"],
-            ["Contacto", "#"],
+            ["Sobre Piki", "/sobre"],
+            ["Trabajá con nosotros", "/registro?tipo=repartidor"],
+            ["Contacto", "/contacto"],
           ]}
         />
         <FooterCol
           title="Legales"
           links={[
-            ["Términos", "#"],
-            ["Privacidad", "#"],
-            ["Defensa al consumidor", "#"],
+            ["Términos", "/terminos"],
+            ["Privacidad", "/privacidad"],
+            ["Defensa al consumidor", "/contacto"],
           ]}
         />
       </div>

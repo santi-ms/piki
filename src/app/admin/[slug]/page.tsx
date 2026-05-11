@@ -16,6 +16,38 @@ export default async function AdminDashboard(props: {
   const business = await getMyBusinessBySlug(slug);
   if (!business) notFound();
 
+  const isPending = business.status === "pending_approval";
+  const isRejected = business.status === "rejected";
+  const isSuspended = business.status === "suspended";
+
+  if (isPending || isRejected || isSuspended) {
+    return (
+      <div className="px-4 md:px-8 py-12 max-w-xl mx-auto">
+        <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
+          <div className="size-16 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4 text-primary text-2xl">
+            {isPending ? "⏳" : isRejected ? "✕" : "⏸"}
+          </div>
+          <h1 className="text-headline-lg font-bold mb-2">
+            {isPending && "Tu comercio está en revisión"}
+            {isRejected && "Tu comercio fue rechazado"}
+            {isSuspended && "Tu comercio está suspendido"}
+          </h1>
+          <p className="text-body-md text-on-surface-variant mb-6">
+            {isPending &&
+              "Estamos revisando tus datos. Te avisamos por email apenas esté activo."}
+            {isRejected &&
+              "Si pensás que es un error, escribinos a soporte para revisarlo."}
+            {isSuspended &&
+              "Contactanos para resolver el motivo y reactivar tu cuenta."}
+          </p>
+          <p className="text-body-sm text-on-surface-variant">
+            Comercio: <strong>{business.name}</strong>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const [stats, activeOrders] = await Promise.all([
     getBusinessTodayStats(business.id),
     getBusinessOrders(business.id, "active"),

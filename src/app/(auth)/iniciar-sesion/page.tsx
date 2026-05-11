@@ -2,11 +2,15 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { loginAction } from "../actions";
 import { Loader2 } from "@/components/icons";
 
-export default function LoginPage() {
+function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
+  const params = useSearchParams();
+  const next = params.get("next") ?? "";
 
   return (
     <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card">
@@ -15,6 +19,7 @@ export default function LoginPage() {
         Iniciá sesión para seguir pidiendo en Oberá.
       </p>
       <form action={action} className="space-y-4">
+        {next && <input type="hidden" name="next" value={next} />}
         <label className="block">
           <span className="text-label-md text-on-surface-variant">Email</span>
           <input
@@ -51,12 +56,31 @@ export default function LoginPage() {
           Ingresar
         </button>
       </form>
-      <p className="text-body-sm text-center mt-6 text-on-surface-variant">
+      <div className="mt-4 text-center">
+        <Link
+          href="/recuperar"
+          className="text-body-sm text-on-surface-variant hover:text-on-surface"
+        >
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </div>
+      <p className="text-body-sm text-center mt-4 text-on-surface-variant">
         ¿No tenés cuenta?{" "}
-        <Link href="/registro" className="text-primary font-semibold">
+        <Link
+          href={next ? `/registro?next=${encodeURIComponent(next)}` : "/registro"}
+          className="text-primary font-semibold"
+        >
           Registrate
         </Link>
       </p>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TopBar } from "@/components/layout/top-bar";
 import { CategoryPills } from "@/components/category-pills";
 import { BusinessSearch } from "@/components/business-search";
 import { getCategories, getBusinesses } from "@/lib/queries";
+
+export const metadata: Metadata = {
+  title: "Inicio · Piki",
+  description:
+    "Pedí comida, farmacia, supermercado y más en Oberá. Delivery local en 30 minutos.",
+};
 
 export default async function HomePage(props: {
   searchParams: Promise<{ cat?: string }>;
