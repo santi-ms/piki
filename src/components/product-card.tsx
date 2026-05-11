@@ -1,0 +1,98 @@
+"use client";
+
+import Image from "next/image";
+import { Plus, Minus } from "@/components/icons";
+import { useCart } from "@/lib/cart-store";
+import { formatARS } from "@/lib/utils";
+
+type ProductCardProps = {
+  product: {
+    id: string;
+    name: string;
+    description?: string | null;
+    price: number;
+    image_url?: string | null;
+  };
+  business: { id: string; name: string; slug: string };
+};
+
+export function ProductCard({ product, business }: ProductCardProps) {
+  const inCart = useCart((s) =>
+    s.items.find((i) => i.productId === product.id),
+  );
+  const add = useCart((s) => s.add);
+  const inc = useCart((s) => s.inc);
+  const dec = useCart((s) => s.dec);
+
+  return (
+    <div className="flex items-center gap-3 bg-surface-container-lowest rounded-xl p-3 shadow-card">
+      {product.image_url ? (
+        <div className="relative size-20 rounded-lg overflow-hidden shrink-0 bg-surface-container-high">
+          <Image
+            src={product.image_url}
+            alt={product.name}
+            fill
+            sizes="80px"
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <div className="size-20 rounded-lg bg-surface-container-high shrink-0" />
+      )}
+      <div className="flex-1 min-w-0">
+        <h4 className="text-body-md font-semibold text-on-surface line-clamp-1">
+          {product.name}
+        </h4>
+        {product.description ? (
+          <p className="text-body-sm text-on-surface-variant line-clamp-2">
+            {product.description}
+          </p>
+        ) : null}
+        <p className="text-body-md font-bold text-primary mt-1">
+          {formatARS(product.price)}
+        </p>
+      </div>
+      <div className="shrink-0">
+        {inCart ? (
+          <div className="flex items-center gap-2 bg-primary-container/20 rounded-full p-1">
+            <button
+              type="button"
+              onClick={() => dec(product.id)}
+              aria-label="Quitar uno"
+              className="size-8 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center"
+            >
+              <Minus className="size-4" />
+            </button>
+            <span className="text-body-md font-bold text-on-surface w-5 text-center">
+              {inCart.quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => inc(product.id)}
+              aria-label="Agregar uno"
+              className="size-8 rounded-full bg-primary text-on-primary flex items-center justify-center"
+            >
+              <Plus className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() =>
+              add(business, {
+                productId: product.id,
+                name: product.name,
+                price: product.price,
+                imageUrl: product.image_url,
+              })
+            }
+            className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-105 transition"
+            aria-label={`Agregar ${product.name} al carrito`}
+          >
+            <Plus className="size-5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
