@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getMyBusinessBySlug, getBusinessOrders } from "@/lib/owner-queries";
+import { formatARS } from "@/lib/utils";
+
+export default async function AdminOrdersPage(props: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ scope?: "all" | "active" }>;
+}) {
+  const { slug } = await props.params;
+  const { scope = "active" } = await props.searchParams;
+  const business = await getMyBusinessBySlug(slug);
+  if (!business) notFound();
+
+  const orders = await getBusinessOrders(business.id, scope);
+
+  return (
+    <div className="px-4 md:px-8 py-6 max-w-5xl mx-auto">
+      <h1 className="text-headline-lg font-bold mb-1">Pedidos</h1>
+      <p className="text-body-sm text-on-surface-variant mb-4">
+        Gestioná lo que está entrando ahora.
+      </p>
+
+      <div className="flex gap-2 mb-4">
+        <Tab href={`/admin/${slug}/pedidos`} active={scope === "active"}>
+          Activos
+        </Tab>
+        <Tab href={`/admin/${slug}/pedidos?scope=all`} active={scope === "all"}>
+          Todos
+        </Tab>
+      </div>
+
+      {orders.length === 0 ? (
+        <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
+          No hay pedidos en esta vista.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {orders.map((o) => (
+            <li key={o.id}>
+              <Link
+                href={`/admin/${slug}/pedidos/${o.id}`}
+                className="block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform"
+              >
+                <div className="flex items-center justify-between gap-3 mb-1">
+                  <p className="text-body-md font-semibold">
+                    Pedido #{o.order_number}
+                    <span className="text-on-surface-variant font-normal">
+                      {" "}
+                      · {o.customer?.full_name ?? "Cliente"}
+                    </span>
+                  </p>
+                  <StatusBadge status={o.status as string} />
+                </div>
+                <p className="text-body-sm text-on-surface-variant">
+                  {o.items?.length ?? 0} producto(s) ·{" "}
+                  {new Date(o.created_at).toLocaleString("es-AR", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}
+                </p>
+                <p className="text-body-md font-bold text-primary mt-1">
+                  {formatARS(Number(o.total))}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Tab({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`px-4 py-2 rounded-full text-body-sm font-semibold ${
+        active
+          ? "bg-primary text-on-primary"
+          : "bg-surface-container text-on-surface-variant"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+const STATUS_BADGE: Record<string, string> = {
+  pending_business: "bg-error-container text-on-error-container",
+  preparing: "bg-tertiary-container/30 text-on-tertiary-container",
+  ready_for_pickup: "bg-tertiary-container/30 text-on-tertiary-container",
+  awaiting_rider: "bg-secondary-container/30 text-on-secondary-container",
+  picked_up: "bg-tertiary-container/30 text-on-tertiary-container",
+  in_transit: "bg-tertiary-container/30 text-on-tertiary-container",
+  delivered: "bg-success/15 text-success",
+  cancelled: "bg-surface-container-high text-on-surface-variant",
+  rejected_by_business: "bg-error-container text-on-error-container",
+};
+const STATUS_LABEL: Record<string, string> = {
+  pending_business: "Pendiente",
+  preparing: "Preparando",
+  ready_for_pickup: "Listo",
+  awaiting_rider: "Buscando rider",
+  picked_up: "Retirado",
+  in_transit: "En camino",
+  delivered: "Entregado",
+  cancelled: "Cancelado",
+  rejected_by_business: "Rechazado",
+};
+function StatusBadge({ status }: { status: string }) {
+  return (
+    <span
+      className={`shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full ${
+        STATUS_BADGE[status] ?? "bg-surface-container-high"
+      }`}
+    >
+      {STATUS_LABEL[status] ?? status}
+    </span>
+  );
+}

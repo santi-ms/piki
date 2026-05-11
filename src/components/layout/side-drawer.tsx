@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ListOrdered, Heart, User } from "@/components/icons";
+import { Home, ListOrdered, Heart, User, Store } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -12,7 +12,7 @@ const items = [
   { href: "/perfil", label: "Perfil", icon: User },
 ];
 
-export function SideDrawer() {
+export function SideDrawer({ isOwner = false }: { isOwner?: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="hidden md:flex flex-col h-screen sticky top-0 w-72 shrink-0 bg-surface-container-low border-r border-outline-variant/60 py-6 px-3 z-40">
@@ -44,6 +44,17 @@ export function SideDrawer() {
           );
         })}
       </ul>
+      {isOwner && (
+        <div className="px-2 mt-2 mb-2">
+          <Link
+            href="/admin"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-body-md font-semibold bg-primary text-on-primary hover:opacity-95"
+          >
+            <Store className="size-5" />
+            Panel del comercio
+          </Link>
+        </div>
+      )}
       <div className="px-4 pt-6 border-t border-outline-variant/40">
         <p className="text-label-md text-on-surface-variant">Versión MVP</p>
       </div>

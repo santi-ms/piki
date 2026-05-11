@@ -8,8 +8,13 @@ import {
   MapPin,
   CircleEllipsis,
 } from "@/components/icons";
-import { getMyOrder } from "@/lib/queries";
+import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
+import {
+  CustomerCancel,
+  OrderRealtimeWatcher,
+  RatingForm,
+} from "./_client";
 
 const STATUS_LABEL: Record<string, { label: string; description: string }> = {
   pending_payment: {
@@ -60,7 +65,10 @@ export default async function OrderDetailPage(props: {
 }) {
   const { id } = await props.params;
   const { nuevo } = await props.searchParams;
-  const order = await getMyOrder(id);
+  const [order, rating] = await Promise.all([
+    getMyOrder(id),
+    getMyOrderRating(id),
+  ]);
   if (!order) notFound();
 
   const status = STATUS_LABEL[order.status] ?? {
@@ -91,6 +99,16 @@ export default async function OrderDetailPage(props: {
           </p>
         </div>
       </div>
+
+      <OrderRealtimeWatcher orderId={order.id} status={order.status as string} />
+
+      <RatingForm
+        orderId={order.id}
+        hasRating={Boolean(rating)}
+        status={order.status as string}
+      />
+
+      <CustomerCancel orderId={order.id} status={order.status as string} />
 
       {nuevo && (
         <div className="bg-primary-container/20 border border-primary/30 text-on-surface rounded-2xl p-4 mb-4">
