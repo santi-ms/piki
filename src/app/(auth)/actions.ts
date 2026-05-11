@@ -18,7 +18,7 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   if (error) return { error: "Email o contraseña incorrectos." };
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/inicio");
 }
 
 export async function signupAction(_prev: unknown, formData: FormData) {
@@ -43,7 +43,7 @@ export async function signupAction(_prev: unknown, formData: FormData) {
   if (error) return { error: error.message };
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/inicio");
 }
 
 export async function logoutAction() {

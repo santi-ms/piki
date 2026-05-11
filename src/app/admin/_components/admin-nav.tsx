@@ -25,7 +25,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
     <nav className="md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 bg-surface-container-low border-b md:border-b-0 md:border-r border-outline-variant/60 flex md:flex-col items-stretch z-30">
       <div className="px-5 py-4 flex md:flex-col md:items-start gap-4 md:gap-3 items-center justify-between flex-1 md:flex-none">
         <Link
-          href="/"
+          href="/inicio"
           className="text-headline-md text-primary font-black flex items-center gap-1"
         >
           <ChevronLeft className="size-4" />

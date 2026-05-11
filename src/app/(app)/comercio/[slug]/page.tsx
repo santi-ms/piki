@@ -41,7 +41,7 @@ export default async function BusinessPage(props: {
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-on-surface/60 to-transparent" />
         <Link
-          href="/"
+          href="/inicio"
           className="absolute top-4 left-4 size-10 rounded-full bg-surface-container-lowest/90 backdrop-blur flex items-center justify-center text-on-surface shadow-card"
           aria-label="Volver"
         >

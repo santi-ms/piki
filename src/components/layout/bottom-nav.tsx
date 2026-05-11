@@ -6,7 +6,7 @@ import { Home, ListOrdered, Heart, User } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const items = [
-  { href: "/", label: "Inicio", icon: Home },
+  { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/pedidos", label: "Pedidos", icon: ListOrdered },
   { href: "/favoritos", label: "Favoritos", icon: Heart },
   { href: "/perfil", label: "Perfil", icon: User },
@@ -19,7 +19,7 @@ export function BottomNav() {
       <ul className="grid grid-cols-4">
         {items.map(({ href, label, icon: Icon }) => {
           const active =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
+            href === "/inicio" ? pathname === "/inicio" : pathname.startsWith(href);
           return (
             <li key={href}>
               <Link

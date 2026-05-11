@@ -19,7 +19,7 @@ export function CategoryPills({
     <div className="overflow-x-auto no-scrollbar -mx-4 md:mx-0 px-4 md:px-0">
       <div className="flex gap-3 min-w-max">
         <Link
-          href="/"
+          href="/inicio"
           className={`shrink-0 flex flex-col items-center gap-1.5 ${
             !active ? "text-primary" : "text-on-surface-variant"
           }`}
