@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { logoutAction } from "@/app/(auth)/actions";
-import { LogOut, User } from "@/components/icons";
+import { LogOut, User, Store } from "@/components/icons";
 
 export default async function PerfilPage() {
   const supabase = await createClient();
@@ -60,6 +60,15 @@ export default async function PerfilPage() {
           </>
         ) : null}
       </div>
+      {(profile?.role === "business" || profile?.role === "admin") && (
+        <Link
+          href="/admin"
+          className="w-full flex items-center justify-center gap-2 bg-primary text-on-primary font-semibold py-3 rounded-full mb-3"
+        >
+          <Store className="size-4" />
+          Ir al panel del comercio
+        </Link>
+      )}
       <form action={logoutAction}>
         <button
           type="submit"

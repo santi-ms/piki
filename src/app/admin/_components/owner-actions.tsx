@@ -1,0 +1,168 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  acceptOrderAction,
+  rejectOrderAction,
+  markReadyAction,
+  requestRiderAction,
+  markDeliveredAction,
+} from "../actions";
+import { Loader2 } from "@/components/icons";
+
+export function OwnerActions({
+  slug,
+  orderId,
+  status,
+}: {
+  slug: string;
+  orderId: string;
+  status: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [showReject, setShowReject] = useState(false);
+  const [reason, setReason] = useState("");
+
+  const run = (fn: () => Promise<{ ok: true } | { error: string }>) => {
+    setError(null);
+    startTransition(async () => {
+      const r = await fn();
+      if ("error" in r) setError(r.error);
+      else router.refresh();
+    });
+  };
+
+  if (
+    status === "delivered" ||
+    status === "cancelled" ||
+    status === "rejected_by_business"
+  ) {
+    return (
+      <p className="text-body-sm text-on-surface-variant bg-surface-container rounded-xl px-4 py-3 mb-4">
+        Este pedido ya está cerrado.
+      </p>
+    );
+  }
+
+  return (
+    <section className="bg-primary-container/10 border border-primary/20 rounded-2xl p-4 mb-4">
+      <p className="text-label-md text-on-surface-variant mb-2">Acciones</p>
+      <div className="flex flex-wrap gap-2">
+        {status === "pending_business" && (
+          <>
+            <Btn primary onClick={() => run(() => acceptOrderAction(slug, orderId))} pending={pending}>
+              Aceptar
+            </Btn>
+            <Btn
+              ghost
+              onClick={() => setShowReject((s) => !s)}
+              pending={false}
+            >
+              Rechazar
+            </Btn>
+          </>
+        )}
+        {status === "preparing" && (
+          <Btn primary onClick={() => run(() => markReadyAction(slug, orderId))} pending={pending}>
+            Marcar como listo
+          </Btn>
+        )}
+        {status === "ready_for_pickup" && (
+          <>
+            <Btn
+              primary
+              onClick={() => run(() => requestRiderAction(slug, orderId))}
+              pending={pending}
+            >
+              Pedir rider
+            </Btn>
+            <Btn
+              ghost
+              onClick={() => run(() => markDeliveredAction(slug, orderId))}
+              pending={pending}
+            >
+              Marcar entregado
+            </Btn>
+          </>
+        )}
+        {(status === "awaiting_rider" ||
+          status === "picked_up" ||
+          status === "in_transit") && (
+          <Btn primary onClick={() => run(() => markDeliveredAction(slug, orderId))} pending={pending}>
+            Marcar entregado
+          </Btn>
+        )}
+      </div>
+
+      {showReject && (
+        <div className="mt-3 space-y-2">
+          <textarea
+            rows={2}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Motivo del rechazo (opcional)"
+            className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
+          />
+          <div className="flex gap-2 justify-end">
+            <Btn ghost onClick={() => setShowReject(false)} pending={false}>
+              Cancelar
+            </Btn>
+            <Btn
+              danger
+              onClick={() =>
+                run(() => rejectOrderAction(slug, orderId, reason || undefined))
+              }
+              pending={pending}
+            >
+              Confirmar rechazo
+            </Btn>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-3">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Btn({
+  children,
+  onClick,
+  pending,
+  primary,
+  ghost,
+  danger,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  pending: boolean;
+  primary?: boolean;
+  ghost?: boolean;
+  danger?: boolean;
+}) {
+  const cls = primary
+    ? "bg-primary text-on-primary"
+    : danger
+    ? "bg-error text-on-error"
+    : ghost
+    ? "bg-surface-container text-on-surface-variant"
+    : "bg-surface-container-high text-on-surface";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={pending}
+      className={`${cls} font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60`}
+    >
+      {pending && <Loader2 className="size-4 animate-spin" />}
+      {children}
+    </button>
+  );
+}

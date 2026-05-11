@@ -103,6 +103,20 @@ export async function getMyOrders() {
   return data ?? [];
 }
 
+export async function getMyOrderRating(orderId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("ratings")
+    .select("id, business_stars, business_comment, created_at")
+    .eq("order_id", orderId)
+    .eq("customer_id", user.id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function getMyOrder(orderId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

@@ -1139,6 +1139,216 @@ export type Database = {
             }
             Returns: string
           }
+      business_accept_order: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_mark_delivered: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_mark_ready: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_reject_order: {
+        Args: { p_order_id: string; p_reason?: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_request_rider: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
       create_order: {
         Args: {
@@ -1151,6 +1361,56 @@ export type Database = {
           p_payment_method: Database["public"]["Enums"]["payment_method"]
         }
         Returns: string
+      }
+      create_rating: {
+        Args: {
+          p_business_comment?: string
+          p_business_stars: number
+          p_order_id: string
+        }
+        Returns: string
+      }
+      customer_cancel_order: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       disablelongtransactions: { Args: never; Returns: string }
       dropgeometrycolumn:
