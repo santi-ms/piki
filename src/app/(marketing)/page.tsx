@@ -63,7 +63,7 @@ function Header() {
             Iniciar sesión
           </Link>
           <Link
-            href="/inicio"
+            href="/registro?tipo=cliente"
             className="inline-flex items-center px-4 py-2 rounded-full text-body-sm font-bold bg-primary text-on-primary hover:opacity-95"
           >
             Probar Piki
@@ -114,18 +114,18 @@ function Hero() {
           <Reveal delay={240}>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Link
-                href="/inicio"
+                href="/registro?tipo=cliente"
                 className="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-bold px-6 py-4 rounded-full text-body-md hover:opacity-95 shadow-floating"
               >
                 Empezar a pedir
                 <ChevronRight className="size-4" />
               </Link>
-              <a
-                href="#comercios"
+              <Link
+                href="/registro?tipo=comercio"
                 className="inline-flex items-center justify-center gap-2 bg-surface-container-lowest border border-outline-variant/60 text-on-surface font-bold px-6 py-4 rounded-full text-body-md hover:bg-surface-container"
               >
                 Sumá tu comercio
-              </a>
+              </Link>
             </div>
           </Reveal>
 
@@ -433,7 +433,7 @@ function ForBusinesses() {
               ))}
             </ul>
             <Link
-              href="/iniciar-sesion?next=/admin"
+              href="/registro?tipo=comercio"
               className="inline-flex items-center gap-2 bg-primary text-on-primary font-bold px-6 py-4 rounded-full text-body-md shadow-floating hover:opacity-95"
             >
               Sumá tu comercio
@@ -542,7 +542,7 @@ function ForRiders() {
               ))}
             </div>
             <Link
-              href="/rider/onboarding"
+              href="/registro?tipo=repartidor"
               className="inline-flex items-center gap-2 bg-tertiary text-on-tertiary font-bold px-6 py-4 rounded-full text-body-md shadow-floating hover:opacity-95"
             >
               Sumate como rider
@@ -798,14 +798,14 @@ function FinalCTA() {
             </p>
             <div className="relative flex flex-col sm:flex-row gap-3 justify-center">
               <Link
-                href="/inicio"
+                href="/registro?tipo=cliente"
                 className="inline-flex items-center justify-center gap-2 bg-on-primary text-primary font-bold px-7 py-4 rounded-full text-body-md hover:opacity-95"
               >
-                Abrir Piki
+                Crear cuenta
                 <ChevronRight className="size-4" />
               </Link>
               <Link
-                href="/iniciar-sesion?next=/admin"
+                href="/registro?tipo=comercio"
                 className="inline-flex items-center justify-center gap-2 border-2 border-on-primary/40 text-on-primary font-bold px-7 py-4 rounded-full text-body-md hover:bg-on-primary/10"
               >
                 Sumar mi comercio
