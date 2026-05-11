@@ -13,7 +13,6 @@ import {
   Gift,
   Store,
   MapPin,
-  Heart,
 } from "@/components/icons";
 import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
@@ -99,16 +98,6 @@ function Hero() {
       <div className="max-w-7xl mx-auto px-4 md:px-8 pt-12 md:pt-20 pb-20 md:pb-32 grid md:grid-cols-2 gap-12 items-center">
         <div>
           <Reveal>
-            <div className="inline-flex items-center gap-2 bg-surface-container-low border border-outline-variant/40 rounded-full px-3 py-1.5 mb-6">
-              <span className="size-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-label-md font-bold text-on-surface">
-                Hecho en Oberá
-              </span>
-              <Heart className="size-3.5 fill-primary text-primary" />
-            </div>
-          </Reveal>
-
-          <Reveal delay={80}>
             <h1 className="text-[40px] md:text-[64px] font-black leading-[1.05] tracking-tight text-on-surface">
               Pedí lo de tu cuadra.{" "}
               <span className="text-primary">Sin moverte.</span>
