@@ -1,0 +1,143 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Bike, Clock, MapPin } from "@/components/icons";
+import {
+  getMyRider,
+  getAvailablePickups,
+  getMyActiveDeliveries,
+} from "@/lib/rider-queries";
+import { formatARS } from "@/lib/utils";
+import { AvailabilityToggle } from "./_components/availability-toggle";
+import { ClaimButton } from "./_components/claim-button";
+
+export default async function RiderHome() {
+  const rider = await getMyRider();
+  if (!rider) redirect("/rider/onboarding");
+
+  const [pickups, mine] = await Promise.all([
+    getAvailablePickups(),
+    getMyActiveDeliveries(rider.id),
+  ]);
+
+  return (
+    <div className="px-4 md:px-8 py-6 max-w-3xl mx-auto">
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-headline-lg font-bold">¡Hola!</h1>
+          <p className="text-body-sm text-on-surface-variant">
+            {rider.total_deliveries} entregas ·{" "}
+            {rider.vehicle_type === "moto"
+              ? "Moto"
+              : rider.vehicle_type === "auto"
+              ? "Auto"
+              : rider.vehicle_type === "bicicleta"
+              ? "Bici"
+              : "A pie"}
+            {rider.vehicle_plate ? ` · ${rider.vehicle_plate}` : ""}
+          </p>
+        </div>
+        <AvailabilityToggle current={rider.availability as string} />
+      </div>
+
+      {mine.length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-headline-md font-semibold mb-3">
+            En curso ({mine.length})
+          </h2>
+          <ul className="space-y-3">
+            {mine.map((o) => (
+              <li key={o.id}>
+                <Link
+                  href={`/rider/${o.id}`}
+                  className="block bg-primary-container/10 border border-primary/30 rounded-2xl p-4 shadow-card"
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-body-md font-semibold">
+                      Pedido #{o.order_number}
+                    </p>
+                    <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-primary text-on-primary">
+                      {o.status === "picked_up" ? "Retirado" : "En camino"}
+                    </span>
+                  </div>
+                  <p className="text-body-sm text-on-surface-variant">
+                    {o.business?.name} · {o.business?.street} {o.business?.number ?? ""}
+                  </p>
+                  <p className="text-body-md font-bold text-primary mt-1">
+                    +{formatARS(Number(o.delivery_fee))}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <h2 className="text-headline-md font-semibold mb-3">
+          Pedidos disponibles ({pickups.length})
+        </h2>
+        {pickups.length === 0 ? (
+          <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
+            No hay pedidos esperando rider en este momento.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {pickups.map((o) => {
+              const addr = (o.delivery_address_snapshot ?? {}) as Record<
+                string,
+                string | number | null
+              >;
+              return (
+                <li
+                  key={o.id}
+                  className="bg-surface-container-lowest rounded-2xl p-4 shadow-card"
+                >
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <p className="text-body-md font-semibold">
+                      Pedido #{o.order_number}
+                    </p>
+                    <span className="text-headline-md font-bold text-primary">
+                      +{formatARS(Number(o.delivery_fee))}
+                    </span>
+                  </div>
+                  <div className="space-y-1 text-body-sm">
+                    <p className="flex items-start gap-2">
+                      <Bike className="size-4 mt-0.5 text-primary shrink-0" />
+                      <span>
+                        <span className="font-semibold">{o.business?.name}</span>
+                        <br />
+                        <span className="text-on-surface-variant">
+                          {o.business?.street} {o.business?.number ?? ""}
+                        </span>
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <MapPin className="size-4 mt-0.5 text-secondary shrink-0" />
+                      <span>
+                        <span className="font-semibold">Entregar en</span>
+                        <br />
+                        <span className="text-on-surface-variant">
+                          {addr.street} {addr.number ?? ""}
+                          {addr.neighborhood ? ` · ${addr.neighborhood}` : ""}
+                        </span>
+                      </span>
+                    </p>
+                    {o.distance_km ? (
+                      <p className="flex items-center gap-2 text-on-surface-variant">
+                        <Clock className="size-4" />
+                        {Number(o.distance_km).toFixed(1)} km
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="mt-3">
+                    <ClaimButton orderId={o.id} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

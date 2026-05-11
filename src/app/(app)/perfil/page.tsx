@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { logoutAction } from "@/app/(auth)/actions";
-import { LogOut, User, Store } from "@/components/icons";
+import { LogOut, User, Store, Bike } from "@/components/icons";
 
 export default async function PerfilPage() {
   const supabase = await createClient();
@@ -67,6 +67,23 @@ export default async function PerfilPage() {
         >
           <Store className="size-4" />
           Ir al panel del comercio
+        </Link>
+      )}
+      {profile?.role === "rider" ? (
+        <Link
+          href="/rider"
+          className="w-full flex items-center justify-center gap-2 bg-tertiary text-on-tertiary font-semibold py-3 rounded-full mb-3"
+        >
+          <Bike className="size-4" />
+          Ir a la app del rider
+        </Link>
+      ) : (
+        <Link
+          href="/rider/onboarding"
+          className="w-full flex items-center justify-center gap-2 bg-surface-container-high text-on-surface font-semibold py-3 rounded-full mb-3"
+        >
+          <Bike className="size-4" />
+          Sumarme como rider
         </Link>
       )}
       <form action={logoutAction}>

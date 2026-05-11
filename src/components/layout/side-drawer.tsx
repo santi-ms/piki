@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ListOrdered, Heart, User, Store } from "@/components/icons";
+import { Home, ListOrdered, Heart, User, Store, Bike } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -12,7 +12,13 @@ const items = [
   { href: "/perfil", label: "Perfil", icon: User },
 ];
 
-export function SideDrawer({ isOwner = false }: { isOwner?: boolean }) {
+export function SideDrawer({
+  isOwner = false,
+  isRider = false,
+}: {
+  isOwner?: boolean;
+  isRider?: boolean;
+}) {
   const pathname = usePathname();
   return (
     <nav className="hidden md:flex flex-col h-screen sticky top-0 w-72 shrink-0 bg-surface-container-low border-r border-outline-variant/60 py-6 px-3 z-40">
@@ -45,13 +51,24 @@ export function SideDrawer({ isOwner = false }: { isOwner?: boolean }) {
         })}
       </ul>
       {isOwner && (
-        <div className="px-2 mt-2 mb-2">
+        <div className="px-2 mt-2 mb-1">
           <Link
             href="/admin"
             className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-body-md font-semibold bg-primary text-on-primary hover:opacity-95"
           >
             <Store className="size-5" />
             Panel del comercio
+          </Link>
+        </div>
+      )}
+      {isRider && (
+        <div className="px-2 mt-2 mb-1">
+          <Link
+            href="/rider"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-body-md font-semibold bg-tertiary text-on-tertiary hover:opacity-95"
+          >
+            <Bike className="size-5" />
+            App del rider
           </Link>
         </div>
       )}

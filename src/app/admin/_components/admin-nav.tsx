@@ -7,6 +7,8 @@ import {
   ListOrdered,
   Store,
   ChevronLeft,
+  ShoppingBag,
+  User,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +76,18 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
               active={pathname.startsWith(`/admin/${current.slug}/pedidos`)}
               icon={<ListOrdered className="size-4" />}
               label="Pedidos"
+            />
+            <NavItem
+              href={`/admin/${current.slug}/menu`}
+              active={pathname.startsWith(`/admin/${current.slug}/menu`)}
+              icon={<ShoppingBag className="size-4" />}
+              label="Menú"
+            />
+            <NavItem
+              href={`/admin/${current.slug}/configuracion`}
+              active={pathname.startsWith(`/admin/${current.slug}/configuracion`)}
+              icon={<User className="size-4" />}
+              label="Comercio"
             />
           </ul>
         </div>
