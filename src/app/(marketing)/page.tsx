@@ -67,7 +67,7 @@ function Header() {
             href="/inicio"
             className="inline-flex items-center px-4 py-2 rounded-full text-body-sm font-bold bg-primary text-on-primary hover:opacity-95"
           >
-            Abrir Piki
+            Probar Piki
           </Link>
         </div>
       </div>
