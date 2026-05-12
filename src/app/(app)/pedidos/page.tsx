@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ListOrdered } from "@/components/icons";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyOrders } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 
@@ -25,10 +25,7 @@ const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
 };
 
 export default async function PedidosPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) {
     return (

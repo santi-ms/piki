@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { logoutAction } from "@/app/(auth)/actions";
 import {
   LogOut,
@@ -12,10 +13,7 @@ import {
 } from "@/components/icons";
 
 export default async function PerfilPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, role } = await getCurrentUserWithRole();
 
   if (!user) {
     return (
@@ -45,9 +43,10 @@ export default async function PerfilPage() {
     );
   }
 
+  const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, phone")
+    .select("full_name, phone")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -81,7 +80,7 @@ export default async function PerfilPage() {
           label="Mis direcciones"
         />
       </ul>
-      {(profile?.role === "business" || profile?.role === "admin") && (
+      {(role === "business" || role === "admin") && (
         <Link
           href="/admin"
           className="w-full flex items-center justify-center gap-2 bg-primary text-on-primary font-semibold py-3 rounded-full mb-3"
@@ -90,7 +89,7 @@ export default async function PerfilPage() {
           Ir al panel del comercio
         </Link>
       )}
-      {profile?.role === "rider" ? (
+      {role === "rider" ? (
         <Link
           href="/rider"
           className="w-full flex items-center justify-center gap-2 bg-tertiary text-on-tertiary font-semibold py-3 rounded-full mb-3"

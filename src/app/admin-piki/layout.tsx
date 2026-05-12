@@ -1,24 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 
 export default async function AdminPikiLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, role } = await getCurrentUserWithRole();
   if (!user) redirect("/iniciar-sesion?next=/admin-piki");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profile?.role !== "admin") redirect("/inicio");
+  if (role !== "admin") redirect("/inicio");
 
   return (
     <div className="min-h-dvh bg-background">

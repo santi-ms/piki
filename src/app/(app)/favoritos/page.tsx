@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { Heart } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { BusinessCard } from "@/components/business-card";
 
 export default async function FavoritosPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) {
     return (
@@ -29,6 +27,7 @@ export default async function FavoritosPage() {
     );
   }
 
+  const supabase = await createClient();
   const { data } = await supabase
     .from("favorites")
     .select(

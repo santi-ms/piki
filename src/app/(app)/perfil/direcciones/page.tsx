@@ -1,16 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, MapPin } from "@/components/icons";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyAddresses } from "@/lib/queries";
 import { AddressList } from "./address-list";
 import { AddAddressForm } from "./add-address-form";
 
 export default async function DireccionesPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/iniciar-sesion?next=/perfil/direcciones");
 
   const addresses = await getMyAddresses();

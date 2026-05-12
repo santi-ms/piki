@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
 
 export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
 
@@ -68,9 +69,9 @@ export async function getBusinessBySlug(slug: string) {
 }
 
 export async function getMyAddresses() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return [];
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("addresses")
     .select(
@@ -84,9 +85,9 @@ export async function getMyAddresses() {
 }
 
 export async function getMyOrders() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return [];
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("orders")
     .select(
@@ -104,9 +105,9 @@ export async function getMyOrders() {
 }
 
 export async function getMyOrderRating(orderId: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return null;
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("ratings")
     .select("id, business_stars, business_comment, created_at")
@@ -118,9 +119,9 @@ export async function getMyOrderRating(orderId: string) {
 }
 
 export async function getMyOrder(orderId: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return null;
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("orders")
     .select(
