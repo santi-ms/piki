@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { signupAction } from "../actions";
-import { Loader2, ShoppingBag, Store, Bike } from "@/components/icons";
+import { Loader2, ShoppingBag, Store, Bike, Mail } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 type Tipo = "cliente" | "comercio" | "repartidor";
@@ -62,6 +62,32 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
   const [tipo, setTipo] = useState<Tipo>(initial);
   const tab = TABS.find((t) => t.key === tipo)!;
   const [state, action, pending] = useActionState(signupAction, null);
+
+  if (state && "sent" in state && state.sent) {
+    return (
+      <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
+        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary-container">
+          <Mail className="size-6 text-on-primary-container" />
+        </div>
+        <h1 className="text-headline-lg font-bold mb-1">Revisá tu email</h1>
+        <p className="text-body-sm text-on-surface-variant mb-4">
+          Te mandamos un link de confirmación a{" "}
+          <span className="font-semibold text-on-surface">{state.email}</span>.
+          Hacé clic ahí para activar tu cuenta.
+        </p>
+        <p className="text-body-sm text-on-surface-variant">
+          ¿No te llegó? Revisá spam o{" "}
+          <Link
+            href="/iniciar-sesion"
+            className="text-primary font-semibold"
+          >
+            iniciar sesión
+          </Link>
+          .
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card">
