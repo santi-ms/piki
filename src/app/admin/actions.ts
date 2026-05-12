@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import {
+  notifyCustomer,
+  notifyRidersNewPickup,
+} from "@/lib/push/notifications";
 
 type Result = { ok: true } | { error: string };
 
@@ -27,6 +31,7 @@ export async function acceptOrderAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
+  if ("ok" in r) await notifyCustomer(orderId, "accepted");
   return r;
 }
 
@@ -39,6 +44,7 @@ export async function rejectOrderAction(
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
+  if ("ok" in r) await notifyCustomer(orderId, "rejected");
   return r;
 }
 
@@ -46,6 +52,7 @@ export async function markReadyAction(slug: string, orderId: string) {
   const r = await callRpc("business_mark_ready", orderId);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
+  if ("ok" in r) await notifyCustomer(orderId, "ready");
   return r;
 }
 
@@ -53,6 +60,7 @@ export async function requestRiderAction(slug: string, orderId: string) {
   const r = await callRpc("business_request_rider", orderId);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
+  if ("ok" in r) await notifyRidersNewPickup(orderId);
   return r;
 }
 
@@ -60,6 +68,7 @@ export async function markDeliveredAction(slug: string, orderId: string) {
   const r = await callRpc("business_mark_delivered", orderId);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
+  if ("ok" in r) await notifyCustomer(orderId, "delivered");
   return r;
 }
 
