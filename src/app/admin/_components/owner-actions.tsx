@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   acceptOrderAction,
   rejectOrderAction,
@@ -10,6 +11,14 @@ import {
   markDeliveredAction,
 } from "../actions";
 import { Loader2 } from "@/components/icons";
+
+const SUCCESS_LABEL: Record<string, string> = {
+  accept: "Pedido aceptado",
+  reject: "Pedido rechazado",
+  ready: "Marcado como listo",
+  rider: "Buscando rider",
+  delivered: "Pedido entregado",
+};
 
 export function OwnerActions({
   slug,
@@ -26,12 +35,20 @@ export function OwnerActions({
   const [showReject, setShowReject] = useState(false);
   const [reason, setReason] = useState("");
 
-  const run = (fn: () => Promise<{ ok: true } | { error: string }>) => {
+  const run = (
+    fn: () => Promise<{ ok: true } | { error: string }>,
+    key: keyof typeof SUCCESS_LABEL,
+  ) => {
     setError(null);
     startTransition(async () => {
       const r = await fn();
-      if ("error" in r) setError(r.error);
-      else router.refresh();
+      if ("error" in r) {
+        setError(r.error);
+        toast.error(r.error);
+      } else {
+        toast.success(SUCCESS_LABEL[key]);
+        router.refresh();
+      }
     });
   };
 
@@ -53,7 +70,7 @@ export function OwnerActions({
       <div className="flex flex-wrap gap-2">
         {status === "pending_business" && (
           <>
-            <Btn primary onClick={() => run(() => acceptOrderAction(slug, orderId))} pending={pending}>
+            <Btn primary onClick={() => run(() => acceptOrderAction(slug, orderId), "accept")} pending={pending}>
               Aceptar
             </Btn>
             <Btn
@@ -66,7 +83,7 @@ export function OwnerActions({
           </>
         )}
         {status === "preparing" && (
-          <Btn primary onClick={() => run(() => markReadyAction(slug, orderId))} pending={pending}>
+          <Btn primary onClick={() => run(() => markReadyAction(slug, orderId), "ready")} pending={pending}>
             Marcar como listo
           </Btn>
         )}
@@ -74,14 +91,14 @@ export function OwnerActions({
           <>
             <Btn
               primary
-              onClick={() => run(() => requestRiderAction(slug, orderId))}
+              onClick={() => run(() => requestRiderAction(slug, orderId), "rider")}
               pending={pending}
             >
               Pedir rider
             </Btn>
             <Btn
               ghost
-              onClick={() => run(() => markDeliveredAction(slug, orderId))}
+              onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")}
               pending={pending}
             >
               Marcar entregado
@@ -91,7 +108,7 @@ export function OwnerActions({
         {(status === "awaiting_rider" ||
           status === "picked_up" ||
           status === "in_transit") && (
-          <Btn primary onClick={() => run(() => markDeliveredAction(slug, orderId))} pending={pending}>
+          <Btn primary onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")} pending={pending}>
             Marcar entregado
           </Btn>
         )}
@@ -113,7 +130,10 @@ export function OwnerActions({
             <Btn
               danger
               onClick={() =>
-                run(() => rejectOrderAction(slug, orderId, reason || undefined))
+                run(
+                  () => rejectOrderAction(slug, orderId, reason || undefined),
+                  "reject",
+                )
               }
               pending={pending}
             >

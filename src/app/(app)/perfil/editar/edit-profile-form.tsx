@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { toast } from "sonner";
 import { changePasswordAction, updateProfileAction } from "./actions";
 import { Loader2 } from "@/components/icons";
 
@@ -18,6 +19,19 @@ export function EditProfileForm({
     changePasswordAction,
     null,
   );
+
+  useEffect(() => {
+    if (!pState) return;
+    if ("error" in pState && pState.error) toast.error(pState.error);
+    else if ("ok" in pState && pState.ok) toast.success("Datos actualizados");
+  }, [pState]);
+
+  useEffect(() => {
+    if (!wState) return;
+    if ("error" in wState && wState.error) toast.error(wState.error);
+    else if ("ok" in wState && wState.ok)
+      toast.success("Contraseña actualizada");
+  }, [wState]);
 
   return (
     <div className="space-y-6">
