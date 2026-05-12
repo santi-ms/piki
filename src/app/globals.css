@@ -130,6 +130,24 @@ html { scroll-behavior: smooth; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* Tailwind v4 preflight applies `img { max-width: 100%; height: auto; }`
+   which collapses Leaflet's tile + marker images to 0×0 and leaves the
+   map looking blank. Restore Leaflet's intrinsic sizing inside its
+   containers. */
+.leaflet-container img {
+  max-width: none !important;
+}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-layer img,
+.leaflet-container .leaflet-overlay-pane svg {
+  max-width: none !important;
+  width: auto;
+  height: auto;
+}
+
 @keyframes bounce-slow {
   0%, 100% { transform: translateY(0) rotate(-6deg); }
   50% { transform: translateY(-10px) rotate(-6deg); }

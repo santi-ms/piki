@@ -66,6 +66,11 @@ export function LocationPicker({
 
       mapRef.current = map;
       markerRef.current = marker;
+
+      // Make sure Leaflet measures the container correctly. If the picker
+      // mounts inside a parent that resizes (mode toggles, etc.) the first
+      // size read can be stale.
+      requestAnimationFrame(() => map.invalidateSize());
     })();
 
     return () => {
