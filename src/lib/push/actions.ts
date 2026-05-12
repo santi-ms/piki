@@ -72,11 +72,7 @@ export async function sendTestPushAction() {
     tag: "piki-test",
   });
   if (r.sent === 0) {
-    return {
-      error: r.debugError
-        ? `No se pudo enviar — ${r.debugError}`
-        : "No tenés dispositivos suscritos.",
-    };
+    return { error: "No tenés dispositivos suscritos." };
   }
   return { ok: true, sent: r.sent } as const;
 }
