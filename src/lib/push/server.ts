@@ -33,7 +33,12 @@ function ensureConfigured() {
 export async function sendPushToUser(
   userId: string,
   payload: PushPayload,
-): Promise<{ sent: number; expired: number; failed: number }> {
+): Promise<{
+  sent: number;
+  expired: number;
+  failed: number;
+  debugError?: string;
+}> {
   ensureConfigured();
   const admin = getAdminClient();
   const { data: subs, error } = await admin
@@ -41,10 +46,22 @@ export async function sendPushToUser(
     .select("id, endpoint, p256dh, auth")
     .eq("user_id", userId);
   if (error) {
-    console.error("push: failed to load subs", error);
-    return { sent: 0, expired: 0, failed: 0 };
+    const detail = JSON.stringify({
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      hint: error.hint,
+    });
+    console.error("push: failed to load subs", detail);
+    return { sent: 0, expired: 0, failed: 0, debugError: detail };
   }
-  if (!subs || subs.length === 0) return { sent: 0, expired: 0, failed: 0 };
+  if (!subs || subs.length === 0)
+    return {
+      sent: 0,
+      expired: 0,
+      failed: 0,
+      debugError: `no subs found for user ${userId}`,
+    };
 
   const body = JSON.stringify(payload);
   const expiredIds: string[] = [];
