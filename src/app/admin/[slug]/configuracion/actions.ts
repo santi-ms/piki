@@ -10,6 +10,7 @@ export type BusinessSettingsInput = {
   avg_prep_time_minutes: number | null;
   cover_url: string;
   accepts_scheduled: boolean;
+  delivery_radius_km: number | null;
 };
 
 export async function updateBusinessSettingsAction(
@@ -27,6 +28,7 @@ export async function updateBusinessSettingsAction(
       avg_prep_time_minutes: input.avg_prep_time_minutes,
       cover_url: input.cover_url.trim() || null,
       accepts_scheduled: input.accepts_scheduled,
+      delivery_radius_km: input.delivery_radius_km,
     })
     .eq("id", businessId);
   if (error) return { error: error.message };

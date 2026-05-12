@@ -13,6 +13,7 @@ type Business = {
   avg_prep_time_minutes: number | null;
   cover_url: string;
   accepts_scheduled: boolean;
+  delivery_radius_km: number | null;
 };
 
 export function SettingsForm({
@@ -39,6 +40,7 @@ export function SettingsForm({
         avg_prep_time_minutes: b.avg_prep_time_minutes,
         cover_url: b.cover_url,
         accepts_scheduled: b.accepts_scheduled,
+        delivery_radius_km: b.delivery_radius_km,
       });
       if (r && "error" in r) setError(r.error ?? "Algo salió mal.");
       else {
@@ -111,6 +113,29 @@ export function SettingsForm({
           placeholder="https://..."
           className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
         />
+      </Field>
+
+      <Field label="Radio máximo de entrega (km, opcional)">
+        <input
+          type="number"
+          inputMode="decimal"
+          step="0.5"
+          min="0"
+          value={b.delivery_radius_km ?? ""}
+          onChange={(e) =>
+            setB({
+              ...b,
+              delivery_radius_km:
+                e.target.value === "" ? null : Number(e.target.value),
+            })
+          }
+          placeholder="Sin límite (usa la zona de Piki)"
+          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+        />
+        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+          Dejá vacío para entregar en toda la zona de Piki. Si seteás un valor,
+          tus pedidos van a llegar como máximo a esa distancia desde tu local.
+        </span>
       </Field>
 
       <label className="flex items-center gap-2 text-body-sm">

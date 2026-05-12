@@ -114,6 +114,7 @@ export type Database = {
           commission_rate: number
           cover_url: string | null
           created_at: string
+          delivery_radius_km: number | null
           description: string | null
           email: string | null
           id: string
@@ -141,6 +142,7 @@ export type Database = {
           commission_rate?: number
           cover_url?: string | null
           created_at?: string
+          delivery_radius_km?: number | null
           description?: string | null
           email?: string | null
           id?: string
@@ -168,6 +170,7 @@ export type Database = {
           commission_rate?: number
           cover_url?: string | null
           created_at?: string
+          delivery_radius_km?: number | null
           description?: string | null
           email?: string | null
           id?: string
@@ -1152,6 +1155,7 @@ export type Database = {
           commission_rate: number
           cover_url: string | null
           created_at: string
+          delivery_radius_km: number | null
           description: string | null
           email: string | null
           id: string
@@ -1441,6 +1445,7 @@ export type Database = {
         }
         Returns: string
       }
+      custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       customer_cancel_order: {
         Args: { p_order_id: string }
         Returns: {
@@ -1663,6 +1668,15 @@ export type Database = {
       }
       postgis_version: { Args: never; Returns: string }
       postgis_wagyu_version: { Args: never; Returns: string }
+      quote_delivery: {
+        Args: {
+          p_address_id?: string
+          p_business_id: string
+          p_lat?: number
+          p_lng?: number
+        }
+        Returns: Json
+      }
       register_as_business: {
         Args: {
           p_category_slug: string
@@ -1683,6 +1697,7 @@ export type Database = {
           commission_rate: number
           cover_url: string | null
           created_at: string
+          delivery_radius_km: number | null
           description: string | null
           email: string | null
           id: string
@@ -2489,6 +2504,10 @@ export type Database = {
         }
         Returns: string
       }
+      validate_delivery_distance: {
+        Args: { p_address_loc: unknown; p_business_id: string }
+        Returns: number
+      }
     }
     Enums: {
       business_status: "pending_approval" | "active" | "suspended" | "rejected"
@@ -2668,4 +2687,3 @@ export const Constants = {
     },
   },
 } as const
-
