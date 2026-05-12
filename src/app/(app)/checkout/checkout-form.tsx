@@ -7,7 +7,18 @@ import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 import { checkoutAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
+import dynamic from "next/dynamic";
 import { ArrowLeft, MapPin, Clock, Loader2 } from "@/components/icons";
+
+// Leaflet touches `window` at import time and is only needed when the
+// 'Nueva dirección' tab is in use, so lazy-load it.
+const LocationPicker = dynamic(
+  () =>
+    import("@/components/location-picker").then((m) => ({
+      default: m.LocationPicker,
+    })),
+  { ssr: false },
+);
 
 type DeliveryQuote =
   | { status: "idle" }
@@ -446,8 +457,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
               </div>
               {coordsFromGeocode && !geocoding && (
                 <p className="text-label-md text-success">
-                  ✓ Ubicación detectada por la dirección. Si no es exacta, tocá
-                  &ldquo;Usar mi ubicación&rdquo;.
+                  ✓ Ubicación detectada. Si el pin no está exacto, arrastralo
+                  en el mapa.
                 </p>
               )}
               {usingDefaultCoords && !geocoding && (
@@ -457,6 +468,16 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                 </p>
               )}
             </div>
+            {!usingDefaultCoords && (
+              <LocationPicker
+                lat={coords.lat}
+                lng={coords.lng}
+                onChange={(p) => {
+                  setCoords(p);
+                  setCoordsFromGeocode(false);
+                }}
+              />
+            )}
             <label className="flex items-center gap-2 text-body-sm">
               <input
                 type="checkbox"
