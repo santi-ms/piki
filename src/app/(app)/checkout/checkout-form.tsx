@@ -460,16 +460,20 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
               value={na.reference}
               onChange={(v) => setNa({ ...na, reference: v })}
             />
-            <div className="bg-surface-container-low rounded-xl px-3 py-2 space-y-1">
-              <div className="flex items-center justify-between gap-2">
+            <div className="bg-surface-container-low rounded-xl px-3 py-2">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-body-sm min-w-0">
                   <MapPin className="size-4 text-primary shrink-0" />
                   <span className="truncate">
                     {geocoding
                       ? "Buscando ubicación…"
-                      : usingDefaultCoords
-                        ? "Sin ubicación todavía"
-                        : `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`}
+                      : coordsFromGeocode
+                        ? "Ubicación detectada"
+                        : geocodeMiss
+                          ? "No encontramos esa dirección"
+                          : usingDefaultCoords
+                            ? "Sin ubicación todavía"
+                            : "Ubicación lista"}
                   </span>
                 </div>
                 <button
@@ -482,19 +486,18 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                 </button>
               </div>
               {coordsFromGeocode && !geocoding && (
-                <p className="text-label-md text-success">
-                  ✓ Ubicación detectada. Si el pin no está exacto, arrastralo
-                  en el mapa.
+                <p className="text-label-md text-success mt-1">
+                  Si el pin no está exacto, arrastralo en el mapa.
                 </p>
               )}
               {geocodeMiss && !geocoding && (
-                <p className="text-label-md text-on-error-container">
-                  No encontramos esa dirección. Arrastrá el pin en el mapa o
-                  tocá &ldquo;Usar mi ubicación&rdquo;.
+                <p className="text-label-md text-on-error-container mt-1">
+                  Arrastrá el pin en el mapa o tocá &ldquo;Usar mi
+                  ubicación&rdquo;.
                 </p>
               )}
               {usingDefaultCoords && !geocoding && !geocodeMiss && (
-                <p className="text-label-md text-on-surface-variant">
+                <p className="text-label-md text-on-surface-variant mt-1">
                   Escribí calle y número (o tocá &ldquo;Usar mi
                   ubicación&rdquo;) para calcular el envío.
                 </p>
