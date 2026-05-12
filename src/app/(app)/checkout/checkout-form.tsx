@@ -6,7 +6,18 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 import { checkoutAction } from "@/app/(app)/carrito/actions";
-import { ArrowLeft, MapPin, Loader2 } from "@/components/icons";
+import { createClient } from "@/lib/supabase/client";
+import { ArrowLeft, MapPin, Clock, Loader2 } from "@/components/icons";
+
+type DeliveryQuote =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ok"; distance_km: number; delivery_fee: number }
+  | { status: "error"; error: string };
+
+// Rough average rider speed in km/h. Used only for showing an ETA to the
+// customer; the actual delivery fee is computed server-side.
+const AVG_RIDER_SPEED_KMH = 25;
 
 type SavedAddress = {
   id: string;
@@ -63,7 +74,88 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   const [coords, setCoords] = useState({ lat: defaultLat, lng: defaultLng });
   const [locating, setLocating] = useState(false);
 
+  const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
+  const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
+
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
+
+  // Fetch business prep time once we know the business id (for the ETA display).
+  useEffect(() => {
+    if (!businessId) return;
+    const supabase = createClient();
+    let cancelled = false;
+    supabase
+      .from("businesses")
+      .select("avg_prep_time_minutes")
+      .eq("id", businessId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setPrepMinutes(data?.avg_prep_time_minutes ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId]);
+
+  // Re-quote distance + fee whenever the address selection changes.
+  useEffect(() => {
+    if (!businessId) {
+      setQuote({ status: "idle" });
+      return;
+    }
+    let cancelled = false;
+    const supabase = createClient();
+    const args =
+      addressMode === "saved"
+        ? savedId
+          ? { p_business_id: businessId, p_address_id: savedId }
+          : null
+        : { p_business_id: businessId, p_lat: coords.lat, p_lng: coords.lng };
+    if (!args) {
+      setQuote({ status: "idle" });
+      return;
+    }
+    setQuote({ status: "loading" });
+    const t = setTimeout(() => {
+      supabase
+        .rpc("quote_delivery", args)
+        .then(({ data, error }) => {
+          if (cancelled) return;
+          if (error) {
+            setQuote({ status: "error", error: error.message });
+            return;
+          }
+          const payload = data as
+            | {
+                ok: boolean;
+                error?: string;
+                distance_km?: number;
+                delivery_fee?: number;
+              }
+            | null;
+          if (!payload) {
+            setQuote({ status: "error", error: "No pude calcular el envío." });
+            return;
+          }
+          if (!payload.ok) {
+            setQuote({
+              status: "error",
+              error: payload.error ?? "No podemos entregar a esa dirección.",
+            });
+            return;
+          }
+          setQuote({
+            status: "ok",
+            distance_km: Number(payload.distance_km ?? 0),
+            delivery_fee: Number(payload.delivery_fee ?? 0),
+          });
+        });
+    }, 250); // small debounce so typing coords doesn't spam the RPC
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [businessId, addressMode, savedId, coords.lat, coords.lng]);
 
   if (!hydrated) {
     return (
@@ -143,7 +235,15 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
 
   const newAddressValid =
     addressMode === "new" ? na.street.trim().length > 0 : true;
-  const canSubmit = !pending && newAddressValid;
+  const quoteReady = quote.status === "ok";
+  const canSubmit = !pending && newAddressValid && quoteReady;
+
+  const etaMinutes =
+    quote.status === "ok"
+      ? Math.round(
+          (prepMinutes ?? 30) + (quote.distance_km / AVG_RIDER_SPEED_KMH) * 60,
+        )
+      : null;
 
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-8 py-6">
@@ -348,13 +448,46 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             </li>
           ))}
         </ul>
-        <div className="border-t border-outline-variant/40 mt-3 pt-3 flex justify-between text-body-md">
-          <span className="text-on-surface-variant">Subtotal</span>
-          <span className="font-semibold">{formatARS(subtotal)}</span>
+        <div className="border-t border-outline-variant/40 mt-3 pt-3 space-y-1 text-body-md">
+          <div className="flex justify-between">
+            <span className="text-on-surface-variant">Subtotal</span>
+            <span className="font-semibold">{formatARS(subtotal)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-on-surface-variant">
+              Envío
+              {quote.status === "ok"
+                ? ` (${quote.distance_km.toFixed(1)} km)`
+                : ""}
+            </span>
+            <span className="font-semibold">
+              {quote.status === "ok"
+                ? formatARS(quote.delivery_fee)
+                : quote.status === "loading"
+                  ? "calculando…"
+                  : "—"}
+            </span>
+          </div>
+          <div className="flex justify-between pt-1 border-t border-outline-variant/40 mt-1 text-headline-md font-bold">
+            <span>Total</span>
+            <span className="text-primary">
+              {quote.status === "ok"
+                ? formatARS(subtotal + quote.delivery_fee)
+                : "—"}
+            </span>
+          </div>
         </div>
-        <p className="text-label-md text-on-surface-variant mt-1">
-          El envío se calcula al confirmar el pedido según la distancia.
-        </p>
+        {etaMinutes !== null && (
+          <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1">
+            <Clock className="size-3.5" />
+            Llega en aproximadamente {etaMinutes} min
+          </p>
+        )}
+        {quote.status === "error" && (
+          <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-3">
+            {quote.error}
+          </p>
+        )}
       </div>
 
       {error && (
