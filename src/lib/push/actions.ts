@@ -1,0 +1,78 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { sendPushToUser } from "./server";
+
+export type SubscribeInput = {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent?: string;
+};
+
+// Upsert (by endpoint) the calling user's push subscription. Called by the
+// client right after `pushManager.subscribe(...)` resolves.
+export async function subscribePushAction(input: SubscribeInput) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión." };
+
+  if (!input.endpoint || !input.p256dh || !input.auth) {
+    return { error: "Datos de suscripción incompletos." };
+  }
+
+  // Endpoint is unique. Use upsert so re-subscribing on the same browser
+  // refreshes user_id + keys (e.g. shared device, account switch).
+  const { error } = await supabase.from("push_subscriptions").upsert(
+    {
+      user_id: user.id,
+      endpoint: input.endpoint,
+      p256dh: input.p256dh,
+      auth: input.auth,
+      user_agent: input.userAgent ?? null,
+      last_used_at: new Date().toISOString(),
+    },
+    { onConflict: "endpoint" },
+  );
+  if (error) return { error: error.message };
+  return { ok: true } as const;
+}
+
+export async function unsubscribePushAction(endpoint: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión." };
+
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .delete()
+    .eq("endpoint", endpoint)
+    .eq("user_id", user.id);
+  if (error) return { error: error.message };
+  return { ok: true } as const;
+}
+
+// Send a test push to the current user. Used by the UI's 'Probar' button so
+// they can verify the subscription is live before any real event happens.
+export async function sendTestPushAction() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión." };
+
+  const r = await sendPushToUser(user.id, {
+    title: "Piki",
+    body: "Listo, las notificaciones funcionan 🎉",
+    url: "/",
+    tag: "piki-test",
+  });
+  if (r.sent === 0) {
+    return { error: "No tenés dispositivos suscritos." };
+  }
+  return { ok: true, sent: r.sent } as const;
+}

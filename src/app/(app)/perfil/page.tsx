@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { logoutAction } from "@/app/(auth)/actions";
+import { PushToggle } from "@/components/push-toggle";
 import {
   LogOut,
   User,
@@ -80,6 +81,11 @@ export default async function PerfilPage() {
           label="Mis direcciones"
         />
       </ul>
+
+      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+        <p className="text-headline-md font-semibold mb-2">Notificaciones</p>
+        <PushToggle label="Avisarme del estado de mis pedidos" />
+      </div>
       {(role === "business" || role === "admin") && (
         <Link
           href="/admin"

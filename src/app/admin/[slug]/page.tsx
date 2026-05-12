@@ -8,6 +8,7 @@ import {
 import { formatARS } from "@/lib/utils";
 import { ChevronRight } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
+import { PushToggle } from "@/components/push-toggle";
 
 export default async function AdminDashboard(props: {
   params: Promise<{ slug: string }>;
@@ -67,6 +68,10 @@ export default async function AdminDashboard(props: {
           businessId={business.id}
           isOpen={business.is_open_now}
         />
+      </div>
+
+      <div className="mb-6">
+        <PushToggle label="Avisarme de pedidos nuevos" />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">

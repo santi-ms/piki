@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { notifyCustomer } from "@/lib/push/notifications";
 import type { Database } from "@/lib/supabase/types";
 
 type VehicleType = Database["public"]["Enums"]["vehicle_type"];
@@ -45,6 +46,7 @@ export async function claimOrderAction(orderId: string) {
   if (error) return { error: error.message };
   revalidatePath("/rider");
   revalidatePath(`/rider/${orderId}`);
+  await notifyCustomer(orderId, "claimed");
   return { ok: true } as const;
 }
 
@@ -56,6 +58,7 @@ export async function markInTransitAction(orderId: string) {
   if (error) return { error: error.message };
   revalidatePath(`/rider/${orderId}`);
   revalidatePath("/rider");
+  await notifyCustomer(orderId, "in_transit");
   return { ok: true } as const;
 }
 
@@ -67,5 +70,6 @@ export async function markRiderDeliveredAction(orderId: string) {
   if (error) return { error: error.message };
   revalidatePath(`/rider/${orderId}`);
   revalidatePath("/rider");
+  await notifyCustomer(orderId, "delivered");
   return { ok: true } as const;
 }
