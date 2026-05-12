@@ -9,6 +9,7 @@ import {
 import { formatARS } from "@/lib/utils";
 import { AvailabilityToggle } from "./_components/availability-toggle";
 import { ClaimButton } from "./_components/claim-button";
+import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 export default async function RiderHome() {
   const rider = await getMyRider();
@@ -48,6 +49,7 @@ export default async function RiderHome() {
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-3xl mx-auto">
+      <OrdersWatcher channel={`rider-home:${rider.id}`} />
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-headline-lg font-bold">¡Hola!</h1>

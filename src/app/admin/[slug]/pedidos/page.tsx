@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMyBusinessBySlug, getBusinessOrders } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
+import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 export default async function AdminOrdersPage(props: {
   params: Promise<{ slug: string }>;
@@ -16,6 +17,10 @@ export default async function AdminOrdersPage(props: {
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-5xl mx-auto">
+      <OrdersWatcher
+        channel={`admin-orders:${business.id}`}
+        filter={`business_id=eq.${business.id}`}
+      />
       <h1 className="text-headline-lg font-bold mb-1">Pedidos</h1>
       <p className="text-body-sm text-on-surface-variant mb-4">
         Gestioná lo que está entrando ahora.

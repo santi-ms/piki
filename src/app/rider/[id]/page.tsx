@@ -9,6 +9,7 @@ import {
 import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
 import { formatARS } from "@/lib/utils";
 import { RiderActions } from "../_components/rider-actions";
+import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 export default async function RiderOrderDetail(props: {
   params: Promise<{ id: string }>;
@@ -25,6 +26,10 @@ export default async function RiderOrderDetail(props: {
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto">
+      <OrdersWatcher
+        channel={`rider-order:${order.id}`}
+        filter={`id=eq.${order.id}`}
+      />
       <div className="flex items-center gap-3 mb-6">
         <Link
           href="/rider"
