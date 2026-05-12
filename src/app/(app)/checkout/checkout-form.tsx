@@ -72,12 +72,52 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     is_default: addresses.length === 0,
   });
   const [coords, setCoords] = useState({ lat: defaultLat, lng: defaultLng });
+  const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [geocoding, setGeocoding] = useState(false);
 
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
+
+  // Geocode the typed address through Nominatim (OpenStreetMap) so the customer
+  // doesn't have to tap 'Usar mi ubicación' to give us coords. Runs only on the
+  // 'new address' tab and is debounced. If the user already chose coords via
+  // geolocation we don't override unless street/number change.
+  useEffect(() => {
+    if (addressMode !== "new") return;
+    const street = na.street.trim();
+    const number = na.number.trim();
+    if (street.length < 3) return;
+    const t = setTimeout(async () => {
+      setGeocoding(true);
+      try {
+        const q = encodeURIComponent(
+          `${street}${number ? ` ${number}` : ""}, Oberá, Misiones, Argentina`,
+        );
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`,
+          { headers: { "Accept-Language": "es-AR" } },
+        );
+        const data = (await res.json()) as Array<{ lat: string; lon: string }>;
+        if (data && data[0]) {
+          const lat = Number(data[0].lat);
+          const lng = Number(data[0].lon);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            setCoords({ lat, lng });
+            setCoordsFromGeocode(true);
+          }
+        }
+      } catch {
+        // Geocoding is best-effort — if it fails the customer can still tap
+        // 'Usar mi ubicación' to set the location manually.
+      } finally {
+        setGeocoding(false);
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [addressMode, na.street, na.number]);
 
   // Fetch business prep time once we know the business id (for the ETA display).
   useEffect(() => {
@@ -105,12 +145,15 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     }
     let cancelled = false;
     const supabase = createClient();
-    const args =
-      addressMode === "saved"
-        ? savedId
-          ? { p_business_id: businessId, p_address_id: savedId }
-          : null
-        : { p_business_id: businessId, p_lat: coords.lat, p_lng: coords.lng };
+    let args:
+      | { p_business_id: string; p_address_id: string }
+      | { p_business_id: string; p_lat: number; p_lng: number }
+      | null = null;
+    if (addressMode === "saved") {
+      if (savedId) args = { p_business_id: businessId, p_address_id: savedId };
+    } else if (!usingDefaultCoords) {
+      args = { p_business_id: businessId, p_lat: coords.lat, p_lng: coords.lng };
+    }
     if (!args) {
       setQuote({ status: "idle" });
       return;
@@ -155,7 +198,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [businessId, addressMode, savedId, coords.lat, coords.lng]);
+  }, [businessId, addressMode, savedId, coords.lat, coords.lng, usingDefaultCoords]);
 
   if (!hydrated) {
     return (
@@ -187,12 +230,18 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setCoordsFromGeocode(false);
         setLocating(false);
       },
       () => setLocating(false),
       { enableHighAccuracy: true, timeout: 8000 },
     );
   };
+
+  const usingDefaultCoords =
+    !coordsFromGeocode &&
+    Math.abs(coords.lat - defaultLat) < 0.0001 &&
+    Math.abs(coords.lng - defaultLng) < 0.0001;
 
   const submit = () => {
     setError(null);
@@ -361,21 +410,39 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
               value={na.reference}
               onChange={(v) => setNa({ ...na, reference: v })}
             />
-            <div className="flex items-center justify-between bg-surface-container-low rounded-xl px-3 py-2">
-              <div className="flex items-center gap-2 text-body-sm">
-                <MapPin className="size-4 text-primary" />
-                <span>
-                  Ubicación: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-                </span>
+            <div className="bg-surface-container-low rounded-xl px-3 py-2 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-body-sm min-w-0">
+                  <MapPin className="size-4 text-primary shrink-0" />
+                  <span className="truncate">
+                    {geocoding
+                      ? "Buscando ubicación…"
+                      : usingDefaultCoords
+                        ? "Sin ubicación todavía"
+                        : `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={useMyLocation}
+                  disabled={locating}
+                  className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50"
+                >
+                  {locating ? "Localizando…" : "Usar mi ubicación"}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={useMyLocation}
-                disabled={locating}
-                className="text-label-md font-semibold text-primary disabled:opacity-50"
-              >
-                {locating ? "Localizando…" : "Usar mi ubicación"}
-              </button>
+              {coordsFromGeocode && !geocoding && (
+                <p className="text-label-md text-success">
+                  ✓ Ubicación detectada por la dirección. Si no es exacta, tocá
+                  &ldquo;Usar mi ubicación&rdquo;.
+                </p>
+              )}
+              {usingDefaultCoords && !geocoding && (
+                <p className="text-label-md text-on-surface-variant">
+                  Escribí calle y número (o tocá &ldquo;Usar mi
+                  ubicación&rdquo;) para calcular el envío.
+                </p>
+              )}
             </div>
             <label className="flex items-center gap-2 text-body-sm">
               <input
