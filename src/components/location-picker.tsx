@@ -4,6 +4,21 @@ import { useEffect, useRef } from "react";
 import type { Map as LeafletMap, Marker as LeafletMarker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+// Bounding box around Oberá. Keeps both the map viewport and the draggable
+// pin from wandering off to other cities. Must match the Nominatim viewbox
+// used in checkout-form.tsx so the UX is consistent.
+const OBERA_BOUNDS: [[number, number], [number, number]] = [
+  [-27.65, -55.4], // south-west [lat, lng]
+  [-27.3, -54.85], // north-east [lat, lng]
+];
+
+function clampToBounds(lat: number, lng: number) {
+  return {
+    lat: Math.min(Math.max(lat, OBERA_BOUNDS[0][0]), OBERA_BOUNDS[1][0]),
+    lng: Math.min(Math.max(lng, OBERA_BOUNDS[0][1]), OBERA_BOUNDS[1][1]),
+  };
+}
+
 // Small interactive map preview with a draggable pin. Used in checkout so the
 // customer can confirm visually that the address we geocoded is right and
 // nudge the pin to fix it if not.
@@ -47,11 +62,15 @@ export function LocationPicker({
           "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
       });
 
+      const bounds = L.latLngBounds(OBERA_BOUNDS[0], OBERA_BOUNDS[1]);
       const map = L.map(containerRef.current, {
         center: [lat, lng],
         zoom: 16,
+        minZoom: 13,
         zoomControl: true,
         attributionControl: true,
+        maxBounds: bounds,
+        maxBoundsViscosity: 1.0,
       });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
@@ -61,7 +80,11 @@ export function LocationPicker({
       const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
       marker.on("dragend", () => {
         const p = marker.getLatLng();
-        onChangeRef.current({ lat: p.lat, lng: p.lng });
+        const clamped = clampToBounds(p.lat, p.lng);
+        if (clamped.lat !== p.lat || clamped.lng !== p.lng) {
+          marker.setLatLng([clamped.lat, clamped.lng]);
+        }
+        onChangeRef.current(clamped);
       });
 
       mapRef.current = map;
