@@ -86,6 +86,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
+  const [geocodeMiss, setGeocodeMiss] = useState(false);
 
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
@@ -103,26 +104,51 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     if (street.length < 3) return;
     const t = setTimeout(async () => {
       setGeocoding(true);
-      try {
-        const q = encodeURIComponent(
-          `${street}${number ? ` ${number}` : ""}, Oberá, Misiones, Argentina`,
-        );
+      setGeocodeMiss(false);
+      // Bounding box around Oberá (~25km on each side) so Nominatim doesn't
+      // happily return 'Av. Chaco' in Buenos Aires when the customer types
+      // a street that doesn't exist locally.
+      const viewbox = "-55.40,-27.30,-54.85,-27.65"; // lng1,lat1,lng2,lat2
+      const tryQuery = async (q: string) => {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`,
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(
+            q,
+          )}`,
           { headers: { "Accept-Language": "es-AR" } },
         );
-        const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-        if (data && data[0]) {
-          const lat = Number(data[0].lat);
-          const lng = Number(data[0].lon);
+        const data = (await res.json()) as Array<{
+          lat: string;
+          lon: string;
+        }>;
+        return data?.[0] ?? null;
+      };
+      try {
+        // Try a few variations because Oberá addresses are inconsistent:
+        // 'Chaco 221' might be 'Av. Chaco 221' or 'Calle Chaco 221'.
+        const variants = [
+          `${street}${number ? ` ${number}` : ""}, Oberá`,
+          `Avenida ${street}${number ? ` ${number}` : ""}, Oberá`,
+          `Calle ${street}${number ? ` ${number}` : ""}, Oberá`,
+          `${street}, Oberá`,
+        ];
+        let hit: { lat: string; lon: string } | null = null;
+        for (const v of variants) {
+          hit = await tryQuery(v);
+          if (hit) break;
+        }
+        if (hit) {
+          const lat = Number(hit.lat);
+          const lng = Number(hit.lon);
           if (Number.isFinite(lat) && Number.isFinite(lng)) {
             setCoords({ lat, lng });
             setCoordsFromGeocode(true);
+            setGeocodeMiss(false);
+            return;
           }
         }
+        setGeocodeMiss(true);
       } catch {
-        // Geocoding is best-effort — if it fails the customer can still tap
-        // 'Usar mi ubicación' to set the location manually.
+        setGeocodeMiss(true);
       } finally {
         setGeocoding(false);
       }
@@ -461,23 +487,28 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                   en el mapa.
                 </p>
               )}
-              {usingDefaultCoords && !geocoding && (
+              {geocodeMiss && !geocoding && (
+                <p className="text-label-md text-on-error-container">
+                  No encontramos esa dirección. Arrastrá el pin en el mapa o
+                  tocá &ldquo;Usar mi ubicación&rdquo;.
+                </p>
+              )}
+              {usingDefaultCoords && !geocoding && !geocodeMiss && (
                 <p className="text-label-md text-on-surface-variant">
                   Escribí calle y número (o tocá &ldquo;Usar mi
                   ubicación&rdquo;) para calcular el envío.
                 </p>
               )}
             </div>
-            {!usingDefaultCoords && (
-              <LocationPicker
-                lat={coords.lat}
-                lng={coords.lng}
-                onChange={(p) => {
-                  setCoords(p);
-                  setCoordsFromGeocode(false);
-                }}
-              />
-            )}
+            <LocationPicker
+              lat={coords.lat}
+              lng={coords.lng}
+              onChange={(p) => {
+                setCoords(p);
+                setCoordsFromGeocode(false);
+                setGeocodeMiss(false);
+              }}
+            />
             <label className="flex items-center gap-2 text-body-sm">
               <input
                 type="checkbox"
