@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyBusinesses } from "@/lib/owner-queries";
 import { AdminNav } from "./_components/admin-nav";
 
@@ -8,10 +8,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/iniciar-sesion?next=/admin");
 
   const businesses = await getMyBusinesses();

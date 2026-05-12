@@ -7,6 +7,7 @@ import { ProductCard } from "@/components/product-card";
 import { getBusinessBySlug, getBusinessMenu } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { FavoriteButton } from "@/app/(app)/favoritos/favorite-button";
 
 export async function generateMetadata(props: {
@@ -38,12 +39,10 @@ export default async function BusinessPage(props: {
   const business = await getBusinessBySlug(slug);
   if (!business) notFound();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   let isFavorite = false;
   if (user) {
+    const supabase = await createClient();
     const { data } = await supabase
       .from("favorites")
       .select("user_id")

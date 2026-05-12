@@ -1,13 +1,10 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyAddresses, OBERA_CENTER } from "@/lib/queries";
 import { CheckoutForm } from "./checkout-form";
 
 export default async function CheckoutPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/iniciar-sesion?next=/checkout");
 
   const addresses = await getMyAddresses();
