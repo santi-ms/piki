@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   markInTransitAction,
   markRiderDeliveredAction,
@@ -27,12 +28,21 @@ export function RiderActions({
     );
   }
 
-  const run = (fn: () => Promise<{ ok: true } | { error: string }>) => {
+  const run = (
+    fn: () => Promise<{ ok: true } | { error: string }>,
+    successMsg: string,
+  ) => {
     setError(null);
     startTransition(async () => {
       const r = await fn();
-      if (r && "error" in r) setError(r.error ?? "Algo salió mal.");
-      else router.refresh();
+      if (r && "error" in r) {
+        const msg = r.error ?? "Algo salió mal.";
+        setError(msg);
+        toast.error(msg);
+      } else {
+        toast.success(successMsg);
+        router.refresh();
+      }
     });
   };
 
@@ -41,7 +51,13 @@ export function RiderActions({
       <p className="text-label-md text-on-surface-variant mb-2">Próximo paso</p>
       <div className="flex flex-wrap gap-2">
         {status === "picked_up" && (
-          <Btn primary onClick={() => run(() => markInTransitAction(orderId))} pending={pending}>
+          <Btn
+            primary
+            onClick={() =>
+              run(() => markInTransitAction(orderId), "En camino a entregar")
+            }
+            pending={pending}
+          >
             Salgo a entregar
           </Btn>
         )}
@@ -49,7 +65,12 @@ export function RiderActions({
           <Btn
             primary={status === "in_transit"}
             ghost={status === "picked_up"}
-            onClick={() => run(() => markRiderDeliveredAction(orderId))}
+            onClick={() =>
+              run(
+                () => markRiderDeliveredAction(orderId),
+                "¡Entrega marcada como completada!",
+              )
+            }
             pending={pending}
           >
             Marcar entregado

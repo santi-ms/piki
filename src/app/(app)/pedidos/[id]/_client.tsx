@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { cancelOrderAction, rateOrderAction } from "../actions";
 import { Loader2, Star, X } from "@/components/icons";
@@ -60,9 +61,14 @@ export function CustomerCancel({
     startTransition(async () => {
       const r = await cancelOrderAction(orderId);
       if (r && "error" in r) {
-        setError(r.error ?? "Algo salió mal.");
+        const msg = r.error ?? "Algo salió mal.";
+        setError(msg);
+        toast.error(msg);
         setConfirming(false);
-      } else router.refresh();
+      } else {
+        toast.success("Pedido cancelado");
+        router.refresh();
+      }
     });
   };
 
@@ -147,8 +153,14 @@ export function RatingForm({
     setError(null);
     startTransition(async () => {
       const r = await rateOrderAction(orderId, stars, comment || undefined);
-      if (r && "error" in r) setError(r.error ?? "Algo salió mal.");
-      else router.refresh();
+      if (r && "error" in r) {
+        const msg = r.error ?? "Algo salió mal.";
+        setError(msg);
+        toast.error(msg);
+      } else {
+        toast.success("¡Gracias por tu reseña!");
+        router.refresh();
+      }
     });
   };
 

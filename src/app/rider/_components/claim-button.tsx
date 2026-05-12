@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { claimOrderAction } from "../actions";
 import { Loader2 } from "@/components/icons";
 
@@ -14,8 +15,14 @@ export function ClaimButton({ orderId }: { orderId: string }) {
     setError(null);
     startTransition(async () => {
       const r = await claimOrderAction(orderId);
-      if (r && "error" in r) setError(r.error ?? "No se pudo tomar.");
-      else router.push(`/rider/${orderId}`);
+      if (r && "error" in r) {
+        const msg = r.error ?? "No se pudo tomar.";
+        setError(msg);
+        toast.error(msg);
+      } else {
+        toast.success("Pedido tomado");
+        router.push(`/rider/${orderId}`);
+      }
     });
   };
 

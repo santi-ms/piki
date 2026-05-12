@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Loader2 } from "@/components/icons";
 import { updateBusinessSettingsAction } from "./actions";
 
@@ -42,9 +43,13 @@ export function SettingsForm({
         accepts_scheduled: b.accepts_scheduled,
         delivery_radius_km: b.delivery_radius_km,
       });
-      if (r && "error" in r) setError(r.error ?? "Algo salió mal.");
-      else {
+      if (r && "error" in r) {
+        const msg = r.error ?? "Algo salió mal.";
+        setError(msg);
+        toast.error(msg);
+      } else {
         setSaved(true);
+        toast.success("Cambios guardados");
         router.refresh();
       }
     });

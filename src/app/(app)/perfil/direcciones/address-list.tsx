@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { toast } from "sonner";
 import { Star, Trash2 } from "@/components/icons";
 import {
   deleteAddressAction,
@@ -68,7 +69,9 @@ export function AddressList({ addresses }: { addresses: Address[] }) {
                   disabled={pending}
                   onClick={() =>
                     start(async () => {
-                      await setDefaultAddressAction(a.id);
+                      const r = await setDefaultAddressAction(a.id);
+                      if (r && "error" in r) toast.error(r.error);
+                      else toast.success("Dirección predeterminada actualizada");
                     })
                   }
                   className="text-label-md text-primary font-semibold inline-flex items-center gap-1 hover:underline"
@@ -83,7 +86,9 @@ export function AddressList({ addresses }: { addresses: Address[] }) {
                 onClick={() => {
                   if (!confirm("¿Eliminar esta dirección?")) return;
                   start(async () => {
-                    await deleteAddressAction(a.id);
+                    const r = await deleteAddressAction(a.id);
+                    if (r && "error" in r) toast.error(r.error);
+                    else toast.success("Dirección eliminada");
                   });
                 }}
                 className="text-label-md text-error font-semibold inline-flex items-center gap-1 hover:underline"

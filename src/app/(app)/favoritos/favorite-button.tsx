@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { toast } from "sonner";
 import { Heart } from "@/components/icons";
 import { toggleFavoriteAction } from "./actions";
 import { cn } from "@/lib/utils";
@@ -18,10 +19,16 @@ export function FavoriteButton({
   const [pending, start] = useTransition();
 
   const onClick = () => {
+    const next = !isFav;
     start(async () => {
-      setIsFav(!isFav);
+      setIsFav(next);
       const r = await toggleFavoriteAction(businessId);
-      if ("error" in r) setIsFav(initial);
+      if ("error" in r) {
+        setIsFav(initial);
+        toast.error(r.error ?? "No pudimos guardar el favorito.");
+      } else {
+        toast.success(next ? "Agregado a favoritos" : "Quitado de favoritos");
+      }
     });
   };
 
