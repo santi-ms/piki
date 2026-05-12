@@ -34,7 +34,7 @@ function resolveOrigin(h: Headers): string {
     h.get("origin") ??
     (h.get("x-forwarded-proto") && h.get("x-forwarded-host")
       ? `${h.get("x-forwarded-proto")}://${h.get("x-forwarded-host")}`
-      : "https://piki-chi.vercel.app")
+      : (process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar"))
   );
 }
 
