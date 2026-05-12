@@ -145,13 +145,17 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     }
     let cancelled = false;
     const supabase = createClient();
+    const isDefaultCoords =
+      Math.abs(coords.lat - defaultLat) < 0.0001 &&
+      Math.abs(coords.lng - defaultLng) < 0.0001 &&
+      !coordsFromGeocode;
     let args:
       | { p_business_id: string; p_address_id: string }
       | { p_business_id: string; p_lat: number; p_lng: number }
       | null = null;
     if (addressMode === "saved") {
       if (savedId) args = { p_business_id: businessId, p_address_id: savedId };
-    } else if (!usingDefaultCoords) {
+    } else if (!isDefaultCoords) {
       args = { p_business_id: businessId, p_lat: coords.lat, p_lng: coords.lng };
     }
     if (!args) {
@@ -198,7 +202,16 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [businessId, addressMode, savedId, coords.lat, coords.lng, usingDefaultCoords]);
+  }, [
+    businessId,
+    addressMode,
+    savedId,
+    coords.lat,
+    coords.lng,
+    coordsFromGeocode,
+    defaultLat,
+    defaultLng,
+  ]);
 
   if (!hydrated) {
     return (
