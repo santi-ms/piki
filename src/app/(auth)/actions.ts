@@ -29,6 +29,15 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   redirect(next);
 }
 
+function resolveOrigin(h: Headers): string {
+  return (
+    h.get("origin") ??
+    (h.get("x-forwarded-proto") && h.get("x-forwarded-host")
+      ? `${h.get("x-forwarded-proto")}://${h.get("x-forwarded-host")}`
+      : "https://piki-chi.vercel.app")
+  );
+}
+
 export async function requestPasswordResetAction(
   _prev: unknown,
   formData: FormData,
@@ -37,15 +46,11 @@ export async function requestPasswordResetAction(
   if (!email) return { error: "Ingresá tu email." };
 
   const h = await headers();
-  const origin =
-    h.get("origin") ??
-    (h.get("x-forwarded-proto") && h.get("x-forwarded-host")
-      ? `${h.get("x-forwarded-proto")}://${h.get("x-forwarded-host")}`
-      : "https://piki-chi.vercel.app");
+  const origin = resolveOrigin(h);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/restablecer`,
+    redirectTo: `${origin}/auth/callback?next=/restablecer`,
   });
   if (error) return { error: error.message };
   return { sent: true } as const;
@@ -90,11 +95,19 @@ export async function signupAction(_prev: unknown, formData: FormData) {
     return { error: "Ingresá un teléfono de contacto." };
   }
 
+  const h = await headers();
+  const origin = resolveOrigin(h);
+  const target =
+    role === "customer"
+      ? safeNext(next, POST_SIGNUP_REDIRECT[role])
+      : POST_SIGNUP_REDIRECT[role];
+
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(target)}`,
       data: {
         full_name: fullName,
         ...(phone ? { phone } : {}),
@@ -105,11 +118,11 @@ export async function signupAction(_prev: unknown, formData: FormData) {
 
   if (error) return { error: error.message };
 
+  if (!data.session) {
+    return { sent: true, email } as const;
+  }
+
   revalidatePath("/", "layout");
-  const target =
-    role === "customer"
-      ? safeNext(next, POST_SIGNUP_REDIRECT[role])
-      : POST_SIGNUP_REDIRECT[role];
   redirect(target);
 }
 
