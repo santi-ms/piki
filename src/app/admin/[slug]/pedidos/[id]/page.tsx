@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "@/components/icons";
 import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS } from "@/lib/utils";
 import { OwnerActions } from "../../../_components/owner-actions";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
+import { OrderChat } from "@/components/order-chat";
 
 export default async function AdminOrderDetail(props: {
   params: Promise<{ slug: string; id: string }>;
@@ -12,7 +14,10 @@ export default async function AdminOrderDetail(props: {
   const { slug, id } = await props.params;
   const business = await getMyBusinessBySlug(slug);
   if (!business) notFound();
-  const order = await getBusinessOrderById(business.id, id);
+  const [order, me] = await Promise.all([
+    getBusinessOrderById(business.id, id),
+    getCurrentUser(),
+  ]);
   if (!order) notFound();
 
   const addr = (order.delivery_address_snapshot ?? {}) as Record<
@@ -66,6 +71,14 @@ export default async function AdminOrderDetail(props: {
             })}
           </p>
         </section>
+      ) : null}
+
+      {me && order.status !== "cancelled" ? (
+        <OrderChat
+          orderId={order.id}
+          meId={me.id}
+          counterpartName={order.customer?.full_name ?? "el cliente"}
+        />
       ) : null}
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
