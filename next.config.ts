@@ -5,7 +5,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
-      { protocol: "https", hostname: "wugwwyndvbruwpngycna.supabase.co" },
+      // Accept image URLs served from any Supabase project — covers our
+      // current bucket origin plus future regional moves.
+      { protocol: "https", hostname: "*.supabase.co" },
     ],
   },
 };

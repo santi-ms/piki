@@ -1702,6 +1702,10 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: string
       }
+      get_or_create_support_chat: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_order_map_data: { Args: { p_order_id: string }; Returns: Json }
       get_order_rider_location: {
         Args: { p_order_id: string }

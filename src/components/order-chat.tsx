@@ -15,19 +15,29 @@ type Message = {
   created_at: string;
 };
 
-// Two-way chat tied to a single order. Used both by the customer (on
-// /pedidos/[id]) and by the comercio owner (on /admin/[slug]/pedidos/[id]).
-// The conversation row is created lazily on mount via get_or_create_order_chat.
+// Two-way chat. Two modes:
+//  - mode='order' (default): conversation is tied to a single order. Used by
+//    customer (on /pedidos/[id]) and comercio owner (on /admin/[slug]/...).
+//    The conversation row is created lazily on mount via get_or_create_order_chat.
+//  - mode='support': customer<->admin thread (chat_conversations.order_id IS
+//    NULL). Resolved via get_or_create_support_chat when the caller doesn't
+//    pass conversationId, or used directly when admin opens an existing thread.
 export function OrderChat({
   orderId,
+  conversationId: providedConversationId,
   meId,
   counterpartName,
+  mode = "order",
 }: {
-  orderId: string;
+  orderId?: string;
+  conversationId?: string;
   meId: string;
   counterpartName: string;
+  mode?: "order" | "support";
 }) {
-  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(
+    providedConversationId ?? null,
+  );
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [pending, startTransition] = useTransition();
@@ -39,20 +49,41 @@ export function OrderChat({
     let cancelled = false;
     const supabase = createClient();
     (async () => {
-      const { data: convId, error: convErr } = await supabase.rpc(
-        "get_or_create_order_chat",
-        { p_order_id: orderId },
-      );
-      if (cancelled) return;
-      if (convErr || !convId) {
-        setLoadError(convErr?.message ?? "No pudimos abrir el chat.");
-        return;
+      let convId = providedConversationId ?? null;
+      if (!convId) {
+        if (mode === "order") {
+          if (!orderId) {
+            setLoadError("Falta orderId.");
+            return;
+          }
+          const { data, error } = await supabase.rpc(
+            "get_or_create_order_chat",
+            { p_order_id: orderId },
+          );
+          if (cancelled) return;
+          if (error || !data) {
+            setLoadError(error?.message ?? "No pudimos abrir el chat.");
+            return;
+          }
+          convId = data as string;
+        } else {
+          const { data, error } = await supabase.rpc(
+            "get_or_create_support_chat",
+          );
+          if (cancelled) return;
+          if (error || !data) {
+            setLoadError(error?.message ?? "No pudimos abrir el chat.");
+            return;
+          }
+          convId = data as string;
+        }
       }
-      setConversationId(convId as string);
+      if (cancelled || !convId) return;
+      setConversationId(convId);
       const { data: msgs, error: msgErr } = await supabase
         .from("chat_messages")
         .select("id, conversation_id, sender_id, content, is_read, created_at")
-        .eq("conversation_id", convId as string)
+        .eq("conversation_id", convId)
         .order("created_at", { ascending: true });
       if (cancelled) return;
       if (msgErr) {
@@ -64,14 +95,14 @@ export function OrderChat({
     return () => {
       cancelled = true;
     };
-  }, [orderId]);
+  }, [orderId, providedConversationId, mode]);
 
   // Realtime: subscribe to new messages in this conversation.
   useEffect(() => {
     if (!conversationId) return;
     const supabase = createClient();
     const channel = supabase
-      .channel(`order-chat:${conversationId}`)
+      .channel(`chat:${conversationId}`)
       .on(
         "postgres_changes",
         {

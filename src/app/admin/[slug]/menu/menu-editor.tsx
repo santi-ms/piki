@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, X, Loader2, ShoppingBag } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { ImageUploader } from "@/components/image-uploader";
 import {
   createCategoryAction,
   renameCategoryAction,
@@ -175,6 +176,7 @@ export function MenuEditor({
           product={editingProduct}
           defaultCategoryId={newProductCat ?? editingProduct?.product_category_id}
           categories={categories}
+          businessId={businessId}
           onClose={() => {
             setEditingProduct(null);
             setNewProductCat(null);
@@ -347,6 +349,7 @@ function ProductModal({
   product,
   defaultCategoryId,
   categories,
+  businessId,
   onClose,
   onSave,
   pending,
@@ -354,6 +357,7 @@ function ProductModal({
   product: Product | null;
   defaultCategoryId?: string | null;
   categories: Category[];
+  businessId: string;
   onClose: () => void;
   onSave: (input: ProductInput) => void;
   pending: boolean;
@@ -424,15 +428,14 @@ function ProductModal({
               </select>
             </Field>
           </div>
-          <Field label="URL de la imagen (opcional)">
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-            />
-          </Field>
+          <ImageUploader
+            bucket="products"
+            folder={businessId}
+            value={imageUrl || null}
+            onChange={(url) => setImageUrl(url ?? "")}
+            label="Foto del producto (opcional)"
+            aspect="square"
+          />
         </div>
         <div className="flex justify-end gap-2 mt-5">
           <button

@@ -39,6 +39,7 @@ import {
   Wallet,
   TrendingUp,
   Receipt,
+  LifeBuoy,
 } from "lucide-react";
 
 export {
@@ -82,6 +83,7 @@ export {
   Wallet,
   TrendingUp,
   Receipt,
+  LifeBuoy,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
