@@ -33,8 +33,21 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   // /iniciar-sesion?next=/pedidos/abc still work.
   let target = safeNext(rawNext, "");
   if (!target) {
-    const role = (data.user.app_metadata as Record<string, unknown> | undefined)
-      ?.role;
+    const appMetaRole = (
+      data.user.app_metadata as Record<string, unknown> | undefined
+    )?.role;
+    const userMetaRole = (
+      data.user.user_metadata as Record<string, unknown> | undefined
+    )?.role;
+    let role = appMetaRole ?? userMetaRole;
+    if (!role) {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      role = prof?.role ?? undefined;
+    }
     if (role === "business" || role === "admin") target = "/admin";
     else if (role === "rider") target = "/rider";
     else target = "/inicio";
