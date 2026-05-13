@@ -56,6 +56,10 @@ export default async function AdminOrderDetail(props: {
         slug={slug}
         orderId={order.id}
         status={order.status as string}
+        riderAssigned={Boolean(
+          order.rider_id ||
+            (Array.isArray(order.rider) ? order.rider[0] : order.rider),
+        )}
       />
 
       {order.is_scheduled && order.scheduled_for ? (

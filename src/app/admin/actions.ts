@@ -31,7 +31,16 @@ export async function acceptOrderAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
-  if ("ok" in r) await notifyCustomer(orderId, "accepted");
+  if ("ok" in r) {
+    // Fire customer + rider notifications in parallel. Notifying riders as
+    // soon as the comercio accepts lets a rider get on the way while the
+    // food is being prepared, saving 5-10 minutes vs. the old 'request
+    // rider' button gating.
+    await Promise.all([
+      notifyCustomer(orderId, "accepted"),
+      notifyRidersNewPickup(orderId),
+    ]);
+  }
   return r;
 }
 

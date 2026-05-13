@@ -26,9 +26,11 @@ export async function getAvailablePickups() {
        created_at, ready_at, delivery_address_snapshot,
        business:businesses ( name, slug, street, number, city, phone )`,
     )
-    .eq("status", "awaiting_rider")
+    // 'preparing' is now claimable too — the rider goes to the comercio
+    // while the food is being made (parallel flow).
+    .in("status", ["preparing", "ready_for_pickup", "awaiting_rider"])
     .is("rider_id", null)
-    .order("ready_at", { ascending: true });
+    .order("created_at", { ascending: true });
   if (error) throw error;
   return data ?? [];
 }
@@ -43,8 +45,16 @@ export async function getMyActiveDeliveries(riderId: string) {
        business:businesses ( name, slug, street, number )`,
     )
     .eq("rider_id", riderId)
-    .in("status", ["picked_up", "in_transit"])
-    .order("picked_up_at", { ascending: false });
+    // Include claimed-but-not-yet-picked-up orders so the rider sees
+    // their active assignments while the food is still being prepared.
+    .in("status", [
+      "preparing",
+      "ready_for_pickup",
+      "awaiting_rider",
+      "picked_up",
+      "in_transit",
+    ])
+    .order("created_at", { ascending: false });
   if (error) throw error;
   return data ?? [];
 }

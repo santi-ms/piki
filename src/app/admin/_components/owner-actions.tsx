@@ -24,10 +24,15 @@ export function OwnerActions({
   slug,
   orderId,
   status,
+  riderAssigned = false,
 }: {
   slug: string;
   orderId: string;
   status: string;
+  // True once a rider has claimed the order. Used to hide the manual
+  // 'Pedir rider' button — the broadcast now happens automatically when
+  // the comercio accepts.
+  riderAssigned?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -87,14 +92,24 @@ export function OwnerActions({
             Marcar como listo
           </Btn>
         )}
-        {status === "ready_for_pickup" && (
+        {status === "ready_for_pickup" && riderAssigned && (
+          <p className="text-body-sm text-on-surface-variant">
+            Esperando que el rider retire el pedido. Te avisamos en cuanto
+            esté en camino.
+          </p>
+        )}
+        {status === "ready_for_pickup" && !riderAssigned && (
           <>
+            <p className="text-body-sm text-on-surface-variant w-full mb-1">
+              Buscando un rider. Si tarda más de lo normal, podés forzar el
+              llamado.
+            </p>
             <Btn
               primary
               onClick={() => run(() => requestRiderAction(slug, orderId), "rider")}
               pending={pending}
             >
-              Pedir rider
+              Volver a llamar a un rider
             </Btn>
             <Btn
               ghost
