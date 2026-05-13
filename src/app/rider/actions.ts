@@ -56,6 +56,17 @@ export async function claimOrderAction(orderId: string) {
   return { ok: true } as const;
 }
 
+export async function markPickedUpAction(orderId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rider_mark_picked_up", {
+    p_order_id: orderId,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/rider/${orderId}`);
+  revalidatePath("/rider");
+  return { ok: true } as const;
+}
+
 export async function markInTransitAction(orderId: string) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("rider_mark_in_transit", {

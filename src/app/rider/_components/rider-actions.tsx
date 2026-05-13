@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  markPickedUpAction,
   markInTransitAction,
   markRiderDeliveredAction,
 } from "../actions";
@@ -50,6 +51,23 @@ export function RiderActions({
     <section className="bg-primary-container/10 border border-primary/20 rounded-2xl p-4 mb-4">
       <p className="text-label-md text-on-surface-variant mb-2">Próximo paso</p>
       <div className="flex flex-wrap gap-2">
+        {(status === "preparing" || status === "awaiting_rider") && (
+          <p className="text-body-sm text-on-surface-variant">
+            Andá al comercio. Cuando esté listo, vas a poder marcar
+            &ldquo;Retiré el pedido&rdquo;.
+          </p>
+        )}
+        {status === "ready_for_pickup" && (
+          <Btn
+            primary
+            onClick={() =>
+              run(() => markPickedUpAction(orderId), "Pedido retirado")
+            }
+            pending={pending}
+          >
+            Retiré el pedido
+          </Btn>
+        )}
         {status === "picked_up" && (
           <Btn
             primary

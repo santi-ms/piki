@@ -83,10 +83,11 @@ export async function getBusinessOrderById(
       `id, order_number, status, payment_method, payment_status,
        subtotal, delivery_fee, total, distance_km, created_at,
        accepted_at, ready_at, delivered_at, cancelled_at,
-       is_scheduled, scheduled_for,
+       is_scheduled, scheduled_for, rider_id,
        customer_notes, cash_change_for, rejection_reason,
        delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
+       rider:riders ( id, vehicle_type, vehicle_plate, user:profiles!riders_user_id_fkey ( full_name, phone ) ),
        items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url )`,
     )
     .eq("business_id", businessId)
