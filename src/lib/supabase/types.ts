@@ -1516,6 +1516,8 @@ export type Database = {
           p_business_comment?: string
           p_business_stars: number
           p_order_id: string
+          p_rider_comment?: string
+          p_rider_stars?: number
         }
         Returns: string
       }

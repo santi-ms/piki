@@ -1,0 +1,153 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, Wallet, TrendingUp, Receipt } from "@/components/icons";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getMyRider, getMyRiderEarnings } from "@/lib/rider-queries";
+import { formatARS } from "@/lib/utils";
+
+export default async function RiderEarningsPage() {
+  const { user, role } = await getCurrentUserWithRole();
+  if (!user) redirect("/iniciar-sesion?next=/rider/ganancias");
+  if (role && role !== "rider" && role !== "admin") redirect("/inicio");
+
+  const rider = await getMyRider();
+  if (!rider) redirect("/rider/onboarding");
+
+  const earnings = await getMyRiderEarnings(rider.id);
+
+  return (
+    <div className="px-4 md:px-8 py-6 max-w-3xl mx-auto">
+      <div className="flex items-center gap-3 mb-5">
+        <Link
+          href="/rider"
+          className="size-10 rounded-full bg-surface-container-low flex items-center justify-center"
+          aria-label="Volver"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div>
+          <h1 className="text-headline-lg font-bold">Mis ganancias</h1>
+          <p className="text-body-sm text-on-surface-variant">
+            Últimos 30 días
+          </p>
+        </div>
+      </div>
+
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        <EarningCard
+          icon={<Wallet className="size-5" />}
+          label="Hoy"
+          amount={earnings.today}
+          deliveries={earnings.deliveriesToday}
+          highlight
+        />
+        <EarningCard
+          icon={<TrendingUp className="size-5" />}
+          label="Esta semana"
+          amount={earnings.week}
+          deliveries={earnings.deliveriesWeek}
+        />
+        <EarningCard
+          icon={<Receipt className="size-5" />}
+          label="Total (30 días)"
+          amount={earnings.total}
+          deliveries={earnings.deliveriesTotal}
+        />
+      </section>
+
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+        <h2 className="text-headline-md font-semibold mb-3">
+          Últimas entregas
+        </h2>
+        {earnings.recent.length === 0 ? (
+          <p className="text-body-md text-on-surface-variant text-center py-6">
+            Todavía no hiciste entregas en los últimos 30 días.
+          </p>
+        ) : (
+          <ul className="divide-y divide-outline-variant/40">
+            {earnings.recent.map((d) => (
+              <li key={d.id} className="py-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <Link
+                    href={`/rider/${d.id}`}
+                    className="text-body-md font-semibold line-clamp-1 hover:text-primary"
+                  >
+                    Pedido #{d.order_number}
+                    {d.business_name ? ` · ${d.business_name}` : ""}
+                  </Link>
+                  <p className="text-label-md text-on-surface-variant">
+                    {d.delivered_at
+                      ? new Date(d.delivered_at).toLocaleString("es-AR", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })
+                      : "—"}
+                    {d.distance_km !== null
+                      ? ` · ${d.distance_km.toFixed(1)} km`
+                      : ""}
+                  </p>
+                </div>
+                <p className="text-body-md font-bold text-primary shrink-0">
+                  +{formatARS(d.delivery_fee)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function EarningCard({
+  icon,
+  label,
+  amount,
+  deliveries,
+  highlight = false,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  amount: number;
+  deliveries: number;
+  highlight?: boolean;
+}) {
+  return (
+    <div
+      className={
+        "rounded-2xl p-5 shadow-card " +
+        (highlight
+          ? "bg-primary text-on-primary"
+          : "bg-surface-container-lowest")
+      }
+    >
+      <div
+        className={
+          "flex items-center gap-2 mb-2 " +
+          (highlight ? "text-on-primary/90" : "text-on-surface-variant")
+        }
+      >
+        {icon}
+        <span className="text-label-md font-semibold uppercase tracking-wide">
+          {label}
+        </span>
+      </div>
+      <p
+        className={
+          "text-headline-lg font-bold " +
+          (highlight ? "text-on-primary" : "text-on-surface")
+        }
+      >
+        {formatARS(amount)}
+      </p>
+      <p
+        className={
+          "text-label-md " +
+          (highlight ? "text-on-primary/80" : "text-on-surface-variant")
+        }
+      >
+        {deliveries} {deliveries === 1 ? "entrega" : "entregas"}
+      </p>
+    </div>
+  );
+}

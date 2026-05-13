@@ -117,19 +117,57 @@ export function CustomerCancel({
   );
 }
 
+function StarRow({
+  value,
+  onChange,
+  ariaPrefix,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  ariaPrefix: string;
+}) {
+  const [hover, setHover] = useState(0);
+  return (
+    <div className="flex gap-1 mb-3">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          onMouseEnter={() => setHover(n)}
+          onMouseLeave={() => setHover(0)}
+          onClick={() => onChange(n)}
+          aria-label={`${ariaPrefix} ${n} estrella${n > 1 ? "s" : ""}`}
+          className="p-1"
+        >
+          <Star
+            className={`size-7 ${
+              (hover || value) >= n
+                ? "fill-primary text-primary"
+                : "text-outline-variant"
+            }`}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function RatingForm({
   orderId,
   hasRating,
   status,
+  hasRider,
 }: {
   orderId: string;
   hasRating: boolean;
   status: string;
+  hasRider: boolean;
 }) {
   const router = useRouter();
-  const [stars, setStars] = useState(0);
-  const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState("");
+  const [businessStars, setBusinessStars] = useState(0);
+  const [businessComment, setBusinessComment] = useState("");
+  const [riderStars, setRiderStars] = useState(0);
+  const [riderComment, setRiderComment] = useState("");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -146,13 +184,19 @@ export function RatingForm({
   }
 
   const submit = () => {
-    if (stars === 0) {
-      setError("Elegí entre 1 y 5 estrellas.");
+    if (businessStars === 0) {
+      setError("Elegí entre 1 y 5 estrellas para el comercio.");
       return;
     }
     setError(null);
     startTransition(async () => {
-      const r = await rateOrderAction(orderId, stars, comment || undefined);
+      const r = await rateOrderAction(
+        orderId,
+        businessStars,
+        businessComment || undefined,
+        hasRider && riderStars > 0 ? riderStars : undefined,
+        hasRider && riderStars > 0 ? riderComment || undefined : undefined,
+      );
       if (r && "error" in r) {
         const msg = r.error ?? "Algo salió mal.";
         setError(msg);
@@ -170,34 +214,43 @@ export function RatingForm({
       <p className="text-body-sm text-on-surface-variant mb-3">
         Calificá al comercio para ayudar a otros vecinos.
       </p>
-      <div className="flex gap-1 mb-3">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            onMouseEnter={() => setHover(n)}
-            onMouseLeave={() => setHover(0)}
-            onClick={() => setStars(n)}
-            aria-label={`${n} estrella${n > 1 ? "s" : ""}`}
-            className="p-1"
-          >
-            <Star
-              className={`size-7 ${
-                (hover || stars) >= n
-                  ? "fill-primary text-primary"
-                  : "text-outline-variant"
-              }`}
-            />
-          </button>
-        ))}
-      </div>
+      <StarRow
+        value={businessStars}
+        onChange={setBusinessStars}
+        ariaPrefix="Comercio"
+      />
       <textarea
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
+        value={businessComment}
+        onChange={(e) => setBusinessComment(e.target.value)}
         rows={2}
         placeholder="Contanos cómo estuvo (opcional)"
         className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none mb-3"
       />
+
+      {hasRider && (
+        <>
+          <div className="border-t border-outline-variant/60 my-4" />
+          <p className="text-body-md font-semibold mb-1">
+            ¿Cómo te trató el rider?
+          </p>
+          <p className="text-body-sm text-on-surface-variant mb-3">
+            Es opcional, pero ayuda mucho al equipo de riders.
+          </p>
+          <StarRow
+            value={riderStars}
+            onChange={setRiderStars}
+            ariaPrefix="Rider"
+          />
+          <textarea
+            value={riderComment}
+            onChange={(e) => setRiderComment(e.target.value)}
+            rows={2}
+            placeholder="Contanos cómo fue la entrega (opcional)"
+            className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none mb-3"
+          />
+        </>
+      )}
+
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mb-3">
           {error}

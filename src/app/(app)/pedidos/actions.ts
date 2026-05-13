@@ -20,12 +20,17 @@ export async function rateOrderAction(
   orderId: string,
   stars: number,
   comment?: string,
+  riderStars?: number,
+  riderComment?: string,
 ) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_rating", {
     p_order_id: orderId,
     p_business_stars: stars,
     p_business_comment: comment ?? undefined,
+    p_rider_stars: riderStars && riderStars > 0 ? riderStars : undefined,
+    p_rider_comment:
+      riderStars && riderStars > 0 && riderComment ? riderComment : undefined,
   });
   if (error) return { error: error.message };
   revalidatePath(`/pedidos/${orderId}`);

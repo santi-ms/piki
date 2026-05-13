@@ -120,6 +120,7 @@ export default async function OrderDetailPage(props: {
         orderId={order.id}
         hasRating={Boolean(rating)}
         status={order.status as string}
+        hasRider={Boolean(order.rider_id ?? order.rider)}
       />
 
       <CustomerCancel orderId={order.id} status={order.status as string} />
