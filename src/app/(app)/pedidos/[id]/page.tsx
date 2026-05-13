@@ -8,26 +8,19 @@ import {
   MapPin,
   CircleEllipsis,
 } from "@/components/icons";
-import dynamic from "next/dynamic";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS } from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
+// OrderTrackingMap is a client component; it imports Leaflet dynamically
+// inside a useEffect so SSR is safe. Importing directly here is fine and
+// avoids the next 16 restriction on dynamic({ ssr: false }) in RSCs.
+import { OrderTrackingMap } from "@/components/order-tracking-map";
 import {
   CustomerCancel,
   OrderRealtimeWatcher,
   RatingForm,
 } from "./_client";
-
-// Leaflet-based tracking map. Lazy-loaded; only fetches the chunk when the
-// order status is picked_up / in_transit, never on the server.
-const OrderTrackingMap = dynamic(
-  () =>
-    import("@/components/order-tracking-map").then((m) => ({
-      default: m.OrderTrackingMap,
-    })),
-  { ssr: false },
-);
 
 const STATUS_LABEL: Record<string, { label: string; description: string }> = {
   pending_payment: {
