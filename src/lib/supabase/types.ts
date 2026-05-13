@@ -1175,6 +1175,7 @@ export type Database = {
             }
             Returns: string
           }
+      admin_delete_coupon: { Args: { p_id: string }; Returns: undefined }
       admin_set_business_status: {
         Args: {
           p_id: string
@@ -1243,6 +1244,44 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "riders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_upsert_coupon: {
+        Args: {
+          p_code: string
+          p_description: string
+          p_id?: string
+          p_is_active?: boolean
+          p_max_discount?: number
+          p_max_uses?: number
+          p_max_uses_per_user?: number
+          p_min_order_amount?: number
+          p_type: Database["public"]["Enums"]["coupon_type"]
+          p_valid_from?: string
+          p_valid_until?: string
+          p_value: number
+        }
+        Returns: {
+          code: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          max_discount: number | null
+          max_uses: number | null
+          max_uses_per_user: number | null
+          min_order_amount: number | null
+          type: Database["public"]["Enums"]["coupon_type"]
+          uses_count: number
+          valid_from: string
+          valid_until: string | null
+          value: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "coupons"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1458,32 +1497,20 @@ export type Database = {
         }
       }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
-      create_order:
-        | {
-            Args: {
-              p_address_id?: string
-              p_business_id: string
-              p_cash_change_for?: number
-              p_customer_notes?: string
-              p_items: Json
-              p_new_address?: Json
-              p_payment_method: Database["public"]["Enums"]["payment_method"]
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              p_address_id?: string
-              p_business_id: string
-              p_cash_change_for?: number
-              p_customer_notes?: string
-              p_items: Json
-              p_new_address?: Json
-              p_payment_method: Database["public"]["Enums"]["payment_method"]
-              p_scheduled_for?: string
-            }
-            Returns: string
-          }
+      create_order: {
+        Args: {
+          p_address_id?: string
+          p_business_id: string
+          p_cash_change_for?: number
+          p_coupon_code?: string
+          p_customer_notes?: string
+          p_items: Json
+          p_new_address?: Json
+          p_payment_method: Database["public"]["Enums"]["payment_method"]
+          p_scheduled_for?: string
+        }
+        Returns: string
+      }
       create_rating: {
         Args: {
           p_business_comment?: string
@@ -1671,6 +1698,15 @@ export type Database = {
       get_or_create_order_chat: {
         Args: { p_order_id: string }
         Returns: string
+      }
+      get_order_map_data: { Args: { p_order_id: string }; Returns: Json }
+      get_order_rider_location: {
+        Args: { p_order_id: string }
+        Returns: {
+          lat: number
+          lng: number
+          updated_at: string
+        }[]
       }
       gettransactionid: { Args: never; Returns: unknown }
       is_admin: { Args: never; Returns: boolean }
@@ -2545,6 +2581,10 @@ export type Database = {
         Returns: unknown
       }
       unlockrows: { Args: { "": string }; Returns: number }
+      update_rider_location: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: undefined
+      }
       updategeometrysrid: {
         Args: {
           catalogn_name: string
@@ -2554,6 +2594,10 @@ export type Database = {
           table_name: string
         }
         Returns: string
+      }
+      validate_coupon: {
+        Args: { p_code: string; p_subtotal: number }
+        Returns: Json
       }
       validate_delivery_distance: {
         Args: { p_address_loc: unknown; p_business_id: string }

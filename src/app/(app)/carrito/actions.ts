@@ -28,6 +28,7 @@ export type CheckoutInput = {
   addressId?: string;
   newAddress?: NewAddressInput;
   scheduledFor?: string; // ISO timestamp; omit for 'lo antes posible'.
+  couponCode?: string;
 };
 
 export async function checkoutAction(
@@ -53,6 +54,7 @@ export async function checkoutAction(
     p_customer_notes: input.customerNotes ?? undefined,
     p_cash_change_for: input.cashChangeFor ?? undefined,
     p_scheduled_for: input.scheduledFor ?? undefined,
+    p_coupon_code: input.couponCode ?? undefined,
   });
 
   if (error) {

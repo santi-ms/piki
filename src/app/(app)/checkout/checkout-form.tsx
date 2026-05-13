@@ -9,6 +9,7 @@ import { checkoutAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
 import { ArrowLeft, MapPin, Clock, Loader2 } from "@/components/icons";
+import { toast } from "sonner";
 
 // Leaflet touches `window` at import time and is only needed when the
 // 'Nueva dirección' tab is in use, so lazy-load it.
@@ -25,6 +26,23 @@ type DeliveryQuote =
   | { status: "loading" }
   | { status: "ok"; distance_km: number; delivery_fee: number }
   | { status: "error"; error: string };
+
+type AppliedCoupon = {
+  code: string;
+  discount: number;
+  free_delivery: boolean;
+  description: string | null;
+};
+
+type CouponValidationResult = {
+  ok: boolean;
+  error?: string;
+  coupon_id?: string;
+  code?: string;
+  discount?: number;
+  free_delivery?: boolean;
+  description?: string | null;
+};
 
 // Rough average rider speed in km/h. Used only for showing an ETA to the
 // customer; the actual delivery fee is computed server-side.
@@ -104,6 +122,46 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   });
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
+
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
+    null,
+  );
+  const [couponLoading, setCouponLoading] = useState(false);
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponLoading(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("validate_coupon", {
+        p_code: code,
+        p_subtotal: subtotal,
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      const payload = data as CouponValidationResult | null;
+      if (!payload || !payload.ok) {
+        toast.error(payload?.error ?? "Cupón inválido.");
+        return;
+      }
+      setAppliedCoupon({
+        code: payload.code ?? code.toUpperCase(),
+        discount: Number(payload.discount ?? 0),
+        free_delivery: Boolean(payload.free_delivery),
+        description: payload.description ?? null,
+      });
+      setCouponInput("");
+      toast.success("Cupón aplicado.");
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => setAppliedCoupon(null);
 
   // Geocode the typed address through Nominatim (OpenStreetMap) so the customer
   // doesn't have to tap 'Usar mi ubicación' to give us coords. Runs only on the
@@ -355,6 +413,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                 is_default: na.is_default,
               }
             : undefined,
+        couponCode: appliedCoupon?.code,
       });
       if (result && "error" in result) {
         setError(result.error);
@@ -606,6 +665,50 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         </Section>
       )}
 
+      <Section title="Cupón (opcional)">
+        {appliedCoupon ? (
+          <div className="flex items-center justify-between gap-3 bg-success/10 border border-success/40 rounded-xl px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-body-md font-semibold text-success">
+                {appliedCoupon.code}
+              </p>
+              <p className="text-label-md text-on-surface-variant truncate">
+                {appliedCoupon.free_delivery
+                  ? "Envío gratis"
+                  : `Descuento ${formatARS(appliedCoupon.discount)}`}
+                {appliedCoupon.description ? ` · ${appliedCoupon.description}` : ""}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={removeCoupon}
+              className="text-label-md font-semibold text-on-error-container"
+            >
+              Quitar
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-stretch gap-2">
+            <input
+              type="text"
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value)}
+              placeholder="Ej: PIKI10"
+              className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md uppercase"
+            />
+            <button
+              type="button"
+              onClick={applyCoupon}
+              disabled={couponLoading || !couponInput.trim()}
+              className="px-4 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50 flex items-center gap-2"
+            >
+              {couponLoading && <Loader2 className="size-4 animate-spin" />}
+              Aplicar
+            </button>
+          </div>
+        )}
+      </Section>
+
       <Section title="Pago">
         <div className="space-y-2">
           <RadioRow
@@ -667,6 +770,24 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             <span className="text-on-surface-variant">Subtotal</span>
             <span className="font-semibold">{formatARS(subtotal)}</span>
           </div>
+          {appliedCoupon && (appliedCoupon.discount > 0 || appliedCoupon.free_delivery) && (
+            <div className="flex justify-between text-success">
+              <span>
+                Descuento
+                {appliedCoupon.free_delivery ? " (envío gratis)" : ""}
+              </span>
+              <span className="font-semibold">
+                -
+                {formatARS(
+                  appliedCoupon.free_delivery
+                    ? quote.status === "ok"
+                      ? quote.delivery_fee
+                      : 0
+                    : appliedCoupon.discount,
+                )}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-on-surface-variant">
               Envío
@@ -676,7 +797,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             </span>
             <span className="font-semibold">
               {quote.status === "ok"
-                ? formatARS(quote.delivery_fee)
+                ? appliedCoupon?.free_delivery
+                  ? formatARS(0)
+                  : formatARS(quote.delivery_fee)
                 : quote.status === "loading"
                   ? "calculando…"
                   : "—"}
@@ -686,7 +809,14 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             <span>Total</span>
             <span className="text-primary">
               {quote.status === "ok"
-                ? formatARS(subtotal + quote.delivery_fee)
+                ? formatARS(
+                    Math.max(
+                      0,
+                      subtotal +
+                        (appliedCoupon?.free_delivery ? 0 : quote.delivery_fee) -
+                        (appliedCoupon?.discount ?? 0),
+                    ),
+                  )
                 : "—"}
             </span>
           </div>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ApprovalRow } from "./approval-row";
 
@@ -34,6 +35,33 @@ export default async function AdminPikiHome() {
 
   return (
     <div className="space-y-10">
+      <nav className="flex flex-wrap gap-2">
+        <Link
+          href="/admin-piki/metricas"
+          className="px-4 py-2 rounded-full text-body-sm font-semibold bg-primary text-on-primary hover:opacity-90"
+        >
+          Métricas
+        </Link>
+        <Link
+          href="/admin-piki/pedidos"
+          className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface hover:bg-surface-container-high"
+        >
+          Pedidos
+        </Link>
+        <Link
+          href="/admin-piki/cupones"
+          className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface hover:bg-surface-container-high"
+        >
+          Cupones
+        </Link>
+        <Link
+          href="/admin-piki/settings"
+          className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface hover:bg-surface-container-high"
+        >
+          Configuración
+        </Link>
+      </nav>
+
       <section>
         <header className="flex items-baseline justify-between mb-4">
           <h1 className="text-headline-lg font-bold">

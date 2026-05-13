@@ -216,6 +216,16 @@ export default async function OrderDetailPage(props: {
         <h2 className="text-headline-md font-semibold mb-3">Resumen</h2>
         <dl className="space-y-2 text-body-md">
           <Row label="Subtotal" value={formatARS(Number(order.subtotal))} />
+          {Number(order.discount ?? 0) > 0 && (
+            <Row
+              label={<span className="text-success">Descuento</span>}
+              value={
+                <span className="text-success font-semibold">
+                  -{formatARS(Number(order.discount))}
+                </span>
+              }
+            />
+          )}
           <Row
             label={
               <span className="flex items-center gap-1.5">
