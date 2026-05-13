@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Plus, Minus } from "@/components/icons";
+import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 
@@ -14,9 +15,14 @@ type ProductCardProps = {
     image_url?: string | null;
   };
   business: { id: string; name: string; slug: string };
+  categorySlug?: string | null;
 };
 
-export function ProductCard({ product, business }: ProductCardProps) {
+export function ProductCard({
+  product,
+  business,
+  categorySlug,
+}: ProductCardProps) {
   const inCart = useCart((s) =>
     s.items.find((i) => i.productId === product.id),
   );
@@ -37,7 +43,7 @@ export function ProductCard({ product, business }: ProductCardProps) {
           />
         </div>
       ) : (
-        <div className="size-20 rounded-lg bg-surface-container-high shrink-0" />
+        <ProductImagePlaceholder size="md" category={categorySlug} />
       )}
       <div className="flex-1 min-w-0">
         <h4 className="text-body-md font-semibold text-on-surface line-clamp-1">

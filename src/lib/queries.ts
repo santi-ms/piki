@@ -103,7 +103,8 @@ export async function getMyOrders() {
       id, order_number, status, payment_method, payment_status,
       subtotal, delivery_fee, total, distance_km,
       created_at, delivered_at, cancelled_at, customer_notes,
-      business:businesses ( slug, name, cover_url )
+      business:businesses ( id, slug, name, cover_url ),
+      items:order_items ( id, product_id, product_name, quantity, unit_price, product_image_url )
     `,
     )
     .eq("customer_id", user.id)
@@ -137,13 +138,13 @@ export async function getMyOrder(orderId: string) {
       id, order_number, status, payment_method, payment_status,
       subtotal, delivery_fee, total, discount, distance_km, customer_notes,
       cash_change_for, delivery_address_snapshot, rider_id,
-      is_scheduled, scheduled_for,
+      is_scheduled, scheduled_for, extra_prep_minutes,
       created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
-      business:businesses ( slug, name, phone, cover_url ),
+      business:businesses ( id, slug, name, phone, cover_url, avg_prep_time_minutes ),
       rider:riders ( id, vehicle_type, vehicle_plate, rating_avg,
         user:profiles!riders_user_id_fkey ( full_name, avatar_url )
       ),
-      items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url )
+      items:order_items ( id, product_id, product_name, quantity, unit_price, subtotal, product_image_url )
     `,
     )
     .eq("id", orderId)

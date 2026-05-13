@@ -11,6 +11,9 @@ export default async function MenuPage(props: {
   if (!business) notFound();
 
   const { categories, products } = await getBusinessMenu(business.id);
+  const businessCategorySlug = Array.isArray(business.category)
+    ? (business.category[0]?.slug ?? null)
+    : (business.category?.slug ?? null);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-4xl mx-auto">
@@ -21,6 +24,7 @@ export default async function MenuPage(props: {
       <MenuEditor
         slug={slug}
         businessId={business.id}
+        businessCategorySlug={businessCategorySlug}
         categories={categories}
         products={products}
       />

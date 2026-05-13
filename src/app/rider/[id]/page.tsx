@@ -5,8 +5,11 @@ import {
   Bike,
   MapPin,
   Clock,
+  Navigation,
+  Phone,
 } from "@/components/icons";
 import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
+import { createClient } from "@/lib/supabase/server";
 import { formatARS } from "@/lib/utils";
 import { RiderActions } from "../_components/rider-actions";
 import { RiderLocationBroadcaster } from "../_components/rider-location-broadcaster";
@@ -14,11 +17,34 @@ import { GpsStatusIndicator } from "../_components/gps-status-indicator";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { OrderTrackingMap } from "@/components/order-tracking-map";
 
+type MapData = {
+  business: { name: string; lat: number; lng: number };
+  address: { lat: number; lng: number; label?: string | null };
+};
+
+async function getOrderCoords(orderId: string): Promise<MapData | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_order_map_data", {
+    p_order_id: orderId,
+  });
+  if (error || !data) return null;
+  return data as unknown as MapData;
+}
+
+function mapsHref(lat: number | null | undefined, lng: number | null | undefined) {
+  if (lat == null || lng == null) return null;
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+}
+
 export default async function RiderOrderDetail(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
-  const [order, rider] = await Promise.all([getRiderOrder(id), getMyRider()]);
+  const [order, rider, mapData] = await Promise.all([
+    getRiderOrder(id),
+    getMyRider(),
+    getOrderCoords(id),
+  ]);
   if (!order) notFound();
 
   const addr = (order.delivery_address_snapshot ?? {}) as Record<
@@ -26,6 +52,8 @@ export default async function RiderOrderDetail(props: {
     string | number | null
   >;
   const isMine = rider && order.rider_id === rider.id;
+  const businessHref = mapsHref(mapData?.business.lat, mapData?.business.lng);
+  const addressHref = mapsHref(mapData?.address.lat, mapData?.address.lng);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto">
@@ -41,10 +69,19 @@ export default async function RiderOrderDetail(props: {
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <div>
-          <h1 className="text-headline-lg font-bold">
-            Pedido #{order.order_number}
-          </h1>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-headline-lg font-bold">
+              Pedido #{order.order_number}
+            </h1>
+            {isMine && (
+              <GpsStatusIndicator
+                active={
+                  order.status === "picked_up" || order.status === "in_transit"
+                }
+              />
+            )}
+          </div>
           <p className="text-body-sm text-on-surface-variant">
             Ganás{" "}
             <span className="text-primary font-bold">
@@ -59,12 +96,11 @@ export default async function RiderOrderDetail(props: {
 
       {isMine && (
         <>
-          <GpsStatusIndicator
-            active={
-              order.status === "picked_up" || order.status === "in_transit"
-            }
+          <RiderActions
+            orderId={order.id}
+            status={order.status as string}
+            arrivedAt={order.rider_arrived_at_business_at ?? null}
           />
-          <RiderActions orderId={order.id} status={order.status as string} />
           <RiderLocationBroadcaster status={order.status as string} />
         </>
       )}
@@ -85,14 +121,28 @@ export default async function RiderOrderDetail(props: {
           {order.business?.street} {order.business?.number ?? ""}
           {order.business?.city ? `, ${order.business.city}` : ""}
         </p>
-        {order.business?.phone ? (
-          <a
-            href={`tel:${order.business.phone}`}
-            className="inline-block mt-2 text-primary font-semibold text-body-sm"
-          >
-            Llamar al comercio
-          </a>
-        ) : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {order.business?.phone ? (
+            <a
+              href={`tel:${order.business.phone}`}
+              className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-3 py-1.5 rounded-full text-body-sm"
+            >
+              <Phone className="size-4" />
+              Llamar
+            </a>
+          ) : null}
+          {businessHref ? (
+            <a
+              href={businessHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-body-sm"
+            >
+              <Navigation className="size-4" />
+              Cómo llegar
+            </a>
+          ) : null}
+        </div>
       </section>
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
@@ -115,16 +165,30 @@ export default async function RiderOrderDetail(props: {
           <p className="text-body-sm mt-2">
             <span className="text-on-surface-variant">Cliente:</span>{" "}
             <span className="font-semibold">{order.customer.full_name}</span>
-            {order.customer.phone ? (
-              <a
-                href={`tel:${order.customer.phone}`}
-                className="ml-2 text-primary font-semibold"
-              >
-                Llamar
-              </a>
-            ) : null}
           </p>
         ) : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {order.customer?.phone ? (
+            <a
+              href={`tel:${order.customer.phone}`}
+              className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-3 py-1.5 rounded-full text-body-sm"
+            >
+              <Phone className="size-4" />
+              Llamar
+            </a>
+          ) : null}
+          {addressHref ? (
+            <a
+              href={addressHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-body-sm"
+            >
+              <Navigation className="size-4" />
+              Cómo llegar
+            </a>
+          ) : null}
+        </div>
       </section>
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">

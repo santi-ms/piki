@@ -27,7 +27,8 @@ export async function getMyBusinessBySlug(slug: string) {
       `id, slug, name, description, cover_url, phone, street, number, city,
        status, is_open_now, accepts_scheduled, commission_rate,
        min_order_amount, avg_prep_time_minutes, rating_avg, rating_count,
-       delivery_radius_km`,
+       delivery_radius_km,
+       category:categories ( slug, name )`,
     )
     .eq("owner_id", user.id)
     .eq("slug", slug)
@@ -47,6 +48,40 @@ const ACTIVE_STATUSES: OrderStatus[] = [
   "picked_up",
   "in_transit",
 ];
+
+// Bucket priority used to sort the active-orders list. Lower number =
+// more urgent / surfaces first. Inside each bucket we tie-break by the
+// most relevant timestamp (see `bucketTieBreaker`).
+const URGENCY_BUCKET: Record<string, number> = {
+  pending_business: 0,
+  preparing: 1,
+  ready_for_pickup: 2,
+  awaiting_rider: 3,
+  picked_up: 4,
+  in_transit: 4,
+};
+
+type OrderForSort = {
+  status: string;
+  created_at: string;
+  accepted_at: string | null;
+  ready_at: string | null;
+};
+
+function bucketTieBreaker(o: OrderForSort): number {
+  // For pending_business we want OLDEST first (most urgent → closest to
+  // auto-cancel). For everything else newest-first feels natural.
+  switch (o.status) {
+    case "pending_business":
+      return new Date(o.created_at).getTime();
+    case "preparing":
+      return -new Date(o.accepted_at ?? o.created_at).getTime();
+    case "ready_for_pickup":
+      return -new Date(o.ready_at ?? o.created_at).getTime();
+    default:
+      return -new Date(o.created_at).getTime();
+  }
+}
 
 export async function getBusinessOrders(
   businessId: string,
@@ -69,7 +104,18 @@ export async function getBusinessOrders(
   if (scope === "active") q = q.in("status", ACTIVE_STATUSES);
   const { data, error } = await q;
   if (error) throw error;
-  return data ?? [];
+  const rows = data ?? [];
+  if (scope !== "active") return rows;
+
+  // Active scope: re-sort by urgency bucket so the comercio sees what
+  // needs action first. SQL-side ordering would need a CASE on status,
+  // which is harder to keep in sync with the UI buckets.
+  return [...rows].sort((a, b) => {
+    const ba = URGENCY_BUCKET[a.status] ?? 9;
+    const bb = URGENCY_BUCKET[b.status] ?? 9;
+    if (ba !== bb) return ba - bb;
+    return bucketTieBreaker(a) - bucketTieBreaker(b);
+  });
 }
 
 export async function getBusinessOrderById(

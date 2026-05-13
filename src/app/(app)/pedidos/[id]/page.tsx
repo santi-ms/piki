@@ -16,10 +16,14 @@ import { OrderChat } from "@/components/order-chat";
 // inside a useEffect so SSR is safe. Importing directly here is fine and
 // avoids the next 16 restriction on dynamic({ ssr: false }) in RSCs.
 import { OrderTrackingMap } from "@/components/order-tracking-map";
+import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import {
-  CustomerCancel,
+  CustomerCancelMenu,
+  NewOrderBanner,
+  OrderEta,
   OrderRealtimeWatcher,
-  RatingForm,
+  RatingSection,
+  RepeatOrderButton,
 } from "./_client";
 
 const STATUS_LABEL: Record<string, { label: string; description: string }> = {
@@ -87,48 +91,66 @@ export default async function OrderDetailPage(props: {
     string | number | null
   >;
 
+  const business = Array.isArray(order.business)
+    ? order.business[0]
+    : order.business;
+  const isTerminal = order.status === "delivered" || order.status === "cancelled";
+
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-8 py-6">
       <div className="flex items-center gap-3 mb-4">
         <Link
           href="/pedidos"
-          className="size-10 rounded-full bg-surface-container-low flex items-center justify-center"
+          className="size-10 rounded-full bg-surface-container-low flex items-center justify-center shrink-0"
           aria-label="Volver"
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <div>
+        <div className="flex-1 min-w-0">
           <h1 className="text-headline-lg font-bold">
             Pedido #{order.order_number}
           </h1>
-          <p className="text-body-sm text-on-surface-variant">
-            En {order.business?.name}
+          <p className="text-body-sm text-on-surface-variant truncate">
+            En {business?.name}
           </p>
         </div>
+        <CustomerCancelMenu orderId={order.id} status={order.status as string} />
       </div>
 
       <OrderRealtimeWatcher orderId={order.id} status={order.status as string} />
 
-      <RatingForm
+      <NewOrderBanner show={Boolean(nuevo)} />
+
+      <OrderEta
+        status={order.status as string}
+        createdAt={order.created_at}
+        acceptedAt={order.accepted_at}
+        prepTimeMinutes={business?.avg_prep_time_minutes ?? null}
+        distanceKm={order.distance_km ? Number(order.distance_km) : null}
+        extraPrepMinutes={order.extra_prep_minutes ?? 0}
+      />
+
+      <RatingSection
         orderId={order.id}
         hasRating={Boolean(rating)}
         status={order.status as string}
         hasRider={Boolean(order.rider_id ?? order.rider)}
       />
 
-      <CustomerCancel orderId={order.id} status={order.status as string} />
-
-      {nuevo && (
-        <div className="bg-primary-container/20 border border-primary/30 text-on-surface rounded-2xl p-4 mb-4">
-          <p className="text-body-md font-semibold text-primary">
-            ¡Tu pedido fue enviado!
-          </p>
-          <p className="text-body-sm">
-            El comercio recibió la notificación y va a confirmarlo en unos
-            minutos.
-          </p>
+      {isTerminal && business?.id && business?.slug && order.items && order.items.length > 0 ? (
+        <div className="mb-4 flex justify-end">
+          <RepeatOrderButton
+            business={{ id: business.id, slug: business.slug, name: business.name }}
+            items={order.items.map((it) => ({
+              product_id: it.product_id,
+              product_name: it.product_name,
+              unit_price: Number(it.unit_price),
+              quantity: it.quantity,
+              product_image_url: it.product_image_url,
+            }))}
+          />
         </div>
-      )}
+      ) : null}
 
       {order.is_scheduled && order.scheduled_for ? (
         <section className="bg-tertiary-container/15 border border-tertiary/30 rounded-2xl p-4 mb-4 flex items-center gap-3">
@@ -149,7 +171,7 @@ export default async function OrderDetailPage(props: {
         <OrderChat
           orderId={order.id}
           meId={me.id}
-          counterpartName={order.business?.name ?? "el comercio"}
+          counterpartName={business?.name ?? "el comercio"}
         />
       ) : null}
 
@@ -188,7 +210,7 @@ export default async function OrderDetailPage(props: {
                   />
                 </div>
               ) : (
-                <div className="size-14 rounded-lg bg-surface-container-high" />
+                <ProductImagePlaceholder size="sm" />
               )}
               <div className="flex-1 min-w-0">
                 <p className="text-body-md font-semibold line-clamp-1">

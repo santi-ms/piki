@@ -58,6 +58,9 @@ export default async function BusinessPage(props: {
     name: business.name,
     slug: business.slug,
   };
+  const businessCategorySlug = Array.isArray(business.category)
+    ? business.category[0]?.slug
+    : business.category?.slug;
 
   const grouped = categories.map((c) => ({
     ...c,
@@ -161,6 +164,7 @@ export default async function BusinessPage(props: {
                       key={p.id}
                       product={p}
                       business={businessLite}
+                      categorySlug={businessCategorySlug}
                     />
                   ))}
                 </div>
@@ -174,7 +178,12 @@ export default async function BusinessPage(props: {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {orphan.map((p) => (
-                  <ProductCard key={p.id} product={p} business={businessLite} />
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    business={businessLite}
+                    categorySlug={businessCategorySlug}
+                  />
                 ))}
               </div>
             </section>

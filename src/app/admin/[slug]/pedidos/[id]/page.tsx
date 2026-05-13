@@ -5,6 +5,7 @@ import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS } from "@/lib/utils";
 import { OwnerActions } from "../../../_components/owner-actions";
+import { PendingOrderBanner } from "../../../_components/pending-order-banner";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { OrderChat } from "@/components/order-chat";
 
@@ -51,6 +52,14 @@ export default async function AdminOrderDetail(props: {
           </p>
         </div>
       </div>
+
+      {order.status === "pending_business" ? (
+        <PendingOrderBanner
+          slug={slug}
+          orderId={order.id}
+          createdAt={order.created_at}
+        />
+      ) : null}
 
       <OwnerActions
         slug={slug}

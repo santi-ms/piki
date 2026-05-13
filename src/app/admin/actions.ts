@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import {
   notifyCustomer,
+  notifyCustomerPrepExtended,
   notifyRidersNewPickup,
 } from "@/lib/push/notifications";
 
@@ -79,6 +80,23 @@ export async function markDeliveredAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}/pedidos`);
   if ("ok" in r) await notifyCustomer(orderId, "delivered");
   return r;
+}
+
+export async function extendPrepTimeAction(
+  slug: string,
+  orderId: string,
+  extraMinutes: number,
+): Promise<Result> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("business_extend_prep_time", {
+    p_order_id: orderId,
+    p_extra_minutes: extraMinutes,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
+  revalidatePath(`/admin/${slug}/pedidos`);
+  await notifyCustomerPrepExtended(orderId, extraMinutes);
+  return { ok: true };
 }
 
 export async function toggleOpenAction(slug: string, businessId: string, open: boolean) {

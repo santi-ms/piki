@@ -853,8 +853,8 @@ function Footer() {
         <FooterCol
           title="Legales"
           links={[
-            ["Términos", "/terminos"],
-            ["Privacidad", "/privacidad"],
+            ["Términos", "/legales/terminos"],
+            ["Privacidad", "/legales/privacidad"],
             ["Defensa al consumidor", "/contacto"],
           ]}
         />
