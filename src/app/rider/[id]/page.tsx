@@ -6,10 +6,20 @@ import {
   MapPin,
   Clock,
 } from "@/components/icons";
+import dynamic from "next/dynamic";
 import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
 import { formatARS } from "@/lib/utils";
 import { RiderActions } from "../_components/rider-actions";
+import { RiderLocationBroadcaster } from "../_components/rider-location-broadcaster";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
+
+const OrderTrackingMap = dynamic(
+  () =>
+    import("@/components/order-tracking-map").then((m) => ({
+      default: m.OrderTrackingMap,
+    })),
+  { ssr: false },
+);
 
 export default async function RiderOrderDetail(props: {
   params: Promise<{ id: string }>;
@@ -54,7 +64,18 @@ export default async function RiderOrderDetail(props: {
         </div>
       </div>
 
-      {isMine && <RiderActions orderId={order.id} status={order.status as string} />}
+      {isMine && (
+        <>
+          <RiderActions orderId={order.id} status={order.status as string} />
+          <RiderLocationBroadcaster status={order.status as string} />
+        </>
+      )}
+
+      <OrderTrackingMap
+        orderId={order.id}
+        status={order.status as string}
+        mode="rider"
+      />
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <h2 className="text-headline-md font-semibold mb-2 flex items-center gap-2">

@@ -113,8 +113,19 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     if (addressMode !== "new") return;
     const street = na.street.trim();
     const number = na.number.trim();
-    if (street.length < 3) return;
+    if (street.length < 3) {
+      // The user cleared / shortened the address — drop any previously
+      // geocoded coords so the quote doesn't keep using the old position.
+      if (coordsFromGeocode) {
+        setCoords({ lat: defaultLat, lng: defaultLng });
+        setCoordsFromGeocode(false);
+        setGeocodeMiss(false);
+      }
+      return;
+    }
+    let cancelled = false;
     const t = setTimeout(async () => {
+      if (cancelled) return;
       setGeocoding(true);
       setGeocodeMiss(false);
       // Bounding box around Oberá (~25km on each side) so Nominatim doesn't
@@ -148,6 +159,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           hit = await tryQuery(v);
           if (hit) break;
         }
+        if (cancelled) return;
         if (hit) {
           const lat = Number(hit.lat);
           const lng = Number(hit.lon);
@@ -160,13 +172,16 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         }
         setGeocodeMiss(true);
       } catch {
-        setGeocodeMiss(true);
+        if (!cancelled) setGeocodeMiss(true);
       } finally {
-        setGeocoding(false);
+        if (!cancelled) setGeocoding(false);
       }
     }, 600);
-    return () => clearTimeout(t);
-  }, [addressMode, na.street, na.number]);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [addressMode, na.street, na.number, coordsFromGeocode, defaultLat, defaultLng]);
 
   // Fetch business prep time + accepts_scheduled once we know the business id.
   useEffect(() => {

@@ -152,22 +152,26 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
           />
         </label>
 
-        {tab.needsPhone && (
-          <label className="block">
-            <span className="text-label-md text-on-surface-variant">
-              {tipo === "comercio" ? "Teléfono del comercio" : "Teléfono"}
+        <label className="block">
+          <span className="text-label-md text-on-surface-variant">
+            {tipo === "comercio" ? "Teléfono del comercio" : "Teléfono"}
+            {tab.needsPhone ? "" : " (opcional)"}
+          </span>
+          <input
+            type="tel"
+            name="phone"
+            required={tab.needsPhone}
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="+54 9 3755 ..."
+            className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+          />
+          {!tab.needsPhone ? (
+            <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+              Nos sirve para coordinar con el rider si hace falta.
             </span>
-            <input
-              type="tel"
-              name="phone"
-              required
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="+54 9 3755 ..."
-              className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-            />
-          </label>
-        )}
+          ) : null}
+        </label>
 
         <label className="block">
           <span className="text-label-md text-on-surface-variant">

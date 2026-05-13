@@ -97,6 +97,63 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
   }
 }
 
+// Notify the business owner that the customer cancelled the order. Fires
+// after customer_cancel_order succeeds. Best-effort; failures only logged.
+export async function notifyBusinessOwnerCancelled(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select("order_number, business:businesses(slug, owner_id)")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    if (!biz?.owner_id || !biz?.slug) return;
+    await sendPushToUser(biz.owner_id, {
+      title: `Pedido #${data.order_number} cancelado`,
+      body: `El cliente canceló este pedido.`,
+      url: `/admin/${biz.slug}/pedidos/${orderId}`,
+      tag: `cancel:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyBusinessOwnerCancelled failed", err);
+  }
+}
+
+// Notify the comercio when a rider claims their pending pickup, so they
+// know who's coming to retire the order.
+export async function notifyBusinessRiderClaimed(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select(
+        "order_number, business:businesses(slug, owner_id), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
+      )
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    if (!biz?.owner_id || !biz?.slug) return;
+    const rider = Array.isArray(data.rider) ? data.rider[0] : data.rider;
+    const riderUser = rider
+      ? Array.isArray(rider.user)
+        ? rider.user[0]
+        : rider.user
+      : null;
+    const name = riderUser?.full_name ?? "Un rider";
+    await sendPushToUser(biz.owner_id, {
+      title: `Pedido #${data.order_number}: rider asignado`,
+      body: `${name} va a pasar a retirarlo.`,
+      url: `/admin/${biz.slug}/pedidos/${orderId}`,
+      tag: `rider-claim:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyBusinessRiderClaimed failed", err);
+  }
+}
+
 // Notify every rider whose status is 'active' and availability is 'online'
 // that a pickup just became available.
 export async function notifyRidersNewPickup(orderId: string) {

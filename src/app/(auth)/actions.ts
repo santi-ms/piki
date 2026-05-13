@@ -77,6 +77,20 @@ export async function resetPasswordAction(_prev: unknown, formData: FormData) {
     return { error: "La contraseña debe tener al menos 8 caracteres." };
   }
   const supabase = await createClient();
+  // Without a fresh recovery session, anyone hitting this endpoint while
+  // logged in could update their password from the form. Force the user to
+  // have come from the recovery email (which exchanges the code for a
+  // short-lived session at /auth/callback). If getUser returns nothing,
+  // the request is unauthorised.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return {
+      error:
+        "Tu enlace de recuperación expiró. Pedí uno nuevo desde 'Olvidaste tu contraseña'.",
+    };
+  }
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: error.message };
   redirect("/inicio");

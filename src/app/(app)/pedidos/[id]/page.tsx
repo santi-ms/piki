@@ -8,6 +8,7 @@ import {
   MapPin,
   CircleEllipsis,
 } from "@/components/icons";
+import dynamic from "next/dynamic";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS } from "@/lib/utils";
@@ -17,6 +18,16 @@ import {
   OrderRealtimeWatcher,
   RatingForm,
 } from "./_client";
+
+// Leaflet-based tracking map. Lazy-loaded; only fetches the chunk when the
+// order status is picked_up / in_transit, never on the server.
+const OrderTrackingMap = dynamic(
+  () =>
+    import("@/components/order-tracking-map").then((m) => ({
+      default: m.OrderTrackingMap,
+    })),
+  { ssr: false },
+);
 
 const STATUS_LABEL: Record<string, { label: string; description: string }> = {
   pending_payment: {
@@ -163,6 +174,10 @@ export default async function OrderDetailPage(props: {
         <OrderTimeline status={order.status as string} />
       </section>
 
+      <OrderTrackingMap orderId={order.id} status={order.status as string} />
+
+      <RiderCard order={order} />
+
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <h2 className="text-headline-md font-semibold mb-3">Productos</h2>
         <ul className="space-y-3">
@@ -262,6 +277,86 @@ export default async function OrderDetailPage(props: {
         ) : null}
       </section>
     </div>
+  );
+}
+
+type OrderWithRider = {
+  status: string;
+  rider?: {
+    vehicle_type?: string | null;
+    vehicle_plate?: string | null;
+    rating_avg?: number | null;
+    user?: {
+      full_name?: string | null;
+      avatar_url?: string | null;
+    } | { full_name?: string | null; avatar_url?: string | null }[] | null;
+  } | { vehicle_type?: string | null; [key: string]: unknown }[] | null;
+};
+
+const VEHICLE_LABEL: Record<string, string> = {
+  moto: "Moto",
+  auto: "Auto",
+  bicicleta: "Bicicleta",
+  a_pie: "A pie",
+};
+
+const RIDER_VISIBLE_STATUSES = new Set([
+  "awaiting_rider",
+  "picked_up",
+  "in_transit",
+  "delivered",
+]);
+
+function RiderCard({ order }: { order: OrderWithRider }) {
+  if (!RIDER_VISIBLE_STATUSES.has(order.status)) return null;
+  const rider = Array.isArray(order.rider) ? order.rider[0] : order.rider;
+  if (!rider) {
+    return (
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 flex items-center gap-3">
+        <div className="size-12 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant text-xl">
+          <Bike className="size-5" />
+        </div>
+        <div>
+          <p className="text-body-md font-semibold">Buscando un rider</p>
+          <p className="text-body-sm text-on-surface-variant">
+            En unos minutos te asignamos quién retira el pedido.
+          </p>
+        </div>
+      </section>
+    );
+  }
+  const user = Array.isArray(rider.user) ? rider.user[0] : rider.user;
+  const name = user?.full_name ?? "Tu rider";
+  const initial = name.charAt(0).toUpperCase();
+  const vehicleLabel = rider.vehicle_type ? VEHICLE_LABEL[rider.vehicle_type] : null;
+  return (
+    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 flex items-center gap-3">
+      {user?.avatar_url ? (
+        <div className="relative size-12 rounded-full overflow-hidden bg-surface-container-high">
+          <Image
+            src={user.avatar_url}
+            alt={name}
+            fill
+            sizes="48px"
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <div className="size-12 rounded-full bg-primary-container/30 text-primary flex items-center justify-center text-headline-md font-bold">
+          {initial}
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <p className="text-body-md font-semibold">{name}</p>
+        <p className="text-body-sm text-on-surface-variant">
+          {vehicleLabel ?? "Rider"}
+          {rider.vehicle_plate ? ` · ${rider.vehicle_plate}` : ""}
+          {rider.rating_avg
+            ? ` · ⭐ ${Number(rider.rating_avg).toFixed(1)}`
+            : ""}
+        </p>
+      </div>
+    </section>
   );
 }
 
