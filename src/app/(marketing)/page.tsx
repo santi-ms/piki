@@ -1,7 +1,5 @@
 import Link from "next/link";
 import {
-  Star,
-  Clock,
   Bike,
   ChevronRight,
   Pizza,
@@ -27,10 +25,8 @@ export default function LandingPage() {
         <StatsBar />
         <Categories />
         <HowItWorks />
-        <FeaturedBusinesses />
         <ForBusinesses />
         <ForRiders />
-        <WhyPiki />
         <Coverage />
         <FAQSection />
         <FinalCTA />
@@ -147,12 +143,11 @@ function Hero() {
                 </div>
               </div>
               <div>
-                <div className="flex items-center gap-1 text-on-surface font-semibold">
-                  <Star className="size-4 fill-primary text-primary" />
-                  4.8 · 200+ vecinos
-                </div>
+                <p className="text-on-surface font-semibold">
+                  +100 obereños registrados
+                </p>
                 <p className="text-label-md">
-                  ya pidieron esta semana
+                  y sumando todos los días.
                 </p>
               </div>
             </div>
@@ -174,11 +169,10 @@ function StatsBar() {
     { value: "30 min", label: "Tiempo promedio" },
     { value: "8+", label: "Comercios locales" },
     { value: "100%", label: "Repartidores de Oberá" },
-    { value: "4.8 ★", label: "Calificación" },
   ];
   return (
     <section className="border-y border-outline-variant/40 bg-surface-container-low/60">
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 grid grid-cols-3 gap-6">
         {stats.map((s, i) => (
           <Reveal key={s.label} delay={i * 80}>
             <div>
@@ -198,14 +192,14 @@ function StatsBar() {
 
 function Categories() {
   const cats = [
-    { name: "Comida", Icon: Pizza, color: "bg-orange-200 text-orange-800" },
-    { name: "Farmacia", Icon: Pill, color: "bg-emerald-200 text-emerald-800" },
-    { name: "Súper", Icon: ShoppingBag, color: "bg-amber-200 text-amber-800" },
-    { name: "Bebidas", Icon: Beer, color: "bg-yellow-200 text-yellow-800" },
-    { name: "Mascotas", Icon: Dog, color: "bg-blue-200 text-blue-800" },
-    { name: "Florería", Icon: Flower, color: "bg-pink-200 text-pink-800" },
-    { name: "Regalos", Icon: Gift, color: "bg-rose-200 text-rose-800" },
-    { name: "Otros", Icon: Store, color: "bg-purple-200 text-purple-800" },
+    { name: "Comida", slug: "comida", Icon: Pizza, color: "bg-orange-200 text-orange-800" },
+    { name: "Farmacia", slug: "farmacia", Icon: Pill, color: "bg-emerald-200 text-emerald-800" },
+    { name: "Súper", slug: "super", Icon: ShoppingBag, color: "bg-amber-200 text-amber-800" },
+    { name: "Bebidas", slug: "bebidas", Icon: Beer, color: "bg-yellow-200 text-yellow-800" },
+    { name: "Mascotas", slug: "mascotas", Icon: Dog, color: "bg-blue-200 text-blue-800" },
+    { name: "Florería", slug: "floreria", Icon: Flower, color: "bg-pink-200 text-pink-800" },
+    { name: "Regalos", slug: "regalos", Icon: Gift, color: "bg-rose-200 text-rose-800" },
+    { name: "Otros", slug: "otros", Icon: Store, color: "bg-purple-200 text-purple-800" },
   ];
   return (
     <section className="max-w-7xl mx-auto px-4 md:px-8 py-20">
@@ -224,7 +218,10 @@ function Categories() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {cats.map((c, i) => (
           <Reveal key={c.name} delay={i * 50}>
-            <div className="group bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-1 transition-transform border border-outline-variant/30 cursor-pointer">
+            <Link
+              href={`/inicio?cat=${c.slug}`}
+              className="group block bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-1 transition-transform border border-outline-variant/30"
+            >
               <div
                 className={`size-14 rounded-2xl ${c.color} flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}
               >
@@ -234,7 +231,7 @@ function Categories() {
               <p className="text-label-md text-on-surface-variant mt-1">
                 Ver todos →
               </p>
-            </div>
+            </Link>
           </Reveal>
         ))}
       </div>
@@ -301,94 +298,6 @@ function HowItWorks() {
             </Reveal>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-
-/* ────────────────────────────── FEATURED BUSINESSES ────────────────────────────── */
-
-function FeaturedBusinesses() {
-  const items = [
-    {
-      name: "La Esquina Pizzería",
-      cat: "Pizzas · Empanadas",
-      rating: 4.8,
-      time: "30 min",
-      cover: "from-orange-300 via-red-400 to-rose-500",
-    },
-    {
-      name: "Súper Don Pepe",
-      cat: "Almacén · Bebidas",
-      rating: 4.4,
-      time: "25 min",
-      cover: "from-emerald-300 via-green-400 to-teal-500",
-    },
-    {
-      name: "Farmacia del Centro",
-      cat: "Farmacia 24hs",
-      rating: 4.6,
-      time: "20 min",
-      cover: "from-sky-300 via-blue-400 to-indigo-500",
-    },
-  ];
-  return (
-    <section className="max-w-7xl mx-auto px-4 md:px-8 py-20">
-      <div className="flex items-end justify-between mb-10 flex-wrap gap-4">
-        <Reveal>
-          <div>
-            <p className="text-label-md font-bold uppercase tracking-wider text-primary mb-2">
-              Comercios
-            </p>
-            <h2 className="text-headline-lg md:text-headline-xl font-bold">
-              Ya están en Piki
-            </h2>
-          </div>
-        </Reveal>
-        <Reveal delay={80}>
-          <Link
-            href="/inicio"
-            className="text-body-sm font-bold text-primary flex items-center gap-1"
-          >
-            Ver todos
-            <ChevronRight className="size-4" />
-          </Link>
-        </Reveal>
-      </div>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {items.map((b, i) => (
-          <Reveal key={b.name} delay={i * 100}>
-            <div className="group bg-surface-container-lowest rounded-2xl overflow-hidden shadow-card border border-outline-variant/30 hover:-translate-y-1 transition-transform">
-              <div
-                className={`relative aspect-[16/10] bg-gradient-to-br ${b.cover}`}
-              >
-                <div className="absolute top-3 left-3 bg-surface-container-lowest/95 text-label-md font-bold px-2.5 py-1 rounded-full">
-                  {b.cat.split(" · ")[0]}
-                </div>
-                <div className="absolute bottom-3 right-3 bg-surface-container-lowest/95 text-label-md font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
-                  <Star className="size-3 fill-primary text-primary" />
-                  {b.rating}
-                </div>
-              </div>
-              <div className="p-5">
-                <h3 className="text-headline-md font-bold mb-1">{b.name}</h3>
-                <p className="text-body-sm text-on-surface-variant mb-3">
-                  {b.cat}
-                </p>
-                <div className="flex items-center gap-3 text-body-sm text-on-surface-variant">
-                  <span className="flex items-center gap-1">
-                    <Clock className="size-3.5" />
-                    {b.time}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Bike className="size-3.5" />
-                    Envío desde $800
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        ))}
       </div>
     </section>
   );
@@ -610,62 +519,6 @@ function RiderMockup() {
         <p className="text-body-sm font-bold">+$1.800 cobrados</p>
       </div>
     </div>
-  );
-}
-
-/* ────────────────────────────── WHY PIKI ────────────────────────────── */
-
-function WhyPiki() {
-  const items = [
-    {
-      emoji: "🏘️",
-      title: "100% Oberá",
-      desc: "Repartidores y comercios de tu ciudad, no de un call center.",
-    },
-    {
-      emoji: "💸",
-      title: "Comisión justa",
-      desc: "Los comercios cobran lo que les corresponde. Sin sorpresas.",
-    },
-    {
-      emoji: "💬",
-      title: "Soporte real",
-      desc: "Hablás con personas, no con un bot que tarda 3 días.",
-    },
-    {
-      emoji: "👀",
-      title: "Sin letra chica",
-      desc: "El precio que ves es el que pagás. Sin cargos ocultos.",
-    },
-  ];
-  return (
-    <section className="bg-primary-container/12 border-y border-primary-container/30 py-20">
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
-        <Reveal>
-          <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
-            Diferencias
-          </p>
-        </Reveal>
-        <Reveal delay={60}>
-          <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-12">
-            ¿Por qué Piki y no las apps grandes?
-          </h2>
-        </Reveal>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {items.map((it, i) => (
-            <Reveal key={it.title} delay={i * 80}>
-              <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card border border-outline-variant/30 h-full">
-                <div className="text-4xl mb-4">{it.emoji}</div>
-                <h3 className="text-body-lg font-bold mb-2">{it.title}</h3>
-                <p className="text-body-sm text-on-surface-variant">
-                  {it.desc}
-                </p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 
