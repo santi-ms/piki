@@ -1,16 +1,33 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2 } from "@/components/icons";
+import { Loader2, MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
 import { updateBusinessSettingsAction } from "./actions";
+
+const LocationPicker = dynamic(
+  () =>
+    import("@/components/location-picker").then((m) => ({
+      default: m.LocationPicker,
+    })),
+  { ssr: false },
+);
+
+const OBERA_LAT = -27.4878;
+const OBERA_LNG = -55.1199;
 
 type Business = {
   id: string;
   description: string;
   phone: string;
+  street: string;
+  number: string;
+  neighborhood: string;
+  lat: number | null;
+  lng: number | null;
   min_order_amount: number | null;
   avg_prep_time_minutes: number | null;
   cover_url: string;
@@ -28,16 +45,37 @@ export function SettingsForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [b, setB] = useState(business);
+  const [coords, setCoords] = useState({
+    lat: business.lat ?? OBERA_LAT,
+    lng: business.lng ?? OBERA_LNG,
+  });
+  const [locating, setLocating] = useState(false);
+
+  const useMyLocation = () => {
+    if (!("geolocation" in navigator)) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+      },
+      () => setLocating(false),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  };
 
   const submit = () => {
     setError(null);
-    setSaved(false);
     startTransition(async () => {
       const r = await updateBusinessSettingsAction(slug, business.id, {
         description: b.description,
         phone: b.phone,
+        street: b.street,
+        number: b.number,
+        neighborhood: b.neighborhood,
+        lat: coords.lat,
+        lng: coords.lng,
         min_order_amount: b.min_order_amount,
         avg_prep_time_minutes: b.avg_prep_time_minutes,
         cover_url: b.cover_url,
@@ -49,7 +87,6 @@ export function SettingsForm({
         setError(msg);
         toast.error(msg);
       } else {
-        setSaved(true);
         toast.success("Cambios guardados");
         router.refresh();
       }
@@ -77,6 +114,65 @@ export function SettingsForm({
         />
       </Field>
 
+      <div className="grid grid-cols-3 gap-3">
+        <div className="col-span-2">
+          <Field label="Calle">
+            <input
+              value={b.street}
+              onChange={(e) => setB({ ...b, street: e.target.value })}
+              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+            />
+          </Field>
+        </div>
+        <div className="col-span-1">
+          <Field label="Número">
+            <input
+              value={b.number}
+              onChange={(e) => setB({ ...b, number: e.target.value })}
+              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+            />
+          </Field>
+        </div>
+      </div>
+
+      <Field label="Barrio">
+        <input
+          value={b.neighborhood}
+          onChange={(e) => setB({ ...b, neighborhood: e.target.value })}
+          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+        />
+      </Field>
+
+      <div className="space-y-2">
+        <div className="bg-surface-container-low rounded-xl px-3 py-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-body-sm min-w-0">
+              <MapPin className="size-4 text-primary shrink-0" />
+              <span className="truncate">
+                Arrastrá el pin a la puerta de tu local.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={useMyLocation}
+              disabled={locating}
+              className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50"
+            >
+              {locating ? "Localizando…" : "Usar mi ubicación"}
+            </button>
+          </div>
+          <p className="text-label-md text-on-surface-variant mt-1">
+            Desde acá sale cada pedido. Si el pin está mal, la distancia y el
+            costo de envío que ve el cliente quedan mal.
+          </p>
+        </div>
+        <LocationPicker
+          lat={coords.lat}
+          lng={coords.lng}
+          onChange={(p) => setCoords(p)}
+        />
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
         <Field label="Mínimo del pedido (ARS)">
           <input
@@ -86,7 +182,8 @@ export function SettingsForm({
             onChange={(e) =>
               setB({
                 ...b,
-                min_order_amount: e.target.value === "" ? null : Number(e.target.value),
+                min_order_amount:
+                  e.target.value === "" ? null : Number(e.target.value),
               })
             }
             placeholder="0"
@@ -158,11 +255,6 @@ export function SettingsForm({
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
           {error}
-        </p>
-      )}
-      {saved && !error && (
-        <p className="text-body-sm text-success bg-success/15 rounded-lg px-3 py-2">
-          Cambios guardados.
         </p>
       )}
 

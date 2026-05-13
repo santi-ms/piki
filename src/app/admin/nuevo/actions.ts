@@ -1,34 +1,47 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-export async function createBusinessAction(_prev: unknown, formData: FormData) {
-  const name = String(formData.get("name") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
-  const category_slug = String(formData.get("category_slug") ?? "");
-  const street = String(formData.get("street") ?? "").trim();
-  const number = String(formData.get("number") ?? "").trim();
-  const neighborhood = String(formData.get("neighborhood") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
+export type CreateBusinessInput = {
+  name: string;
+  phone: string;
+  category_slug: string;
+  street: string;
+  number?: string;
+  neighborhood?: string;
+  description?: string;
+  lat: number;
+  lng: number;
+};
 
-  if (!name || !phone || !category_slug || !street) {
+export async function createBusinessAction(input: CreateBusinessInput) {
+  if (!input.name || !input.phone || !input.category_slug || !input.street) {
     return { error: "Completá nombre, teléfono, categoría y dirección." };
+  }
+  if (
+    typeof input.lat !== "number" ||
+    typeof input.lng !== "number" ||
+    Number.isNaN(input.lat) ||
+    Number.isNaN(input.lng)
+  ) {
+    return { error: "Marcá la ubicación de tu local en el mapa." };
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_as_business", {
-    p_name: name,
-    p_phone: phone,
-    p_category_slug: category_slug,
-    p_street: street,
-    p_number: number || undefined,
-    p_neighborhood: neighborhood || undefined,
-    p_description: description || undefined,
+    p_name: input.name,
+    p_phone: input.phone,
+    p_category_slug: input.category_slug,
+    p_street: input.street,
+    p_number: input.number,
+    p_neighborhood: input.neighborhood,
+    p_description: input.description,
+    p_lat: input.lat,
+    p_lng: input.lng,
   });
   if (error) return { error: error.message };
 
   revalidatePath("/admin", "layout");
-  redirect(`/admin/${(data as { slug: string }).slug}`);
+  return data as { slug: string };
 }
