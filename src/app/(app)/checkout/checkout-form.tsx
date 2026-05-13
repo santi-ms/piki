@@ -106,6 +106,11 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeMiss, setGeocodeMiss] = useState(false);
 
+  // Guard against double-submission. `pending` from useTransition only flips
+  // after React's next render, leaving a small window where two fast clicks
+  // could both fire the action. The ref flips synchronously.
+  const submitLockRef = useRef(false);
+
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
   const [acceptsScheduled, setAcceptsScheduled] = useState(false);
@@ -401,11 +406,6 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     !coordsFromGeocode &&
     Math.abs(coords.lat - defaultLat) < 0.0001 &&
     Math.abs(coords.lng - defaultLng) < 0.0001;
-
-  // Guard against double-submission. `pending` from useTransition only flips
-  // after React's next render, leaving a small window where two fast clicks
-  // could both fire the action. The ref flips synchronously.
-  const submitLockRef = useRef(false);
 
   const submit = () => {
     if (submitLockRef.current) return;
