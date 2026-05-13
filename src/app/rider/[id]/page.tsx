@@ -6,21 +6,13 @@ import {
   MapPin,
   Clock,
 } from "@/components/icons";
-import dynamic from "next/dynamic";
 import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
 import { formatARS } from "@/lib/utils";
 import { RiderActions } from "../_components/rider-actions";
 import { RiderLocationBroadcaster } from "../_components/rider-location-broadcaster";
 import { GpsStatusIndicator } from "../_components/gps-status-indicator";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
-
-const OrderTrackingMap = dynamic(
-  () =>
-    import("@/components/order-tracking-map").then((m) => ({
-      default: m.OrderTrackingMap,
-    })),
-  { ssr: false },
-);
+import { OrderTrackingMap } from "@/components/order-tracking-map";
 
 export default async function RiderOrderDetail(props: {
   params: Promise<{ id: string }>;
