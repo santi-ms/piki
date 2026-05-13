@@ -15,7 +15,10 @@ export async function getCategories() {
   return data;
 }
 
-export async function getBusinesses(opts: { categorySlug?: string } = {}) {
+export async function getBusinesses(opts: {
+  categorySlug?: string;
+  q?: string;
+} = {}) {
   const supabase = await createClient();
 
   let categoryId: string | undefined;
@@ -43,6 +46,11 @@ export async function getBusinesses(opts: { categorySlug?: string } = {}) {
     .order("rating_avg", { ascending: false, nullsFirst: false });
 
   if (categoryId) query = query.eq("category_id", categoryId);
+  if (opts.q && opts.q.trim().length > 0) {
+    // Case-insensitive partial match on name or description.
+    const term = `%${opts.q.trim().replace(/[%_]/g, "\\$&")}%`;
+    query = query.or(`name.ilike.${term},description.ilike.${term}`);
+  }
 
   const { data, error } = await query;
   if (error) throw error;
@@ -132,6 +140,9 @@ export async function getMyOrder(orderId: string) {
       is_scheduled, scheduled_for,
       created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
       business:businesses ( slug, name, phone, cover_url ),
+      rider:riders ( id, vehicle_type, vehicle_plate, rating_avg,
+        user:profiles!riders_user_id_fkey ( full_name, avatar_url )
+      ),
       items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url )
     `,
     )

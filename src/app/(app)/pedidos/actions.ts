@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { notifyBusinessOwnerCancelled } from "@/lib/push/notifications";
 
 export async function cancelOrderAction(orderId: string) {
   const supabase = await createClient();
@@ -11,6 +12,7 @@ export async function cancelOrderAction(orderId: string) {
   if (error) return { error: error.message };
   revalidatePath(`/pedidos`);
   revalidatePath(`/pedidos/${orderId}`);
+  await notifyBusinessOwnerCancelled(orderId);
   return { ok: true } as const;
 }
 
