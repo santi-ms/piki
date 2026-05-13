@@ -11,6 +11,7 @@ import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
 import { formatARS } from "@/lib/utils";
 import { RiderActions } from "../_components/rider-actions";
 import { RiderLocationBroadcaster } from "../_components/rider-location-broadcaster";
+import { GpsStatusIndicator } from "../_components/gps-status-indicator";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 const OrderTrackingMap = dynamic(
@@ -66,6 +67,11 @@ export default async function RiderOrderDetail(props: {
 
       {isMine && (
         <>
+          <GpsStatusIndicator
+            active={
+              order.status === "picked_up" || order.status === "in_transit"
+            }
+          />
           <RiderActions orderId={order.id} status={order.status as string} />
           <RiderLocationBroadcaster status={order.status as string} />
         </>

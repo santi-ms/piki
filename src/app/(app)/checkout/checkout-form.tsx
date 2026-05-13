@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-store";
@@ -402,7 +402,14 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     Math.abs(coords.lat - defaultLat) < 0.0001 &&
     Math.abs(coords.lng - defaultLng) < 0.0001;
 
+  // Guard against double-submission. `pending` from useTransition only flips
+  // after React's next render, leaving a small window where two fast clicks
+  // could both fire the action. The ref flips synchronously.
+  const submitLockRef = useRef(false);
+
   const submit = () => {
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
     setError(null);
     startTransition(async () => {
       const cashChange = cashChangeFor ? Number(cashChangeFor) : undefined;
@@ -439,6 +446,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       });
       if (result && "error" in result) {
         setError(result.error);
+        // Free the lock so the user can fix the issue (e.g. change coupon,
+        // address, etc.) and try again.
+        submitLockRef.current = false;
         return;
       }
       // Redirect happened server-side; clear cart on the client.

@@ -168,6 +168,10 @@ export async function getRiderOrder(orderId: string) {
   const user = await getCurrentUser();
   if (!user) return null;
   const supabase = await createClient();
+  // RLS already restricts rider_select to (my orders) or (unclaimed
+  // claimable orders), but explicitly null-checking here means a
+  // tampered URL to someone else's claimed order resolves to notFound
+  // instead of returning a partial row from the relaxed RLS rule.
   const { data, error } = await supabase
     .from("orders")
     .select(
@@ -182,5 +186,15 @@ export async function getRiderOrder(orderId: string) {
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw error;
+  if (!data) return null;
+  // If the order is claimed and not by me, hide it.
+  const myRiderId = (
+    await supabase
+      .from("riders")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle()
+  ).data?.id;
+  if (data.rider_id && data.rider_id !== myRiderId) return null;
   return data;
 }
