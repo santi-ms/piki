@@ -1,25 +1,178 @@
 "use client";
 
-import { useActionState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Loader2, MapPin } from "@/components/icons";
 import { createBusinessAction } from "./actions";
-import { Loader2 } from "@/components/icons";
+
+// Same default as platform_settings.city_center_location (Plaza San Martín).
+const OBERA_LAT = -27.4878;
+const OBERA_LNG = -55.1199;
+
+const LocationPicker = dynamic(
+  () =>
+    import("@/components/location-picker").then((m) => ({
+      default: m.LocationPicker,
+    })),
+  { ssr: false },
+);
 
 type Category = { slug: string; name: string };
 
 export function NewBusinessForm({ categories }: { categories: Category[] }) {
-  const [state, action, pending] = useActionState(createBusinessAction, null);
-  return (
-    <form
-      action={action}
-      className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card"
-    >
-      <Field label="Nombre del comercio" name="name" required maxLength={80} />
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
-      <Field label="Categoría" name="category_slug" required>
+  const [name, setName] = useState("");
+  const [categorySlug, setCategorySlug] = useState("");
+  const [phone, setPhone] = useState("");
+  const [street, setStreet] = useState("");
+  const [number, setNumber] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
+  const [description, setDescription] = useState("");
+
+  const [coords, setCoords] = useState({ lat: OBERA_LAT, lng: OBERA_LNG });
+  const [coordsTouched, setCoordsTouched] = useState(false);
+  const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
+  const [geocoding, setGeocoding] = useState(false);
+  const [geocodeMiss, setGeocodeMiss] = useState(false);
+  const [locating, setLocating] = useState(false);
+
+  // Geocode street + number against Nominatim (bounded to Oberá) so the pin
+  // moves with what the owner types. They can still drag the marker to fine-
+  // tune the door of their local.
+  useEffect(() => {
+    const s = street.trim();
+    if (s.length < 3) {
+      if (coordsFromGeocode) {
+        setCoords({ lat: OBERA_LAT, lng: OBERA_LNG });
+        setCoordsFromGeocode(false);
+        setGeocodeMiss(false);
+      }
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      if (cancelled) return;
+      setGeocoding(true);
+      setGeocodeMiss(false);
+      const viewbox = "-55.40,-27.30,-54.85,-27.65";
+      const tryQuery = async (q: string) => {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(q)}`,
+          { headers: { "Accept-Language": "es-AR" } },
+        );
+        const data = (await res.json()) as Array<{
+          lat: string;
+          lon: string;
+        }>;
+        return data?.[0] ?? null;
+      };
+      try {
+        const n = number.trim();
+        const variants = [
+          `${s}${n ? ` ${n}` : ""}, Oberá`,
+          `Avenida ${s}${n ? ` ${n}` : ""}, Oberá`,
+          `Calle ${s}${n ? ` ${n}` : ""}, Oberá`,
+          `${s}, Oberá`,
+        ];
+        let hit: { lat: string; lon: string } | null = null;
+        for (const v of variants) {
+          hit = await tryQuery(v);
+          if (hit) break;
+        }
+        if (cancelled) return;
+        if (hit) {
+          const lat = Number(hit.lat);
+          const lng = Number(hit.lon);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            setCoords({ lat, lng });
+            setCoordsFromGeocode(true);
+            setCoordsTouched(true);
+            return;
+          }
+        }
+        setGeocodeMiss(true);
+      } catch {
+        if (!cancelled) setGeocodeMiss(true);
+      } finally {
+        if (!cancelled) setGeocoding(false);
+      }
+    }, 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // coordsFromGeocode intentionally not a dep — we reset it when street is short.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [street, number]);
+
+  const useMyLocation = () => {
+    if (!("geolocation" in navigator)) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setCoordsFromGeocode(false);
+        setCoordsTouched(true);
+        setLocating(false);
+      },
+      () => setLocating(false),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  };
+
+  const submit = () => {
+    setError(null);
+    if (!name.trim() || !phone.trim() || !categorySlug || !street.trim()) {
+      setError("Completá nombre, teléfono, categoría y dirección.");
+      return;
+    }
+    if (!coordsTouched) {
+      setError(
+        "Marcá la ubicación exacta de tu local en el mapa para que los pedidos lleguen bien.",
+      );
+      return;
+    }
+    startTransition(async () => {
+      const r = await createBusinessAction({
+        name: name.trim(),
+        phone: phone.trim(),
+        category_slug: categorySlug,
+        street: street.trim(),
+        number: number.trim() || undefined,
+        neighborhood: neighborhood.trim() || undefined,
+        description: description.trim() || undefined,
+        lat: coords.lat,
+        lng: coords.lng,
+      });
+      if (r && "error" in r) {
+        setError(r.error);
+        toast.error(r.error);
+        return;
+      }
+      router.push(`/admin/${r.slug}`);
+    });
+  };
+
+  return (
+    <div className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+      <Field label="Nombre del comercio" required>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+        />
+      </Field>
+
+      <Field label="Categoría" required>
         <select
-          name="category_slug"
-          required
-          defaultValue=""
+          value={categorySlug}
+          onChange={(e) => setCategorySlug(e.target.value)}
           className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
         >
           <option value="" disabled>
@@ -33,68 +186,125 @@ export function NewBusinessForm({ categories }: { categories: Category[] }) {
         </select>
       </Field>
 
-      <Field
-        label="Teléfono"
-        name="phone"
-        required
-        type="tel"
-        placeholder="+54 9 3755 ..."
-      />
+      <Field label="Teléfono" required>
+        <input
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="+54 9 3755 ..."
+          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+        />
+      </Field>
 
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
-          <Field label="Calle" name="street" required />
+          <Field label="Calle" required>
+            <input
+              value={street}
+              onChange={(e) => setStreet(e.target.value)}
+              className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+            />
+          </Field>
         </div>
         <div className="col-span-1">
-          <Field label="Número" name="number" />
+          <Field label="Número">
+            <input
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+              className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+            />
+          </Field>
         </div>
       </div>
 
-      <Field label="Barrio" name="neighborhood" />
+      <Field label="Barrio">
+        <input
+          value={neighborhood}
+          onChange={(e) => setNeighborhood(e.target.value)}
+          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+        />
+      </Field>
 
-      <Field label="Descripción (opcional)" name="description">
+      <div className="space-y-2">
+        <div className="bg-surface-container-low rounded-xl px-3 py-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-body-sm min-w-0">
+              <MapPin className="size-4 text-primary shrink-0" />
+              <span className="truncate">
+                {geocoding
+                  ? "Buscando ubicación…"
+                  : coordsFromGeocode
+                    ? "Ubicación detectada — ajustá el pin a la puerta"
+                    : geocodeMiss
+                      ? "No encontramos esa dirección — arrastrá el pin"
+                      : coordsTouched
+                        ? "Ubicación lista"
+                        : "Sin ubicación todavía"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={useMyLocation}
+              disabled={locating}
+              className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50"
+            >
+              {locating ? "Localizando…" : "Usar mi ubicación"}
+            </button>
+          </div>
+          <p className="text-label-md text-on-surface-variant mt-1">
+            Es la ubicación desde donde sale cada pedido. Asegurate que el pin
+            esté en la puerta del local.
+          </p>
+        </div>
+        <LocationPicker
+          lat={coords.lat}
+          lng={coords.lng}
+          onChange={(p) => {
+            setCoords(p);
+            setCoordsFromGeocode(false);
+            setCoordsTouched(true);
+            setGeocodeMiss(false);
+          }}
+        />
+      </div>
+
+      <Field label="Descripción (opcional)">
         <textarea
-          name="description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
           rows={3}
           maxLength={300}
           className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md resize-y"
         />
       </Field>
 
-      {state?.error ? (
+      {error ? (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
-          {state.error}
+          {error}
         </p>
       ) : null}
 
       <button
-        type="submit"
+        type="button"
+        onClick={submit}
         disabled={pending}
         className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
       >
         {pending && <Loader2 className="size-4 animate-spin" />}
         Enviar para revisión
       </button>
-    </form>
+    </div>
   );
 }
 
 function Field({
   label,
-  name,
   required,
-  type = "text",
-  placeholder,
-  maxLength,
   children,
 }: {
   label: string;
-  name: string;
   required?: boolean;
-  type?: string;
-  placeholder?: string;
-  maxLength?: number;
-  children?: React.ReactNode;
+  children: React.ReactNode;
 }) {
   return (
     <label className="block">
@@ -102,16 +312,7 @@ function Field({
         {label}
         {required && <span className="text-error"> *</span>}
       </span>
-      {children ?? (
-        <input
-          type={type}
-          name={name}
-          required={required}
-          placeholder={placeholder}
-          maxLength={maxLength}
-          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-        />
-      )}
+      {children}
     </label>
   );
 }

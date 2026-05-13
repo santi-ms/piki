@@ -24,7 +24,7 @@ export async function getMyBusinessBySlug(slug: string) {
   const { data, error } = await supabase
     .from("businesses")
     .select(
-      `id, slug, name, description, cover_url, phone, street, number, city,
+      `id, slug, name, description, cover_url, phone, street, number, neighborhood, city,
        status, is_open_now, accepts_scheduled, commission_rate,
        min_order_amount, avg_prep_time_minutes, rating_avg, rating_count,
        delivery_radius_km,
@@ -34,7 +34,16 @@ export async function getMyBusinessBySlug(slug: string) {
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  if (!data) return null;
+  const { data: loc } = await supabase.rpc("get_business_location", {
+    p_business_id: data.id,
+  });
+  const coords = loc as { lat?: number; lng?: number } | null;
+  return {
+    ...data,
+    lat: coords?.lat ?? null,
+    lng: coords?.lng ?? null,
+  };
 }
 
 import type { Database } from "@/lib/supabase/types";

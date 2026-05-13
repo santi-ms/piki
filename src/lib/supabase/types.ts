@@ -2786,6 +2786,10 @@ export type Database = {
         Returns: unknown
       }
       unlockrows: { Args: { "": string }; Returns: number }
+      update_business_location: {
+        Args: { p_business_id: string; p_lat: number; p_lng: number }
+        Returns: undefined
+      }
       update_rider_location: {
         Args: { p_lat: number; p_lng: number }
         Returns: undefined

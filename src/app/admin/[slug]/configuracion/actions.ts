@@ -43,6 +43,11 @@ export async function updateBusinessHoursAction(
 export type BusinessSettingsInput = {
   description: string;
   phone: string;
+  street: string;
+  number: string;
+  neighborhood: string;
+  lat: number;
+  lng: number;
   min_order_amount: number | null;
   avg_prep_time_minutes: number | null;
   cover_url: string;
@@ -55,12 +60,27 @@ export async function updateBusinessSettingsAction(
   businessId: string,
   input: BusinessSettingsInput,
 ) {
+  if (!input.street.trim()) {
+    return { error: "La calle no puede estar vacía." };
+  }
+  if (
+    typeof input.lat !== "number" ||
+    typeof input.lng !== "number" ||
+    Number.isNaN(input.lat) ||
+    Number.isNaN(input.lng)
+  ) {
+    return { error: "Coordenadas inválidas. Movés el pin en el mapa." };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("businesses")
     .update({
       description: input.description.trim() || null,
       phone: input.phone.trim(),
+      street: input.street.trim(),
+      number: input.number.trim() || null,
+      neighborhood: input.neighborhood.trim() || null,
       min_order_amount: input.min_order_amount,
       avg_prep_time_minutes: input.avg_prep_time_minutes,
       cover_url: input.cover_url.trim() || null,
@@ -69,6 +89,16 @@ export async function updateBusinessSettingsAction(
     })
     .eq("id", businessId);
   if (error) return { error: error.message };
+
+  // Geography column can't be updated via the JS client (postgrest serializes
+  // it as the raw type, not as a (lat, lng) pair). Use the dedicated RPC.
+  const { error: locErr } = await supabase.rpc("update_business_location", {
+    p_business_id: businessId,
+    p_lat: input.lat,
+    p_lng: input.lng,
+  });
+  if (locErr) return { error: locErr.message };
+
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/configuracion`);
   revalidatePath(`/comercio/${slug}`);
