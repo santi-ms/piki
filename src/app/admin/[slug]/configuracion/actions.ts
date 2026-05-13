@@ -3,6 +3,43 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
+export type HourRow = {
+  day_of_week: number; // 0 = Sunday, ..., 6 = Saturday (Postgres dow)
+  is_closed: boolean;
+  opens_at: string; // "HH:MM"
+  closes_at: string; // "HH:MM"
+};
+
+export async function updateBusinessHoursAction(
+  slug: string,
+  businessId: string,
+  rows: HourRow[],
+) {
+  const supabase = await createClient();
+  // Wipe + re-insert is the simplest correct path: 7 rows, never grows.
+  const { error: delErr } = await supabase
+    .from("business_hours")
+    .delete()
+    .eq("business_id", businessId);
+  if (delErr) return { error: delErr.message };
+  const payload = rows.map((r) => ({
+    business_id: businessId,
+    day_of_week: r.day_of_week,
+    opens_at: r.opens_at,
+    closes_at: r.closes_at,
+    is_closed: r.is_closed,
+  }));
+  if (payload.length > 0) {
+    const { error: insErr } = await supabase
+      .from("business_hours")
+      .insert(payload);
+    if (insErr) return { error: insErr.message };
+  }
+  revalidatePath(`/admin/${slug}/configuracion`);
+  revalidatePath(`/comercio/${slug}`);
+  return { ok: true } as const;
+}
+
 export type BusinessSettingsInput = {
   description: string;
   phone: string;
