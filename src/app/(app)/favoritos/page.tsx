@@ -3,26 +3,27 @@ import { Heart } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { BusinessCard } from "@/components/business-card";
+import { EmptyState } from "@/components/empty-state";
 
 export default async function FavoritosPage() {
   const user = await getCurrentUser();
 
   if (!user) {
     return (
-      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto text-center">
-        <div className="size-20 mx-auto rounded-full bg-surface-container-high flex items-center justify-center mb-4">
-          <Heart className="size-9 text-on-surface-variant" />
-        </div>
-        <h1 className="text-headline-lg font-bold mb-2">Tus favoritos</h1>
-        <p className="text-body-md text-on-surface-variant mb-6">
-          Iniciá sesión para guardar tus comercios preferidos.
-        </p>
-        <Link
-          href="/iniciar-sesion?next=/favoritos"
-          className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
-        >
-          Iniciar sesión
-        </Link>
+      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto">
+        <EmptyState
+          icon={<Heart className="size-9" />}
+          title="Tus favoritos"
+          description="Iniciá sesión para guardar tus comercios preferidos y encontrarlos rápido."
+          action={
+            <Link
+              href="/iniciar-sesion?next=/favoritos"
+              className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+            >
+              Iniciar sesión
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -47,20 +48,20 @@ export default async function FavoritosPage() {
 
   if (favorites.length === 0) {
     return (
-      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto text-center">
-        <div className="size-20 mx-auto rounded-full bg-surface-container-high flex items-center justify-center mb-4">
-          <Heart className="size-9 text-on-surface-variant" />
-        </div>
-        <h1 className="text-headline-lg font-bold mb-2">Sin favoritos aún</h1>
-        <p className="text-body-md text-on-surface-variant mb-6">
-          Tocá el corazón en cualquier comercio para guardarlo acá.
-        </p>
-        <Link
-          href="/inicio"
-          className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
-        >
-          Explorar comercios
-        </Link>
+      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto">
+        <EmptyState
+          icon={<Heart className="size-9" />}
+          title="Sin favoritos aún"
+          description="Tocá el corazón en cualquier comercio para guardarlo acá y volver más rápido."
+          action={
+            <Link
+              href="/inicio"
+              className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+            >
+              Explorar comercios
+            </Link>
+          }
+        />
       </div>
     );
   }

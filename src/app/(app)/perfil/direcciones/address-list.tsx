@@ -2,7 +2,8 @@
 
 import { useTransition } from "react";
 import { toast } from "sonner";
-import { Star, Trash2 } from "@/components/icons";
+import { MapPin, Star, Trash2 } from "@/components/icons";
+import { EmptyState } from "@/components/empty-state";
 import {
   deleteAddressAction,
   setDefaultAddressAction,
@@ -24,9 +25,11 @@ export function AddressList({ addresses }: { addresses: Address[] }) {
 
   if (addresses.length === 0) {
     return (
-      <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
-        Todavía no tenés direcciones. Agregá la primera abajo.
-      </p>
+      <EmptyState
+        icon={<MapPin className="size-9" />}
+        title="Todavía no tenés direcciones"
+        description="Agregá tu primera dirección abajo para usarla al hacer un pedido."
+      />
     );
   }
 

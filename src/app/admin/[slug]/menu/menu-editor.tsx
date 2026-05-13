@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, X, Loader2 } from "@/components/icons";
+import { Plus, X, Loader2, ShoppingBag } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
+import { EmptyState } from "@/components/empty-state";
 import {
   createCategoryAction,
   renameCategoryAction,
@@ -160,10 +161,12 @@ export function MenuEditor({
           </section>
         )}
 
-        {categories.length === 0 && (
-          <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
-            Empezá creando una categoría arriba.
-          </p>
+        {categories.length === 0 && orphan.length === 0 && (
+          <EmptyState
+            icon={<ShoppingBag className="size-9" />}
+            title="Tu menú está vacío"
+            description="Empezá creando una categoría arriba (ej: Pizzas, Bebidas) y después sumá productos adentro."
+          />
         )}
       </div>
 

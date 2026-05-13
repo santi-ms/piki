@@ -4,6 +4,7 @@ import { ListOrdered } from "@/components/icons";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyOrders } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
+import { EmptyState } from "@/components/empty-state";
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   pending_payment: {
@@ -29,14 +30,20 @@ export default async function PedidosPage() {
 
   if (!user) {
     return (
-      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto text-center">
-        <Empty />
-        <Link
-          href="/iniciar-sesion?next=/pedidos"
-          className="inline-block mt-4 bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
-        >
-          Iniciar sesión para ver mis pedidos
-        </Link>
+      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto">
+        <EmptyState
+          icon={<ListOrdered className="size-9" />}
+          title="Tus pedidos"
+          description="Iniciá sesión para ver el historial y seguir tus pedidos en vivo."
+          action={
+            <Link
+              href="/iniciar-sesion?next=/pedidos"
+              className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+            >
+              Iniciar sesión
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -45,8 +52,20 @@ export default async function PedidosPage() {
 
   if (orders.length === 0) {
     return (
-      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto text-center">
-        <Empty />
+      <div className="px-4 md:px-12 py-12 max-w-2xl mx-auto">
+        <EmptyState
+          icon={<ListOrdered className="size-9" />}
+          title="Todavía no tenés pedidos"
+          description="Cuando confirmes tu primer pedido, lo vas a ver acá con su estado en tiempo real."
+          action={
+            <Link
+              href="/inicio"
+              className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+            >
+              Explorar comercios
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -110,18 +129,3 @@ export default async function PedidosPage() {
   );
 }
 
-function Empty() {
-  return (
-    <>
-      <div className="size-20 mx-auto rounded-full bg-surface-container-high flex items-center justify-center mb-4">
-        <ListOrdered className="size-9 text-on-surface-variant" />
-      </div>
-      <h1 className="text-headline-lg font-bold text-on-surface mb-2">
-        Tus pedidos
-      </h1>
-      <p className="text-body-md text-on-surface-variant">
-        Cuando confirmes tu primer pedido, lo vas a ver acá.
-      </p>
-    </>
-  );
-}
