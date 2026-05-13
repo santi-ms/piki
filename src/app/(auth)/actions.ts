@@ -14,19 +14,34 @@ function safeNext(raw: string | null | undefined, fallback: string): string {
 export async function loginAction(_prev: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const next = safeNext(String(formData.get("next") ?? ""), "/inicio");
+  const rawNext = String(formData.get("next") ?? "");
 
   if (!email || !password) {
     return { error: "Ingresá tu email y contraseña." };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
 
   if (error) return { error: "Email o contraseña incorrectos." };
 
+  // Route the user to the surface that matches their role. An explicit
+  // ?next= overrides the default — that way deep links like
+  // /iniciar-sesion?next=/pedidos/abc still work.
+  let target = safeNext(rawNext, "");
+  if (!target) {
+    const role = (data.user.app_metadata as Record<string, unknown> | undefined)
+      ?.role;
+    if (role === "business" || role === "admin") target = "/admin";
+    else if (role === "rider") target = "/rider";
+    else target = "/inicio";
+  }
+
   revalidatePath("/", "layout");
-  redirect(next);
+  redirect(target);
 }
 
 function resolveOrigin(h: Headers): string {
