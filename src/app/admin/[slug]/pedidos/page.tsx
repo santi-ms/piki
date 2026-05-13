@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getMyBusinessBySlug, getBusinessOrders } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
+import { EmptyState } from "@/components/empty-state";
+import { Receipt } from "@/components/icons";
 
 export default async function AdminOrdersPage(props: {
   params: Promise<{ slug: string }>;
@@ -36,9 +38,19 @@ export default async function AdminOrdersPage(props: {
       </div>
 
       {orders.length === 0 ? (
-        <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
-          No hay pedidos en esta vista.
-        </p>
+        <EmptyState
+          icon={<Receipt className="size-9" />}
+          title={
+            scope === "active"
+              ? "No hay pedidos activos"
+              : "Todavía no hay pedidos"
+          }
+          description={
+            scope === "active"
+              ? "Cuando entre un pedido nuevo, te avisamos al toque y aparece acá."
+              : "Cuando recibas tu primer pedido, lo vas a ver en esta lista."
+          }
+        />
       ) : (
         <ul className="space-y-3">
           {orders.map((o) => (

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ApprovalRow } from "./approval-row";
+import { EmptyState } from "@/components/empty-state";
+import { Store, Bike } from "@/components/icons";
 
 export default async function AdminPikiHome() {
   const supabase = await createClient();
@@ -72,9 +74,11 @@ export default async function AdminPikiHome() {
           </span>
         </header>
         {(bizPending.data ?? []).length === 0 ? (
-          <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
-            No hay comercios esperando aprobación.
-          </p>
+          <EmptyState
+            icon={<Store className="size-9" />}
+            title="No hay comercios esperando"
+            description="Cuando alguien se registre como comercio, aparece acá para revisión."
+          />
         ) : (
           <ul className="space-y-3">
             {(bizPending.data ?? []).map((b) => {
@@ -117,9 +121,11 @@ export default async function AdminPikiHome() {
           </span>
         </header>
         {(ridersPending.data ?? []).length === 0 ? (
-          <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
-            No hay repartidores esperando aprobación.
-          </p>
+          <EmptyState
+            icon={<Bike className="size-9" />}
+            title="No hay repartidores esperando"
+            description="Cuando alguien complete el onboarding de rider, aparece acá para aprobar."
+          />
         ) : (
           <ul className="space-y-3">
             {(ridersPending.data ?? []).map((r) => {

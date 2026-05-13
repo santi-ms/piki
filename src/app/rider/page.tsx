@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bike, Clock, MapPin, Wallet } from "@/components/icons";
+import { EmptyState } from "@/components/empty-state";
 import {
   getMyRider,
   getAvailablePickups,
@@ -117,9 +118,11 @@ export default async function RiderHome() {
           Pedidos disponibles ({pickups.length})
         </h2>
         {pickups.length === 0 ? (
-          <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
-            No hay pedidos esperando rider en este momento.
-          </p>
+          <EmptyState
+            icon={<Bike className="size-9" />}
+            title="No hay pedidos esperando"
+            description="Te avisamos apenas aparezca uno. Activá las notificaciones para no perderte ninguno."
+          />
         ) : (
           <ul className="space-y-3">
             {pickups.map((o) => {
