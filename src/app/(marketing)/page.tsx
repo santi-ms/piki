@@ -643,7 +643,7 @@ function FinalCTA() {
 
             <h2 className="relative text-headline-xl md:text-[56px] font-black leading-[1.05] mb-4 max-w-2xl mx-auto">
               Listo para pedir lo de siempre,{" "}
-              <span className="text-primary-container">más rápido.</span>
+              <span className="text-on-primary underline decoration-on-primary/60 decoration-2 underline-offset-4">más rápido.</span>
             </h2>
             <p className="relative text-body-lg opacity-90 max-w-xl mx-auto mb-8">
               Empezá ahora — sin descargas, sin esperas. Funciona en tu
