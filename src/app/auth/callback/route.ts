@@ -10,19 +10,29 @@ function safeNext(raw: string | null, fallback: string): string {
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
-  const next = safeNext(searchParams.get("next"), "/inicio");
+  const rawNext = searchParams.get("next");
 
   if (!code) {
     return NextResponse.redirect(`${origin}/iniciar-sesion?error=missing_code`);
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     return NextResponse.redirect(
       `${origin}/iniciar-sesion?error=${encodeURIComponent(error.message)}`,
     );
   }
 
-  return NextResponse.redirect(`${origin}${next}`);
+  // Honour an explicit ?next= (deep link), else send to the role's home.
+  let target = safeNext(rawNext, "");
+  if (!target) {
+    const role = (data.user?.app_metadata as Record<string, unknown> | undefined)
+      ?.role;
+    if (role === "business" || role === "admin") target = "/admin";
+    else if (role === "rider") target = "/rider";
+    else target = "/inicio";
+  }
+
+  return NextResponse.redirect(`${origin}${target}`);
 }
