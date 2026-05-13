@@ -55,7 +55,14 @@ export default async function AdminOrdersPage(props: {
                       · {o.customer?.full_name ?? "Cliente"}
                     </span>
                   </p>
-                  <StatusBadge status={o.status as string} />
+                  <div className="flex flex-col items-end gap-1">
+                    <StatusBadge status={o.status as string} />
+                    {o.is_scheduled && o.scheduled_for ? (
+                      <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/30 text-on-tertiary-container">
+                        Programado · {new Date(o.scheduled_for).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
                 <p className="text-body-sm text-on-surface-variant">
                   {o.items?.length ?? 0} producto(s) ·{" "}

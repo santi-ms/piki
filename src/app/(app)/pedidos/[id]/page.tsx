@@ -122,6 +122,21 @@ export default async function OrderDetailPage(props: {
         </div>
       )}
 
+      {order.is_scheduled && order.scheduled_for ? (
+        <section className="bg-tertiary-container/15 border border-tertiary/30 rounded-2xl p-4 mb-4 flex items-center gap-3">
+          <Clock className="size-5 text-tertiary shrink-0" />
+          <div>
+            <p className="text-label-md text-on-surface-variant">Pedido programado</p>
+            <p className="text-body-md font-bold">
+              {new Date(order.scheduled_for).toLocaleString("es-AR", {
+                dateStyle: "full",
+                timeStyle: "short",
+              })}
+            </p>
+          </div>
+        </section>
+      ) : null}
+
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <div className="flex items-center gap-3 mb-5">
           <div className="size-12 rounded-full bg-primary-container/30 text-primary flex items-center justify-center">

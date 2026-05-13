@@ -90,6 +90,18 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
 
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
+  const [acceptsScheduled, setAcceptsScheduled] = useState(false);
+
+  // 'now' or 'scheduled'. Default = now.
+  const [timing, setTiming] = useState<"now" | "scheduled">("now");
+  // ISO local datetime string used by <input type="datetime-local">. Defaults
+  // to one hour from now rounded to the next 15 minutes.
+  const [scheduledLocal, setScheduledLocal] = useState(() => {
+    const d = new Date(Date.now() + 60 * 60 * 1000);
+    d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
 
@@ -156,18 +168,20 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     return () => clearTimeout(t);
   }, [addressMode, na.street, na.number]);
 
-  // Fetch business prep time once we know the business id (for the ETA display).
+  // Fetch business prep time + accepts_scheduled once we know the business id.
   useEffect(() => {
     if (!businessId) return;
     const supabase = createClient();
     let cancelled = false;
     supabase
       .from("businesses")
-      .select("avg_prep_time_minutes")
+      .select("avg_prep_time_minutes, accepts_scheduled")
       .eq("id", businessId)
       .maybeSingle()
       .then(({ data }) => {
-        if (!cancelled) setPrepMinutes(data?.avg_prep_time_minutes ?? null);
+        if (cancelled) return;
+        setPrepMinutes(data?.avg_prep_time_minutes ?? null);
+        setAcceptsScheduled(data?.accepts_scheduled ?? false);
       });
     return () => {
       cancelled = true;
@@ -297,6 +311,10 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     setError(null);
     startTransition(async () => {
       const cashChange = cashChangeFor ? Number(cashChangeFor) : undefined;
+      const scheduledFor =
+        timing === "scheduled" && acceptsScheduled
+          ? new Date(scheduledLocal).toISOString()
+          : undefined;
       const result = await checkoutAction({
         businessId,
         items: items.map((i) => ({
@@ -307,6 +325,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         cashChangeFor: paymentMethod === "cash" ? cashChange : undefined,
         customerNotes: notes || undefined,
         addressId: addressMode === "saved" ? savedId : undefined,
+        scheduledFor,
         newAddress:
           addressMode === "new"
             ? {
@@ -330,6 +349,14 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       clear();
       router.refresh();
     });
+  };
+
+  // Datetime-local input bounds for scheduling (30min → 7 days).
+  const minScheduled = new Date(Date.now() + 30 * 60 * 1000);
+  const maxScheduled = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const toLocal = (d: Date) => {
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
   const newAddressValid =
@@ -527,6 +554,43 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         )}
       </Section>
 
+      {acceptsScheduled && (
+        <Section title="¿Cuándo querés recibirlo?">
+          <div className="flex gap-2 mb-3 text-label-md">
+            <PillButton active={timing === "now"} onClick={() => setTiming("now")}>
+              Lo antes posible
+            </PillButton>
+            <PillButton
+              active={timing === "scheduled"}
+              onClick={() => setTiming("scheduled")}
+            >
+              Programar
+            </PillButton>
+          </div>
+          {timing === "scheduled" && (
+            <div>
+              <label className="block">
+                <span className="text-label-md text-on-surface-variant">
+                  Fecha y hora
+                </span>
+                <input
+                  type="datetime-local"
+                  value={scheduledLocal}
+                  min={toLocal(minScheduled)}
+                  max={toLocal(maxScheduled)}
+                  step={900}
+                  onChange={(e) => setScheduledLocal(e.target.value)}
+                  className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+                />
+              </label>
+              <p className="text-label-md text-on-surface-variant mt-1">
+                Mínimo 30 minutos desde ahora, hasta 7 días.
+              </p>
+            </div>
+          )}
+        </Section>
+      )}
+
       <Section title="Pago">
         <div className="space-y-2">
           <RadioRow
@@ -612,12 +676,21 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             </span>
           </div>
         </div>
-        {etaMinutes !== null && (
+        {timing === "scheduled" ? (
+          <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1">
+            <Clock className="size-3.5" />
+            Programado para{" "}
+            {new Date(scheduledLocal).toLocaleString("es-AR", {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
+          </p>
+        ) : etaMinutes !== null ? (
           <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1">
             <Clock className="size-3.5" />
             Llega en aproximadamente {etaMinutes} min
           </p>
-        )}
+        ) : null}
         {quote.status === "error" && (
           <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-3">
             {quote.error}
