@@ -1,0 +1,329 @@
+import Link from "next/link";
+import { getAdminClient } from "@/lib/supabase/admin";
+import { formatARS } from "@/lib/utils";
+
+type Scope = "hoy" | "semana" | "todos";
+
+const VALID_SCOPES: Scope[] = ["hoy", "semana", "todos"];
+
+const ORDER_STATUSES = [
+  "pending_payment",
+  "pending_business",
+  "rejected_by_business",
+  "preparing",
+  "ready_for_pickup",
+  "awaiting_rider",
+  "picked_up",
+  "in_transit",
+  "delivered",
+  "cancelled",
+] as const;
+
+const STATUS_BADGE: Record<string, string> = {
+  pending_payment: "bg-surface-container-high text-on-surface-variant",
+  pending_business: "bg-error-container text-on-error-container",
+  preparing: "bg-tertiary-container/30 text-on-tertiary-container",
+  ready_for_pickup: "bg-tertiary-container/30 text-on-tertiary-container",
+  awaiting_rider: "bg-secondary-container/30 text-on-secondary-container",
+  picked_up: "bg-tertiary-container/30 text-on-tertiary-container",
+  in_transit: "bg-tertiary-container/30 text-on-tertiary-container",
+  delivered: "bg-success/15 text-success",
+  cancelled: "bg-surface-container-high text-on-surface-variant",
+  rejected_by_business: "bg-error-container text-on-error-container",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  pending_payment: "Pago pendiente",
+  pending_business: "Pendiente comercio",
+  preparing: "Preparando",
+  ready_for_pickup: "Listo",
+  awaiting_rider: "Buscando rider",
+  picked_up: "Retirado",
+  in_transit: "En camino",
+  delivered: "Entregado",
+  cancelled: "Cancelado",
+  rejected_by_business: "Rechazado",
+};
+
+const PAYMENT_LABEL: Record<string, string> = {
+  mercadopago: "MP",
+  cash: "Efectivo",
+};
+
+function startOfTodayAR(): Date {
+  const now = new Date();
+  const arMs = now.getTime() - 3 * 60 * 60 * 1000;
+  const arDay = new Date(arMs);
+  arDay.setUTCHours(0, 0, 0, 0);
+  return new Date(arDay.getTime() + 3 * 60 * 60 * 1000);
+}
+
+export default async function AdminPikiOrdersPage(props: {
+  searchParams: Promise<{ scope?: string; status?: string }>;
+}) {
+  const sp = await props.searchParams;
+  const scope: Scope = (VALID_SCOPES as string[]).includes(sp.scope ?? "")
+    ? (sp.scope as Scope)
+    : "hoy";
+  const status = sp.status ?? null;
+
+  const admin = getAdminClient();
+  let query = admin
+    .from("orders")
+    .select(
+      "id, order_number, status, total, payment_method, payment_status, created_at, business_id, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
+    )
+    .order("created_at", { ascending: false });
+
+  if (scope === "hoy") {
+    query = query.gte("created_at", startOfTodayAR().toISOString());
+  } else if (scope === "semana") {
+    const since = new Date(
+      startOfTodayAR().getTime() - 6 * 24 * 60 * 60 * 1000,
+    );
+    query = query.gte("created_at", since.toISOString());
+  } else {
+    query = query.limit(200);
+  }
+
+  if (status && (ORDER_STATUSES as readonly string[]).includes(status)) {
+    query = query.eq("status", status as (typeof ORDER_STATUSES)[number]);
+  }
+
+  const { data, error } = await query;
+  const rows = data ?? [];
+
+  return (
+    <div className="space-y-6">
+      <header className="flex items-baseline justify-between">
+        <h1 className="text-headline-lg font-bold">Pedidos</h1>
+        <Link
+          href="/admin-piki"
+          className="text-body-sm text-on-surface-variant hover:text-on-surface"
+        >
+          ← Volver
+        </Link>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        <ScopeTab scope="hoy" current={scope} status={status} label="Hoy" />
+        <ScopeTab
+          scope="semana"
+          current={scope}
+          status={status}
+          label="Últimos 7 días"
+        />
+        <ScopeTab
+          scope="todos"
+          current={scope}
+          status={status}
+          label="Todos (200)"
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <StatusFilter scope={scope} value={null} current={status} label="Todos los estados" />
+        {ORDER_STATUSES.map((s) => (
+          <StatusFilter
+            key={s}
+            scope={scope}
+            value={s}
+            current={status}
+            label={STATUS_LABEL[s] ?? s}
+          />
+        ))}
+      </div>
+
+      {error ? (
+        <p className="text-body-md bg-error-container text-on-error-container rounded-2xl p-4">
+          {error.message}
+        </p>
+      ) : rows.length === 0 ? (
+        <p className="text-body-md text-on-surface-variant bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
+          No hay pedidos en esta vista.
+        </p>
+      ) : (
+        <>
+          <p className="text-label-md text-on-surface-variant">
+            {rows.length} pedido{rows.length === 1 ? "" : "s"}
+          </p>
+          <div className="overflow-x-auto bg-surface-container-lowest rounded-2xl shadow-card">
+            <table className="w-full text-left">
+              <thead className="text-label-md text-on-surface-variant">
+                <tr className="border-b border-outline-variant/40">
+                  <Th>#</Th>
+                  <Th>Comercio</Th>
+                  <Th>Cliente</Th>
+                  <Th>Rider</Th>
+                  <Th>Estado</Th>
+                  <Th className="text-right">Total</Th>
+                  <Th>Pago</Th>
+                  <Th>Fecha</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((o) => {
+                  const customer = Array.isArray(o.customer)
+                    ? o.customer[0]
+                    : o.customer;
+                  const business = Array.isArray(o.business)
+                    ? o.business[0]
+                    : o.business;
+                  const rider = Array.isArray(o.rider) ? o.rider[0] : o.rider;
+                  const riderUser = rider
+                    ? Array.isArray(rider.user)
+                      ? rider.user[0]
+                      : rider.user
+                    : null;
+                  return (
+                    <tr
+                      key={o.id}
+                      className="border-b border-outline-variant/20 last:border-0 hover:bg-surface-container-low"
+                    >
+                      <Td>
+                        <span className="font-semibold">
+                          #{o.order_number}
+                        </span>
+                      </Td>
+                      <Td>
+                        {business?.slug ? (
+                          <Link
+                            href={`/admin/${business.slug}`}
+                            className="text-primary hover:underline"
+                          >
+                            {business.name}
+                          </Link>
+                        ) : (
+                          business?.name ?? "—"
+                        )}
+                      </Td>
+                      <Td>{customer?.full_name ?? "—"}</Td>
+                      <Td>{riderUser?.full_name ?? "—"}</Td>
+                      <Td>
+                        <span
+                          className={`text-label-md font-semibold px-2 py-0.5 rounded-full ${
+                            STATUS_BADGE[o.status] ??
+                            "bg-surface-container-high"
+                          }`}
+                        >
+                          {STATUS_LABEL[o.status] ?? o.status}
+                        </span>
+                      </Td>
+                      <Td className="text-right font-semibold">
+                        {formatARS(Number(o.total))}
+                      </Td>
+                      <Td>
+                        <span className="text-label-md">
+                          {PAYMENT_LABEL[o.payment_method] ?? o.payment_method}
+                        </span>
+                        <span className="text-label-md text-on-surface-variant">
+                          {" "}
+                          · {o.payment_status}
+                        </span>
+                      </Td>
+                      <Td>
+                        <span className="text-label-md text-on-surface-variant">
+                          {new Date(o.created_at).toLocaleString("es-AR", {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          })}
+                        </span>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function buildHref(scope: Scope, status: string | null) {
+  const params = new URLSearchParams();
+  params.set("scope", scope);
+  if (status) params.set("status", status);
+  return `/admin-piki/pedidos?${params.toString()}`;
+}
+
+function ScopeTab({
+  scope,
+  current,
+  status,
+  label,
+}: {
+  scope: Scope;
+  current: Scope;
+  status: string | null;
+  label: string;
+}) {
+  const active = scope === current;
+  return (
+    <Link
+      href={buildHref(scope, status)}
+      className={`px-4 py-2 rounded-full text-body-sm font-semibold ${
+        active
+          ? "bg-primary text-on-primary"
+          : "bg-surface-container text-on-surface-variant"
+      }`}
+    >
+      {label}
+    </Link>
+  );
+}
+
+function StatusFilter({
+  scope,
+  value,
+  current,
+  label,
+}: {
+  scope: Scope;
+  value: string | null;
+  current: string | null;
+  label: string;
+}) {
+  const active = (current ?? null) === (value ?? null);
+  return (
+    <Link
+      href={buildHref(scope, value)}
+      className={`px-3 py-1 rounded-full text-label-md font-semibold ${
+        active
+          ? "bg-on-surface text-on-primary"
+          : "bg-surface-container-lowest text-on-surface-variant"
+      }`}
+    >
+      {label}
+    </Link>
+  );
+}
+
+function Th({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <th
+      className={`px-4 py-3 font-semibold whitespace-nowrap ${className ?? ""}`}
+    >
+      {children}
+    </th>
+  );
+}
+
+function Td({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <td className={`px-4 py-3 text-body-sm ${className ?? ""}`}>{children}</td>
+  );
+}

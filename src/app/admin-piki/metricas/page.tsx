@@ -1,0 +1,193 @@
+import Link from "next/link";
+import { getAdminClient } from "@/lib/supabase/admin";
+import type { Database } from "@/lib/supabase/types";
+import { formatARS } from "@/lib/utils";
+
+type OrderStatus = Database["public"]["Enums"]["order_status"];
+
+const ACTIVE_ORDER_STATUSES: OrderStatus[] = [
+  "preparing",
+  "ready_for_pickup",
+  "awaiting_rider",
+  "picked_up",
+  "in_transit",
+];
+
+function startOfTodayAR(): Date {
+  const now = new Date();
+  // AR is UTC-3 (no DST). Compute "today 00:00" in AR by shifting to UTC.
+  const arMs = now.getTime() - 3 * 60 * 60 * 1000;
+  const arDay = new Date(arMs);
+  arDay.setUTCHours(0, 0, 0, 0);
+  // Convert AR midnight back to UTC instant.
+  return new Date(arDay.getTime() + 3 * 60 * 60 * 1000);
+}
+
+type OrderRow = {
+  status: string;
+  total: number;
+  commission_amount: number;
+  business_payout: number;
+  distance_km: number | null;
+  delivered_at: string | null;
+  cancelled_at: string | null;
+};
+
+function aggregate(rows: OrderRow[]) {
+  let created = 0;
+  let delivered = 0;
+  let cancelled = 0;
+  let gmv = 0;
+  let commission = 0;
+  let payout = 0;
+  let distance = 0;
+  for (const r of rows) {
+    created++;
+    if (r.status === "delivered") {
+      delivered++;
+      gmv += Number(r.total) || 0;
+      commission += Number(r.commission_amount) || 0;
+      payout += Number(r.business_payout) || 0;
+      distance += Number(r.distance_km) || 0;
+    } else if (r.status === "cancelled" || r.status === "rejected_by_business") {
+      cancelled++;
+    }
+  }
+  return { created, delivered, cancelled, gmv, commission, payout, distance };
+}
+
+export default async function MetricasPage() {
+  const admin = getAdminClient();
+
+  const todayStart = startOfTodayAR();
+  const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+
+  const [todayOrders, weekOrders, bizActive, ridersOnline, ordersActive] =
+    await Promise.all([
+      admin
+        .from("orders")
+        .select(
+          "status, total, commission_amount, business_payout, distance_km, delivered_at, cancelled_at",
+        )
+        .gte("created_at", todayStart.toISOString()),
+      admin
+        .from("orders")
+        .select(
+          "status, total, commission_amount, business_payout, distance_km, delivered_at, cancelled_at",
+        )
+        .gte("created_at", weekStart.toISOString()),
+      admin
+        .from("businesses")
+        .select("id", { count: "exact", head: true })
+        .eq("is_open_now", true)
+        .eq("status", "active"),
+      admin
+        .from("riders")
+        .select("id", { count: "exact", head: true })
+        .eq("availability", "online")
+        .eq("status", "active"),
+      admin
+        .from("orders")
+        .select("id", { count: "exact", head: true })
+        .in("status", ACTIVE_ORDER_STATUSES),
+    ]);
+
+  const today = aggregate((todayOrders.data ?? []) as OrderRow[]);
+  const week = aggregate((weekOrders.data ?? []) as OrderRow[]);
+
+  return (
+    <div className="space-y-10">
+      <header className="flex items-baseline justify-between">
+        <h1 className="text-headline-lg font-bold">Métricas</h1>
+        <Link
+          href="/admin-piki"
+          className="text-body-sm text-on-surface-variant hover:text-on-surface"
+        >
+          ← Volver
+        </Link>
+      </header>
+
+      <section>
+        <h2 className="text-headline-md font-bold mb-3">Activos ahora</h2>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <Stat
+            label="Comercios abiertos"
+            value={String(bizActive.count ?? 0)}
+            accent
+          />
+          <Stat
+            label="Riders online"
+            value={String(ridersOnline.count ?? 0)}
+            accent
+          />
+          <Stat
+            label="Pedidos en curso"
+            value={String(ordersActive.count ?? 0)}
+            accent
+          />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-headline-md font-bold mb-3">Hoy</h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Stat label="Pedidos creados" value={String(today.created)} />
+          <Stat label="Entregados" value={String(today.delivered)} />
+          <Stat label="Cancelados" value={String(today.cancelled)} />
+          <Stat label="GMV" value={formatARS(today.gmv)} />
+          <Stat label="Comisiones Piki" value={formatARS(today.commission)} />
+          <Stat label="Pago a comercios" value={formatARS(today.payout)} />
+          <Stat
+            label="Distancia total"
+            value={`${today.distance.toFixed(1)} km`}
+          />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-headline-md font-bold mb-3">Últimos 7 días</h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Stat label="Pedidos creados" value={String(week.created)} />
+          <Stat label="Entregados" value={String(week.delivered)} />
+          <Stat label="Cancelados" value={String(week.cancelled)} />
+          <Stat label="GMV" value={formatARS(week.gmv)} />
+          <Stat label="Comisiones Piki" value={formatARS(week.commission)} />
+          <Stat label="Pago a comercios" value={formatARS(week.payout)} />
+          <Stat
+            label="Distancia total"
+            value={`${week.distance.toFixed(1)} km`}
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: string;
+  accent?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-2xl p-4 shadow-card ${
+        accent ? "bg-primary text-on-primary" : "bg-surface-container-lowest"
+      }`}
+    >
+      <p
+        className={
+          accent
+            ? "text-label-md opacity-90"
+            : "text-label-md text-on-surface-variant"
+        }
+      >
+        {label}
+      </p>
+      <p className="text-headline-lg font-bold">{value}</p>
+    </div>
+  );
+}
