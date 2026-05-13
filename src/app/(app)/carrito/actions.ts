@@ -27,6 +27,7 @@ export type CheckoutInput = {
   customerNotes?: string;
   addressId?: string;
   newAddress?: NewAddressInput;
+  scheduledFor?: string; // ISO timestamp; omit for 'lo antes posible'.
 };
 
 export async function checkoutAction(
@@ -51,6 +52,7 @@ export async function checkoutAction(
     p_new_address: input.newAddress ?? undefined,
     p_customer_notes: input.customerNotes ?? undefined,
     p_cash_change_for: input.cashChangeFor ?? undefined,
+    p_scheduled_for: input.scheduledFor ?? undefined,
   });
 
   if (error) {

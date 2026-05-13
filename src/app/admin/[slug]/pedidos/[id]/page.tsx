@@ -53,6 +53,21 @@ export default async function AdminOrderDetail(props: {
         status={order.status as string}
       />
 
+      {order.is_scheduled && order.scheduled_for ? (
+        <section className="bg-tertiary-container/15 border border-tertiary/30 rounded-2xl p-4 mb-4">
+          <p className="text-label-md text-on-surface-variant">
+            Pedido programado
+          </p>
+          <p className="text-body-md font-bold text-on-surface">
+            Entrega para el{" "}
+            {new Date(order.scheduled_for).toLocaleString("es-AR", {
+              dateStyle: "full",
+              timeStyle: "short",
+            })}
+          </p>
+        </section>
+      ) : null}
+
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <h2 className="text-headline-md font-semibold mb-1">Cliente</h2>
         <p className="text-body-md font-semibold">

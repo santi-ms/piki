@@ -1458,18 +1458,32 @@ export type Database = {
         }
       }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
-      create_order: {
-        Args: {
-          p_address_id?: string
-          p_business_id: string
-          p_cash_change_for?: number
-          p_customer_notes?: string
-          p_items: Json
-          p_new_address?: Json
-          p_payment_method: Database["public"]["Enums"]["payment_method"]
-        }
-        Returns: string
-      }
+      create_order:
+        | {
+            Args: {
+              p_address_id?: string
+              p_business_id: string
+              p_cash_change_for?: number
+              p_customer_notes?: string
+              p_items: Json
+              p_new_address?: Json
+              p_payment_method: Database["public"]["Enums"]["payment_method"]
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_address_id?: string
+              p_business_id: string
+              p_cash_change_for?: number
+              p_customer_notes?: string
+              p_items: Json
+              p_new_address?: Json
+              p_payment_method: Database["public"]["Enums"]["payment_method"]
+              p_scheduled_for?: string
+            }
+            Returns: string
+          }
       create_rating: {
         Args: {
           p_business_comment?: string

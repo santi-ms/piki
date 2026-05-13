@@ -129,6 +129,7 @@ export async function getMyOrder(orderId: string) {
       id, order_number, status, payment_method, payment_status,
       subtotal, delivery_fee, total, distance_km, customer_notes,
       cash_change_for, delivery_address_snapshot,
+      is_scheduled, scheduled_for,
       created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
       business:businesses ( slug, name, phone, cover_url ),
       items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url )
