@@ -9,10 +9,11 @@ type OrderEvent =
   | "awaiting_rider"
   | "claimed"
   | "in_transit"
-  | "delivered";
+  | "delivered"
+  | "prep_extended";
 
 const CUSTOMER_COPY: Record<
-  Exclude<OrderEvent, "awaiting_rider">,
+  Exclude<OrderEvent, "awaiting_rider" | "prep_extended">,
   (orderNum: number, businessName: string) => { title: string; body: string }
 > = {
   accepted: (n, b) => ({
@@ -46,7 +47,7 @@ const CUSTOMER_COPY: Record<
 // logged, the caller's order-state change is never blocked.
 export async function notifyCustomer(
   orderId: string,
-  event: Exclude<OrderEvent, "awaiting_rider">,
+  event: Exclude<OrderEvent, "awaiting_rider" | "prep_extended">,
 ) {
   try {
     const admin = getAdminClient();
@@ -68,6 +69,31 @@ export async function notifyCustomer(
     });
   } catch (err) {
     console.error("notifyCustomer failed", err);
+  }
+}
+
+// Variant of notifyCustomer used when the comercio extends prep time. The
+// minute amount is dynamic so we keep the copy out of CUSTOMER_COPY.
+export async function notifyCustomerPrepExtended(
+  orderId: string,
+  extraMinutes: number,
+) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select("customer_id, order_number")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    await sendPushToUser(data.customer_id, {
+      title: `Pedido #${data.order_number}: más demora`,
+      body: `El comercio te avisó que va a tardar ${extraMinutes} min más.`,
+      url: `/pedidos/${orderId}`,
+      tag: `order:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyCustomerPrepExtended failed", err);
   }
 }
 
@@ -151,6 +177,55 @@ export async function notifyBusinessRiderClaimed(orderId: string) {
     });
   } catch (err) {
     console.error("notifyBusinessRiderClaimed failed", err);
+  }
+}
+
+// Notify the business owner that the assigned rider returned the order to
+// the pool. We immediately broadcast to other riders so the rotation is
+// fast for the comercio.
+export async function notifyBusinessOwnerRiderReturned(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select("order_number, business:businesses(slug, owner_id)")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    if (!biz?.owner_id || !biz?.slug) return;
+    await sendPushToUser(biz.owner_id, {
+      title: `Pedido #${data.order_number}: el rider lo devolvió`,
+      body: `Estamos buscando otro rider. Te avisamos apenas alguien lo tome.`,
+      url: `/admin/${biz.slug}/pedidos/${orderId}`,
+      tag: `rider-returned:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyBusinessOwnerRiderReturned failed", err);
+  }
+}
+
+// Notify the business owner that the rider arrived at the comercio and is
+// waiting for the order to be ready.
+export async function notifyBusinessRiderArrived(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select("order_number, business:businesses(slug, owner_id)")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    if (!biz?.owner_id || !biz?.slug) return;
+    await sendPushToUser(biz.owner_id, {
+      title: `Pedido #${data.order_number}: el rider llegó`,
+      body: `Apenas esté listo, entregáselo.`,
+      url: `/admin/${biz.slug}/pedidos/${orderId}`,
+      tag: `rider-arrived:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyBusinessRiderArrived failed", err);
   }
 }
 

@@ -25,7 +25,8 @@ self.addEventListener("push", (event) => {
     badge: payload.badge || "/icon",
     tag: payload.tag || undefined,
     data: { url: payload.url || "/" },
-    vibrate: [120, 60, 120],
+    vibrate: [300, 100, 300, 100, 300],
+    sound: "/notification-sound.mp3",
     renotify: Boolean(payload.tag),
     requireInteraction: payload.requireInteraction || false,
   };

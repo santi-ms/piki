@@ -36,7 +36,12 @@ export function OrderTrackingMap({
         status === "ready_for_pickup" ||
         status === "picked_up" ||
         status === "in_transit"
-      : status === "picked_up" || status === "in_transit";
+      : status === "pending_business" ||
+        status === "preparing" ||
+        status === "ready_for_pickup" ||
+        status === "awaiting_rider" ||
+        status === "picked_up" ||
+        status === "in_transit";
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const businessMarkerRef = useRef<LeafletMarker | null>(null);

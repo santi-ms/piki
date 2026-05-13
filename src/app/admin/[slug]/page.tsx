@@ -8,6 +8,7 @@ import {
 import { formatARS } from "@/lib/utils";
 import { ChevronRight } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
+import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
 
 export default async function AdminDashboard(props: {
@@ -56,19 +57,29 @@ export default async function AdminDashboard(props: {
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between gap-4 mb-6">
-        <div>
-          <p className="text-label-md text-on-surface-variant">
-            Panel del comercio
-          </p>
-          <h1 className="text-headline-lg font-bold">{business.name}</h1>
-        </div>
-        <ToggleOpen
+      {business.status === "active" && !business.is_open_now ? (
+        <ClosedBanner
           slug={business.slug}
           businessId={business.id}
-          isOpen={business.is_open_now}
         />
+      ) : null}
+
+      <div className="mb-6">
+        <p className="text-label-md text-on-surface-variant">
+          Panel del comercio
+        </p>
+        <h1 className="text-headline-lg font-bold">{business.name}</h1>
       </div>
+
+      {business.status === "active" && business.is_open_now ? (
+        <div className="mb-6">
+          <ToggleOpen
+            slug={business.slug}
+            businessId={business.id}
+            isOpen={business.is_open_now}
+          />
+        </div>
+      ) : null}
 
       <div className="mb-6">
         <PushToggle label="Avisarme de pedidos nuevos" />

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SideDrawer } from "@/components/layout/side-drawer";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { CartFab } from "@/components/layout/cart-fab";
@@ -15,11 +16,36 @@ export default async function AppLayout({
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
       <SideDrawer isOwner={isOwner} isRider={isRider} />
-      <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden">
-        {children}
+      <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
+        <div className="flex-1">{children}</div>
+        <AppFooter />
       </main>
       <BottomNav />
       <CartFab />
     </div>
+  );
+}
+
+function AppFooter() {
+  return (
+    <footer className="mt-12 border-t border-outline-variant/40 px-6 py-6">
+      <nav className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-label-md text-on-surface-variant">
+        <Link href="/sobre" className="hover:text-on-surface">
+          Sobre Piki
+        </Link>
+        <Link href="/contacto" className="hover:text-on-surface">
+          Contacto
+        </Link>
+        <Link href="/legales/terminos" className="hover:text-on-surface">
+          Términos
+        </Link>
+        <Link href="/legales/privacidad" className="hover:text-on-surface">
+          Privacidad
+        </Link>
+        <Link href="/perfil/soporte" className="hover:text-on-surface">
+          Soporte
+        </Link>
+      </nav>
+    </footer>
   );
 }

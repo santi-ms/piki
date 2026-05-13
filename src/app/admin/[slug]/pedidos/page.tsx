@@ -76,12 +76,18 @@ export default async function AdminOrdersPage(props: {
                     ) : null}
                   </div>
                 </div>
-                <p className="text-body-sm text-on-surface-variant">
-                  {o.items?.length ?? 0} producto(s) ·{" "}
-                  {new Date(o.created_at).toLocaleString("es-AR", {
-                    dateStyle: "short",
-                    timeStyle: "short",
-                  })}
+                <p className="text-body-sm text-on-surface-variant flex flex-wrap items-center gap-x-2">
+                  <span>
+                    {o.items?.length ?? 0} producto(s) ·{" "}
+                    {new Date(o.created_at).toLocaleString("es-AR", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </span>
+                  <ElapsedLabel
+                    createdAt={o.created_at}
+                    status={o.status as string}
+                  />
                 </p>
                 <p className="text-body-md font-bold text-primary mt-1">
                   {formatARS(Number(o.total))}
@@ -148,6 +154,30 @@ function StatusBadge({ status }: { status: string }) {
       }`}
     >
       {STATUS_LABEL[status] ?? status}
+    </span>
+  );
+}
+
+function ElapsedLabel({
+  createdAt,
+  status,
+}: {
+  createdAt: string;
+  status: string;
+}) {
+  const mins = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(createdAt).getTime()) / 60_000),
+  );
+  const label = mins < 1 ? "recién" : `hace ${mins} min`;
+  const urgent = status === "pending_business" && mins > 5;
+  return (
+    <span
+      className={`text-label-md font-semibold ${
+        urgent ? "text-error" : "text-on-surface-variant"
+      }`}
+    >
+      · {label}
     </span>
   );
 }

@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import {
   notifyCustomer,
   notifyBusinessRiderClaimed,
+  notifyBusinessOwnerRiderReturned,
+  notifyBusinessRiderArrived,
+  notifyRidersNewPickup,
 } from "@/lib/push/notifications";
 import type { Database } from "@/lib/supabase/types";
 
@@ -76,6 +79,33 @@ export async function markInTransitAction(orderId: string) {
   revalidatePath(`/rider/${orderId}`);
   revalidatePath("/rider");
   await notifyCustomer(orderId, "in_transit");
+  return { ok: true } as const;
+}
+
+export async function returnOrderAction(orderId: string, reason?: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rider_return_order", {
+    p_order_id: orderId,
+    p_reason: reason ?? undefined,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/rider");
+  revalidatePath(`/rider/${orderId}`);
+  await Promise.all([
+    notifyBusinessOwnerRiderReturned(orderId),
+    notifyRidersNewPickup(orderId),
+  ]);
+  return { ok: true } as const;
+}
+
+export async function markArrivedAtBusinessAction(orderId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rider_arrived_at_business", {
+    p_order_id: orderId,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/rider/${orderId}`);
+  await notifyBusinessRiderArrived(orderId);
   return { ok: true } as const;
 }
 

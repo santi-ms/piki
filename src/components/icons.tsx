@@ -40,6 +40,10 @@ import {
   TrendingUp,
   Receipt,
   LifeBuoy,
+  MoreVertical,
+  RotateCcw,
+  Sparkles,
+  Navigation,
 } from "lucide-react";
 
 export {
@@ -84,6 +88,10 @@ export {
   TrendingUp,
   Receipt,
   LifeBuoy,
+  MoreVertical,
+  RotateCcw,
+  Sparkles,
+  Navigation,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {

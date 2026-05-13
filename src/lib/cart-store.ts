@@ -24,6 +24,10 @@ export type CartState = {
   dec: (productId: string) => void;
   remove: (productId: string) => void;
   clear: () => void;
+  replaceWith: (
+    business: { id: string; name: string; slug: string },
+    items: CartItem[],
+  ) => void;
 };
 
 export const useCart = create<CartState>()(
@@ -106,6 +110,13 @@ export const useCart = create<CartState>()(
           businessName: null,
           businessSlug: null,
           items: [],
+        }),
+      replaceWith: (business, items) =>
+        set({
+          businessId: business.id,
+          businessName: business.name,
+          businessSlug: business.slug,
+          items,
         }),
     }),
     { name: "piki-cart-v1" },

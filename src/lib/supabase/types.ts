@@ -526,6 +526,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -535,6 +536,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -559,6 +561,7 @@ export type Database = {
           delivery_fee: number
           discount?: number
           distance_km?: number | null
+          extra_prep_minutes?: number
           id?: string
           is_scheduled?: boolean
           mercadopago_payment_id?: string | null
@@ -568,6 +571,7 @@ export type Database = {
           picked_up_at?: string | null
           ready_at?: string | null
           rejection_reason?: string | null
+          rider_arrived_at_business_at?: string | null
           rider_id?: string | null
           scheduled_for?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -592,6 +596,7 @@ export type Database = {
           delivery_fee?: number
           discount?: number
           distance_km?: number | null
+          extra_prep_minutes?: number
           id?: string
           is_scheduled?: boolean
           mercadopago_payment_id?: string | null
@@ -601,6 +606,7 @@ export type Database = {
           picked_up_at?: string | null
           ready_at?: string | null
           rejection_reason?: string | null
+          rider_arrived_at_business_at?: string | null
           rider_id?: string | null
           scheduled_for?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -1305,6 +1311,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1314,6 +1321,51 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_extend_prep_time: {
+        Args: { p_extra_minutes: number; p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          extra_prep_minutes: number
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1347,6 +1399,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1356,6 +1409,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1389,6 +1443,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1398,6 +1453,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1431,6 +1487,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1440,6 +1497,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1473,6 +1531,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1482,6 +1541,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1542,6 +1602,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1551,6 +1612,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1849,6 +1911,50 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      rider_arrived_at_business: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          extra_prep_minutes: number
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       rider_claim_order: {
         Args: { p_order_id: string }
         Returns: {
@@ -1868,6 +1974,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1877,6 +1984,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1910,6 +2018,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1919,6 +2028,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1952,6 +2062,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -1961,6 +2072,7 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1994,6 +2106,7 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          extra_prep_minutes: number
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
@@ -2003,6 +2116,51 @@ export type Database = {
           picked_up_at: string | null
           ready_at: string | null
           rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rider_return_order: {
+        Args: { p_order_id: string; p_reason?: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          extra_prep_minutes: number
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
           rider_id: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]

@@ -4,21 +4,21 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
-  acceptOrderAction,
-  rejectOrderAction,
   markReadyAction,
   requestRiderAction,
   markDeliveredAction,
+  extendPrepTimeAction,
 } from "../actions";
-import { Loader2 } from "@/components/icons";
+import { Clock, Loader2 } from "@/components/icons";
 
 const SUCCESS_LABEL: Record<string, string> = {
-  accept: "Pedido aceptado",
-  reject: "Pedido rechazado",
   ready: "Marcado como listo",
   rider: "Buscando rider",
   delivered: "Pedido entregado",
 };
+
+const PREP_EXTENSION_OPTIONS = [5, 10, 15] as const;
+type PrepExtension = (typeof PREP_EXTENSION_OPTIONS)[number];
 
 export function OwnerActions({
   slug,
@@ -37,8 +37,7 @@ export function OwnerActions({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [showReject, setShowReject] = useState(false);
-  const [reason, setReason] = useState("");
+  const [extraMinutes, setExtraMinutes] = useState<PrepExtension>(10);
 
   const run = (
     fn: () => Promise<{ ok: true } | { error: string }>,
@@ -57,6 +56,20 @@ export function OwnerActions({
     });
   };
 
+  const extendPrep = (mins: PrepExtension) => {
+    setError(null);
+    startTransition(async () => {
+      const r = await extendPrepTimeAction(slug, orderId, mins);
+      if ("error" in r) {
+        setError(r.error);
+        toast.error(r.error);
+      } else {
+        toast.success(`Avisamos al cliente: ${mins} min más`);
+        router.refresh();
+      }
+    });
+  };
+
   if (
     status === "delivered" ||
     status === "cancelled" ||
@@ -69,28 +82,52 @@ export function OwnerActions({
     );
   }
 
+  // Pending acceptance is owned by <PendingOrderBanner>, which shows the
+  // accept/reject CTAs together with the auto-cancel countdown.
+  if (status === "pending_business") return null;
+
   return (
     <section className="bg-primary-container/10 border border-primary/20 rounded-2xl p-4 mb-4">
       <p className="text-label-md text-on-surface-variant mb-2">Acciones</p>
       <div className="flex flex-wrap gap-2">
-        {status === "pending_business" && (
-          <>
-            <Btn primary onClick={() => run(() => acceptOrderAction(slug, orderId), "accept")} pending={pending}>
-              Aceptar
-            </Btn>
-            <Btn
-              ghost
-              onClick={() => setShowReject((s) => !s)}
-              pending={false}
-            >
-              Rechazar
-            </Btn>
-          </>
-        )}
         {status === "preparing" && (
-          <Btn primary onClick={() => run(() => markReadyAction(slug, orderId), "ready")} pending={pending}>
-            Marcar como listo
-          </Btn>
+          <>
+            <Btn primary onClick={() => run(() => markReadyAction(slug, orderId), "ready")} pending={pending}>
+              Marcar como listo
+            </Btn>
+            <div className="w-full mt-2 bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/40">
+              <p className="text-label-md text-on-surface-variant mb-2 flex items-center gap-1.5">
+                <Clock className="size-4" />
+                Vas a tardar más de lo previsto
+              </p>
+              <div className="flex flex-wrap gap-2 items-center">
+                {PREP_EXTENSION_OPTIONS.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setExtraMinutes(opt)}
+                    disabled={pending}
+                    className={`px-3 py-1.5 rounded-full text-body-sm font-semibold ${
+                      extraMinutes === opt
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-container text-on-surface-variant"
+                    } disabled:opacity-60`}
+                  >
+                    +{opt} min
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => extendPrep(extraMinutes)}
+                  disabled={pending}
+                  className="ml-auto bg-tertiary-container text-on-tertiary-container px-4 py-1.5 rounded-full text-body-sm font-semibold flex items-center gap-2 disabled:opacity-60"
+                >
+                  {pending && <Loader2 className="size-4 animate-spin" />}
+                  Avisar al cliente
+                </button>
+              </div>
+            </div>
+          </>
         )}
         {status === "ready_for_pickup" && riderAssigned && (
           <p className="text-body-sm text-on-surface-variant">
@@ -129,35 +166,6 @@ export function OwnerActions({
         )}
       </div>
 
-      {showReject && (
-        <div className="mt-3 space-y-2">
-          <textarea
-            rows={2}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Motivo del rechazo (opcional)"
-            className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
-          />
-          <div className="flex gap-2 justify-end">
-            <Btn ghost onClick={() => setShowReject(false)} pending={false}>
-              Cancelar
-            </Btn>
-            <Btn
-              danger
-              onClick={() =>
-                run(
-                  () => rejectOrderAction(slug, orderId, reason || undefined),
-                  "reject",
-                )
-              }
-              pending={pending}
-            >
-              Confirmar rechazo
-            </Btn>
-          </div>
-        </div>
-      )}
-
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-3">
           {error}
@@ -174,6 +182,7 @@ function Btn({
   primary,
   ghost,
   danger,
+  large,
 }: {
   children: React.ReactNode;
   onClick: () => void;
@@ -181,6 +190,7 @@ function Btn({
   primary?: boolean;
   ghost?: boolean;
   danger?: boolean;
+  large?: boolean;
 }) {
   const cls = primary
     ? "bg-primary text-on-primary"
@@ -189,12 +199,15 @@ function Btn({
     : ghost
     ? "bg-surface-container text-on-surface-variant"
     : "bg-surface-container-high text-on-surface";
+  const size = large
+    ? "px-6 py-3 text-body-md"
+    : "px-4 py-2 text-body-sm";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={pending}
-      className={`${cls} font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60`}
+      className={`${cls} ${size} font-semibold rounded-full flex items-center gap-2 disabled:opacity-60`}
     >
       {pending && <Loader2 className="size-4 animate-spin" />}
       {children}

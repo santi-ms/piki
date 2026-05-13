@@ -12,6 +12,7 @@ import {
   Bike,
   Clock,
 } from "@/components/icons";
+import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 
@@ -104,7 +105,7 @@ export default function CartPage() {
                 />
               </div>
             ) : (
-              <div className="size-16 rounded-lg bg-surface-container-high shrink-0" />
+              <ProductImagePlaceholder size="sm" />
             )}
             <div className="flex-1 min-w-0">
               <p className="text-body-md font-semibold text-on-surface line-clamp-1">

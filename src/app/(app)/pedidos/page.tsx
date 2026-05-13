@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyOrders } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { RepeatOrderButton } from "./[id]/_client";
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   pending_payment: {
@@ -79,17 +80,22 @@ export default async function PedidosPage() {
             label: o.status,
             cls: "bg-surface-container-high text-on-surface-variant",
           };
+          const business = Array.isArray(o.business) ? o.business[0] : o.business;
+          const isTerminal = o.status === "delivered" || o.status === "cancelled";
           return (
-            <li key={o.id}>
+            <li
+              key={o.id}
+              className="bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden"
+            >
               <Link
                 href={`/pedidos/${o.id}`}
-                className="flex items-center gap-4 bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform"
+                className="flex items-center gap-4 p-4 hover:bg-surface-container-low/50 transition-colors"
               >
-                {o.business?.cover_url ? (
+                {business?.cover_url ? (
                   <div className="relative size-14 rounded-xl overflow-hidden bg-surface-container-high shrink-0">
                     <Image
-                      src={o.business.cover_url}
-                      alt={o.business.name}
+                      src={business.cover_url}
+                      alt={business.name}
                       fill
                       sizes="56px"
                       className="object-cover"
@@ -101,7 +107,7 @@ export default async function PedidosPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <p className="text-body-md font-semibold line-clamp-1">
-                      {o.business?.name}
+                      {business?.name}
                     </p>
                     <span
                       className={`shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full ${badge.cls}`}
@@ -121,6 +127,21 @@ export default async function PedidosPage() {
                   </p>
                 </div>
               </Link>
+              {isTerminal && business?.id && business?.slug && o.items && o.items.length > 0 ? (
+                <div className="border-t border-outline-variant/30 px-4 py-2 flex justify-end">
+                  <RepeatOrderButton
+                    variant="ghost"
+                    business={{ id: business.id, slug: business.slug, name: business.name }}
+                    items={o.items.map((it) => ({
+                      product_id: it.product_id,
+                      product_name: it.product_name,
+                      unit_price: Number(it.unit_price),
+                      quantity: it.quantity,
+                      product_image_url: it.product_image_url,
+                    }))}
+                  />
+                </div>
+              ) : null}
             </li>
           );
         })}

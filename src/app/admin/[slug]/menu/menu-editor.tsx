@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Loader2, ShoppingBag } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import { ImageUploader } from "@/components/image-uploader";
+import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import {
   createCategoryAction,
   renameCategoryAction,
@@ -31,11 +33,13 @@ type Product = {
 export function MenuEditor({
   slug,
   businessId,
+  businessCategorySlug,
   categories,
   products,
 }: {
   slug: string;
   businessId: string;
+  businessCategorySlug: string | null;
   categories: Category[];
   products: Product[];
 }) {
@@ -135,6 +139,7 @@ export function MenuEditor({
               if (confirm(`¿Eliminar "${p.name}"?`))
                 run(() => deleteProductAction(slug, p.id));
             }}
+            businessCategorySlug={businessCategorySlug}
           />
         ))}
 
@@ -157,6 +162,7 @@ export function MenuEditor({
                   if (confirm(`¿Eliminar "${p.name}"?`))
                     run(() => deleteProductAction(slug, p.id));
                 }}
+                businessCategorySlug={businessCategorySlug}
               />
             ))}
           </section>
@@ -206,6 +212,7 @@ function CategoryBlock({
   onEditProduct,
   onToggleProduct,
   onDeleteProduct,
+  businessCategorySlug,
 }: {
   slug: string;
   category: { id: string; name: string; items: Product[] };
@@ -215,6 +222,7 @@ function CategoryBlock({
   onEditProduct: (p: Product) => void;
   onToggleProduct: (p: Product) => void;
   onDeleteProduct: (p: Product) => void;
+  businessCategorySlug: string | null;
 }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(category.name);
@@ -279,6 +287,7 @@ function CategoryBlock({
               onEdit={() => onEditProduct(p)}
               onToggle={() => onToggleProduct(p)}
               onDelete={() => onDeleteProduct(p)}
+              businessCategorySlug={businessCategorySlug}
             />
           ))}
         </ul>
@@ -292,14 +301,29 @@ function ProductRow({
   onEdit,
   onToggle,
   onDelete,
+  businessCategorySlug,
 }: {
   product: Product;
   onEdit: () => void;
   onToggle: () => void;
   onDelete: () => void;
+  businessCategorySlug: string | null;
 }) {
   return (
     <li className="py-3 flex items-center gap-3">
+      {product.image_url ? (
+        <div className="relative size-14 rounded-lg overflow-hidden bg-surface-container-high shrink-0">
+          <Image
+            src={product.image_url}
+            alt={product.name}
+            fill
+            sizes="56px"
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <ProductImagePlaceholder size="sm" category={businessCategorySlug} />
+      )}
       <div className="flex-1 min-w-0">
         <p className="text-body-md font-semibold line-clamp-1">
           {product.name}

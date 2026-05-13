@@ -178,6 +178,7 @@ export async function getRiderOrder(orderId: string) {
       `id, order_number, status, total, delivery_fee, distance_km,
        payment_method, payment_status, customer_notes, cash_change_for,
        created_at, ready_at, picked_up_at, delivered_at,
+       rider_arrived_at_business_at,
        delivery_address_snapshot, rider_id,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
        business:businesses ( name, slug, street, number, phone, city ),
