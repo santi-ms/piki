@@ -207,8 +207,10 @@ function formatARS(n: number): string {
 }
 
 // Notify the other party of a chat conversation about a new message. The
-// sender is whoever just wrote (so we skip them), the receiver is the
-// customer or the business owner depending on who wrote.
+// sender is whoever just wrote (so we skip them), the receiver depends on
+// the conversation type:
+//   - order chat: customer<->business owner.
+//   - support chat (order_id IS NULL): customer<->admin.
 export async function notifyChatMessage(
   conversationId: string,
   senderId: string,
@@ -224,6 +226,53 @@ export async function notifyChatMessage(
       .eq("id", conversationId)
       .maybeSingle();
     if (error || !conv) return;
+
+    // Support thread: order_id IS NULL. Sender is either the customer or the
+    // admin; route accordingly.
+    if (!conv.order_id) {
+      const senderIsCustomer = senderId === conv.user_id;
+      let recipientId: string | null;
+      let url: string;
+      let title: string;
+      if (senderIsCustomer) {
+        // Find the (single) admin to push to. Multiple admins: push to all.
+        const { data: admins } = await admin
+          .from("profiles")
+          .select("id, full_name")
+          .eq("role", "admin");
+        const adminIds = (admins ?? [])
+          .map((a) => a.id)
+          .filter((id) => id !== senderId);
+        if (adminIds.length === 0) return;
+        // Look up sender name for the title.
+        const { data: senderProfile } = await admin
+          .from("profiles")
+          .select("full_name")
+          .eq("id", senderId)
+          .maybeSingle();
+        const senderName = senderProfile?.full_name ?? "Un usuario";
+        await sendPushToUsers(adminIds, {
+          title: `Soporte · ${senderName}`,
+          body: preview.slice(0, 140),
+          url: `/admin-piki/soporte/${conversationId}`,
+          tag: `support:${conversationId}`,
+        });
+        return;
+      }
+      // Sender is admin → push to the conversation owner (the customer).
+      recipientId = conv.user_id;
+      if (!recipientId || recipientId === senderId) return;
+      url = `/perfil/soporte`;
+      title = `Equipo Piki te respondió`;
+      await sendPushToUser(recipientId, {
+        title,
+        body: preview.slice(0, 140),
+        url,
+        tag: `support:${conversationId}`,
+      });
+      return;
+    }
+
     const order = Array.isArray(conv.order) ? conv.order[0] : conv.order;
     const biz = order
       ? Array.isArray(order.business)

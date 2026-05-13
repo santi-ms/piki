@@ -57,6 +57,12 @@ export default async function AdminPikiHome() {
           Cupones
         </Link>
         <Link
+          href="/admin-piki/soporte"
+          className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface hover:bg-surface-container-high"
+        >
+          Soporte
+        </Link>
+        <Link
           href="/admin-piki/settings"
           className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface hover:bg-surface-container-high"
         >

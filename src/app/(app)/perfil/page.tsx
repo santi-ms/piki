@@ -11,6 +11,7 @@ import {
   MapPin,
   Pencil,
   ChevronRight,
+  LifeBuoy,
 } from "@/components/icons";
 
 export default async function PerfilPage() {
@@ -81,6 +82,22 @@ export default async function PerfilPage() {
           label="Mis direcciones"
         />
       </ul>
+
+      <Link
+        href="/perfil/soporte"
+        className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-2xl px-5 py-4 shadow-card hover:bg-surface-container-low mb-4"
+      >
+        <span className="flex flex-col">
+          <span className="flex items-center gap-2 font-semibold text-body-lg">
+            <LifeBuoy className="size-4 text-primary" />
+            ¿Necesitás ayuda?
+          </span>
+          <span className="text-label-md text-on-surface-variant">
+            Chateá con el equipo Piki
+          </span>
+        </span>
+        <ChevronRight className="size-4 text-on-surface-variant" />
+      </Link>
 
       <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <p className="text-headline-md font-semibold mb-2">Notificaciones</p>

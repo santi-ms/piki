@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2 } from "@/components/icons";
+import { ImageUploader } from "@/components/image-uploader";
 import { updateBusinessSettingsAction } from "./actions";
 
 type Business = {
@@ -110,15 +111,14 @@ export function SettingsForm({
         </Field>
       </div>
 
-      <Field label="URL de la portada">
-        <input
-          type="url"
-          value={b.cover_url}
-          onChange={(e) => setB({ ...b, cover_url: e.target.value })}
-          placeholder="https://..."
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-        />
-      </Field>
+      <ImageUploader
+        bucket="businesses"
+        folder={business.id}
+        value={b.cover_url || null}
+        onChange={(url) => setB({ ...b, cover_url: url ?? "" })}
+        label="Foto de portada"
+        aspect="wide"
+      />
 
       <Field label="Radio máximo de entrega (km, opcional)">
         <input
