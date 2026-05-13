@@ -1497,6 +1497,7 @@ export type Database = {
         }
       }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
+      cancel_stale_pending_orders: { Args: never; Returns: number }
       create_order: {
         Args: {
           p_address_id?: string
@@ -1702,10 +1703,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: string
       }
-      get_or_create_support_chat: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      get_or_create_support_chat: { Args: never; Returns: string }
       get_order_map_data: { Args: { p_order_id: string }; Returns: Json }
       get_order_rider_location: {
         Args: { p_order_id: string }
@@ -1936,6 +1934,48 @@ export type Database = {
         }
       }
       rider_mark_in_transit: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          commission_amount: number
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          rejection_reason: string | null
+          rider_id: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rider_mark_picked_up: {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
