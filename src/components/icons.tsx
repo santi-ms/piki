@@ -35,6 +35,7 @@ import {
   AlertCircle,
   Phone,
   Mail,
+  Send,
 } from "lucide-react";
 
 export {
@@ -74,6 +75,7 @@ export {
   AlertCircle,
   Phone,
   Mail,
+  Send,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {

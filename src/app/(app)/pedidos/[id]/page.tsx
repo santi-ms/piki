@@ -9,7 +9,9 @@ import {
   CircleEllipsis,
 } from "@/components/icons";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS } from "@/lib/utils";
+import { OrderChat } from "@/components/order-chat";
 import {
   CustomerCancel,
   OrderRealtimeWatcher,
@@ -65,9 +67,10 @@ export default async function OrderDetailPage(props: {
 }) {
   const { id } = await props.params;
   const { nuevo } = await props.searchParams;
-  const [order, rating] = await Promise.all([
+  const [order, rating, me] = await Promise.all([
     getMyOrder(id),
     getMyOrderRating(id),
+    getCurrentUser(),
   ]);
   if (!order) notFound();
 
@@ -135,6 +138,14 @@ export default async function OrderDetailPage(props: {
             </p>
           </div>
         </section>
+      ) : null}
+
+      {me && order.status !== "cancelled" ? (
+        <OrderChat
+          orderId={order.id}
+          meId={me.id}
+          counterpartName={order.business?.name ?? "el comercio"}
+        />
       ) : null}
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">

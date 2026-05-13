@@ -148,3 +148,49 @@ function formatARS(n: number): string {
     maximumFractionDigits: 0,
   }).format(n);
 }
+
+// Notify the other party of a chat conversation about a new message. The
+// sender is whoever just wrote (so we skip them), the receiver is the
+// customer or the business owner depending on who wrote.
+export async function notifyChatMessage(
+  conversationId: string,
+  senderId: string,
+  preview: string,
+) {
+  try {
+    const admin = getAdminClient();
+    const { data: conv, error } = await admin
+      .from("chat_conversations")
+      .select(
+        "id, user_id, order_id, order:orders(order_number, business:businesses(name, slug, owner_id))",
+      )
+      .eq("id", conversationId)
+      .maybeSingle();
+    if (error || !conv) return;
+    const order = Array.isArray(conv.order) ? conv.order[0] : conv.order;
+    const biz = order
+      ? Array.isArray(order.business)
+        ? order.business[0]
+        : order.business
+      : null;
+    if (!order || !biz) return;
+
+    const senderIsCustomer = senderId === conv.user_id;
+    const recipientId = senderIsCustomer ? biz.owner_id : conv.user_id;
+    if (!recipientId || recipientId === senderId) return;
+    const url = senderIsCustomer
+      ? `/admin/${biz.slug}/pedidos/${conv.order_id}`
+      : `/pedidos/${conv.order_id}`;
+    const title = senderIsCustomer
+      ? `Nuevo mensaje · Pedido #${order.order_number}`
+      : `${biz.name} te escribió`;
+    await sendPushToUser(recipientId, {
+      title,
+      body: preview.slice(0, 140),
+      url,
+      tag: `chat:${conversationId}`,
+    });
+  } catch (err) {
+    console.error("notifyChatMessage failed", err);
+  }
+}
