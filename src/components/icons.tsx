@@ -36,6 +36,9 @@ import {
   Phone,
   Mail,
   Send,
+  Wallet,
+  TrendingUp,
+  Receipt,
 } from "lucide-react";
 
 export {
@@ -76,6 +79,9 @@ export {
   Phone,
   Mail,
   Send,
+  Wallet,
+  TrendingUp,
+  Receipt,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {

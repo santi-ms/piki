@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bike, Clock, MapPin } from "@/components/icons";
+import { Bike, Clock, MapPin, Wallet } from "@/components/icons";
 import {
   getMyRider,
   getAvailablePickups,
@@ -51,8 +51,15 @@ export default async function RiderHome() {
   return (
     <div className="px-4 md:px-8 py-6 max-w-3xl mx-auto">
       <OrdersWatcher channel={`rider-home:${rider.id}`} />
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <PushToggle label="Avisarme cuando haya pedidos" />
+        <Link
+          href="/rider/ganancias"
+          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-3 py-1.5 rounded-full"
+        >
+          <Wallet className="size-4" />
+          Mis ganancias
+        </Link>
       </div>
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>

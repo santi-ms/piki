@@ -96,6 +96,150 @@ export async function getBusinessOrderById(
   return data;
 }
 
+export type BusinessEarningOrder = {
+  id: string;
+  order_number: number;
+  delivered_at: string | null;
+  subtotal: number;
+  total: number;
+  commission_amount: number;
+  business_payout: number;
+};
+
+export type BusinessEarnings = {
+  today: { subtotal: number; payout: number; orders: number };
+  week: { subtotal: number; payout: number; orders: number };
+  range: {
+    subtotal: number;
+    commission: number;
+    payout: number;
+    orders: number;
+  };
+  byDay: {
+    date: string;
+    subtotal: number;
+    payout: number;
+    orders: number;
+  }[];
+  recent: BusinessEarningOrder[];
+  pendingPayout: number;
+};
+
+export async function getBusinessEarnings(
+  businessId: string,
+): Promise<BusinessEarnings> {
+  const supabase = await createClient();
+  const since = new Date();
+  since.setDate(since.getDate() - 30);
+  since.setHours(0, 0, 0, 0);
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      `id, order_number, delivered_at, subtotal, total,
+       commission_amount, business_payout`,
+    )
+    .eq("business_id", businessId)
+    .eq("status", "delivered")
+    .gte("delivered_at", since.toISOString())
+    .order("delivered_at", { ascending: false });
+  if (error) throw error;
+  const rows = data ?? [];
+
+  const now = new Date();
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfWeek = new Date(startOfToday);
+  const dow = (startOfWeek.getDay() + 6) % 7;
+  startOfWeek.setDate(startOfWeek.getDate() - dow);
+  const start14 = new Date(startOfToday);
+  start14.setDate(start14.getDate() - 13);
+
+  let todaySubtotal = 0;
+  let todayPayout = 0;
+  let todayOrders = 0;
+  let weekSubtotal = 0;
+  let weekPayout = 0;
+  let weekOrders = 0;
+  let rangeSubtotal = 0;
+  let rangeCommission = 0;
+  let rangePayout = 0;
+
+  const byDayMap = new Map<
+    string,
+    { subtotal: number; payout: number; orders: number }
+  >();
+
+  for (const o of rows) {
+    const sub = Number(o.subtotal ?? 0);
+    const comm = Number(o.commission_amount ?? 0);
+    const payout = Number(o.business_payout ?? 0);
+    rangeSubtotal += sub;
+    rangeCommission += comm;
+    rangePayout += payout;
+    if (!o.delivered_at) continue;
+    const d = new Date(o.delivered_at);
+    if (d >= startOfToday) {
+      todaySubtotal += sub;
+      todayPayout += payout;
+      todayOrders += 1;
+    }
+    if (d >= startOfWeek) {
+      weekSubtotal += sub;
+      weekPayout += payout;
+      weekOrders += 1;
+    }
+    if (d >= start14) {
+      const key = d.toISOString().slice(0, 10);
+      const cur = byDayMap.get(key) ?? {
+        subtotal: 0,
+        payout: 0,
+        orders: 0,
+      };
+      cur.subtotal += sub;
+      cur.payout += payout;
+      cur.orders += 1;
+      byDayMap.set(key, cur);
+    }
+  }
+
+  const byDay = Array.from(byDayMap.entries())
+    .map(([date, v]) => ({ date, ...v }))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  const recent: BusinessEarningOrder[] = rows.slice(0, 30).map((o) => ({
+    id: o.id,
+    order_number: o.order_number,
+    delivered_at: o.delivered_at,
+    subtotal: Number(o.subtotal ?? 0),
+    total: Number(o.total ?? 0),
+    commission_amount: Number(o.commission_amount ?? 0),
+    business_payout: Number(o.business_payout ?? 0),
+  }));
+
+  return {
+    today: {
+      subtotal: todaySubtotal,
+      payout: todayPayout,
+      orders: todayOrders,
+    },
+    week: {
+      subtotal: weekSubtotal,
+      payout: weekPayout,
+      orders: weekOrders,
+    },
+    range: {
+      subtotal: rangeSubtotal,
+      commission: rangeCommission,
+      payout: rangePayout,
+      orders: rows.length,
+    },
+    byDay,
+    recent,
+    pendingPayout: weekPayout,
+  };
+}
+
 export async function getBusinessTodayStats(businessId: string) {
   const supabase = await createClient();
   const today = new Date();

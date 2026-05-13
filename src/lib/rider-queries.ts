@@ -49,6 +49,111 @@ export async function getMyActiveDeliveries(riderId: string) {
   return data ?? [];
 }
 
+export type RiderDelivery = {
+  id: string;
+  order_number: number;
+  delivered_at: string | null;
+  delivery_fee: number;
+  distance_km: number | null;
+  business_name: string | null;
+};
+
+export type RiderEarnings = {
+  today: number;
+  week: number;
+  total: number;
+  deliveriesToday: number;
+  deliveriesWeek: number;
+  deliveriesTotal: number;
+  byDay: { date: string; total: number; count: number }[];
+  recent: RiderDelivery[];
+};
+
+export async function getMyRiderEarnings(
+  riderId: string,
+): Promise<RiderEarnings> {
+  const supabase = await createClient();
+  const since = new Date();
+  since.setDate(since.getDate() - 30);
+  since.setHours(0, 0, 0, 0);
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      `id, order_number, delivery_fee, distance_km, delivered_at,
+       business:businesses ( name )`,
+    )
+    .eq("rider_id", riderId)
+    .eq("status", "delivered")
+    .gte("delivered_at", since.toISOString())
+    .order("delivered_at", { ascending: false })
+    .limit(30);
+  if (error) throw error;
+
+  const rows = data ?? [];
+
+  const now = new Date();
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfWeek = new Date(startOfToday);
+  // Week starts Monday (ARG convention)
+  const dow = (startOfWeek.getDay() + 6) % 7;
+  startOfWeek.setDate(startOfWeek.getDate() - dow);
+
+  let today = 0;
+  let week = 0;
+  let total = 0;
+  let deliveriesToday = 0;
+  let deliveriesWeek = 0;
+  const byDayMap = new Map<string, { total: number; count: number }>();
+
+  for (const o of rows) {
+    const fee = Number(o.delivery_fee ?? 0);
+    total += fee;
+    if (!o.delivered_at) continue;
+    const d = new Date(o.delivered_at);
+    if (d >= startOfToday) {
+      today += fee;
+      deliveriesToday += 1;
+    }
+    if (d >= startOfWeek) {
+      week += fee;
+      deliveriesWeek += 1;
+    }
+    const key = d.toISOString().slice(0, 10);
+    const cur = byDayMap.get(key) ?? { total: 0, count: 0 };
+    cur.total += fee;
+    cur.count += 1;
+    byDayMap.set(key, cur);
+  }
+
+  const byDay = Array.from(byDayMap.entries())
+    .map(([date, v]) => ({ date, total: v.total, count: v.count }))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  const recent: RiderDelivery[] = rows.map((o) => {
+    const biz = Array.isArray(o.business) ? o.business[0] : o.business;
+    return {
+      id: o.id,
+      order_number: o.order_number,
+      delivered_at: o.delivered_at,
+      delivery_fee: Number(o.delivery_fee ?? 0),
+      distance_km: o.distance_km !== null ? Number(o.distance_km) : null,
+      business_name: biz?.name ?? null,
+    };
+  });
+
+  return {
+    today,
+    week,
+    total,
+    deliveriesToday,
+    deliveriesWeek,
+    deliveriesTotal: rows.length,
+    byDay,
+    recent,
+  };
+}
+
 export async function getRiderOrder(orderId: string) {
   const user = await getCurrentUser();
   if (!user) return null;
