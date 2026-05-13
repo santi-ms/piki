@@ -1697,6 +1697,7 @@ export type Database = {
         Returns: boolean
       }
       geomfromewkt: { Args: { "": string }; Returns: unknown }
+      get_business_location: { Args: { p_business_id: string }; Returns: Json }
       get_or_create_order_chat: {
         Args: { p_order_id: string }
         Returns: string

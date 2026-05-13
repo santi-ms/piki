@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Map as LeafletMap, Marker as LeafletMarker } from "leaflet";
+import type {
+  Map as LeafletMap,
+  Marker as LeafletMarker,
+  Polyline as LeafletPolyline,
+} from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 // Bounding box around Oberá. Keeps both the map viewport and the draggable
@@ -19,23 +23,28 @@ function clampToBounds(lat: number, lng: number) {
   };
 }
 
-// Small interactive map preview with a draggable pin. Used in checkout so the
-// customer can confirm visually that the address we geocoded is right and
-// nudge the pin to fix it if not.
+// Small interactive map preview with a draggable customer pin. If a
+// `business` location is supplied (during checkout from a known comercio),
+// also drops a fixed pin for the comercio and a dashed line between both
+// so the customer sees the distance visually.
 export function LocationPicker({
   lat,
   lng,
   onChange,
+  business,
   className = "",
 }: {
   lat: number;
   lng: number;
   onChange: (next: { lat: number; lng: number }) => void;
+  business?: { lat: number; lng: number; name?: string | null } | null;
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const markerRef = useRef<LeafletMarker | null>(null);
+  const businessMarkerRef = useRef<LeafletMarker | null>(null);
+  const routeRef = useRef<LeafletPolyline | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -90,37 +99,87 @@ export function LocationPicker({
       mapRef.current = map;
       markerRef.current = marker;
 
-      // Make sure Leaflet measures the container correctly. If the picker
-      // mounts inside a parent that resizes (mode toggles, etc.) the first
-      // size read can be stale.
       requestAnimationFrame(() => map.invalidateSize());
     })();
 
     return () => {
       cleanedUp = true;
-      markerRef.current?.remove();
+      [markerRef, businessMarkerRef, routeRef].forEach((r) => {
+        r.current?.remove();
+        r.current = null;
+      });
       mapRef.current?.remove();
       mapRef.current = null;
-      markerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep the marker + viewport in sync when the parent updates coords
-  // (e.g. after geocoding or hitting 'Usar mi ubicación').
+  // Keep the customer marker in sync with parent coords.
   useEffect(() => {
     if (!mapRef.current || !markerRef.current) return;
     markerRef.current.setLatLng([lat, lng]);
-    mapRef.current.setView([lat, lng], mapRef.current.getZoom(), {
-      animate: true,
-    });
-  }, [lat, lng]);
+    if (!business) {
+      mapRef.current.setView([lat, lng], mapRef.current.getZoom(), {
+        animate: true,
+      });
+    }
+  }, [lat, lng, business]);
+
+  // Render / update the business marker + the dashed line from comercio to
+  // customer pin. Also fit the viewport so both pins are visible.
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (!business) {
+      businessMarkerRef.current?.remove();
+      businessMarkerRef.current = null;
+      routeRef.current?.remove();
+      routeRef.current = null;
+      return;
+    }
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const map = mapRef.current!;
+      const businessPos: [number, number] = [business.lat, business.lng];
+      const customerPos: [number, number] = [lat, lng];
+
+      if (!businessMarkerRef.current) {
+        const businessIcon = L.divIcon({
+          className: "",
+          html: `<div style="background:#ea580c;color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid #fff">🏪</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        });
+        businessMarkerRef.current = L.marker(businessPos, {
+          icon: businessIcon,
+          title: business.name ?? "Comercio",
+        }).addTo(map);
+      } else {
+        businessMarkerRef.current.setLatLng(businessPos);
+      }
+
+      if (!routeRef.current) {
+        routeRef.current = L.polyline([businessPos, customerPos], {
+          color: "#ea580c",
+          weight: 2,
+          opacity: 0.5,
+          dashArray: "6, 8",
+        }).addTo(map);
+      } else {
+        routeRef.current.setLatLngs([businessPos, customerPos]);
+      }
+
+      map.fitBounds(L.latLngBounds(businessPos, customerPos).pad(0.3), {
+        animate: true,
+        maxZoom: 16,
+      });
+    })();
+  }, [business, lat, lng]);
 
   return (
     <div
       ref={containerRef}
       className={`w-full rounded-xl overflow-hidden border border-outline-variant/60 ${className}`}
-      style={{ height: 220 }}
+      style={{ height: 240 }}
     />
   );
 }

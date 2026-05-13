@@ -109,6 +109,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
   const [acceptsScheduled, setAcceptsScheduled] = useState(false);
+  const [businessLocation, setBusinessLocation] = useState<
+    { lat: number; lng: number; name: string | null } | null
+  >(null);
 
   // 'now' or 'scheduled'. Default = now.
   const [timing, setTiming] = useState<"now" | "scheduled">("now");
@@ -241,7 +244,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     };
   }, [addressMode, na.street, na.number, coordsFromGeocode, defaultLat, defaultLng]);
 
-  // Fetch business prep time + accepts_scheduled once we know the business id.
+  // Fetch business prep time + accepts_scheduled + location once we know
+  // the business id. Location is rendered as a fixed pin on the map so the
+  // customer sees how far they are from the comercio.
   useEffect(() => {
     if (!businessId) return;
     const supabase = createClient();
@@ -255,6 +260,23 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         if (cancelled) return;
         setPrepMinutes(data?.avg_prep_time_minutes ?? null);
         setAcceptsScheduled(data?.accepts_scheduled ?? false);
+      });
+    supabase
+      .rpc("get_business_location", { p_business_id: businessId })
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        const loc = data as {
+          lat?: number;
+          lng?: number;
+          name?: string | null;
+        };
+        if (typeof loc.lat === "number" && typeof loc.lng === "number") {
+          setBusinessLocation({
+            lat: loc.lat,
+            lng: loc.lng,
+            name: loc.name ?? null,
+          });
+        }
       });
     return () => {
       cancelled = true;
@@ -607,6 +629,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             <LocationPicker
               lat={coords.lat}
               lng={coords.lng}
+              business={businessLocation}
               onChange={(p) => {
                 setCoords(p);
                 setCoordsFromGeocode(false);
