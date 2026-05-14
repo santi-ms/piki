@@ -57,6 +57,26 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   redirect(target);
 }
 
+export async function signInWithGoogleAction(rawNext?: string) {
+  const next = safeNext(rawNext, "");
+  const h = await headers();
+  const origin = resolveOrigin(h);
+  const callback = `${origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: callback,
+      // offline+consent lets Supabase keep a refresh token going forward.
+      queryParams: { access_type: "offline", prompt: "consent" },
+    },
+  });
+  if (error) return { error: error.message };
+  if (data?.url) redirect(data.url);
+  return { error: "No se pudo iniciar el login con Google." };
+}
+
 function resolveOrigin(h: Headers): string {
   return (
     h.get("origin") ??

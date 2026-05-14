@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { signupAction } from "../actions";
 import { Loader2, ShoppingBag, Store, Bike, Mail } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { GoogleAuthButton } from "../_components/google-auth-button";
 
 type Tipo = "cliente" | "comercio" | "repartidor";
 
@@ -123,6 +124,17 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
       <p className="text-body-sm text-on-surface-variant mb-5">
         {tab.subtitle}
       </p>
+
+      {tipo === "cliente" && (
+        <>
+          <GoogleAuthButton />
+          <div className="flex items-center gap-3 my-5 text-label-md text-on-surface-variant">
+            <span className="flex-1 h-px bg-outline-variant/60" />
+            <span>o con tu email</span>
+            <span className="flex-1 h-px bg-outline-variant/60" />
+          </div>
+        </>
+      )}
 
       <form action={action} className="space-y-4">
         {/* role discriminator */}
