@@ -26,13 +26,29 @@ export async function GET(request: NextRequest) {
 
   // Honour an explicit ?next= (deep link), else send to the role's home.
   let target = safeNext(rawNext, "");
-  if (!target) {
-    const role = (data.user?.app_metadata as Record<string, unknown> | undefined)
-      ?.role;
+  if (!target && data.user) {
+    const appMetaRole = (
+      data.user.app_metadata as Record<string, unknown> | undefined
+    )?.role;
+    const userMetaRole = (
+      data.user.user_metadata as Record<string, unknown> | undefined
+    )?.role;
+    let role: string | undefined =
+      (appMetaRole as string | undefined) ??
+      (userMetaRole as string | undefined);
+    if (!role) {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      role = prof?.role ?? undefined;
+    }
     if (role === "business" || role === "admin") target = "/admin";
     else if (role === "rider") target = "/rider";
     else target = "/inicio";
   }
+  if (!target) target = "/inicio";
 
   return NextResponse.redirect(`${origin}${target}`);
 }

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { loginAction } from "../actions";
 import { Loader2 } from "@/components/icons";
+import { GoogleAuthButton } from "../_components/google-auth-button";
 
 function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
@@ -18,6 +19,15 @@ function LoginForm() {
       <p className="text-body-sm text-on-surface-variant mb-6">
         Iniciá sesión para seguir pidiendo en Oberá.
       </p>
+
+      <GoogleAuthButton next={next || undefined} />
+
+      <div className="flex items-center gap-3 my-5 text-label-md text-on-surface-variant">
+        <span className="flex-1 h-px bg-outline-variant/60" />
+        <span>o con tu email</span>
+        <span className="flex-1 h-px bg-outline-variant/60" />
+      </div>
+
       <form action={action} className="space-y-4">
         {next && <input type="hidden" name="next" value={next} />}
         <label className="block">
