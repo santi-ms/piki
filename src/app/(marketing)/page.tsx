@@ -95,7 +95,7 @@ function Hero() {
         <div>
           <Reveal>
             <h1 className="text-[40px] md:text-[64px] font-black leading-[1.05] tracking-tight text-on-surface">
-              Pedí lo de tu cuadra.{" "}
+              Pedí lo que necesites.{" "}
               <span className="text-primary">Sin moverte.</span>
             </h1>
           </Reveal>
