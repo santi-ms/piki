@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyOrders } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { RepeatOrderButton } from "./[id]/_client";
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
@@ -73,6 +74,10 @@ export default async function PedidosPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 md:px-8 py-6">
+      <OrdersWatcher
+        channel={`my-orders:${user.id}`}
+        filter={`customer_id=eq.${user.id}`}
+      />
       <h1 className="text-headline-lg font-bold mb-6">Mis pedidos</h1>
       <ul className="space-y-3">
         {orders.map((o) => {
