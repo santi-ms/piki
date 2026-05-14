@@ -32,19 +32,27 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 });
 
 export const getCurrentUserWithRole = cache(
-  async (): Promise<{ user: User | null; role: UserRole | null }> => {
+  async (): Promise<{
+    user: User | null;
+    role: UserRole | null;
+    earlyAccess: boolean;
+  }> => {
     const user = await getCurrentUser();
-    if (!user) return { user: null, role: null };
-
-    const jwtRole = readRoleFromUser(user);
-    if (jwtRole) return { user, role: jwtRole };
+    if (!user) return { user: null, role: null, earlyAccess: false };
 
     const supabase = await createClient();
     const { data } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, early_access")
       .eq("id", user.id)
       .maybeSingle();
-    return { user, role: (data?.role as UserRole | undefined) ?? null };
+
+    const role =
+      (data?.role as UserRole | undefined) ?? readRoleFromUser(user) ?? null;
+    return {
+      user,
+      role,
+      earlyAccess: Boolean(data?.early_access),
+    };
   },
 );

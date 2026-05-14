@@ -3,15 +3,24 @@ import { SideDrawer } from "@/components/layout/side-drawer";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { CartFab } from "@/components/layout/cart-fab";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { ComingSoon } from "./_components/coming-soon";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { role } = await getCurrentUserWithRole();
+  const { user, role, earlyAccess } = await getCurrentUserWithRole();
   const isOwner = role === "business" || role === "admin";
   const isRider = role === "rider";
+
+  // Pre-launch gate: customers without early_access see "Próximamente".
+  // Comercios/riders/admin always pass through — they need their panels.
+  if (user && role === "customer" && !earlyAccess) {
+    return (
+      <ComingSoon name={user.user_metadata?.full_name as string | undefined ?? null} />
+    );
+  }
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
