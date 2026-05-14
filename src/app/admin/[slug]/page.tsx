@@ -10,6 +10,7 @@ import { ChevronRight } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
+import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 export default async function AdminDashboard(props: {
   params: Promise<{ slug: string }>;
@@ -57,6 +58,10 @@ export default async function AdminDashboard(props: {
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-5xl mx-auto">
+      <OrdersWatcher
+        channel={`admin-dashboard:${business.id}`}
+        filter={`business_id=eq.${business.id}`}
+      />
       {business.status === "active" && !business.is_open_now ? (
         <ClosedBanner
           slug={business.slug}
