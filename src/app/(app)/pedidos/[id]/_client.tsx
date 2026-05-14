@@ -20,10 +20,10 @@ const CANCELABLE = new Set(["pending_payment", "pending_business"]);
 
 export function OrderRealtimeWatcher({
   orderId,
-  status,
 }: {
   orderId: string;
-  status: string;
+  // kept for backwards-compat with callers; no longer used.
+  status?: string;
 }) {
   const router = useRouter();
   useEffect(() => {
@@ -38,16 +38,15 @@ export function OrderRealtimeWatcher({
           table: "orders",
           filter: `id=eq.${orderId}`,
         },
-        (payload) => {
-          const next = (payload.new as { status?: string } | null)?.status;
-          if (next && next !== status) router.refresh();
-        },
+        // Refresh on any update — status change, rider assignment, prep
+        // extension, etc. The server component re-fetches and re-renders.
+        () => router.refresh(),
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [orderId, status, router]);
+  }, [orderId, router]);
   return null;
 }
 
