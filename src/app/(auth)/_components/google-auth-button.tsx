@@ -1,15 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Loader2 } from "@/components/icons";
 
-// Google Identity Services (GIS) flow. The browser talks directly to Google
-// to get an ID token; that token is then handed to Supabase via
-// signInWithIdToken. Google's consent UI ends up showing OUR domain
-// (piki.ar) instead of the supabase.co host — that's the whole point of
-// using this flow instead of supabase.auth.signInWithOAuth.
+// Google Identity Services (GIS) + signInWithIdToken. We use the One Tap
+// programmatic API (id.prompt()) instead of renderButton because:
+//   - renderButton opens a regular OAuth popup window, which on some
+//     browsers ends up as a full new tab — feels broken.
+//   - prompt() with FedCM enabled shows an in-browser dropdown overlay,
+//     same UX as e.g. doculex.com.ar.
+// Either way the consent screen shows "piki.ar" (not supabase.co)
+// because the token flow never bounces through Supabase's hostname.
+
+type PromptNotification = {
+  isNotDisplayed: () => boolean;
+  isSkippedMoment: () => boolean;
+  isDismissedMoment: () => boolean;
+  getNotDisplayedReason: () => string;
+  getSkippedReason: () => string;
+  getDismissedReason: () => string;
+};
+
 type GoogleId = {
   initialize: (config: {
     client_id: string;
@@ -17,16 +31,19 @@ type GoogleId = {
     nonce: string;
     auto_select?: boolean;
     cancel_on_tap_outside?: boolean;
+    use_fedcm_for_prompt?: boolean;
+    itp_support?: boolean;
   }) => void;
+  prompt: (cb?: (n: PromptNotification) => void) => void;
   renderButton: (
     parent: HTMLElement,
     options: {
-      type?: "standard" | "icon";
-      theme?: "outline" | "filled_blue" | "filled_black";
-      size?: "large" | "medium" | "small";
-      text?: "signin_with" | "signup_with" | "continue_with" | "signin";
-      shape?: "rectangular" | "pill" | "circle" | "square";
-      logo_alignment?: "left" | "center";
+      type?: string;
+      theme?: string;
+      size?: string;
+      text?: string;
+      shape?: string;
+      logo_alignment?: string;
       width?: number;
       locale?: string;
     },
@@ -43,68 +60,114 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
 export function GoogleAuthButton({ next }: { next?: string }) {
   const router = useRouter();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showFallback, setShowFallback] = useState(false);
+  const fallbackRef = useRef<HTMLDivElement>(null);
+  const nonceRef = useRef<{ raw: string; hashed: string } | null>(null);
+  const initialisedRef = useRef(false);
+  // Latest `next` value so the callback (registered once) sees current value.
+  const nextRef = useRef(next);
+  nextRef.current = next;
+
+  const handleCredential = useCallback(
+    async (credential: string) => {
+      if (!nonceRef.current) return;
+      setError(null);
+      setPending(true);
+      try {
+        const supabase = createClient();
+        const { data, error: signInError } =
+          await supabase.auth.signInWithIdToken({
+            provider: "google",
+            token: credential,
+            nonce: nonceRef.current.raw,
+          });
+        if (signInError) {
+          setError(signInError.message);
+          return;
+        }
+        const target = await resolveTarget(data.user?.id, nextRef.current);
+        router.refresh();
+        router.push(target);
+      } finally {
+        setPending(false);
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
-    if (!scriptReady || !window.google || !containerRef.current || !CLIENT_ID) {
+    if (
+      !scriptReady ||
+      !window.google ||
+      !CLIENT_ID ||
+      initialisedRef.current
+    ) {
       return;
     }
-    let cancelled = false;
+    initialisedRef.current = true;
 
     (async () => {
-      // We send a hashed nonce to Google so it ends up inside the JWT, and
-      // pass the raw value to Supabase. Supabase verifies the JWT's nonce
-      // claim equals sha256(raw) — protects against token replay.
-      const rawNonce = crypto.randomUUID();
-      const hashedNonce = await sha256(rawNonce);
-      if (cancelled || !containerRef.current) return;
+      const raw = crypto.randomUUID();
+      const hashed = await sha256(raw);
+      nonceRef.current = { raw, hashed };
 
       window.google!.accounts.id.initialize({
         client_id: CLIENT_ID,
-        nonce: hashedNonce,
-        callback: async ({ credential }) => {
-          if (cancelled) return;
-          const supabase = createClient();
-          const { data, error: signInError } =
-            await supabase.auth.signInWithIdToken({
-              provider: "google",
-              token: credential,
-              nonce: rawNonce,
-            });
-          if (signInError) {
-            setError(signInError.message);
-            return;
-          }
-          const target = await resolveTarget(data.user?.id, next);
-          router.refresh();
-          router.push(target);
-        },
+        nonce: hashed,
+        callback: ({ credential }) => handleCredential(credential),
         auto_select: false,
         cancel_on_tap_outside: true,
-      });
-
-      // Clear any previous render so React StrictMode double-mounts don't
-      // stack multiple buttons.
-      containerRef.current.innerHTML = "";
-
-      window.google!.accounts.id.renderButton(containerRef.current, {
-        type: "standard",
-        theme: "outline",
-        size: "large",
-        text: "continue_with",
-        shape: "pill",
-        logo_alignment: "left",
-        locale: "es",
-        width: 320,
+        use_fedcm_for_prompt: true,
+        itp_support: true,
       });
     })();
+  }, [scriptReady, handleCredential]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [scriptReady, next, router]);
+  const triggerPrompt = useCallback(() => {
+    if (!window.google || !CLIENT_ID) {
+      setError("Google Sign-In no está disponible.");
+      return;
+    }
+    setError(null);
+    window.google.accounts.id.prompt((notification) => {
+      if (
+        notification.isNotDisplayed?.() ||
+        notification.isSkippedMoment?.()
+      ) {
+        // One Tap suppressed (third-party cookies blocked, FedCM unavailable,
+        // cooldown after dismissals, etc.). Fall back to the official button
+        // which opens a popup — uglier but reliable.
+        setShowFallback(true);
+      }
+    });
+  }, []);
+
+  // Render Google's official button into the fallback container when the
+  // user lands in the "One Tap won't show" branch.
+  useEffect(() => {
+    if (
+      !showFallback ||
+      !window.google ||
+      !fallbackRef.current ||
+      !CLIENT_ID
+    ) {
+      return;
+    }
+    fallbackRef.current.innerHTML = "";
+    window.google.accounts.id.renderButton(fallbackRef.current, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      text: "continue_with",
+      shape: "pill",
+      logo_alignment: "left",
+      width: 320,
+      locale: "es",
+    });
+  }, [showFallback]);
 
   if (!CLIENT_ID) {
     return (
@@ -121,13 +184,52 @@ export function GoogleAuthButton({ next }: { next?: string }) {
         strategy="afterInteractive"
         onLoad={() => setScriptReady(true)}
       />
-      <div ref={containerRef} className="flex justify-center min-h-[44px]" />
+      {showFallback ? (
+        <div ref={fallbackRef} className="flex justify-center min-h-[44px]" />
+      ) : (
+        <button
+          type="button"
+          onClick={triggerPrompt}
+          disabled={!scriptReady || pending}
+          className="w-full bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container-low text-on-surface font-semibold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70 transition-colors"
+        >
+          {pending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <GoogleIcon className="size-5" />
+          )}
+          Continuar con Google
+        </button>
+      )}
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-2">
           {error}
         </p>
       )}
     </>
+  );
+}
+
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <path
+        fill="#FFC107"
+        d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
+      />
+      <path
+        fill="#FF3D00"
+        d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
+      />
+    </svg>
   );
 }
 
