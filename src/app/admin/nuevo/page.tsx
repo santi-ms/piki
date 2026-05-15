@@ -19,7 +19,7 @@ export default async function NewBusinessPage() {
       <p className="text-body-sm text-on-surface-variant mb-6">
         Completá los datos del local. Vamos a revisar la información antes de activarlo.
       </p>
-      <NewBusinessForm categories={categories ?? []} />
+      <NewBusinessForm categories={categories ?? []} userId={user.id} />
     </div>
   );
 }

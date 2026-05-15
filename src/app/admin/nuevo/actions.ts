@@ -13,6 +13,8 @@ export type CreateBusinessInput = {
   description?: string;
   lat: number;
   lng: number;
+  cuit: string;
+  dni_responsable_url: string;
 };
 
 export async function createBusinessAction(input: CreateBusinessInput) {
@@ -27,6 +29,9 @@ export async function createBusinessAction(input: CreateBusinessInput) {
   ) {
     return { error: "Marcá la ubicación de tu local en el mapa." };
   }
+  if (!input.cuit || !input.dni_responsable_url) {
+    return { error: "Falta el CUIT o la foto del DNI." };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_as_business", {
@@ -39,6 +44,8 @@ export async function createBusinessAction(input: CreateBusinessInput) {
     p_description: input.description,
     p_lat: input.lat,
     p_lng: input.lng,
+    p_cuit: input.cuit,
+    p_dni_responsable_url: input.dni_responsable_url,
   });
   if (error) return { error: error.message };
 

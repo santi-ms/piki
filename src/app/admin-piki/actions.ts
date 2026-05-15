@@ -2,6 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { sendEmail } from "@/lib/email/send";
+import {
+  businessApprovedEmail,
+  businessRejectedEmail,
+  riderApprovedEmail,
+  riderRejectedEmail,
+} from "@/lib/email/templates";
 import type { Database } from "@/lib/supabase/types";
 
 type BizStatus = Database["public"]["Enums"]["business_status"];
@@ -9,22 +16,90 @@ type RiderStatus = Database["public"]["Enums"]["rider_status"];
 
 export async function setBusinessStatusAction(id: string, status: BizStatus) {
   const supabase = await createClient();
+
+  // We need the owner email + names before the RPC, so we can email after.
+  // RLS allows admin to read businesses + auth.users via the join below.
+  const { data: pre, error: preErr } = await supabase
+    .from("businesses")
+    .select(
+      `id, name, slug,
+       owner:profiles!businesses_owner_id_fkey(full_name, id)`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (preErr) return { error: preErr.message };
+
   const { error } = await supabase.rpc("admin_set_business_status", {
     p_id: id,
     p_status: status,
   });
   if (error) return { error: error.message };
+
+  // Fire-and-forget email. We resolve the email via auth.users (admin role).
+  if (pre && (status === "active" || status === "rejected")) {
+    const owner = Array.isArray(pre.owner) ? pre.owner[0] : pre.owner;
+    if (owner?.id) {
+      const { data: u } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", owner.id)
+        .maybeSingle();
+      // Profile doesn't carry email; the auth.users row does. Use the admin
+      // function get_user_email (defined in 26_admin_helpers below) so this
+      // works without service-role keys in the client.
+      const { data: emailRow } = await supabase.rpc("admin_get_user_email", {
+        p_user_id: u?.id ?? owner.id,
+      });
+      const email = (emailRow as string | null) ?? null;
+      if (email) {
+        const tpl =
+          status === "active"
+            ? businessApprovedEmail(owner.full_name ?? "", pre.name, pre.slug)
+            : businessRejectedEmail(owner.full_name ?? "", pre.name);
+        await sendEmail({ to: email, ...tpl });
+      }
+    }
+  }
+
   revalidatePath("/admin-piki");
   return { ok: true } as const;
 }
 
 export async function setRiderStatusAction(id: string, status: RiderStatus) {
   const supabase = await createClient();
+
+  const { data: pre, error: preErr } = await supabase
+    .from("riders")
+    .select(
+      `id, profile:profiles!riders_user_id_fkey(id, full_name)`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (preErr) return { error: preErr.message };
+
   const { error } = await supabase.rpc("admin_set_rider_status", {
     p_id: id,
     p_status: status,
   });
   if (error) return { error: error.message };
+
+  if (pre && (status === "active" || status === "rejected")) {
+    const profile = Array.isArray(pre.profile) ? pre.profile[0] : pre.profile;
+    if (profile?.id) {
+      const { data: emailRow } = await supabase.rpc("admin_get_user_email", {
+        p_user_id: profile.id,
+      });
+      const email = (emailRow as string | null) ?? null;
+      if (email) {
+        const tpl =
+          status === "active"
+            ? riderApprovedEmail(profile.full_name ?? "")
+            : riderRejectedEmail(profile.full_name ?? "");
+        await sendEmail({ to: email, ...tpl });
+      }
+    }
+  }
+
   revalidatePath("/admin-piki");
   return { ok: true } as const;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { ApprovalRow } from "./approval-row";
 import { EmptyState } from "@/components/empty-state";
@@ -10,14 +11,18 @@ export default async function AdminPikiHome() {
     supabase
       .from("businesses")
       .select(
-        "id, name, slug, phone, street, number, neighborhood, created_at, owner:profiles!businesses_owner_id_fkey(full_name)",
+        `id, name, slug, phone, street, number, neighborhood, cuit,
+         dni_responsable_url, created_at,
+         owner:profiles!businesses_owner_id_fkey(full_name)`,
       )
       .eq("status", "pending_approval")
       .order("created_at", { ascending: true }),
     supabase
       .from("riders")
       .select(
-        "id, dni, vehicle_type, vehicle_plate, created_at, profile:profiles!riders_user_id_fkey(full_name, phone)",
+        `id, dni, vehicle_type, vehicle_plate, created_at,
+         dni_front_url, dni_back_url, license_url, vehicle_photo_url,
+         profile:profiles!riders_user_id_fkey(full_name, phone)`,
       )
       .eq("status", "pending_approval")
       .order("created_at", { ascending: true }),
@@ -92,24 +97,37 @@ export default async function AdminPikiHome() {
               return (
                 <li
                   key={b.id}
-                  className="bg-surface-container-lowest rounded-2xl p-5 shadow-card flex flex-col md:flex-row md:items-center gap-4"
+                  className="bg-surface-container-lowest rounded-2xl p-5 shadow-card"
                 >
-                  <div className="flex-1">
-                    <p className="text-body-md font-semibold">{b.name}</p>
-                    <p className="text-body-sm text-on-surface-variant">
-                      {owner?.full_name ?? "?"} · {b.phone}
-                    </p>
-                    <p className="text-label-md text-on-surface-variant">
-                      {b.street} {b.number ?? ""}
-                      {b.neighborhood ? ` · ${b.neighborhood}` : ""}
-                    </p>
+                  <div className="flex flex-col md:flex-row md:items-start gap-4">
+                    <div className="flex-1 space-y-1">
+                      <p className="text-body-md font-semibold">{b.name}</p>
+                      <p className="text-body-sm text-on-surface-variant">
+                        {owner?.full_name ?? "?"} · {b.phone}
+                      </p>
+                      <p className="text-label-md text-on-surface-variant">
+                        {b.street} {b.number ?? ""}
+                        {b.neighborhood ? ` · ${b.neighborhood}` : ""}
+                      </p>
+                      {b.cuit && (
+                        <p className="text-label-md text-on-surface-variant">
+                          CUIT: <span className="font-mono">{b.cuit}</span>
+                        </p>
+                      )}
+                    </div>
+                    <ApprovalRow
+                      kind="business"
+                      id={b.id}
+                      onApprove="active"
+                      onReject="rejected"
+                    />
                   </div>
-                  <ApprovalRow
-                    kind="business"
-                    id={b.id}
-                    onApprove="active"
-                    onReject="rejected"
-                  />
+                  {b.dni_responsable_url && (
+                    <DocPreview
+                      label="DNI del responsable"
+                      url={b.dni_responsable_url}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -139,28 +157,44 @@ export default async function AdminPikiHome() {
               return (
                 <li
                   key={r.id}
-                  className="bg-surface-container-lowest rounded-2xl p-5 shadow-card flex flex-col md:flex-row md:items-center gap-4"
+                  className="bg-surface-container-lowest rounded-2xl p-5 shadow-card"
                 >
-                  <div className="flex-1">
-                    <p className="text-body-md font-semibold">
-                      {profile?.full_name ?? "?"}
-                    </p>
-                    <p className="text-body-sm text-on-surface-variant">
-                      DNI {r.dni} · {r.vehicle_type}
-                      {r.vehicle_plate ? ` · ${r.vehicle_plate}` : ""}
-                    </p>
-                    {profile?.phone && (
-                      <p className="text-label-md text-on-surface-variant">
-                        Tel: {profile.phone}
+                  <div className="flex flex-col md:flex-row md:items-start gap-4">
+                    <div className="flex-1 space-y-1">
+                      <p className="text-body-md font-semibold">
+                        {profile?.full_name ?? "?"}
                       </p>
+                      <p className="text-body-sm text-on-surface-variant">
+                        DNI {r.dni} · {r.vehicle_type}
+                        {r.vehicle_plate ? ` · ${r.vehicle_plate}` : ""}
+                      </p>
+                      {profile?.phone && (
+                        <p className="text-label-md text-on-surface-variant">
+                          Tel: {profile.phone}
+                        </p>
+                      )}
+                    </div>
+                    <ApprovalRow
+                      kind="rider"
+                      id={r.id}
+                      onApprove="active"
+                      onReject="rejected"
+                    />
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {r.dni_front_url && (
+                      <DocPreview label="DNI frente" url={r.dni_front_url} />
+                    )}
+                    {r.dni_back_url && (
+                      <DocPreview label="DNI dorso" url={r.dni_back_url} />
+                    )}
+                    {r.license_url && (
+                      <DocPreview label="Licencia" url={r.license_url} />
+                    )}
+                    {r.vehicle_photo_url && (
+                      <DocPreview label="Vehículo" url={r.vehicle_photo_url} />
                     )}
                   </div>
-                  <ApprovalRow
-                    kind="rider"
-                    id={r.id}
-                    onApprove="active"
-                    onReject="rejected"
-                  />
                 </li>
               );
             })}
@@ -211,5 +245,36 @@ export default async function AdminPikiHome() {
         </ul>
       </section>
     </div>
+  );
+}
+
+function DocPreview({ label, url }: { label: string; url: string }) {
+  const isPdf = url.toLowerCase().endsWith(".pdf");
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="block group"
+    >
+      <span className="text-label-md text-on-surface-variant mb-1 block">
+        {label}
+      </span>
+      {isPdf ? (
+        <div className="aspect-video w-full rounded-lg bg-surface-container flex items-center justify-center text-body-sm text-on-surface-variant group-hover:bg-surface-container-high">
+          📄 Ver PDF
+        </div>
+      ) : (
+        <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-surface-container-high">
+          <Image
+            src={url}
+            alt={label}
+            fill
+            sizes="200px"
+            className="object-cover group-hover:opacity-90 transition-opacity"
+          />
+        </div>
+      )}
+    </a>
   );
 }
