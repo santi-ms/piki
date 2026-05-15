@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { requestPasswordResetAction } from "../actions";
 import { Loader2 } from "@/components/icons";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 export default function ForgotPasswordPage() {
   const [state, action, pending] = useActionState(
@@ -32,6 +33,7 @@ export default function ForgotPasswordPage() {
               className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
             />
           </label>
+          <TurnstileWidget />
           {state && "error" in state && state.error ? (
             <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
               {state.error}
