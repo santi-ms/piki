@@ -17,7 +17,6 @@ export async function getCategories() {
 
 export async function getBusinesses(opts: {
   categorySlug?: string;
-  q?: string;
 } = {}) {
   const supabase = await createClient();
 
@@ -46,15 +45,36 @@ export async function getBusinesses(opts: {
     .order("rating_avg", { ascending: false, nullsFirst: false });
 
   if (categoryId) query = query.eq("category_id", categoryId);
-  if (opts.q && opts.q.trim().length > 0) {
-    // Case-insensitive partial match on name or description.
-    const term = `%${opts.q.trim().replace(/[%_]/g, "\\$&")}%`;
-    query = query.or(`name.ilike.${term},description.ilike.${term}`);
-  }
 
   const { data, error } = await query;
   if (error) throw error;
-  return data ?? [];
+  const businesses = data ?? [];
+  if (businesses.length === 0) return [];
+
+  // Enrich each comercio with a small set of product keywords so the
+  // client-side searchbox can match by product ("hamburguesa", "ibuprofeno")
+  // and not only by comercio name. We cap at 20 products per comercio to
+  // keep the payload small.
+  const ids = businesses.map((b) => b.id);
+  const { data: products } = await supabase
+    .from("products")
+    .select("business_id, name")
+    .in("business_id", ids)
+    .eq("is_available", true)
+    .order("display_order")
+    .limit(20 * ids.length);
+
+  const productsByBiz = new Map<string, string[]>();
+  for (const p of products ?? []) {
+    const arr = productsByBiz.get(p.business_id) ?? [];
+    if (arr.length < 20) arr.push(p.name);
+    productsByBiz.set(p.business_id, arr);
+  }
+
+  return businesses.map((b) => ({
+    ...b,
+    product_keywords: productsByBiz.get(b.id) ?? [],
+  }));
 }
 
 export async function getBusinessBySlug(slug: string) {
