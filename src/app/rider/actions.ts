@@ -10,7 +10,6 @@ import {
   notifyBusinessRiderArrived,
   notifyRidersNewPickup,
 } from "@/lib/push/notifications";
-import { emailCustomerOrderEvent } from "@/lib/email/order-events";
 import type { Database } from "@/lib/supabase/types";
 
 type VehicleType = Database["public"]["Enums"]["vehicle_type"];
@@ -92,10 +91,7 @@ export async function markInTransitAction(orderId: string) {
   if (error) return { error: error.message };
   revalidatePath(`/rider/${orderId}`);
   revalidatePath("/rider");
-  await Promise.all([
-    notifyCustomer(orderId, "in_transit"),
-    emailCustomerOrderEvent(orderId, "in_transit"),
-  ]);
+  await notifyCustomer(orderId, "in_transit");
   return { ok: true } as const;
 }
 
@@ -134,9 +130,6 @@ export async function markRiderDeliveredAction(orderId: string) {
   if (error) return { error: error.message };
   revalidatePath(`/rider/${orderId}`);
   revalidatePath("/rider");
-  await Promise.all([
-    notifyCustomer(orderId, "delivered"),
-    emailCustomerOrderEvent(orderId, "delivered"),
-  ]);
+  await notifyCustomer(orderId, "delivered");
   return { ok: true } as const;
 }
