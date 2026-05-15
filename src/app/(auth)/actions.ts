@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { rateLimit } from "@/lib/rate-limit";
 
 function safeNext(raw: string | null | undefined, fallback: string): string {
   if (!raw) return fallback;
@@ -18,6 +19,14 @@ export async function loginAction(_prev: unknown, formData: FormData) {
 
   if (!email || !password) {
     return { error: "Ingresá tu email y contraseña." };
+  }
+
+  // 10 intentos por IP+email cada 5 minutos. Bloquea brute force.
+  const rl = await rateLimit("login", 10, 300, email.toLowerCase());
+  if (!rl.ok) {
+    return {
+      error: "Demasiados intentos. Esperá unos minutos y probá de nuevo.",
+    };
   }
 
   const supabase = await createClient();
@@ -72,6 +81,15 @@ export async function requestPasswordResetAction(
 ) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "Ingresá tu email." };
+
+  // 3 emails por IP+email cada 10 minutos. Evita spamear la casilla con
+  // recovery emails (Resend nos cobraría y queman reputación).
+  const rl = await rateLimit("forgot", 3, 600, email.toLowerCase());
+  if (!rl.ok) {
+    return {
+      error: "Pediste varios links seguidos. Esperá unos minutos y reintentá.",
+    };
+  }
 
   const h = await headers();
   const origin = resolveOrigin(h);
@@ -135,6 +153,31 @@ export async function signupAction(_prev: unknown, formData: FormData) {
   }
   if ((role === "business" || role === "rider") && !phone) {
     return { error: "Ingresá un teléfono de contacto." };
+  }
+
+  // 5 registros por IP cada 10 minutos. Frena bots que prueban a mansalva.
+  const rl = await rateLimit("signup", 5, 600);
+  if (!rl.ok) {
+    return {
+      error: "Estás haciendo demasiados registros. Esperá unos minutos.",
+    };
+  }
+
+  // Bloqueo de teléfono duplicado — un mismo número no puede ser de dos
+  // cuentas (clave para no permitir armar comercios/riders fantasma).
+  if (phone) {
+    const supabaseCheck = await createClient();
+    const normPhone = phone.replace(/\s+/g, "");
+    const { data: dup } = await supabaseCheck
+      .from("profiles")
+      .select("id")
+      .eq("phone", normPhone)
+      .maybeSingle();
+    if (dup) {
+      return {
+        error: "Ya hay una cuenta registrada con ese teléfono.",
+      };
+    }
   }
 
   const h = await headers();
