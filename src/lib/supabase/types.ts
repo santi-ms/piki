@@ -100,6 +100,13 @@ export type Database = {
             foreignKeyName: "business_hours_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "business_hours_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
@@ -448,6 +455,13 @@ export type Database = {
             foreignKeyName: "favorites_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "favorites_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
@@ -625,6 +639,13 @@ export type Database = {
             foreignKeyName: "orders_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
@@ -648,6 +669,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "addresses"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_balances"
+            referencedColumns: ["rider_id"]
           },
           {
             foreignKeyName: "orders_rider_id_fkey"
@@ -720,6 +748,13 @@ export type Database = {
             foreignKeyName: "product_categories_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "product_categories_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
@@ -766,6 +801,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "products_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
           {
             foreignKeyName: "products_business_id_fkey"
             columns: ["business_id"]
@@ -896,6 +938,13 @@ export type Database = {
             foreignKeyName: "ratings_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "ratings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
@@ -915,6 +964,68 @@ export type Database = {
           },
           {
             foreignKeyName: "ratings_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "ratings_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "riders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rider_deposits: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+          rider_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          rider_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          rider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rider_deposits_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rider_deposits_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "rider_deposits_rider_id_fkey"
             columns: ["rider_id"]
             isOneToOne: false
             referencedRelation: "riders"
@@ -1019,6 +1130,18 @@ export type Database = {
       }
     }
     Views: {
+      business_settlements_summary: {
+        Row: {
+          business_id: string | null
+          business_name: string | null
+          delivered_count_lifetime: number | null
+          slug: string | null
+          total_settled_lifetime: number | null
+          total_settled_month: number | null
+          total_settled_today: number | null
+        }
+        Relationships: []
+      }
       geography_columns: {
         Row: {
           coord_dimension: number | null
@@ -1060,6 +1183,38 @@ export type Database = {
           type?: string | null
         }
         Relationships: []
+      }
+      rider_balances: {
+        Row: {
+          balance: number | null
+          commission_owed: number | null
+          deposited: number | null
+          rider_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          balance?: never
+          commission_owed?: never
+          deposited?: never
+          rider_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          balance?: never
+          commission_owed?: never
+          deposited?: never
+          rider_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "riders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
@@ -1192,6 +1347,31 @@ export type Database = {
           }
       admin_delete_coupon: { Args: { p_id: string }; Returns: undefined }
       admin_get_user_email: { Args: { p_user_id: string }; Returns: string }
+      admin_register_rider_deposit: {
+        Args: {
+          p_amount: number
+          p_notes?: string
+          p_paid_at?: string
+          p_reference?: string
+          p_rider_id: string
+        }
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+          rider_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rider_deposits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_set_business_status: {
         Args: {
           p_id: string
@@ -2103,6 +2283,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      rider_is_debt_blocked: { Args: { p_rider_id: string }; Returns: boolean }
       rider_mark_delivered: {
         Args: { p_order_id: string }
         Returns: {

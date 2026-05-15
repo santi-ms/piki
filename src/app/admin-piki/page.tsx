@@ -50,6 +50,12 @@ export default async function AdminPikiHome() {
           Métricas
         </Link>
         <Link
+          href="/admin-piki/liquidacion"
+          className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface hover:bg-surface-container-high"
+        >
+          Liquidación
+        </Link>
+        <Link
           href="/admin-piki/pedidos"
           className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface hover:bg-surface-container-high"
         >

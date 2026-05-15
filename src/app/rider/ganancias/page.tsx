@@ -2,7 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Wallet, TrendingUp, Receipt } from "@/components/icons";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
-import { getMyRider, getMyRiderEarnings } from "@/lib/rider-queries";
+import {
+  getMyRider,
+  getMyRiderEarnings,
+  getMyRiderBalance,
+} from "@/lib/rider-queries";
 import { formatARS } from "@/lib/utils";
 
 export default async function RiderEarningsPage() {
@@ -13,7 +17,11 @@ export default async function RiderEarningsPage() {
   const rider = await getMyRider();
   if (!rider) redirect("/rider/onboarding");
 
-  const earnings = await getMyRiderEarnings(rider.id);
+  const [earnings, balance] = await Promise.all([
+    getMyRiderEarnings(rider.id),
+    getMyRiderBalance(rider.id),
+  ]);
+  const isBlocked = balance.balance > balance.threshold;
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-3xl mx-auto">
@@ -32,6 +40,62 @@ export default async function RiderEarningsPage() {
           </p>
         </div>
       </div>
+
+      <section
+        className={`rounded-2xl p-5 mb-6 shadow-card ${
+          isBlocked
+            ? "bg-error text-on-error"
+            : balance.balance > 0
+              ? "bg-tertiary-container/40 text-on-tertiary-container"
+              : "bg-success/15 text-on-surface"
+        }`}
+      >
+        <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1">
+          {balance.balance > 0
+            ? "Te toca depositar a Piki"
+            : "Estás al día con Piki"}
+        </p>
+        <p className="text-headline-lg font-bold">
+          {formatARS(Math.max(0, balance.balance))}
+        </p>
+        <p className="text-body-sm opacity-90 mt-2">
+          {balance.balance > 0
+            ? `Cada pedido en efectivo genera una comisión que tenés que depositarnos. Total acumulado: ${formatARS(balance.commissionOwed)}, ya depositaste ${formatARS(balance.deposited)}.`
+            : "No tenés deuda pendiente. Cuando entregues pedidos en efectivo, vas a ver acá lo que tenés que depositar."}
+        </p>
+        {isBlocked && (
+          <p className="text-body-sm font-bold mt-3">
+            Superaste el límite de {formatARS(balance.threshold)}. No vas a
+            poder tomar más pedidos hasta saldar.
+          </p>
+        )}
+      </section>
+
+      {balance.deposits.length > 0 && (
+        <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">
+          <h2 className="text-headline-md font-semibold mb-3">
+            Tus depósitos
+          </h2>
+          <ul className="divide-y divide-outline-variant/40">
+            {balance.deposits.map((d) => (
+              <li key={d.id} className="py-2 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-body-md font-semibold">
+                    {formatARS(d.amount)}
+                  </p>
+                  <p className="text-label-md text-on-surface-variant">
+                    {new Date(d.paid_at).toLocaleString("es-AR", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                    {d.reference ? ` · ${d.reference}` : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <EarningCard

@@ -164,6 +164,42 @@ export async function getMyRiderEarnings(
   };
 }
 
+export async function getMyRiderBalance(riderId: string) {
+  const supabase = await createClient();
+  const [balanceRes, depositsRes, thresholdRes] = await Promise.all([
+    supabase
+      .from("rider_balances")
+      .select("commission_owed, deposited, balance")
+      .eq("rider_id", riderId)
+      .maybeSingle(),
+    supabase
+      .from("rider_deposits")
+      .select("id, amount, paid_at, reference, notes")
+      .eq("rider_id", riderId)
+      .order("paid_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "rider_debt_block_threshold")
+      .maybeSingle(),
+  ]);
+
+  return {
+    commissionOwed: Number(balanceRes.data?.commission_owed ?? 0),
+    deposited: Number(balanceRes.data?.deposited ?? 0),
+    balance: Number(balanceRes.data?.balance ?? 0),
+    threshold: Number(thresholdRes.data?.value ?? 10000),
+    deposits: (depositsRes.data ?? []).map((d) => ({
+      id: d.id,
+      amount: Number(d.amount),
+      paid_at: d.paid_at,
+      reference: d.reference,
+      notes: d.notes,
+    })),
+  };
+}
+
 export async function getRiderOrder(orderId: string) {
   const user = await getCurrentUser();
   if (!user) return null;
