@@ -51,15 +51,13 @@ export default async function BusinessIncomePage(props: {
       </section>
 
       <section className="bg-primary-container/20 border border-primary/30 rounded-2xl p-5 mb-6">
-        <p className="text-body-md">
-          El pago se acredita semanalmente.{" "}
-          <span className="font-bold">
-            Total a cobrar de esta semana:{" "}
-            {formatARS(earnings.pendingPayout)}
-          </span>
+        <p className="text-body-md font-bold mb-1">
+          Cobrás al toque del rider en efectivo.
         </p>
-        <p className="text-label-md text-on-surface-variant mt-1">
-          Calculado sobre los pedidos entregados de la semana en curso.
+        <p className="text-body-sm text-on-surface-variant">
+          Por cada pedido en efectivo, el rider te entrega el monto del pedido
+          menos nuestra comisión cuando viene a retirar. Más abajo ves el
+          desglose por pedido.
         </p>
       </section>
 
