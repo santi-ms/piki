@@ -140,6 +140,7 @@ export async function getMyOrder(orderId: string) {
       cash_change_for, delivery_address_snapshot, rider_id,
       is_scheduled, scheduled_for, extra_prep_minutes,
       created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
+      rider_arrived_at_business_at,
       business:businesses ( id, slug, name, phone, cover_url, avg_prep_time_minutes ),
       rider:riders ( id, vehicle_type, vehicle_plate, rating_avg,
         user:profiles!riders_user_id_fkey ( full_name, avatar_url )
