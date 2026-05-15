@@ -18,7 +18,7 @@ export function ImageUploader({
   aspect = "square",
   className = "",
 }: {
-  bucket: "products" | "businesses" | "avatars";
+  bucket: "products" | "businesses" | "avatars" | "documents";
   folder: string;
   value: string | null;
   onChange: (url: string | null) => void;

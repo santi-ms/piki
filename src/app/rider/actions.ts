@@ -15,23 +15,36 @@ import type { Database } from "@/lib/supabase/types";
 type VehicleType = Database["public"]["Enums"]["vehicle_type"];
 type Availability = Database["public"]["Enums"]["rider_availability"];
 
-export async function registerRiderAction(_prev: unknown, formData: FormData) {
-  const dni = String(formData.get("dni") ?? "").trim();
-  const vehicle_type = String(formData.get("vehicle_type") ?? "moto") as VehicleType;
-  const vehicle_plate = String(formData.get("vehicle_plate") ?? "").trim();
+export type RegisterRiderInput = {
+  dni: string;
+  vehicle_type: VehicleType;
+  vehicle_plate?: string;
+  dni_front_url: string;
+  dni_back_url: string;
+  license_url?: string;
+  vehicle_photo_url?: string;
+};
 
-  if (!dni) return { error: "Ingresá tu DNI." };
+export async function registerRiderAction(input: RegisterRiderInput) {
+  if (!input.dni) return { error: "Ingresá tu DNI." };
+  if (!input.dni_front_url || !input.dni_back_url) {
+    return { error: "Subí frente y dorso del DNI." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("register_as_rider", {
-    p_dni: dni,
-    p_vehicle_type: vehicle_type,
-    p_vehicle_plate: vehicle_plate || undefined,
+    p_dni: input.dni,
+    p_vehicle_type: input.vehicle_type,
+    p_vehicle_plate: input.vehicle_plate,
+    p_dni_front_url: input.dni_front_url,
+    p_dni_back_url: input.dni_back_url,
+    p_license_url: input.license_url,
+    p_vehicle_photo_url: input.vehicle_photo_url,
   });
   if (error) return { error: error.message };
 
   revalidatePath("/rider");
-  redirect("/rider");
+  return { ok: true } as const;
 }
 
 export async function setAvailabilityAction(availability: Availability) {

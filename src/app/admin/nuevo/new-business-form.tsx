@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, MapPin } from "@/components/icons";
+import { ImageUploader } from "@/components/image-uploader";
 import { createBusinessAction } from "./actions";
 
 // Same default as platform_settings.city_center_location (Plaza San Martín).
@@ -21,7 +22,13 @@ const LocationPicker = dynamic(
 
 type Category = { slug: string; name: string };
 
-export function NewBusinessForm({ categories }: { categories: Category[] }) {
+export function NewBusinessForm({
+  categories,
+  userId,
+}: {
+  categories: Category[];
+  userId: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +36,8 @@ export function NewBusinessForm({ categories }: { categories: Category[] }) {
   const [name, setName] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
   const [phone, setPhone] = useState("");
+  const [cuit, setCuit] = useState("");
+  const [dniUrl, setDniUrl] = useState<string | null>(null);
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
@@ -131,6 +140,15 @@ export function NewBusinessForm({ categories }: { categories: Category[] }) {
       setError("Completá nombre, teléfono, categoría y dirección.");
       return;
     }
+    const cuitDigits = cuit.replace(/\D/g, "");
+    if (cuitDigits.length !== 10 && cuitDigits.length !== 11) {
+      setError("El CUIT/CUIL tiene que tener 10 u 11 dígitos.");
+      return;
+    }
+    if (!dniUrl) {
+      setError("Subí una foto del DNI del responsable.");
+      return;
+    }
     if (!coordsTouched) {
       setError(
         "Marcá la ubicación exacta de tu local en el mapa para que los pedidos lleguen bien.",
@@ -148,6 +166,8 @@ export function NewBusinessForm({ categories }: { categories: Category[] }) {
         description: description.trim() || undefined,
         lat: coords.lat,
         lng: coords.lng,
+        cuit: cuitDigits,
+        dni_responsable_url: dniUrl,
       });
       if (r && "error" in r) {
         setError(r.error);
@@ -195,6 +215,34 @@ export function NewBusinessForm({ categories }: { categories: Category[] }) {
           className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
         />
       </Field>
+
+      <Field label="CUIT / CUIL" required>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={cuit}
+          onChange={(e) => setCuit(e.target.value)}
+          placeholder="20-12345678-3"
+          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+        />
+        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+          Lo usamos para facturarte la comisión. No lo mostramos a los clientes.
+        </span>
+      </Field>
+
+      <div>
+        <ImageUploader
+          bucket="documents"
+          folder={`${userId}/business-dni`}
+          value={dniUrl}
+          onChange={setDniUrl}
+          label="DNI del responsable (frente) *"
+          aspect="wide"
+        />
+        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+          Foto clara del DNI. Lo revisamos antes de activar el comercio.
+        </span>
+      </div>
 
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">

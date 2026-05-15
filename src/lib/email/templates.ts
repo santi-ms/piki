@@ -1,0 +1,102 @@
+// Minimal HTML templates for transactional emails. No CSS framework — just
+// inline styles because email clients mangle anything fancier. Keep them
+// short, friendly, with one clear CTA.
+
+const APP_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
+const BRAND = "#E85D2D";
+
+function shell(title: string, body: string, ctaText?: string, ctaHref?: string) {
+  const cta =
+    ctaText && ctaHref
+      ? `<a href="${ctaHref}" style="display:inline-block;background:${BRAND};color:#fff;padding:14px 24px;border-radius:9999px;text-decoration:none;font-weight:700;margin-top:16px">${ctaText}</a>`
+      : "";
+  return `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>${title}</title></head>
+<body style="margin:0;background:#FFF6F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1C1B1F;">
+  <div style="max-width:560px;margin:0 auto;padding:32px 16px">
+    <div style="background:#fff;border-radius:24px;padding:32px;box-shadow:0 1px 4px rgba(0,0,0,0.04)">
+      <p style="color:${BRAND};font-size:28px;font-weight:900;margin:0 0 16px;letter-spacing:-0.02em">Piki</p>
+      ${body}
+      ${cta}
+    </div>
+    <p style="text-align:center;font-size:12px;color:#666;margin-top:16px">
+      © Piki · <a href="${APP_URL}" style="color:#666">${APP_URL.replace(/^https?:\/\//, "")}</a>
+    </p>
+  </div>
+</body></html>`;
+}
+
+export function businessApprovedEmail(name: string, businessName: string, slug: string) {
+  return {
+    subject: "Tu comercio ya está activo en Piki 🎉",
+    html: shell(
+      "Comercio aprobado",
+      `<h1 style="font-size:24px;margin:0 0 8px">¡Hola ${escapeHtml(name)}!</h1>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 8px">
+         Aprobamos <strong>${escapeHtml(businessName)}</strong> y ya está visible para los clientes.
+       </p>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0">
+         Entrá al panel para cargar tu menú, ajustar horarios y empezar a recibir pedidos.
+       </p>`,
+      "Ir al panel",
+      `${APP_URL}/admin/${slug}`,
+    ),
+  };
+}
+
+export function businessRejectedEmail(name: string, businessName: string) {
+  return {
+    subject: "Sobre tu solicitud de comercio en Piki",
+    html: shell(
+      "Comercio no aprobado",
+      `<h1 style="font-size:24px;margin:0 0 8px">Hola ${escapeHtml(name)},</h1>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 8px">
+         Por ahora no pudimos aprobar <strong>${escapeHtml(businessName)}</strong>.
+         Si pensás que es un error o querés que revisemos otra vez, respondé este email.
+       </p>`,
+    ),
+  };
+}
+
+export function riderApprovedEmail(name: string) {
+  return {
+    subject: "¡Ya podés repartir con Piki!",
+    html: shell(
+      "Rider aprobado",
+      `<h1 style="font-size:24px;margin:0 0 8px">¡Buenas, ${escapeHtml(name)}!</h1>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 8px">
+         Tu cuenta de rider está activa. Cuando estés listo, entrá a la app, ponete
+         <strong>online</strong> y te empezamos a notificar pedidos cercanos.
+       </p>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0">
+         Cobrás por viaje y la plata sale apenas marcás el pedido como entregado.
+       </p>`,
+      "Empezar a repartir",
+      `${APP_URL}/rider`,
+    ),
+  };
+}
+
+export function riderRejectedEmail(name: string) {
+  return {
+    subject: "Sobre tu solicitud como rider en Piki",
+    html: shell(
+      "Rider no aprobado",
+      `<h1 style="font-size:24px;margin:0 0 8px">Hola ${escapeHtml(name)},</h1>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0">
+         Por ahora no pudimos habilitarte como rider. Si pensás que es un error o
+         querés que revisemos otra vez (con docs nuevas si hace falta), respondé
+         este email.
+       </p>`,
+    ),
+  };
+}
+
+function escapeHtml(s: string) {
+  return s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}

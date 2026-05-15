@@ -114,8 +114,10 @@ export type Database = {
           commission_rate: number
           cover_url: string | null
           created_at: string
+          cuit: string | null
           delivery_radius_km: number | null
           description: string | null
+          dni_responsable_url: string | null
           email: string | null
           id: string
           is_open_now: boolean
@@ -142,8 +144,10 @@ export type Database = {
           commission_rate?: number
           cover_url?: string | null
           created_at?: string
+          cuit?: string | null
           delivery_radius_km?: number | null
           description?: string | null
+          dni_responsable_url?: string | null
           email?: string | null
           id?: string
           is_open_now?: boolean
@@ -170,8 +174,10 @@ export type Database = {
           commission_rate?: number
           cover_url?: string | null
           created_at?: string
+          cuit?: string | null
           delivery_radius_km?: number | null
           description?: string | null
+          dni_responsable_url?: string | null
           email?: string | null
           id?: string
           is_open_now?: boolean
@@ -1185,6 +1191,7 @@ export type Database = {
             Returns: string
           }
       admin_delete_coupon: { Args: { p_id: string }; Returns: undefined }
+      admin_get_user_email: { Args: { p_user_id: string }; Returns: string }
       admin_set_business_status: {
         Args: {
           p_id: string
@@ -1198,8 +1205,10 @@ export type Database = {
           commission_rate: number
           cover_url: string | null
           created_at: string
+          cuit: string | null
           delivery_radius_km: number | null
           description: string | null
+          dni_responsable_url: string | null
           email: string | null
           id: string
           is_open_now: boolean
@@ -1834,86 +1843,178 @@ export type Database = {
         }
         Returns: Json
       }
-      register_as_business: {
-        Args: {
-          p_category_slug: string
-          p_description?: string
-          p_lat?: number
-          p_lng?: number
-          p_name: string
-          p_neighborhood?: string
-          p_number?: string
-          p_phone: string
-          p_street: string
-        }
-        Returns: {
-          accepts_scheduled: boolean
-          avg_prep_time_minutes: number | null
-          category_id: string
-          city: string
-          commission_rate: number
-          cover_url: string | null
-          created_at: string
-          delivery_radius_km: number | null
-          description: string | null
-          email: string | null
-          id: string
-          is_open_now: boolean
-          location: unknown
-          logo_url: string | null
-          min_order_amount: number | null
-          name: string
-          neighborhood: string | null
-          number: string | null
-          owner_id: string
-          phone: string
-          rating_avg: number | null
-          rating_count: number
-          slug: string
-          status: Database["public"]["Enums"]["business_status"]
-          street: string
-          updated_at: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "businesses"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      register_as_rider: {
-        Args: {
-          p_dni: string
-          p_vehicle_plate?: string
-          p_vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-        }
-        Returns: {
-          availability: Database["public"]["Enums"]["rider_availability"]
-          created_at: string
-          current_location: unknown
-          dni: string
-          dni_back_url: string | null
-          dni_front_url: string | null
-          id: string
-          last_location_update: string | null
-          license_url: string | null
-          rating_avg: number | null
-          rating_count: number
-          status: Database["public"]["Enums"]["rider_status"]
-          total_deliveries: number
-          updated_at: string
-          user_id: string
-          vehicle_photo_url: string | null
-          vehicle_plate: string | null
-          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-        }
-        SetofOptions: {
-          from: "*"
-          to: "riders"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      register_as_business:
+        | {
+            Args: {
+              p_category_slug: string
+              p_description?: string
+              p_lat?: number
+              p_lng?: number
+              p_name: string
+              p_neighborhood?: string
+              p_number?: string
+              p_phone: string
+              p_street: string
+            }
+            Returns: {
+              accepts_scheduled: boolean
+              avg_prep_time_minutes: number | null
+              category_id: string
+              city: string
+              commission_rate: number
+              cover_url: string | null
+              created_at: string
+              cuit: string | null
+              delivery_radius_km: number | null
+              description: string | null
+              dni_responsable_url: string | null
+              email: string | null
+              id: string
+              is_open_now: boolean
+              location: unknown
+              logo_url: string | null
+              min_order_amount: number | null
+              name: string
+              neighborhood: string | null
+              number: string | null
+              owner_id: string
+              phone: string
+              rating_avg: number | null
+              rating_count: number
+              slug: string
+              status: Database["public"]["Enums"]["business_status"]
+              street: string
+              updated_at: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "businesses"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_category_slug: string
+              p_cuit?: string
+              p_description?: string
+              p_dni_responsable_url?: string
+              p_lat?: number
+              p_lng?: number
+              p_name: string
+              p_neighborhood?: string
+              p_number?: string
+              p_phone: string
+              p_street: string
+            }
+            Returns: {
+              accepts_scheduled: boolean
+              avg_prep_time_minutes: number | null
+              category_id: string
+              city: string
+              commission_rate: number
+              cover_url: string | null
+              created_at: string
+              cuit: string | null
+              delivery_radius_km: number | null
+              description: string | null
+              dni_responsable_url: string | null
+              email: string | null
+              id: string
+              is_open_now: boolean
+              location: unknown
+              logo_url: string | null
+              min_order_amount: number | null
+              name: string
+              neighborhood: string | null
+              number: string | null
+              owner_id: string
+              phone: string
+              rating_avg: number | null
+              rating_count: number
+              slug: string
+              status: Database["public"]["Enums"]["business_status"]
+              street: string
+              updated_at: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "businesses"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+      register_as_rider:
+        | {
+            Args: {
+              p_dni: string
+              p_vehicle_plate?: string
+              p_vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+            }
+            Returns: {
+              availability: Database["public"]["Enums"]["rider_availability"]
+              created_at: string
+              current_location: unknown
+              dni: string
+              dni_back_url: string | null
+              dni_front_url: string | null
+              id: string
+              last_location_update: string | null
+              license_url: string | null
+              rating_avg: number | null
+              rating_count: number
+              status: Database["public"]["Enums"]["rider_status"]
+              total_deliveries: number
+              updated_at: string
+              user_id: string
+              vehicle_photo_url: string | null
+              vehicle_plate: string | null
+              vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+            }
+            SetofOptions: {
+              from: "*"
+              to: "riders"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_dni: string
+              p_dni_back_url?: string
+              p_dni_front_url?: string
+              p_license_url?: string
+              p_vehicle_photo_url?: string
+              p_vehicle_plate?: string
+              p_vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+            }
+            Returns: {
+              availability: Database["public"]["Enums"]["rider_availability"]
+              created_at: string
+              current_location: unknown
+              dni: string
+              dni_back_url: string | null
+              dni_front_url: string | null
+              id: string
+              last_location_update: string | null
+              license_url: string | null
+              rating_avg: number | null
+              rating_count: number
+              status: Database["public"]["Enums"]["rider_status"]
+              total_deliveries: number
+              updated_at: string
+              user_id: string
+              vehicle_photo_url: string | null
+              vehicle_plate: string | null
+              vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+            }
+            SetofOptions: {
+              from: "*"
+              to: "riders"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       rider_arrived_at_business: {
         Args: { p_order_id: string }
         Returns: {
