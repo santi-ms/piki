@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { notifyBusinessOwnerNewOrder } from "@/lib/push/notifications";
+import { emailCustomerOrderEvent } from "@/lib/email/order-events";
 
 export type CheckoutItem = { product_id: string; quantity: number };
 
@@ -64,7 +65,11 @@ export async function checkoutAction(
   // Cash orders go straight to pending_business — the comercio needs to know
   // right away. MP-paid orders will fire from the payment webhook instead.
   if (input.paymentMethod === "cash" && data) {
-    await notifyBusinessOwnerNewOrder(data as unknown as string);
+    const orderId = data as unknown as string;
+    await Promise.all([
+      notifyBusinessOwnerNewOrder(orderId),
+      emailCustomerOrderEvent(orderId, "confirmed"),
+    ]);
   }
 
   revalidatePath("/pedidos", "page");

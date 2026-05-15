@@ -7,6 +7,7 @@ import {
   notifyCustomerPrepExtended,
   notifyRidersNewPickup,
 } from "@/lib/push/notifications";
+import { emailCustomerOrderEvent } from "@/lib/email/order-events";
 
 type Result = { ok: true } | { error: string };
 
@@ -78,7 +79,12 @@ export async function markDeliveredAction(slug: string, orderId: string) {
   const r = await callRpc("business_mark_delivered", orderId);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
-  if ("ok" in r) await notifyCustomer(orderId, "delivered");
+  if ("ok" in r) {
+    await Promise.all([
+      notifyCustomer(orderId, "delivered"),
+      emailCustomerOrderEvent(orderId, "delivered"),
+    ]);
+  }
   return r;
 }
 

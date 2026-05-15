@@ -25,6 +25,7 @@ import {
   RatingSection,
   RepeatOrderButton,
 } from "./_client";
+import { OrderHistory } from "./_history";
 
 const STATUS_LABEL: Record<string, { label: string; description: string }> = {
   pending_payment: {
@@ -193,6 +194,17 @@ export default async function OrderDetailPage(props: {
       <OrderTrackingMap orderId={order.id} status={order.status as string} />
 
       <RiderCard order={order} />
+
+      <OrderHistory
+        createdAt={order.created_at}
+        acceptedAt={order.accepted_at}
+        readyAt={order.ready_at}
+        pickedUpAt={order.picked_up_at}
+        deliveredAt={order.delivered_at}
+        cancelledAt={order.cancelled_at}
+        riderArrivedAt={order.rider_arrived_at_business_at}
+        status={order.status as string}
+      />
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <h2 className="text-headline-md font-semibold mb-3">Productos</h2>
