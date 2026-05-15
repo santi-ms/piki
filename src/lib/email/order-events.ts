@@ -1,13 +1,9 @@
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "./send";
-import {
-  orderConfirmedEmail,
-  orderInTransitEmail,
-  orderDeliveredEmail,
-} from "./templates";
+import { orderConfirmedEmail } from "./templates";
 
-type Event = "confirmed" | "in_transit" | "delivered";
+type Event = "confirmed";
 
 // Send the customer-facing email that matches the lifecycle event. Best-
 // effort: bails silently if any data is missing so order-state transitions
@@ -36,14 +32,6 @@ export async function emailCustomerOrderEvent(
       quantity: number;
       product_name: string;
     }>;
-    const rider = Array.isArray(order.rider) ? order.rider[0] : order.rider;
-    const riderUser = rider
-      ? Array.isArray(rider.user)
-        ? rider.user[0]
-        : rider.user
-      : null;
-    const riderName = riderUser?.full_name ?? null;
-
     // auth.users isn't in the public schema, so use the auth admin API.
     const [{ data: profile }, { data: authUser }] = await Promise.all([
       admin
@@ -68,20 +56,9 @@ export async function emailCustomerOrderEvent(
         Number(order.total),
         items,
       );
-    } else if (event === "in_transit") {
-      tpl = orderInTransitEmail(
-        customerName,
-        Number(order.order_number),
-        order.id,
-        riderName,
-      );
     } else {
-      tpl = orderDeliveredEmail(
-        customerName,
-        Number(order.order_number),
-        order.id,
-        businessName,
-      );
+      // Currently only 'confirmed' is wired. Branch kept for future events.
+      return;
     }
 
     await sendEmail({ to: email, ...tpl });

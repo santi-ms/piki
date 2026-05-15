@@ -130,51 +130,6 @@ export function orderConfirmedEmail(
   };
 }
 
-export function orderInTransitEmail(
-  customerName: string,
-  orderNumber: number,
-  orderId: string,
-  riderName: string | null,
-) {
-  return {
-    subject: `Tu pedido #${orderNumber} salió en camino 🛵`,
-    html: shell(
-      `Pedido #${orderNumber} en camino`,
-      `<h1 style="font-size:24px;margin:0 0 8px">¡Ya sale, ${escapeHtml(customerName)}!</h1>
-       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 8px">
-         ${riderName ? escapeHtml(riderName) : "Tu rider"} salió con tu pedido
-         <strong>#${orderNumber}</strong>. Podés seguirlo en vivo en el mapa.
-       </p>`,
-      "Ver mapa en vivo",
-      `${APP_URL}/pedidos/${orderId}`,
-    ),
-  };
-}
-
-export function orderDeliveredEmail(
-  customerName: string,
-  orderNumber: number,
-  orderId: string,
-  businessName: string,
-) {
-  return {
-    subject: `¿Cómo estuvo tu pedido #${orderNumber}? ⭐`,
-    html: shell(
-      `Pedido #${orderNumber} entregado`,
-      `<h1 style="font-size:24px;margin:0 0 8px">¡Esperamos que lo hayas disfrutado, ${escapeHtml(customerName)}!</h1>
-       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 8px">
-         Tu pedido <strong>#${orderNumber}</strong> en
-         <strong>${escapeHtml(businessName)}</strong> ya está en tus manos.
-       </p>
-       <p style="font-size:16px;line-height:1.5;color:#444;margin:0">
-         Una reseña corta nos ayuda muchísimo a mejorar (y al comercio, también).
-       </p>`,
-      "Calificar mi experiencia",
-      `${APP_URL}/pedidos/${orderId}`,
-    ),
-  };
-}
-
 function formatARS(n: number): string {
   return new Intl.NumberFormat("es-AR", {
     style: "currency",
