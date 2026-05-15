@@ -7,6 +7,7 @@ import { signupAction } from "../actions";
 import { Loader2, ShoppingBag, Store, Bike, Mail } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { GoogleAuthButton } from "../_components/google-auth-button";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 type Tipo = "cliente" | "comercio" | "repartidor";
 
@@ -207,6 +208,8 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
             {tab.pendingNote}
           </p>
         )}
+
+        <TurnstileWidget />
 
         {state?.error ? (
           <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
