@@ -12,25 +12,65 @@ const inter = Inter({
   display: "swap",
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki-chi.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Piki — Tu delivery en Oberá",
+    default: "Piki — Delivery en Oberá, Misiones | Comida, farmacia, súper",
     template: "%s · Piki",
   },
   description:
-    "Pedí comida, farmacia, supermercado y más en Oberá, Misiones. Rápido, fácil y a tu puerta.",
+    "Pedí en Oberá comida, farmacia, supermercado, bebidas y más con delivery local en 30 minutos. Comisión justa para comercios, pagos directos al rider. Sin descargas.",
   applicationName: "Piki",
-  keywords: ["delivery", "Oberá", "Misiones", "comida", "farmacia", "Piki"],
+  keywords: [
+    "piki",
+    "piki delivery",
+    "piki oberá",
+    "delivery oberá",
+    "delivery misiones",
+    "pedidos oberá",
+    "comida oberá",
+    "farmacia delivery oberá",
+    "supermercado delivery oberá",
+    "rappi oberá",
+    "pedidos ya oberá",
+    "delivery argentina",
+  ],
+  authors: [{ name: "KodoLab", url: "https://piki.ar" }],
+  creator: "KodoLab",
+  publisher: "Piki",
+  alternates: { canonical: SITE_URL },
   openGraph: {
     type: "website",
     siteName: "Piki",
     locale: "es_AR",
+    url: SITE_URL,
+    title: "Piki — Delivery local en Oberá",
+    description:
+      "Comida, farmacia, súper y más en 30 minutos. Hecho por y para Oberá.",
   },
-  twitter: { card: "summary_large_image" },
+  twitter: {
+    card: "summary_large_image",
+    title: "Piki — Delivery en Oberá",
+    description: "Comida, farmacia, súper. 30 minutos. Local.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  category: "food",
+  // Google Search Console verification tag — se completa cuando lo armes
+  // en search.google.com/search-console. Mientras tanto lo dejamos vacio.
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+  },
 };
 
 export const viewport: Viewport = {
@@ -38,6 +78,37 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+};
+
+// JSON-LD Organization + LocalBusiness. Google lee esto para entender
+// qué es Piki y mostrarlo en rich results (knowledge panel, etc.).
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Piki",
+  alternateName: "Piki Delivery",
+  description:
+    "Plataforma de delivery hiperlocal en Oberá, Misiones. Comida, farmacia, supermercado y más en 30 minutos.",
+  url: SITE_URL,
+  logo: `${SITE_URL}/icon`,
+  sameAs: [
+    "https://www.instagram.com/piki.obera/",
+    // Sumar otras cuando esten activas (facebook, twitter, etc.)
+  ],
+  areaServed: {
+    "@type": "City",
+    name: "Oberá",
+    containedInPlace: {
+      "@type": "AdministrativeArea",
+      name: "Misiones, Argentina",
+    },
+  },
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Oberá",
+    addressRegion: "Misiones",
+    addressCountry: "AR",
+  },
 };
 
 export default function RootLayout({
@@ -48,6 +119,11 @@ export default function RootLayout({
   return (
     <html lang="es-AR" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-on-background">
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         {children}
         <Toaster
           position="top-center"
