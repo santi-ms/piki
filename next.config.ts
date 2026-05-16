@@ -10,6 +10,20 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.supabase.co" },
     ],
   },
+  // Android Trusted Web Activity (Play Store) lee /.well-known/assetlinks.json
+  // para asociar la app con el dominio. Forzamos Content-Type correcto y
+  // cache razonable (1h) — si rotamos la firma de la app, el TTL se respeta.
+  async headers() {
+    return [
+      {
+        source: "/.well-known/assetlinks.json",
+        headers: [
+          { key: "Content-Type", value: "application/json" },
+          { key: "Cache-Control", value: "public, max-age=3600" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
