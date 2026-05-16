@@ -1,8 +1,9 @@
 "use client";
 
-import { useDeferredValue, useState, useMemo } from "react";
+import { useDeferredValue, useEffect, useState, useMemo } from "react";
 import { Search } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
+import { searchByProductServerAction } from "@/components/business-search-action";
 
 type Business = {
   id: string;
@@ -16,7 +17,6 @@ type Business = {
   avg_prep_time_minutes?: number | null;
   min_order_amount?: number | null;
   is_open_now?: boolean | null;
-  product_keywords?: string[];
 };
 
 type SortKey = "rating" | "fastest" | "name";
@@ -32,6 +32,29 @@ export function BusinessSearch({ businesses }: { businesses: Business[] }) {
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [sort, setSort] = useState<SortKey>("rating");
   const dq = useDeferredValue(q);
+  // IDs de comercios que matchearon por nombre de producto (búsqueda
+  // server-side con debounce). Si el query es corto o no hay match,
+  // queda null y la búsqueda corre solo client-side por nombre.
+  const [productMatchIds, setProductMatchIds] = useState<Set<string> | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const needle = dq.trim();
+    if (needle.length < 2) {
+      setProductMatchIds(null);
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const ids = await searchByProductServerAction(needle);
+      if (!cancelled) setProductMatchIds(new Set(ids));
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [dq]);
 
   const filtered = useMemo(() => {
     const needle = dq.trim().toLowerCase();
@@ -42,8 +65,7 @@ export function BusinessSearch({ businesses }: { businesses: Business[] }) {
         if (b.name.toLowerCase().includes(needle)) return true;
         if (b.description?.toLowerCase().includes(needle)) return true;
         if (b.category?.name?.toLowerCase().includes(needle)) return true;
-        if (b.product_keywords?.some((k) => k.toLowerCase().includes(needle)))
-          return true;
+        if (productMatchIds?.has(b.id)) return true;
         return false;
       });
     }
@@ -66,7 +88,7 @@ export function BusinessSearch({ businesses }: { businesses: Business[] }) {
     });
 
     return list;
-  }, [businesses, dq, onlyOpen, sort]);
+  }, [businesses, dq, onlyOpen, sort, productMatchIds]);
 
   return (
     <>

@@ -55,33 +55,25 @@ export async function getBusinesses(opts: {
 
   const { data, error } = await query;
   if (error) throw error;
-  const businesses = data ?? [];
-  if (businesses.length === 0) return [];
+  return data ?? [];
+}
 
-  // Enrich each comercio with a small set of product keywords so the
-  // client-side searchbox can match by product ("hamburguesa", "ibuprofeno")
-  // and not only by comercio name. We cap at 20 products per comercio to
-  // keep the payload small.
-  const ids = businesses.map((b) => b.id);
-  const { data: products } = await supabase
-    .from("products")
-    .select("business_id, name")
-    .in("business_id", ids)
-    .eq("is_available", true)
-    .order("display_order")
-    .limit(20 * ids.length);
-
-  const productsByBiz = new Map<string, string[]>();
-  for (const p of products ?? []) {
-    const arr = productsByBiz.get(p.business_id) ?? [];
-    if (arr.length < 20) arr.push(p.name);
-    productsByBiz.set(p.business_id, arr);
+// Búsqueda server-side por nombre de producto. Devuelve el set de
+// business_ids cuyo catálogo matchea. El cliente intersecta esto con su
+// lista local de comercios. Mucho más liviano que descargar todos los
+// productos en cada visita al home.
+export async function searchBusinessesByProduct(q: string): Promise<string[]> {
+  const trimmed = q.trim();
+  if (trimmed.length < 2) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("search_businesses_by_product", {
+    p_query: trimmed,
+  });
+  if (error) {
+    console.error("searchBusinessesByProduct", error);
+    return [];
   }
-
-  return businesses.map((b) => ({
-    ...b,
-    product_keywords: productsByBiz.get(b.id) ?? [],
-  }));
+  return (data ?? []) as string[];
 }
 
 export async function getBusinessBySlug(slug: string) {
