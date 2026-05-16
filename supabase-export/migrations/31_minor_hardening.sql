@@ -62,3 +62,33 @@ CREATE TRIGGER guard_ratings_rider_update_trg
 -- y FOR SHARE en la primera lectura para evitar drift de precio entre
 -- los dos pasos. Tope global de 50 items por pedido.
 -- (función completa actualizada vía dashboard; ver pg_get_functiondef)
+
+-- #37 — addresses.location dentro de bounds de Misiones (anti NaN/junk)
+ALTER TABLE public.addresses
+  DROP CONSTRAINT IF EXISTS addresses_location_in_misiones;
+ALTER TABLE public.addresses
+  ADD CONSTRAINT addresses_location_in_misiones
+  CHECK (
+    location IS NULL OR (
+      ST_Y(location::geometry) BETWEEN -28.0 AND -26.5
+      AND ST_X(location::geometry) BETWEEN -56.5 AND -54.0
+    )
+  );
+
+-- #48 — limpieza de push_subscriptions huérfanas cuando otro user se
+-- registra con el mismo endpoint (mismo browser, distinto user).
+CREATE OR REPLACE FUNCTION public.cleanup_push_endpoint()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $$
+BEGIN
+  DELETE FROM public.push_subscriptions
+  WHERE endpoint = NEW.endpoint AND user_id <> NEW.user_id;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS cleanup_push_endpoint_trg ON public.push_subscriptions;
+CREATE TRIGGER cleanup_push_endpoint_trg
+  BEFORE INSERT OR UPDATE OF endpoint, user_id ON public.push_subscriptions
+  FOR EACH ROW EXECUTE FUNCTION public.cleanup_push_endpoint();
