@@ -9,8 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/inicio",
     "/registro",
     "/iniciar-sesion",
-    "/terminos",
-    "/privacidad",
+    "/legales/terminos",
+    "/legales/privacidad",
     "/contacto",
     "/sobre",
   ].map((p) => ({
