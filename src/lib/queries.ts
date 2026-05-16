@@ -1,26 +1,23 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 
 export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
 
-// Categorías casi nunca cambian (las edita el admin manualmente).
-// Cacheamos 10 min para que /inicio no pegue a la DB en cada visita.
-export const getCategories = unstable_cache(
-  async () => {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("categories")
-      .select("id, slug, name, icon, display_order")
-      .eq("is_active", true)
-      .order("display_order");
-    if (error) throw error;
-    return data;
-  },
-  ["piki-categories"],
-  { revalidate: 600, tags: ["categories"] },
-);
+// Nota: NO usar unstable_cache acá. createClient() lee cookies
+// internamente y Next no permite contexto dinámico (cookies/headers)
+// dentro de funciones cacheadas. Si volvemos a querer cache, usar un
+// admin/anon client sin cookies o cache a nivel page.
+export async function getCategories() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, slug, name, icon, display_order")
+    .eq("is_active", true)
+    .order("display_order");
+  if (error) throw error;
+  return data;
+}
 
 export async function getBusinesses(opts: {
   categorySlug?: string;
