@@ -1210,20 +1210,6 @@ export type Database = {
           rider_id: string | null
           user_id: string | null
         }
-        Insert: {
-          balance?: never
-          commission_owed?: never
-          deposited?: never
-          rider_id?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          balance?: never
-          commission_owed?: never
-          deposited?: never
-          rider_id?: string | null
-          user_id?: string | null
-        }
         Relationships: [
           {
             foreignKeyName: "riders_user_id_fkey"
@@ -2482,6 +2468,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      search_businesses_by_product: {
+        Args: { p_query: string }
+        Returns: string[]
       }
       set_rider_availability: {
         Args: { p_avail: Database["public"]["Enums"]["rider_availability"] }
