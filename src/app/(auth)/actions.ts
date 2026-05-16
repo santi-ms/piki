@@ -9,7 +9,10 @@ import { verifyTurnstile } from "@/lib/turnstile";
 
 function safeNext(raw: string | null | undefined, fallback: string): string {
   if (!raw) return fallback;
-  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  // Solo paths relativos (uno y solo uno de '/' o '\' al inicio significa
+  // protocol-relative o backslash que Chrome interpreta como '/'). Rechaza
+  // 'http(s)://...', '//evil.com', '/\\evil.com', etc.
+  if (!/^\/[^/\\]/.test(raw)) return fallback;
   return raw;
 }
 

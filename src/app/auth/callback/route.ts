@@ -3,7 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 
 function safeNext(raw: string | null, fallback: string): string {
   if (!raw) return fallback;
-  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  // Solo paths relativos. Bloquea protocol-relative ('//evil.com') y
+  // backslash que Chrome normaliza a '/' ('/\\evil.com').
+  if (!/^\/[^/\\]/.test(raw)) return fallback;
   return raw;
 }
 

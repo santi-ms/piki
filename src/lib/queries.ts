@@ -1,19 +1,26 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 
 export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
 
-export async function getCategories() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, slug, name, icon, display_order")
-    .eq("is_active", true)
-    .order("display_order");
-  if (error) throw error;
-  return data;
-}
+// Categorías casi nunca cambian (las edita el admin manualmente).
+// Cacheamos 10 min para que /inicio no pegue a la DB en cada visita.
+export const getCategories = unstable_cache(
+  async () => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("categories")
+      .select("id, slug, name, icon, display_order")
+      .eq("is_active", true)
+      .order("display_order");
+    if (error) throw error;
+    return data;
+  },
+  ["piki-categories"],
+  { revalidate: 600, tags: ["categories"] },
+);
 
 export async function getBusinesses(opts: {
   categorySlug?: string;
