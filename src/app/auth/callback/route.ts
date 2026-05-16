@@ -29,15 +29,12 @@ export async function GET(request: NextRequest) {
   // Honour an explicit ?next= (deep link), else send to the role's home.
   let target = safeNext(rawNext, "");
   if (!target && data.user) {
+    // Solo app_metadata (custom_access_token hook) o profiles. Nunca
+    // user_metadata — user-controlled.
     const appMetaRole = (
       data.user.app_metadata as Record<string, unknown> | undefined
-    )?.role;
-    const userMetaRole = (
-      data.user.user_metadata as Record<string, unknown> | undefined
-    )?.role;
-    let role: string | undefined =
-      (appMetaRole as string | undefined) ??
-      (userMetaRole as string | undefined);
+    )?.role as string | undefined;
+    let role: string | undefined = appMetaRole;
     if (!role) {
       const { data: prof } = await supabase
         .from("profiles")

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   markReadyAction,
-  requestRiderAction,
   markDeliveredAction,
   extendPrepTimeAction,
 } from "../actions";
@@ -13,7 +12,6 @@ import { Clock, Loader2 } from "@/components/icons";
 
 const SUCCESS_LABEL: Record<string, string> = {
   ready: "Marcado como listo",
-  rider: "Buscando rider",
   delivered: "Pedido entregado",
 };
 
@@ -138,16 +136,9 @@ export function OwnerActions({
         {status === "ready_for_pickup" && !riderAssigned && (
           <>
             <p className="text-body-sm text-on-surface-variant w-full mb-1">
-              Buscando un rider. Si tarda más de lo normal, podés forzar el
-              llamado.
+              Buscando un rider — los pedidos se broadcastean automáticamente.
+              Si nadie lo toma, podés entregarlo vos.
             </p>
-            <Btn
-              primary
-              onClick={() => run(() => requestRiderAction(slug, orderId), "rider")}
-              pending={pending}
-            >
-              Volver a llamar a un rider
-            </Btn>
             <Btn
               ghost
               onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")}

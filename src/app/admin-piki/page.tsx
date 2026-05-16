@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ApprovalRow } from "./approval-row";
 import { EmptyState } from "@/components/empty-state";
 import { Store, Bike } from "@/components/icons";
+import { signDocumentUrl } from "@/lib/storage/sign";
 
 export default async function AdminPikiHome() {
   const supabase = await createClient();
@@ -39,6 +40,22 @@ export default async function AdminPikiHome() {
       .neq("status", "pending_approval")
       .order("created_at", { ascending: false }),
   ]);
+
+  // Bucket documents es privado. Convertimos las URLs guardadas (en
+  // formato public/...) a signed URLs server-side. Solo el admin las ve.
+  const signedBizDni = await Promise.all(
+    (bizPending.data ?? []).map((b) =>
+      signDocumentUrl(b.dni_responsable_url ?? null),
+    ),
+  );
+  const signedRiderDocs = await Promise.all(
+    (ridersPending.data ?? []).map(async (r) => ({
+      front: await signDocumentUrl(r.dni_front_url ?? null),
+      back: await signDocumentUrl(r.dni_back_url ?? null),
+      license: await signDocumentUrl(r.license_url ?? null),
+      vehicle: await signDocumentUrl(r.vehicle_photo_url ?? null),
+    })),
+  );
 
   return (
     <div className="space-y-10">
@@ -98,8 +115,9 @@ export default async function AdminPikiHome() {
           />
         ) : (
           <ul className="space-y-3">
-            {(bizPending.data ?? []).map((b) => {
+            {(bizPending.data ?? []).map((b, i) => {
               const owner = Array.isArray(b.owner) ? b.owner[0] : b.owner;
+              const signedDni = signedBizDni[i];
               return (
                 <li
                   key={b.id}
@@ -128,11 +146,8 @@ export default async function AdminPikiHome() {
                       onReject="rejected"
                     />
                   </div>
-                  {b.dni_responsable_url && (
-                    <DocPreview
-                      label="DNI del responsable"
-                      url={b.dni_responsable_url}
-                    />
+                  {signedDni && (
+                    <DocPreview label="DNI del responsable" url={signedDni} />
                   )}
                 </li>
               );
@@ -158,8 +173,9 @@ export default async function AdminPikiHome() {
           />
         ) : (
           <ul className="space-y-3">
-            {(ridersPending.data ?? []).map((r) => {
+            {(ridersPending.data ?? []).map((r, i) => {
               const profile = Array.isArray(r.profile) ? r.profile[0] : r.profile;
+              const docs = signedRiderDocs[i];
               return (
                 <li
                   key={r.id}
@@ -188,17 +204,17 @@ export default async function AdminPikiHome() {
                     />
                   </div>
                   <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {r.dni_front_url && (
-                      <DocPreview label="DNI frente" url={r.dni_front_url} />
+                    {docs?.front && (
+                      <DocPreview label="DNI frente" url={docs.front} />
                     )}
-                    {r.dni_back_url && (
-                      <DocPreview label="DNI dorso" url={r.dni_back_url} />
+                    {docs?.back && (
+                      <DocPreview label="DNI dorso" url={docs.back} />
                     )}
-                    {r.license_url && (
-                      <DocPreview label="Licencia" url={r.license_url} />
+                    {docs?.license && (
+                      <DocPreview label="Licencia" url={docs.license} />
                     )}
-                    {r.vehicle_photo_url && (
-                      <DocPreview label="Vehículo" url={r.vehicle_photo_url} />
+                    {docs?.vehicle && (
+                      <DocPreview label="Vehículo" url={docs.vehicle} />
                     )}
                   </div>
                 </li>
