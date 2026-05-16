@@ -101,10 +101,19 @@ export async function extendPrepTimeAction(
 
 export async function toggleOpenAction(slug: string, businessId: string, open: boolean) {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "No autenticado." };
+
+  // Defense in depth: validamos ownership server-side aunque la RLS de
+  // businesses_owner_update ya lo aplica. Si en el futuro alguien afloja
+  // la RLS, este check sigue protegiendo.
   const { error } = await supabase
     .from("businesses")
     .update({ is_open_now: open })
-    .eq("id", businessId);
+    .eq("id", businessId)
+    .eq("owner_id", user.id);
   if (error) return { error: error.message };
   revalidatePath(`/admin/${slug}`);
   return { ok: true } as const;
