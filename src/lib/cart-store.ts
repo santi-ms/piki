@@ -119,13 +119,29 @@ export const useCart = create<CartState>()(
           businessSlug: null,
           items: [],
         }),
-      replaceWith: (business, items) =>
+      replaceWith: (business, items) => {
+        const state = get();
+        // Si hay items de otro comercio, confirmar antes de pisar.
+        if (
+          state.businessId &&
+          state.businessId !== business.id &&
+          state.items.length > 0
+        ) {
+          if (
+            !confirm(
+              "Tu carrito tiene productos de otro comercio. ¿Vaciar y repetir el pedido?",
+            )
+          ) {
+            return;
+          }
+        }
         set({
           businessId: business.id,
           businessName: business.name,
           businessSlug: business.slug,
           items,
-        }),
+        });
+      },
       syncOwner: (userId) => {
         const state = get();
         if (state.ownerId !== userId) {

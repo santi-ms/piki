@@ -4,6 +4,8 @@ import { createClient } from "./server";
 
 export type UserRole = "customer" | "business" | "rider" | "admin";
 
+// Lee role SOLO de app_metadata (que escribe el custom_access_token hook
+// con el role real del DB). NUNCA de user_metadata: user-controlled.
 function readRoleFromUser(user: User | null): UserRole | null {
   if (!user) return null;
   const fromAppMeta = (user.app_metadata as Record<string, unknown> | undefined)

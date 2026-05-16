@@ -53,13 +53,14 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   // /iniciar-sesion?next=/pedidos/abc still work.
   let target = safeNext(rawNext, "");
   if (!target) {
+    // SOLO leemos role de app_metadata (lo escribe el custom_access_token
+    // hook con el role real del DB) o de profiles directamente. NUNCA de
+    // user_metadata — es user-controlled (updateUser({data:{role:'admin'}})
+    // permitiría escalar).
     const appMetaRole = (
       data.user.app_metadata as Record<string, unknown> | undefined
     )?.role;
-    const userMetaRole = (
-      data.user.user_metadata as Record<string, unknown> | undefined
-    )?.role;
-    let role = appMetaRole ?? userMetaRole;
+    let role: unknown = appMetaRole;
     if (!role) {
       const { data: prof } = await supabase
         .from("profiles")
