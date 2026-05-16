@@ -128,7 +128,11 @@ export async function getMyOrders() {
     `,
     )
     .eq("customer_id", user.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    // Sin tope esto trae todo el historial — un cliente activo en un año
+    // tiene cientos de pedidos. La página /pedidos muestra los recientes,
+    // hacemos paginación más adelante si se justifica.
+    .limit(30);
   if (error) throw error;
   return data ?? [];
 }

@@ -111,6 +111,9 @@ export async function getBusinessOrders(
     .eq("business_id", businessId)
     .order("created_at", { ascending: false });
   if (scope === "active") q = q.in("status", ACTIVE_STATUSES);
+  // Sin tope, en scope "all" un comercio con historial de meses descarga
+  // todo. Para activos no hace falta cap (la urgencia ya los acota).
+  if (scope !== "active") q = q.limit(100);
   const { data, error } = await q;
   if (error) throw error;
   const rows = data ?? [];

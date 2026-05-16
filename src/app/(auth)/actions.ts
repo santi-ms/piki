@@ -187,15 +187,15 @@ export async function signupAction(_prev: unknown, formData: FormData) {
 
   // Bloqueo de teléfono duplicado — un mismo número no puede ser de dos
   // cuentas (clave para no permitir armar comercios/riders fantasma).
+  // Usamos un RPC security-definer porque la RLS de profiles ya no
+  // permite leer filas de otros usuarios desde el cliente.
   if (phone) {
     const supabaseCheck = await createClient();
     const normPhone = phone.replace(/\s+/g, "");
-    const { data: dup } = await supabaseCheck
-      .from("profiles")
-      .select("id")
-      .eq("phone", normPhone)
-      .maybeSingle();
-    if (dup) {
+    const { data: taken } = await supabaseCheck.rpc("phone_is_taken", {
+      p_phone: normPhone,
+    });
+    if (taken === true) {
       return {
         error: "Ya hay una cuenta registrada con ese teléfono.",
       };

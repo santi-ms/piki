@@ -8,8 +8,16 @@ import { headers } from "next/headers";
 // Cloudflare outage doesn't take down our login.
 export async function verifyTurnstile(token: string | null | undefined): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
+  const isProd = process.env.NODE_ENV === "production";
+
   if (!secret) {
-    // Not configured — assume we're in dev. Don't block users.
+    // Not configured. In production this is a misconfig — fail closed so
+    // an env-var missing doesn't silently disable our anti-abuse layer.
+    // In dev (no secret on purpose) we let it pass so local flows work.
+    if (isProd) {
+      console.error("verifyTurnstile: TURNSTILE_SECRET_KEY not set in prod");
+      return false;
+    }
     return true;
   }
   if (!token) return false;
@@ -30,7 +38,9 @@ export async function verifyTurnstile(token: string | null | undefined): Promise
     );
     if (!res.ok) {
       console.error("turnstile verify HTTP", res.status);
-      return true; // fail open
+      // En prod no permitimos bypass por outage de CF (un atacante bloquea
+      // CF y entra sin captcha). En dev sí pasa.
+      return !isProd;
     }
     const data = (await res.json()) as { success?: boolean; "error-codes"?: string[] };
     if (!data.success) {
@@ -40,6 +50,6 @@ export async function verifyTurnstile(token: string | null | undefined): Promise
     return true;
   } catch (e) {
     console.error("turnstile verify error", e);
-    return true; // fail open
+    return !isProd;
   }
 }
