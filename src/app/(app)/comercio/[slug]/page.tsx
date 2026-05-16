@@ -36,23 +36,29 @@ export default async function BusinessPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const business = await getBusinessBySlug(slug);
+  // business + user en paralelo (no se dependen).
+  const [business, user] = await Promise.all([
+    getBusinessBySlug(slug),
+    getCurrentUser(),
+  ]);
   if (!business) notFound();
 
-  const user = await getCurrentUser();
-  let isFavorite = false;
-  if (user) {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("favorites")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .eq("business_id", business.id)
-      .maybeSingle();
-    isFavorite = Boolean(data);
-  }
-
-  const { categories, products } = await getBusinessMenu(business.id);
+  // menu y favorites en paralelo: menu necesita business.id, favorites
+  // necesita user.id — ambos disponibles acá.
+  const supabase = await createClient();
+  const [menu, favRes] = await Promise.all([
+    getBusinessMenu(business.id),
+    user
+      ? supabase
+          .from("favorites")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .eq("business_id", business.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const { categories, products } = menu;
+  const isFavorite = Boolean(favRes.data);
   const businessLite = {
     id: business.id,
     name: business.name,

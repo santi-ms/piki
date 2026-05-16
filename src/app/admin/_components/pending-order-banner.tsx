@@ -34,16 +34,20 @@ export function PendingOrderBanner({
   const [reason, setReason] = useState("");
 
   const deadline = new Date(createdAt).getTime() + AUTO_CANCEL_MINUTES * 60_000;
-  const [now, setNow] = useState<number>(() => Date.now());
+  // Inicializamos en 0 para que el SSR y la primera hidratación matcheen
+  // (sin Date.now() en server). El useEffect setea el now real en el
+  // cliente y el render baja al countdown de verdad.
+  const [now, setNow] = useState<number>(0);
 
   useEffect(() => {
+    setNow(Date.now());
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
   }, []);
 
-  const remaining = deadline - now;
+  const remaining = now === 0 ? AUTO_CANCEL_MINUTES * 60_000 : deadline - now;
   const urgent = remaining < URGENT_THRESHOLD_SECONDS * 1000 && remaining > 0;
-  const expired = remaining <= 0;
+  const expired = now !== 0 && remaining <= 0;
 
   const wrapperCls = expired
     ? "bg-error text-on-error"

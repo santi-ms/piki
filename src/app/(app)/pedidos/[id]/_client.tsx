@@ -193,8 +193,10 @@ export function OrderEta({
   distanceKm: number | null;
   extraPrepMinutes: number;
 }) {
-  const [now, setNow] = useState(() => Date.now());
+  // Inicializa en 0 (matchea SSR), refresca al hidratar.
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const i = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(i);
   }, []);
