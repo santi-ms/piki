@@ -16,6 +16,10 @@ export type CartState = {
   businessName: string | null;
   businessSlug: string | null;
   items: CartItem[];
+  // owner del carrito: id del user que lo creó. El cart vive en
+  // localStorage; sin esto, dos usuarios distintos en el mismo browser
+  // comparten el carrito (privacidad / pedido mezclado).
+  ownerId: string | null;
   add: (
     business: { id: string; name: string; slug: string },
     item: Omit<CartItem, "quantity">,
@@ -28,6 +32,9 @@ export type CartState = {
     business: { id: string; name: string; slug: string },
     items: CartItem[],
   ) => void;
+  // Llamado por <CartOwnerGuard> cuando cambia la sesión. Si el owner
+  // anterior no matchea el nuevo user, limpia el cart.
+  syncOwner: (userId: string | null) => void;
 };
 
 export const useCart = create<CartState>()(
@@ -37,6 +44,7 @@ export const useCart = create<CartState>()(
       businessName: null,
       businessSlug: null,
       items: [],
+      ownerId: null,
       add: (business, item) => {
         const state = get();
         if (state.businessId && state.businessId !== business.id) {
@@ -118,6 +126,18 @@ export const useCart = create<CartState>()(
           businessSlug: business.slug,
           items,
         }),
+      syncOwner: (userId) => {
+        const state = get();
+        if (state.ownerId !== userId) {
+          set({
+            businessId: null,
+            businessName: null,
+            businessSlug: null,
+            items: [],
+            ownerId: userId,
+          });
+        }
+      },
     }),
     { name: "piki-cart-v1" },
   ),

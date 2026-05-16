@@ -36,9 +36,12 @@ export async function rateLimit(
   });
 
   if (error) {
-    // If rate limiting itself fails, fail open (don't block legit users on
-    // DB hiccups). Log it.
     console.error("rate-limit check failed", error);
+    // En producción: fail closed para que un atacante haciendo DDoS al
+    // RPC no bypase el rate limit. En dev: passthrough (mejor DX).
+    if (process.env.NODE_ENV === "production") {
+      return { ok: false, retryAfterSeconds: windowSeconds };
+    }
     return { ok: true };
   }
   if (data === false) {
