@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { trackPixelEvent } from "@/components/meta-pixel";
 
 export type CartItem = {
   productId: string;
@@ -60,6 +61,13 @@ export const useCart = create<CartState>()(
             businessSlug: business.slug,
             items: [{ ...item, quantity: 1 }],
           });
+          trackPixelEvent("AddToCart", {
+            content_ids: [item.productId],
+            content_name: item.name,
+            content_type: "product",
+            value: item.price,
+            currency: "ARS",
+          });
           return;
         }
         const existing = state.items.find((i) => i.productId === item.productId);
@@ -77,6 +85,13 @@ export const useCart = create<CartState>()(
             businessName: business.name,
             businessSlug: business.slug,
             items: [...state.items, { ...item, quantity: 1 }],
+          });
+          trackPixelEvent("AddToCart", {
+            content_ids: [item.productId],
+            content_name: item.name,
+            content_type: "product",
+            value: item.price,
+            currency: "ARS",
           });
         }
       },

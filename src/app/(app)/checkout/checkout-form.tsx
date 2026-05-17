@@ -76,6 +76,23 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   const businessSlug = useCart((s) => s.businessSlug);
   const clear = useCart((s) => s.clear);
 
+  // Trackeamos InitiateCheckout una vez cuando el cliente entra al checkout
+  // con items en el carrito. Sirve para Meta Pixel optimization.
+  useEffect(() => {
+    if (!hydrated || !businessId || items.length === 0) return;
+    const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
+    import("@/components/meta-pixel").then((m) => {
+      m.trackPixelEvent("InitiateCheckout", {
+        num_items: items.reduce((a, i) => a + i.quantity, 0),
+        value: subtotal,
+        currency: "ARS",
+        content_ids: items.map((i) => i.productId),
+      });
+    });
+    // Solo una vez al montar con cart no vacío.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
   const [addressMode, setAddressMode] = useState<"saved" | "new">(
     addresses.length ? "saved" : "new",
   );

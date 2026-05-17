@@ -120,7 +120,11 @@ export default async function OrderDetailPage(props: {
 
       <OrderRealtimeWatcher orderId={order.id} status={order.status as string} />
 
-      <NewOrderBanner show={Boolean(nuevo)} />
+      <NewOrderBanner
+        show={Boolean(nuevo)}
+        orderId={order.id}
+        total={Number(order.total)}
+      />
 
       <OrderEta
         status={order.status as string}
