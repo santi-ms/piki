@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { signupAction } from "../actions";
@@ -8,6 +8,7 @@ import { Loader2, ShoppingBag, Store, Bike, Mail } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { GoogleAuthButton } from "../_components/google-auth-button";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { trackPixelEvent } from "@/components/meta-pixel";
 
 type Tipo = "cliente" | "comercio" | "repartidor";
 
@@ -64,6 +65,16 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
   const [tipo, setTipo] = useState<Tipo>(initial);
   const tab = TABS.find((t) => t.key === tipo)!;
   const [state, action, pending] = useActionState(signupAction, null);
+
+  // Dispara el evento Lead a Meta Pixel cuando el signup llega a "sent".
+  // Lead = registro intencional sin completar (el email todavia no esta
+  // verificado). CompleteRegistration se dispararia en /auth/callback
+  // pero como ese es server-side, lo dejamos solo Lead por ahora.
+  useEffect(() => {
+    if (state && "sent" in state && state.sent) {
+      trackPixelEvent("Lead", { content_name: `signup_${tipo}` });
+    }
+  }, [state, tipo]);
 
   if (state && "sent" in state && state.sent) {
     return (

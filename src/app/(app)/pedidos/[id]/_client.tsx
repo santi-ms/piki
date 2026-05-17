@@ -150,8 +150,37 @@ export function CustomerCancelMenu({
   );
 }
 
-export function NewOrderBanner({ show }: { show: boolean }) {
+export function NewOrderBanner({
+  show,
+  orderId,
+  total,
+}: {
+  show: boolean;
+  orderId?: string;
+  total?: number;
+}) {
   const [visible, setVisible] = useState(show);
+
+  // Disparamos Purchase a Meta Pixel cuando se ve este banner — es el
+  // indicador de "pedido recién creado". sessionStorage evita duplicar
+  // si el cliente refresca con ?nuevo=1 en la URL.
+  useEffect(() => {
+    if (!show || !orderId) return;
+    const key = `piki-purchase-tracked:${orderId}`;
+    if (typeof window !== "undefined" && !sessionStorage.getItem(key)) {
+      // Import dinámico para no bundlear meta-pixel acá si no se usa.
+      import("@/components/meta-pixel").then((m) => {
+        m.trackPixelEvent("Purchase", {
+          value: total ?? 0,
+          currency: "ARS",
+          content_ids: [orderId],
+          content_type: "order",
+        });
+        sessionStorage.setItem(key, "1");
+      });
+    }
+  }, [show, orderId, total]);
+
   useEffect(() => {
     if (!show) return;
     const t = setTimeout(() => setVisible(false), 8000);

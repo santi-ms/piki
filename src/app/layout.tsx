@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "sonner";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
+import { MetaPixel } from "@/components/meta-pixel";
 import "./globals.css";
 
 const inter = Inter({
@@ -135,6 +136,7 @@ export default function RootLayout({
           }}
         />
         <PwaInstallPrompt />
+        <MetaPixel />
         <Analytics />
         <SpeedInsights />
       </body>
