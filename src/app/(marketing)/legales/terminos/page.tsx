@@ -118,8 +118,22 @@ export default function TerminosPage() {
         </li>
         <li>
           Piki cobra al <strong>comercio</strong> una comisión sobre el
-          subtotal de cada pedido. El porcentaje se acuerda con cada comercio
-          al registrarse.
+          subtotal de cada pedido entregado:
+          <ul className="list-disc pl-5 mt-2 space-y-1">
+            <li>
+              <strong>Comisión bonificada del 8%</strong> durante los
+              primeros 3 meses contados desde la activación de la cuenta
+              del comercio (fecha en la que pasa a estado <em>activo</em>).
+            </li>
+            <li>
+              <strong>Comisión estándar del 15%</strong> a partir del
+              cuarto mes.
+            </li>
+            <li>
+              La comisión puede modificarse con un aviso previo mínimo
+              de 30 días al comercio.
+            </li>
+          </ul>
         </li>
       </ul>
 

@@ -38,6 +38,7 @@ export function NewBusinessForm({
   const [phone, setPhone] = useState("");
   const [cuit, setCuit] = useState("");
   const [dniUrl, setDniUrl] = useState<string | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
@@ -153,6 +154,10 @@ export function NewBusinessForm({
       setError(
         "Marcá la ubicación exacta de tu local en el mapa para que los pedidos lleguen bien.",
       );
+      return;
+    }
+    if (!acceptedTerms) {
+      setError("Tenés que aceptar los términos y condiciones para continuar.");
       return;
     }
     startTransition(async () => {
@@ -326,6 +331,37 @@ export function NewBusinessForm({
         />
       </Field>
 
+      <label className="flex items-start gap-2 text-body-sm">
+        <input
+          type="checkbox"
+          checked={acceptedTerms}
+          onChange={(e) => setAcceptedTerms(e.target.checked)}
+          className="mt-1 accent-primary"
+        />
+        <span>
+          Acepto los{" "}
+          <a
+            href="/legales/terminos"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary font-semibold underline"
+          >
+            Términos y Condiciones
+          </a>{" "}
+          y la{" "}
+          <a
+            href="/legales/privacidad"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary font-semibold underline"
+          >
+            Política de Privacidad
+          </a>
+          . Entiendo que la comisión es del 8% bonificado los primeros 3
+          meses desde la activación, y 15% después.
+        </span>
+      </label>
+
       {error ? (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
           {error}
@@ -335,7 +371,7 @@ export function NewBusinessForm({
       <button
         type="button"
         onClick={submit}
-        disabled={pending}
+        disabled={pending || !acceptedTerms}
         className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
       >
         {pending && <Loader2 className="size-4 animate-spin" />}
