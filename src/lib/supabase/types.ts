@@ -119,6 +119,7 @@ export type Database = {
           category_id: string
           city: string
           commission_rate: number
+          commission_rate_bonus_until: string | null
           cover_url: string | null
           created_at: string
           cuit: string | null
@@ -149,6 +150,7 @@ export type Database = {
           category_id: string
           city?: string
           commission_rate?: number
+          commission_rate_bonus_until?: string | null
           cover_url?: string | null
           created_at?: string
           cuit?: string | null
@@ -179,6 +181,7 @@ export type Database = {
           category_id?: string
           city?: string
           commission_rate?: number
+          commission_rate_bonus_until?: string | null
           cover_url?: string | null
           created_at?: string
           cuit?: string | null
@@ -1350,6 +1353,46 @@ export type Database = {
             Returns: string
           }
       admin_delete_coupon: { Args: { p_id: string }; Returns: undefined }
+      admin_extend_business_bonus: {
+        Args: { p_business_id: string; p_new_until: string }
+        Returns: {
+          accepts_scheduled: boolean
+          avg_prep_time_minutes: number | null
+          category_id: string
+          city: string
+          commission_rate: number
+          commission_rate_bonus_until: string | null
+          cover_url: string | null
+          created_at: string
+          cuit: string | null
+          delivery_radius_km: number | null
+          description: string | null
+          dni_responsable_url: string | null
+          email: string | null
+          id: string
+          is_open_now: boolean
+          location: unknown
+          logo_url: string | null
+          min_order_amount: number | null
+          name: string
+          neighborhood: string | null
+          number: string | null
+          owner_id: string
+          phone: string
+          rating_avg: number | null
+          rating_count: number
+          slug: string
+          status: Database["public"]["Enums"]["business_status"]
+          street: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "businesses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_get_user_email: { Args: { p_user_id: string }; Returns: string }
       admin_register_rider_deposit: {
         Args: {
@@ -1387,6 +1430,7 @@ export type Database = {
           category_id: string
           city: string
           commission_rate: number
+          commission_rate_bonus_until: string | null
           cover_url: string | null
           created_at: string
           cuit: string | null
@@ -1858,6 +1902,10 @@ export type Database = {
           }
         | { Args: { schema_name: string; table_name: string }; Returns: string }
         | { Args: { table_name: string }; Returns: string }
+      effective_commission_rate: {
+        Args: { p_business: Database["public"]["Tables"]["businesses"]["Row"] }
+        Returns: number
+      }
       enablelongtransactions: { Args: never; Returns: string }
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean }
       geog_lat: { Args: { g: unknown }; Returns: number }
@@ -2051,6 +2099,7 @@ export type Database = {
               category_id: string
               city: string
               commission_rate: number
+              commission_rate_bonus_until: string | null
               cover_url: string | null
               created_at: string
               cuit: string | null
@@ -2102,6 +2151,7 @@ export type Database = {
               category_id: string
               city: string
               commission_rate: number
+              commission_rate_bonus_until: string | null
               cover_url: string | null
               created_at: string
               cuit: string | null
