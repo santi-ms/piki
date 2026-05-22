@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
+import { sendEmail } from "@/lib/email/send";
+import { businessSubmittedEmail } from "@/lib/email/templates";
 
 export type CreateBusinessInput = {
   name: string;
@@ -48,6 +51,16 @@ export async function createBusinessAction(input: CreateBusinessInput) {
     p_dni_responsable_url: input.dni_responsable_url,
   });
   if (error) return { error: error.message };
+
+  // Fire-and-forget: confirmation email. We already have the session user,
+  // so no extra RPC needed for the email lookup.
+  const user = await getCurrentUser();
+  if (user?.email) {
+    const fullName =
+      (user.user_metadata?.full_name as string | undefined) ?? user.email;
+    const tpl = businessSubmittedEmail(fullName, input.name);
+    void sendEmail({ to: user.email, ...tpl });
+  }
 
   revalidatePath("/admin", "layout");
   return data as { slug: string };

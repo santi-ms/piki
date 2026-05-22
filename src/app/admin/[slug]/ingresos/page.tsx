@@ -16,6 +16,12 @@ export default async function BusinessIncomePage(props: {
 
   const earnings = await getBusinessEarnings(business.id);
 
+  const bonusUntil = business.commission_rate_bonus_until
+    ? new Date(business.commission_rate_bonus_until)
+    : null;
+  const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
+  const standardRate = Number(business.commission_rate ?? 15);
+
   return (
     <div className="px-4 md:px-8 py-6 max-w-4xl mx-auto">
       <div className="mb-5">
@@ -24,6 +30,51 @@ export default async function BusinessIncomePage(props: {
           {business.name} · últimos 30 días
         </p>
       </div>
+
+      <section
+        className={
+          "rounded-2xl p-4 mb-5 border " +
+          (bonusActive
+            ? "bg-tertiary-container/30 border-tertiary/40"
+            : "bg-surface-container-lowest border-outline-variant/40")
+        }
+      >
+        {bonusActive && bonusUntil ? (
+          <>
+            <p className="text-body-md font-bold mb-1">
+              Comisión bonificada del 8% hasta el{" "}
+              {bonusUntil.toLocaleDateString("es-AR", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              })}
+              .
+            </p>
+            <p className="text-body-sm text-on-surface-variant">
+              Después pasa a {standardRate}% (tarifa estándar). Si necesitás
+              más tiempo o tenés dudas, escribinos a soporte.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-body-md font-bold mb-1">
+              Comisión actual: {standardRate}% sobre el subtotal.
+            </p>
+            <p className="text-body-sm text-on-surface-variant">
+              {bonusUntil
+                ? `Tu bonificación del 8% finalizó el ${bonusUntil.toLocaleDateString(
+                    "es-AR",
+                    {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    },
+                  )}.`
+                : "Se aplicará una bonificación del 8% durante los primeros 3 meses desde la activación."}
+            </p>
+          </>
+        )}
+      </section>
 
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <SummaryCard

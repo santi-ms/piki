@@ -9,23 +9,63 @@ export default async function AdminIndexPage() {
 
   if (businesses.length === 0) {
     return (
-      <div className="px-6 py-16 max-w-md mx-auto text-center">
-        <div className="size-20 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4">
-          <Store className="size-9 text-primary" />
+      <div className="px-6 py-12 max-w-lg mx-auto">
+        <div className="text-center mb-6">
+          <div className="size-20 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4">
+            <Store className="size-9 text-primary" />
+          </div>
+          <h1 className="text-headline-lg font-bold mb-2">
+            Sumá tu comercio a Piki
+          </h1>
+          <p className="text-body-md text-on-surface-variant">
+            5 minutos. Te revisamos en 24-48hs y te avisamos por email cuando
+            esté activo.
+          </p>
         </div>
-        <h1 className="text-headline-lg font-bold mb-2">
-          Sumá tu comercio a Piki
-        </h1>
-        <p className="text-body-md text-on-surface-variant mb-6">
-          Completá un formulario corto y nuestro equipo lo revisa antes de
-          activarlo.
-        </p>
+
+        <ul className="bg-surface-container-lowest rounded-2xl p-5 shadow-card space-y-3 mb-6">
+          <li className="flex items-start gap-3 text-body-sm">
+            <span className="shrink-0 mt-0.5 size-6 rounded-full bg-primary text-on-primary text-label-md font-black flex items-center justify-center">
+              %
+            </span>
+            <span>
+              <strong>8% bonificado los primeros 3 meses</strong>, 15% después.
+              Sin alta, sin permanencia.
+            </span>
+          </li>
+          <li className="flex items-start gap-3 text-body-sm">
+            <span className="shrink-0 mt-0.5 size-6 rounded-full bg-primary text-on-primary text-label-md font-black flex items-center justify-center">
+              $
+            </span>
+            <span>
+              <strong>Cobrás en efectivo</strong> cuando el rider pasa a
+              retirar, ya con la comisión descontada.
+            </span>
+          </li>
+          <li className="flex items-start gap-3 text-body-sm">
+            <span className="shrink-0 mt-0.5 size-6 rounded-full bg-primary text-on-primary text-label-md font-black flex items-center justify-center">
+              ✓
+            </span>
+            <span>
+              Vas a necesitar <strong>CUIT/CUIL</strong>, foto del{" "}
+              <strong>DNI</strong> del responsable y la{" "}
+              <strong>ubicación</strong> del local.
+            </span>
+          </li>
+        </ul>
+
         <Link
           href="/admin/nuevo"
-          className="inline-block bg-primary text-on-primary px-6 py-3 rounded-full font-semibold"
+          className="block w-full text-center bg-primary text-on-primary px-6 py-3 rounded-full font-bold"
         >
           Empezar
         </Link>
+        <p className="text-label-md text-on-surface-variant text-center mt-3">
+          ¿Tenés dudas?{" "}
+          <Link href="/sumate-comercio" className="text-primary font-semibold">
+            Ver toda la info
+          </Link>
+        </p>
       </div>
     );
   }

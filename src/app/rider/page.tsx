@@ -22,7 +22,7 @@ export default async function RiderHome() {
     const isPending = rider.status === "pending_approval";
     const isRejected = rider.status === "rejected";
     return (
-      <div className="px-4 py-12 max-w-md mx-auto">
+      <div className="px-4 py-10 max-w-md mx-auto space-y-5">
         <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
           <div className="size-16 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4 text-primary text-2xl">
             {isPending ? "⏳" : isRejected ? "✕" : "⏸"}
@@ -34,13 +34,52 @@ export default async function RiderHome() {
           </h1>
           <p className="text-body-md text-on-surface-variant">
             {isPending &&
-              "Te avisamos por email apenas te habilitemos para hacer entregas."}
+              "Te avisamos por email apenas te habilitemos para hacer entregas (24-48hs hábiles)."}
             {isRejected &&
               "Si pensás que es un error, escribinos a soporte."}
             {!isPending && !isRejected &&
               "Contactanos para resolver el motivo."}
           </p>
         </div>
+
+        {isPending && (
+          <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card space-y-4">
+            <div>
+              <p className="text-headline-md font-bold mb-1">
+                Mientras esperás
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                Dejá la app lista para que apenas te aprobemos puedas arrancar
+                a repartir.
+              </p>
+            </div>
+            <div className="bg-surface-container-low rounded-xl p-3">
+              <p className="text-body-sm font-semibold mb-1">
+                Activá las notificaciones
+              </p>
+              <p className="text-label-md text-on-surface-variant mb-2">
+                Así te avisamos al toque cuando hay pedidos cerca tuyo.
+              </p>
+              <PushToggle label="Avisarme cuando haya pedidos" />
+            </div>
+            <ul className="text-label-md text-on-surface-variant space-y-2">
+              <li>
+                <strong className="text-on-surface">Cómo cobrás:</strong>{" "}
+                cobrás el costo de envío en efectivo, directo del cliente, en
+                cada entrega.
+              </li>
+              <li>
+                <strong className="text-on-surface">Horario:</strong> vos elegís
+                cuándo estar online. No hay turnos mínimos.
+              </li>
+              <li>
+                <strong className="text-on-surface">Relación:</strong>{" "}
+                trabajás como repartidor independiente, sin relación de
+                dependencia.
+              </li>
+            </ul>
+          </div>
+        )}
       </div>
     );
   }
