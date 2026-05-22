@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/auth";
+import { sendEmail } from "@/lib/email/send";
+import { riderSubmittedEmail } from "@/lib/email/templates";
 import {
   notifyCustomer,
   notifyBusinessRiderClaimed,
@@ -42,6 +45,15 @@ export async function registerRiderAction(input: RegisterRiderInput) {
     p_vehicle_photo_url: input.vehicle_photo_url,
   });
   if (error) return { error: error.message };
+
+  // Fire-and-forget confirmation email.
+  const user = await getCurrentUser();
+  if (user?.email) {
+    const fullName =
+      (user.user_metadata?.full_name as string | undefined) ?? user.email;
+    const tpl = riderSubmittedEmail(fullName);
+    void sendEmail({ to: user.email, ...tpl });
+  }
 
   revalidatePath("/rider");
   return { ok: true } as const;

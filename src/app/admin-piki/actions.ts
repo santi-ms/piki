@@ -65,6 +65,25 @@ export async function setBusinessStatusAction(id: string, status: BizStatus) {
   return { ok: true } as const;
 }
 
+export async function extendBusinessBonusAction(
+  businessId: string,
+  newUntilIso: string | null,
+) {
+  const supabase = await createClient();
+  // Generated types declare p_new_until as non-null, but the underlying RPC
+  // accepts NULL to clear the bonus. Cast through unknown to keep the
+  // call honest at runtime.
+  const args = {
+    p_business_id: businessId,
+    p_new_until: newUntilIso,
+  } as unknown as { p_business_id: string; p_new_until: string };
+  const { error } = await supabase.rpc("admin_extend_business_bonus", args);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki");
+  revalidatePath(`/admin-piki/comercios/${businessId}`);
+  return { ok: true } as const;
+}
+
 export async function setRiderStatusAction(id: string, status: RiderStatus) {
   const supabase = await createClient();
 

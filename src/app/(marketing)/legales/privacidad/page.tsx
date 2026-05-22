@@ -69,10 +69,41 @@ export default function PrivacidadPage() {
         3. Cookies y tracking
       </h2>
       <p>
-        Solo usamos <strong>cookies funcionales</strong>: las que mantienen
-        tu sesión iniciada y las que recuerdan tu carrito mientras pensás si
-        sumás unas papas. No usamos cookies de publicidad, ni vendemos tu
-        navegación a terceros.
+        Usamos dos tipos de cookies y trackers:
+      </p>
+      <ul className="list-disc pl-5 space-y-2">
+        <li>
+          <strong>Funcionales:</strong> mantienen tu sesión iniciada y
+          recuerdan tu carrito mientras pensás si sumás unas papas. Son
+          necesarias para que la app funcione.
+        </li>
+        <li>
+          <strong>Analíticas y publicitarias:</strong> usamos el{" "}
+          <strong>Meta Pixel</strong> (de Meta Platforms, Inc.) para medir
+          cómo se usa el sitio y mostrar publicidad relevante en Facebook e
+          Instagram a personas con intereses similares a los nuestros. El
+          Pixel guarda un identificador anónimo en tu navegador y registra
+          qué páginas visitás, qué acciones hacés (crear cuenta, mandar
+          solicitud, hacer un pedido) y el dispositivo que usás. Esos datos
+          se comparten con Meta bajo sus{" "}
+          <a
+            href="https://www.facebook.com/policy.php"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary underline font-semibold"
+          >
+            condiciones de uso
+          </a>
+          .
+        </li>
+      </ul>
+      <p>
+        Podés bloquear cookies de terceros desde la configuración de tu
+        navegador. Si lo hacés, la app sigue funcionando pero Meta no va a
+        recibir información tuya.{" "}
+        <strong>No vendemos tu navegación a terceros</strong>: usamos estos
+        trackers solo para optimizar nuestra publicidad y entender qué
+        funciona del producto.
       </p>
 
       <h2 className="text-headline-md font-bold mt-10 mb-3">
@@ -101,6 +132,11 @@ export default function PrivacidadPage() {
         </li>
         <li>
           <strong>Vercel</strong> (proveedor de hosting): hostea la aplicación.
+        </li>
+        <li>
+          <strong>Meta Platforms, Inc.</strong> (Facebook / Instagram): recibe
+          datos de uso a través del Meta Pixel para medir publicidad. Ver
+          punto 3 para más detalle.
         </li>
       </ul>
       <p>

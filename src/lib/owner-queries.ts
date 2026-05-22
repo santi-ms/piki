@@ -26,6 +26,7 @@ export async function getMyBusinessBySlug(slug: string) {
     .select(
       `id, slug, name, description, cover_url, phone, street, number, neighborhood, city,
        status, is_open_now, accepts_scheduled, commission_rate,
+       commission_rate_bonus_until,
        min_order_amount, avg_prep_time_minutes, rating_avg, rating_count,
        delivery_radius_km,
        category:categories ( slug, name )`,

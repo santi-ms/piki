@@ -230,14 +230,16 @@ export default async function AdminPikiHome() {
         </h2>
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {(bizActive.data ?? []).map((b) => (
-            <li
-              key={b.id}
-              className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-xl px-4 py-3 shadow-card"
-            >
-              <span className="text-body-md">{b.name}</span>
-              <span className="text-label-md text-on-surface-variant">
-                {b.status}
-              </span>
+            <li key={b.id}>
+              <Link
+                href={`/admin-piki/comercios/${b.id}`}
+                className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-xl px-4 py-3 shadow-card hover:bg-surface-container"
+              >
+                <span className="text-body-md">{b.name}</span>
+                <span className="text-label-md text-on-surface-variant">
+                  {b.status}
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

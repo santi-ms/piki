@@ -26,6 +26,35 @@ function shell(title: string, body: string, ctaText?: string, ctaHref?: string) 
 </body></html>`;
 }
 
+export function businessSubmittedEmail(name: string, businessName: string) {
+  return {
+    subject: "Recibimos tu solicitud — Piki",
+    html: shell(
+      "Solicitud recibida",
+      `<h1 style="font-size:24px;margin:0 0 8px">¡Gracias, ${escapeHtml(name)}!</h1>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 12px">
+         Recibimos la solicitud de <strong>${escapeHtml(businessName)}</strong>.
+         Vamos a revisar los datos en las próximas <strong>24-48 horas hábiles</strong>
+         y te avisamos por este mismo email apenas esté activo.
+       </p>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 12px">
+         <strong>Mientras tanto:</strong> podés entrar al panel y dejar listo el menú,
+         las fotos y los horarios para empezar a recibir pedidos el día 1.
+       </p>
+       <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
+         <strong>Comisión:</strong> 8% bonificada los primeros 3 meses desde la
+         activación. Después pasa a 15%.
+       </p>
+       <p style="font-size:15px;line-height:1.5;color:#666;margin:0">
+         <strong>Cobros:</strong> el rider te paga en efectivo al pasar a buscar
+         el pedido, ya con la comisión descontada. Sin transferencias, sin esperas.
+       </p>`,
+      "Ir al panel",
+      `${APP_URL}/admin`,
+    ),
+  };
+}
+
 export function businessApprovedEmail(name: string, businessName: string, slug: string) {
   return {
     subject: "Tu comercio ya está activo en Piki 🎉",
@@ -53,6 +82,34 @@ export function businessRejectedEmail(name: string, businessName: string) {
        <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 8px">
          Por ahora no pudimos aprobar <strong>${escapeHtml(businessName)}</strong>.
          Si pensás que es un error o querés que revisemos otra vez, respondé este email.
+       </p>`,
+    ),
+  };
+}
+
+export function riderSubmittedEmail(name: string) {
+  return {
+    subject: "Recibimos tu solicitud de rider — Piki",
+    html: shell(
+      "Solicitud recibida",
+      `<h1 style="font-size:24px;margin:0 0 8px">¡Gracias, ${escapeHtml(name)}!</h1>
+       <p style="font-size:16px;line-height:1.5;color:#444;margin:0 0 12px">
+         Recibimos tu solicitud para repartir con Piki. Vamos a revisar la
+         documentación en las próximas <strong>24-48 horas hábiles</strong>
+         y te avisamos por este mismo email apenas estés habilitado.
+       </p>
+       <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
+         <strong>Cómo se cobra:</strong> cobrás el costo de envío de cada
+         pedido directamente del cliente, en efectivo, cuando lo entregás.
+         Sin liquidaciones diferidas.
+       </p>
+       <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
+         <strong>Horario:</strong> vos elegís cuándo estar online. No hay
+         turnos mínimos ni cupos.
+       </p>
+       <p style="font-size:15px;line-height:1.5;color:#666;margin:0">
+         <strong>Relación:</strong> trabajás como repartidor independiente,
+         sin relación de dependencia. Sos tu propio jefe.
        </p>`,
     ),
   };

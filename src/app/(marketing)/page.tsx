@@ -18,55 +18,17 @@ import { PhoneMockup } from "./_components/phone-mockup";
 
 export default function LandingPage() {
   return (
-    <>
-      <Header />
-      <main>
-        <Hero />
-        <StatsBar />
-        <Categories />
-        <HowItWorks />
-        <ForBusinesses />
-        <ForRiders />
-        <Coverage />
-        <FAQSection />
-        <FinalCTA />
-      </main>
-      <Footer />
-    </>
-  );
-}
-
-/* ────────────────────────────── HEADER ────────────────────────────── */
-
-function Header() {
-  return (
-    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-outline-variant/40">
-      <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
-        <Link href="/" className="text-headline-md font-black text-primary tracking-tight">
-          Piki
-        </Link>
-        <nav className="hidden md:flex items-center gap-8 text-body-sm font-semibold text-on-surface-variant">
-          <a href="#como-funciona" className="hover:text-on-surface">Cómo funciona</a>
-          <a href="#comercios" className="hover:text-on-surface">Comercios</a>
-          <a href="#riders" className="hover:text-on-surface">Repartidores</a>
-          <a href="#faq" className="hover:text-on-surface">Ayuda</a>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/iniciar-sesion"
-            className="hidden md:inline-flex items-center px-4 py-2 rounded-full text-body-sm font-semibold text-on-surface hover:bg-surface-container"
-          >
-            Iniciar sesión
-          </Link>
-          <Link
-            href="/registro?tipo=cliente"
-            className="inline-flex items-center px-4 py-2 rounded-full text-body-sm font-bold bg-primary text-on-primary hover:opacity-95"
-          >
-            Probar Piki
-          </Link>
-        </div>
-      </div>
-    </header>
+    <main>
+      <Hero />
+      <StatsBar />
+      <Categories />
+      <HowItWorks />
+      <ForBusinesses />
+      <ForRiders />
+      <Coverage />
+      <FAQSection />
+      <FinalCTA />
+    </main>
   );
 }
 
@@ -117,7 +79,7 @@ function Hero() {
                 <ChevronRight className="size-4" />
               </Link>
               <Link
-                href="/registro?tipo=comercio"
+                href="/sumate-comercio"
                 className="inline-flex items-center justify-center gap-2 bg-surface-container-lowest border border-outline-variant/60 text-on-surface font-bold px-6 py-4 rounded-full text-body-md hover:bg-surface-container"
               >
                 Sumá tu comercio
@@ -307,9 +269,9 @@ function HowItWorks() {
 
 function ForBusinesses() {
   const benefits = [
-    "Comisión justa, sin letra chica",
-    "Pagos directos a tu Mercado Pago",
-    "Panel para gestionar tu menú",
+    "8% bonificado los primeros 3 meses, 15% después",
+    "Cobrás en efectivo al toque, neto de comisión",
+    "Panel para gestionar menú, pedidos y horarios",
     "Soporte humano de Oberá",
   ];
   return (
@@ -342,7 +304,7 @@ function ForBusinesses() {
               ))}
             </ul>
             <Link
-              href="/registro?tipo=comercio"
+              href="/sumate-comercio"
               className="inline-flex items-center gap-2 bg-primary text-on-primary font-bold px-6 py-4 rounded-full text-body-md shadow-floating hover:opacity-95"
             >
               Sumá tu comercio
@@ -451,7 +413,7 @@ function ForRiders() {
               ))}
             </div>
             <Link
-              href="/registro?tipo=repartidor"
+              href="/sumate-rider"
               className="inline-flex items-center gap-2 bg-tertiary text-on-tertiary font-bold px-6 py-4 rounded-full text-body-md shadow-floating hover:opacity-95"
             >
               Sumate como rider
@@ -658,7 +620,7 @@ function FinalCTA() {
                 <ChevronRight className="size-4" />
               </Link>
               <Link
-                href="/registro?tipo=comercio"
+                href="/sumate-comercio"
                 className="inline-flex items-center justify-center gap-2 border-2 border-on-primary/40 text-on-primary font-bold px-7 py-4 rounded-full text-body-md hover:bg-on-primary/10"
               >
                 Sumar mi comercio
@@ -671,84 +633,3 @@ function FinalCTA() {
   );
 }
 
-/* ────────────────────────────── FOOTER ────────────────────────────── */
-
-function Footer() {
-  return (
-    <footer className="bg-on-surface text-on-primary">
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-16 grid md:grid-cols-4 gap-10">
-        <div>
-          <p className="text-headline-md font-black mb-2">Piki</p>
-          <p className="text-body-sm opacity-70">
-            Oberá, Misiones · Argentina
-          </p>
-          <p className="text-body-sm opacity-70 mt-3 max-w-[18rem]">
-            El delivery local, hecho por y para vecinos.
-          </p>
-        </div>
-        <FooterCol
-          title="Producto"
-          links={[
-            ["Comercios", "#comercios"],
-            ["Repartidores", "#riders"],
-            ["Cobertura", "#"],
-            ["Ayuda", "#faq"],
-          ]}
-        />
-        <FooterCol
-          title="Empresa"
-          links={[
-            ["Sobre Piki", "/sobre"],
-            ["Trabajá con nosotros", "/registro?tipo=repartidor"],
-            ["Contacto", "/contacto"],
-          ]}
-        />
-        <FooterCol
-          title="Legales"
-          links={[
-            ["Términos", "/legales/terminos"],
-            ["Privacidad", "/legales/privacidad"],
-            ["Defensa al consumidor", "/contacto"],
-          ]}
-        />
-      </div>
-      <div className="border-t border-on-primary/10">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row items-center justify-between gap-3 text-label-md opacity-70">
-          <p>© 2026 Piki · Hecho con ❤️ en Oberá</p>
-          <div className="flex items-center gap-3">
-            <a href="#" aria-label="Instagram" className="hover:opacity-100">Instagram</a>
-            <span>·</span>
-            <a href="#" aria-label="WhatsApp" className="hover:opacity-100">WhatsApp</a>
-            <span>·</span>
-            <a href="#" aria-label="TikTok" className="hover:opacity-100">TikTok</a>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
-function FooterCol({
-  title,
-  links,
-}: {
-  title: string;
-  links: [string, string][];
-}) {
-  return (
-    <div>
-      <p className="text-label-md font-bold uppercase tracking-wider opacity-70 mb-3">
-        {title}
-      </p>
-      <ul className="space-y-2 text-body-sm">
-        {links.map(([label, href]) => (
-          <li key={label}>
-            <a href={href} className="hover:opacity-90 opacity-80">
-              {label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}

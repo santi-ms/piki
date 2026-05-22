@@ -25,7 +25,7 @@ export default async function AdminDashboard(props: {
 
   if (isPending || isRejected || isSuspended) {
     return (
-      <div className="px-4 md:px-8 py-12 max-w-xl mx-auto">
+      <div className="px-4 md:px-8 py-10 max-w-xl mx-auto space-y-5">
         <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
           <div className="size-16 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4 text-primary text-2xl">
             {isPending ? "⏳" : isRejected ? "✕" : "⏸"}
@@ -35,9 +35,9 @@ export default async function AdminDashboard(props: {
             {isRejected && "Tu comercio fue rechazado"}
             {isSuspended && "Tu comercio está suspendido"}
           </h1>
-          <p className="text-body-md text-on-surface-variant mb-6">
+          <p className="text-body-md text-on-surface-variant mb-2">
             {isPending &&
-              "Estamos revisando tus datos. Te avisamos por email apenas esté activo."}
+              "Estamos revisando tus datos. Te avisamos por email apenas esté activo (24-48hs hábiles)."}
             {isRejected &&
               "Si pensás que es un error, escribinos a soporte para revisarlo."}
             {isSuspended &&
@@ -47,6 +47,48 @@ export default async function AdminDashboard(props: {
             Comercio: <strong>{business.name}</strong>
           </p>
         </div>
+
+        {isPending && (
+          <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card space-y-4">
+            <div>
+              <p className="text-headline-md font-bold mb-1">
+                Mientras esperás, dejá todo listo
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                Podés ir cargando el catálogo y las fotos. Queda en borrador
+                hasta que activemos el comercio.
+              </p>
+            </div>
+            <ul className="space-y-2">
+              <NextStepLink
+                href={`/admin/${slug}/menu`}
+                title="Cargar productos"
+                desc="Subí tu menú con fotos y precios."
+              />
+              <NextStepLink
+                href={`/admin/${slug}/configuracion`}
+                title="Configurar horarios"
+                desc="Días y horas en que recibís pedidos."
+              />
+              <NextStepLink
+                href={`/admin/${slug}/configuracion`}
+                title="Cargar imagen de portada"
+                desc="La que ven los clientes en el listado."
+              />
+            </ul>
+            <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/40">
+              <p>
+                <strong className="text-on-surface">Comisión:</strong> 8%
+                bonificado durante los primeros 3 meses desde la activación, 15%
+                después.
+              </p>
+              <p className="mt-1">
+                <strong className="text-on-surface">Cobros:</strong> en efectivo,
+                directamente al rider, con comisión ya descontada.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -146,6 +188,31 @@ export default async function AdminDashboard(props: {
         )}
       </section>
     </div>
+  );
+}
+
+function NextStepLink({
+  href,
+  title,
+  desc,
+}: {
+  href: string;
+  title: string;
+  desc: string;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex items-center justify-between gap-3 bg-surface-container-low rounded-xl px-4 py-3 hover:bg-surface-container"
+      >
+        <div>
+          <p className="text-body-md font-semibold">{title}</p>
+          <p className="text-label-md text-on-surface-variant">{desc}</p>
+        </div>
+        <ChevronRight className="size-4 text-on-surface-variant shrink-0" />
+      </Link>
+    </li>
   );
 }
 

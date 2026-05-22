@@ -10,25 +10,7 @@ export const metadata: Metadata = {
 
 export default function SobrePage() {
   return (
-    <div className="min-h-dvh bg-background">
-      {/* Header */}
-      <header className="px-6 py-5 border-b border-outline-variant/40">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <Link
-            href="/"
-            className="text-headline-md text-primary font-black"
-          >
-            Piki
-          </Link>
-          <Link
-            href="/inicio"
-            className="text-body-sm font-semibold text-primary hover:underline"
-          >
-            Abrir Piki
-          </Link>
-        </div>
-      </header>
-
+    <div>
       {/* Hero */}
       <section className="relative overflow-hidden bg-primary text-on-primary">
         <div
