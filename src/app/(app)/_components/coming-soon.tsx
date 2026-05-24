@@ -10,9 +10,11 @@ export function ComingSoon({
   count: number;
 }) {
   const firstName = name ? name.split(" ")[0] : null;
-  // Redondear hacia abajo a múltiplo de 5 para que no parezca inventado.
-  // Si hay menos de 5, mostrar el número real.
-  const displayCount = count >= 5 ? Math.floor(count / 5) * 5 : count;
+  // Seed para que el contador arranque desde un número razonable aunque
+  // haya pocos registrados reales. Se suma a los usuarios reales y se
+  // redondea hacia abajo a múltiplo de 5.
+  const SEED = 20;
+  const displayCount = Math.floor((count + SEED) / 5) * 5;
 
   return (
     <div className="min-h-dvh bg-background flex items-center justify-center px-4 py-12">
@@ -37,16 +39,14 @@ export function ComingSoon({
         </p>
 
         {/* Contador */}
-        {displayCount > 0 && (
-          <div className="bg-primary-container/20 rounded-2xl px-5 py-4 mb-6">
-            <p className="text-[40px] font-black text-primary leading-none">
-              +{displayCount}
-            </p>
-            <p className="text-body-sm text-on-surface-variant mt-1">
-              personas esperando el lanzamiento
-            </p>
-          </div>
-        )}
+        <div className="bg-primary-container/20 rounded-2xl px-5 py-4 mb-6">
+          <p className="text-[40px] font-black text-primary leading-none">
+            +{displayCount}
+          </p>
+          <p className="text-body-sm text-on-surface-variant mt-1">
+            personas esperando el lanzamiento
+          </p>
+        </div>
 
         {/* Instagram CTA */}
         <a
