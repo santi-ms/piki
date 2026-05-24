@@ -4,6 +4,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { CartFab } from "@/components/layout/cart-fab";
 import { CartOwnerGuard } from "@/components/cart-owner-guard";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { createClient } from "@/lib/supabase/server";
 import { ComingSoon } from "./_components/coming-soon";
 
 export default async function AppLayout({
@@ -18,8 +19,16 @@ export default async function AppLayout({
   // Pre-launch gate: customers without early_access see "Próximamente".
   // Comercios/riders/admin always pass through — they need their panels.
   if (user && role === "customer" && !earlyAccess) {
+    const supabase = await createClient();
+    const { count } = await supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .eq("role", "customer");
     return (
-      <ComingSoon name={user.user_metadata?.full_name as string | undefined ?? null} />
+      <ComingSoon
+        name={user.user_metadata?.full_name as string | undefined ?? null}
+        count={count ?? 0}
+      />
     );
   }
 
