@@ -44,7 +44,6 @@ import {
   RotateCcw,
   Sparkles,
   Navigation,
-  Instagram,
 } from "lucide-react";
 
 export {
