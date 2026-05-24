@@ -92,7 +92,6 @@ export {
   RotateCcw,
   Sparkles,
   Navigation,
-  Instagram,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
