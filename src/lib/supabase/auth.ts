@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "./server";
+import { getAdminClient } from "./admin";
 
 export type UserRole = "customer" | "business" | "rider" | "admin";
 
@@ -42,8 +43,11 @@ export const getCurrentUserWithRole = cache(
     const user = await getCurrentUser();
     if (!user) return { user: null, role: null, earlyAccess: false };
 
-    const supabase = await createClient();
-    const { data } = await supabase
+    // Use the admin client (service role) so the profile read is never blocked
+    // by an RLS edge-case or a stale anon-key session. We already verified the
+    // user's identity above via getSession(); reading their own row is safe.
+    const admin = getAdminClient();
+    const { data } = await admin
       .from("profiles")
       .select("role, early_access")
       .eq("id", user.id)
