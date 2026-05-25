@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { AdminSidebar } from "./_components/admin-sidebar";
 
 export default async function AdminPikiLayout({
   children,
@@ -12,16 +12,12 @@ export default async function AdminPikiLayout({
   if (role !== "admin") redirect("/inicio");
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="bg-on-surface text-on-primary px-6 py-4 flex items-center justify-between">
-        <Link href="/admin-piki" className="text-headline-md font-black">
-          Piki Admin
-        </Link>
-        <Link href="/inicio" className="text-body-sm opacity-80 hover:opacity-100">
-          Salir
-        </Link>
-      </header>
-      <main className="px-4 md:px-8 py-6 max-w-5xl mx-auto">{children}</main>
+    <div className="flex min-h-dvh bg-background">
+      <AdminSidebar />
+      {/* pt-14 en mobile para compensar la barra superior fija */}
+      <div className="flex-1 min-w-0 pt-14 md:pt-0">
+        <main className="p-4 md:p-8 max-w-5xl mx-auto">{children}</main>
+      </div>
     </div>
   );
 }
