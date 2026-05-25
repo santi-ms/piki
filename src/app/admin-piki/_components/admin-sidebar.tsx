@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Store,
   TrendingUp,
   Wallet,
   ListOrdered,
@@ -26,7 +25,6 @@ const NAV_ITEMS = [
   { href: "/admin-piki/pedidos", label: "Pedidos", icon: ListOrdered, exact: false },
   { href: "/admin-piki/cupones", label: "Cupones", icon: Sparkles, exact: false },
   { href: "/admin-piki/soporte", label: "Soporte", icon: LifeBuoy, exact: false },
-  { href: "/admin-piki/comercios", label: "Comercios", icon: Store, exact: false },
   { href: "/admin-piki/settings", label: "Configuración", icon: Pencil, exact: false },
 ];
 
