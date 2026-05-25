@@ -22,14 +22,14 @@ export default function ContactoPage() {
           <ContactCard
             icon={<Mail className="size-5" />}
             label="Email"
-            value="hola@piki.ar"
-            href="mailto:hola@piki.ar"
+            value="soportepiki@gmail.com"
+            href="mailto:soportepiki@gmail.com"
           />
           <ContactCard
             icon={<Phone className="size-5" />}
             label="WhatsApp"
-            value="+54 9 3755 XXXXXX"
-            href="https://wa.me/5493755000000"
+            value="+54 9 3756 630607"
+            href="https://wa.me/5493756630607"
           />
           <ContactCard
             icon={<Clock className="size-5" />}
