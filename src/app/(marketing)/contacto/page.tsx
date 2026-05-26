@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Mail, Phone, MapPin, LifeBuoy, Clock, ChevronRight } from "@/components/icons";
 
 export const metadata: Metadata = {
-  title: "Contacto · Piki",
+  title: "Contacto",
   description:
     "Cómo contactarnos en Piki: email, WhatsApp, chat de soporte y formas de sumarte como comercio o rider.",
 };

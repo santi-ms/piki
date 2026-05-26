@@ -12,7 +12,7 @@ import {
 import { Reveal } from "../_components/reveal";
 
 export const metadata: Metadata = {
-  title: "Sumá tu comercio a Piki — Delivery en Oberá",
+  title: { absolute: "Sumá tu comercio a Piki — Delivery en Oberá" },
   description:
     "Vendé más con el delivery local de Oberá. 8% bonificado los primeros 3 meses, 15% después. Cobrás en efectivo al toque. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },

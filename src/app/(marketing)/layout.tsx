@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Piki — Tu delivery en Oberá",
+  // absolute evita que el template del root layout agregue "· Piki" de más
+  title: { absolute: "Piki — Delivery local en Oberá, Misiones" },
   description:
     "Pedí comida, farmacia, supermercado y más en Oberá. Repartidores locales, comisión justa para los comercios, listo en 30 minutos.",
 };

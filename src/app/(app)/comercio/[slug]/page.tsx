@@ -15,12 +15,12 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const { slug } = await props.params;
   const business = await getBusinessBySlug(slug);
-  if (!business) return { title: "Comercio no encontrado · Piki" };
+  if (!business) return { title: "Comercio no encontrado" };
   const cat = Array.isArray(business.category)
     ? business.category[0]
     : business.category;
   return {
-    title: `${business.name} · Piki Oberá`,
+    title: `${business.name} · Delivery en Oberá`,
     description:
       business.description ??
       `Pedí en ${business.name} (${cat?.name ?? "comercio"}) y te lo llevamos en 30 minutos.`,

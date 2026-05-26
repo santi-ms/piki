@@ -6,7 +6,7 @@ import { BusinessSearch } from "@/components/business-search";
 import { getCategories, getBusinesses } from "@/lib/queries";
 
 export const metadata: Metadata = {
-  title: "Inicio · Piki",
+  title: "Inicio",
   description:
     "Pedí comida, farmacia, supermercado y más en Oberá. Delivery local en 30 minutos.",
 };

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalShell } from "../../_components/legal-shell";
 
 export const metadata: Metadata = {
-  title: "Términos y condiciones · Piki",
+  title: "Términos y condiciones",
   description:
     "Términos y condiciones de uso de la plataforma Piki. Reglas claras para clientes, comercios y repartidores.",
 };
