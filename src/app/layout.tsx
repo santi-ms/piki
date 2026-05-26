@@ -67,6 +67,14 @@ export const metadata: Metadata = {
     },
   },
   category: "food",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon", type: "image/png" }],
+    shortcut: "/favicon.svg",
+  },
   // Google Search Console verification tag — se completa cuando lo armes
   // en search.google.com/search-console. Mientras tanto lo dejamos vacio.
   verification: {
