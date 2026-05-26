@@ -15,13 +15,17 @@ import {
 import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
 import { PhoneMockup } from "./_components/phone-mockup";
+import { getCurrentUser } from "@/lib/supabase/auth";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const user = await getCurrentUser();
+  const isLoggedIn = Boolean(user);
+
   return (
     <main>
       <Hero />
       <StatsBar />
-      <Categories />
+      <Categories isLoggedIn={isLoggedIn} />
       <HowItWorks />
       <ForBusinesses />
       <ForRiders />
@@ -152,7 +156,7 @@ function StatsBar() {
 
 /* ────────────────────────────── CATEGORIES ────────────────────────────── */
 
-function Categories() {
+function Categories({ isLoggedIn }: { isLoggedIn: boolean }) {
   const cats = [
     { name: "Comida", slug: "comida", Icon: Pizza, color: "bg-orange-200 text-orange-800" },
     { name: "Farmacia", slug: "farmacia", Icon: Pill, color: "bg-emerald-200 text-emerald-800" },
@@ -163,6 +167,12 @@ function Categories() {
     { name: "Regalos", slug: "regalos", Icon: Gift, color: "bg-rose-200 text-rose-800" },
     { name: "Otros", slug: "otros", Icon: Store, color: "bg-purple-200 text-purple-800" },
   ];
+
+  // No logueado → registro (se suma a la lista de espera)
+  // Logueado    → inicio (si no tiene early_access ve la pantalla de "esperando")
+  const catHref = (slug: string) =>
+    isLoggedIn ? `/inicio?cat=${slug}` : `/registro?tipo=cliente`;
+
   return (
     <section className="max-w-7xl mx-auto px-4 md:px-8 py-20">
       <Reveal>
@@ -181,7 +191,7 @@ function Categories() {
         {cats.map((c, i) => (
           <Reveal key={c.name} delay={i * 50}>
             <Link
-              href={`/inicio?cat=${c.slug}`}
+              href={catHref(c.slug)}
               className="group block bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-1 transition-transform border border-outline-variant/30"
             >
               <div
@@ -191,7 +201,7 @@ function Categories() {
               </div>
               <p className="text-body-md font-bold">{c.name}</p>
               <p className="text-label-md text-on-surface-variant mt-1">
-                Ver todos →
+                {isLoggedIn ? "Ver todos →" : "Anotarme →"}
               </p>
             </Link>
           </Reveal>
