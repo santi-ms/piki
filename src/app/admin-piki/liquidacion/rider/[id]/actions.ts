@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 
 export type RegisterDepositInput = {
   riderId: string;
@@ -15,7 +15,7 @@ export async function registerDepositAction(input: RegisterDepositInput) {
   if (!input.amount || input.amount <= 0) {
     return { error: "El monto debe ser positivo." };
   }
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { error } = await supabase.rpc("admin_register_rider_deposit", {
     p_rider_id: input.riderId,
     p_amount: input.amount,

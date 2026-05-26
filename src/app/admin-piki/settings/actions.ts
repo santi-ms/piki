@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 
 export async function updatePlatformSettingAction(input: {
@@ -18,7 +18,7 @@ export async function updatePlatformSettingAction(input: {
     return { error: "JSON inválido." };
   }
 
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { error } = await supabase
     .from("platform_settings")
     .update({

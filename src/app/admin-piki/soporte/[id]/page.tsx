@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "@/components/icons";
-import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { OrderChat } from "@/components/order-chat";
@@ -17,7 +16,7 @@ export default async function AdminSupportThreadPage({
   const me = await getCurrentUser();
   if (!me) notFound();
 
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { data: conv } = await supabase
     .from("chat_conversations")
     .select(
