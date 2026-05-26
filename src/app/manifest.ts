@@ -15,20 +15,14 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "es-AR",
     icons: [
       {
-        src: "/icon",
-        sizes: "192x192",
+        src: "/piki-logo.png",
+        sizes: "1080x1080",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icon",
-        sizes: "512x512",
+        src: "/piki-logo.png",
+        sizes: "1080x1080",
         type: "image/png",
         purpose: "maskable",
       },

@@ -8,7 +8,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin/", "/admin-piki/", "/rider/", "/perfil/", "/checkout"],
+        disallow: [
+          "/admin/",
+          "/admin-piki/",
+          "/rider/",
+          "/perfil/",
+          "/checkout",
+          "/inicio",        // requiere login
+          "/registro",      // página de auth
+          "/iniciar-sesion", // página de auth
+          "/pedidos/",      // historial privado
+        ],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

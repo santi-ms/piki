@@ -50,11 +50,20 @@ export const metadata: Metadata = {
     title: "Piki — Delivery local en Oberá",
     description:
       "Comida, farmacia, súper y más en 30 minutos. Hecho por y para Oberá.",
+    images: [
+      {
+        url: `${SITE_URL}/piki-logo.png`,
+        width: 1080,
+        height: 1080,
+        alt: "Piki — Delivery local en minutos",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Piki — Delivery en Oberá",
     description: "Comida, farmacia, súper. 30 minutos. Local.",
+    images: [`${SITE_URL}/piki-logo.png`],
   },
   robots: {
     index: true,
@@ -70,9 +79,9 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icon", type: "image/png" },
+      { url: "/piki-logo.png", type: "image/png", sizes: "1080x1080" },
     ],
-    apple: [{ url: "/apple-icon", type: "image/png" }],
+    apple: [{ url: "/piki-logo.png", type: "image/png", sizes: "1080x1080" }],
     shortcut: "/favicon.svg",
   },
   // Google Search Console verification tag — se completa cuando lo armes
@@ -99,7 +108,12 @@ const jsonLd = {
   description:
     "Plataforma de delivery hiperlocal en Oberá, Misiones. Comida, farmacia, supermercado y más en 30 minutos.",
   url: SITE_URL,
-  logo: `${SITE_URL}/icon`,
+  logo: {
+    "@type": "ImageObject",
+    url: `${SITE_URL}/piki-logo.png`,
+    width: 1080,
+    height: 1080,
+  },
   sameAs: [
     "https://www.instagram.com/piki.obera/",
     // Sumar otras cuando esten activas (facebook, twitter, etc.)

@@ -5,20 +5,20 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticUrls: MetadataRoute.Sitemap = [
-    "",
-    "/inicio",
-    "/sumate-comercio",
-    "/sumate-rider",
-    "/registro",
-    "/iniciar-sesion",
-    "/legales/terminos",
-    "/legales/privacidad",
-    "/contacto",
-    "/sobre",
-  ].map((p) => ({
-    url: `${SITE_URL}${p}`,
-    changeFrequency: "weekly",
-    priority: p === "" ? 1 : 0.7,
+    // Páginas públicas que Google debe indexar.
+    // NO incluir /inicio (requiere login → redirección),
+    // ni /registro, /iniciar-sesion (páginas de auth).
+    { path: "", priority: 1.0 },
+    { path: "/sumate-comercio", priority: 0.8 },
+    { path: "/sumate-rider", priority: 0.8 },
+    { path: "/sobre", priority: 0.7 },
+    { path: "/contacto", priority: 0.6 },
+    { path: "/legales/terminos", priority: 0.3 },
+    { path: "/legales/privacidad", priority: 0.3 },
+  ].map(({ path, priority }) => ({
+    url: `${SITE_URL}${path}`,
+    changeFrequency: "weekly" as const,
+    priority,
   }));
 
   try {
