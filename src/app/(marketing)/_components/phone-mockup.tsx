@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Search, MapPin, ChevronDown, Star, Clock, Bike } from "@/components/icons";
 
 export function PhoneMockup() {
@@ -71,7 +72,14 @@ export function PhoneMockup() {
           {/* Business card 1 */}
           <div className="px-4 mb-3">
             <div className="bg-surface-container-lowest rounded-xl overflow-hidden shadow-card border border-outline-variant/30">
-              <div className="aspect-[16/8] bg-gradient-to-br from-orange-300 to-red-400 relative">
+              <div className="aspect-[16/8] relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&h=300"
+                  alt="La Esquina Pizzería"
+                  fill
+                  sizes="280px"
+                  className="object-cover"
+                />
                 <div className="absolute top-2 left-2 bg-surface-container-lowest/95 text-[8px] font-bold px-1.5 py-0.5 rounded-full">
                   Comida
                 </div>
@@ -103,7 +111,14 @@ export function PhoneMockup() {
           {/* Business card 2 */}
           <div className="px-4">
             <div className="bg-surface-container-lowest rounded-xl overflow-hidden shadow-card border border-outline-variant/30">
-              <div className="aspect-[16/8] bg-gradient-to-br from-green-300 to-emerald-500 relative">
+              <div className="aspect-[16/8] relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&h=300"
+                  alt="Súper Don Pepe"
+                  fill
+                  sizes="280px"
+                  className="object-cover"
+                />
                 <div className="absolute top-2 left-2 bg-surface-container-lowest/95 text-[8px] font-bold px-1.5 py-0.5 rounded-full">
                   Súper
                 </div>
