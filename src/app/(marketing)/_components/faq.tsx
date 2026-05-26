@@ -6,7 +6,7 @@ import { Plus } from "@/components/icons";
 const items = [
   {
     q: "¿Cuánto cuesta el envío?",
-    a: "Depende de la distancia entre el comercio y tu casa. Lo ves antes de confirmar el pedido — sin sorpresas. La base arranca en $800 y sube unos $300 por km extra.",
+    a: "Depende de la distancia entre el comercio y tu casa. Lo ves antes de confirmar el pedido — sin sorpresas. La base arranca en $2.000 y sube según la distancia.",
   },
   {
     q: "¿Puedo pagar en efectivo?",

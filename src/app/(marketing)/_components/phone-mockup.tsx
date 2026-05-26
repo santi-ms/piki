@@ -101,7 +101,7 @@ export function PhoneMockup() {
                   </span>
                   <span className="flex items-center gap-0.5">
                     <Bike className="size-2.5" />
-                    Mín $800
+                    Mín $2.000
                   </span>
                 </div>
               </div>
