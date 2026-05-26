@@ -78,13 +78,12 @@ export async function loginAction(_prev: unknown, formData: FormData) {
   redirect(target);
 }
 
-function resolveOrigin(h: Headers): string {
-  return (
-    h.get("origin") ??
-    (h.get("x-forwarded-proto") && h.get("x-forwarded-host")
-      ? `${h.get("x-forwarded-proto")}://${h.get("x-forwarded-host")}`
-      : (process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar"))
-  );
+// Siempre usamos el canonical site URL para las URLs de callback de email.
+// Si usáramos el origin de la request podríamos terminar con www.piki.ar,
+// lo que rompería el intercambio PKCE porque el code_verifier se setea
+// en la cookie del dominio sin-www y el callback no lo encontraría.
+function resolveOrigin(_h: Headers): string {
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 }
 
 export async function requestPasswordResetAction(
