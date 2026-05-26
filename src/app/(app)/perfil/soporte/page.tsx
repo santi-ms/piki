@@ -4,7 +4,7 @@ import { ChevronRight } from "@/components/icons";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { OrderChat } from "@/components/order-chat";
 
-export const metadata = { title: "Soporte · Piki" };
+export const metadata = { title: "Soporte" };
 
 export default async function SoportePage() {
   const user = await getCurrentUser();

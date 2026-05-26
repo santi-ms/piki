@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "@/components/icons";
 
 export const metadata: Metadata = {
-  title: "Sobre Piki · Quiénes somos",
+  title: { absolute: "Sobre Piki · Quiénes somos" },
   description:
     "Somos un grupo local de Oberá que quiere mejorar el delivery: comisiones más bajas, foco local y soporte humano.",
 };

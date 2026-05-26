@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalShell } from "../../_components/legal-shell";
 
 export const metadata: Metadata = {
-  title: "Política de privacidad · Piki",
+  title: "Política de privacidad",
   description:
     "Cómo recolectamos, usamos y compartimos tus datos en Piki. Cumple con la Ley 25.326 de Argentina.",
 };

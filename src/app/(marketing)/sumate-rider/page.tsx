@@ -11,7 +11,7 @@ import {
 import { Reveal } from "../_components/reveal";
 
 export const metadata: Metadata = {
-  title: "Sumate como rider de Piki — Delivery en Oberá",
+  title: { absolute: "Sumate como rider de Piki — Delivery en Oberá" },
   description:
     "Trabajá cuando quieras repartiendo en Oberá. Cobrás en efectivo en cada entrega, vos elegís el horario, sin turnos mínimos.",
   alternates: { canonical: "/sumate-rider" },
