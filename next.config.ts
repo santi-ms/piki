@@ -13,6 +13,17 @@ const nextConfig: NextConfig = {
   // Android Trusted Web Activity (Play Store) lee /.well-known/assetlinks.json
   // para asociar la app con el dominio. Forzamos Content-Type correcto y
   // cache razonable (1h) — si rotamos la firma de la app, el TTL se respeta.
+  async redirects() {
+    return [
+      // Google busca favicon.ico en la raíz. Lo redirigimos al SVG.
+      {
+        source: "/favicon.ico",
+        destination: "/favicon.svg",
+        permanent: true,
+      },
+    ];
+  },
+
   async headers() {
     return [
       {
