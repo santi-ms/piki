@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/types";
 
 type CouponType = Database["public"]["Enums"]["coupon_type"];
@@ -24,7 +24,7 @@ export type UpsertCouponInput = {
 export async function upsertCouponAction(
   input: UpsertCouponInput,
 ): Promise<{ error: string } | { ok: true; id: string }> {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { data, error } = await supabase.rpc("admin_upsert_coupon", {
     p_id: input.id ?? undefined,
     p_code: input.code,
@@ -48,7 +48,7 @@ export async function upsertCouponAction(
 export async function deleteCouponAction(
   id: string,
 ): Promise<{ error: string } | { ok: true }> {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { error } = await supabase.rpc("admin_delete_coupon", { p_id: id });
   if (error) return { error: error.message };
   revalidatePath("/admin-piki/cupones");

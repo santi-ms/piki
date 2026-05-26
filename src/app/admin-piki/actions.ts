@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/send";
 import {
   businessApprovedEmail,
@@ -15,7 +15,7 @@ type BizStatus = Database["public"]["Enums"]["business_status"];
 type RiderStatus = Database["public"]["Enums"]["rider_status"];
 
 export async function setBusinessStatusAction(id: string, status: BizStatus) {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
 
   // We need the owner email + names before the RPC, so we can email after.
   // RLS allows admin to read businesses + auth.users via the join below.
@@ -69,7 +69,7 @@ export async function extendBusinessBonusAction(
   businessId: string,
   newUntilIso: string | null,
 ) {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   // Generated types declare p_new_until as non-null, but the underlying RPC
   // accepts NULL to clear the bonus. Cast through unknown to keep the
   // call honest at runtime.
@@ -85,7 +85,7 @@ export async function extendBusinessBonusAction(
 }
 
 export async function setRiderStatusAction(id: string, status: RiderStatus) {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
 
   const { data: pre, error: preErr } = await supabase
     .from("riders")

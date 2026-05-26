@@ -1,13 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { ApprovalRow } from "./approval-row";
 import { EmptyState } from "@/components/empty-state";
 import { Store, Bike } from "@/components/icons";
 import { signDocumentUrl } from "@/lib/storage/sign";
 
 export default async function AdminPikiHome() {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const [bizPending, ridersPending, bizActive, ridersActive] = await Promise.all([
     supabase
       .from("businesses")

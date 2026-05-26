@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { EmptyState } from "@/components/empty-state";
 import { LifeBuoy, ChevronRight } from "@/components/icons";
 
@@ -22,7 +22,7 @@ type LastMsg = {
 };
 
 export default async function AdminSupportListPage() {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
 
   // All support conversations (order_id is null). The RLS allows admin to
   // read all rows, so this is unscoped by user.

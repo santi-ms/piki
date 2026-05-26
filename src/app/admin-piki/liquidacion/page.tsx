@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS } from "@/lib/utils";
 import { ArrowLeft, Bike, Store } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
 
 export default async function LiquidacionPage() {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
 
   // Riders con sus saldos y nombres
   const [balancesRes, ridersRes, settingsRes, businessesRes] = await Promise.all(

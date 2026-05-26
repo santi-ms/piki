@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { BonusForm } from "./bonus-form";
 
 export default async function AdminPikiBusinessDetail(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { data: b, error } = await supabase
     .from("businesses")
     .select(

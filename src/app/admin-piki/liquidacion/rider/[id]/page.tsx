@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS } from "@/lib/utils";
 import { ArrowLeft } from "@/components/icons";
 import { DepositForm } from "./deposit-form";
@@ -9,7 +9,7 @@ export default async function RiderLiquidacionDetail(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
-  const supabase = await createClient();
+  const supabase = getAdminClient();
 
   const [riderRes, balanceRes, depositsRes, ordersRes, settingsRes] =
     await Promise.all([
