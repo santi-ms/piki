@@ -15,6 +15,16 @@ const nextConfig: NextConfig = {
   // cache razonable (1h) — si rotamos la firma de la app, el TTL se respeta.
   async redirects() {
     return [
+      // www → dominio canónico. Esto es crítico: el localStorage de Supabase
+      // (sesión del browser client) está ligado al origen. Si el usuario
+      // accede por www.piki.ar y la sesión se guardó en piki.ar, auth.uid()
+      // devuelve null y cualquier write de storage falla con RLS error.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.piki.ar" }],
+        destination: "https://piki.ar/:path*",
+        permanent: true,
+      },
       // Google busca favicon.ico en la raíz. Lo redirigimos al SVG.
       {
         source: "/favicon.ico",
