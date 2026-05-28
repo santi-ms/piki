@@ -3,6 +3,7 @@ import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
 
 const APP_ID = process.env.MP_APP_ID!;
 const ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN!;
+const CLIENT_SECRET = process.env.MP_CLIENT_SECRET!;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL!;
 
 // URL a la que MP redirige al comercio después del OAuth
@@ -39,7 +40,7 @@ export async function exchangeOAuthCode(code: string): Promise<{
 }> {
   const body = {
     client_id: APP_ID,
-    client_secret: ACCESS_TOKEN,
+    client_secret: CLIENT_SECRET,
     code,
     redirect_uri: MP_OAUTH_REDIRECT_URI,
     grant_type: "authorization_code",
