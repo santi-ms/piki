@@ -197,6 +197,29 @@ export default async function OrderDetailPage(props: {
 
       <OrderTrackingMap orderId={order.id} status={order.status as string} />
 
+      {/* Aviso de envío al rider (solo pedidos MP no entregados/cancelados) */}
+      {order.payment_method === "mercadopago" &&
+        order.status !== "delivered" &&
+        order.status !== "cancelled" &&
+        Number(order.delivery_fee ?? 0) > 0 && (
+          <section className="bg-tertiary-container/20 border border-tertiary/30 rounded-2xl p-4 mb-4 flex items-start gap-3">
+            <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
+            <div>
+              <p className="text-body-md font-semibold text-on-surface">
+                Pagá el envío al rider
+              </p>
+              <p className="text-body-sm text-on-surface-variant mt-0.5">
+                El costo de envío es{" "}
+                <span className="font-semibold text-on-surface">
+                  {formatARS(Number(order.delivery_fee))}
+                </span>
+                . Podés pagarlo por transferencia o efectivo cuando el rider
+                llegue con tu pedido.
+              </p>
+            </div>
+          </section>
+        )}
+
       <RiderCard order={order} />
 
       <OrderHistory
