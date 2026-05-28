@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     const { data: order, error: orderErr } = await admin
       .from("orders")
       .select(
-        `id, order_number, total, commission_amount,
+        `id, order_number, subtotal, delivery_fee, total, commission_amount,
          business:businesses!orders_business_id_fkey (
            id, name, mp_access_token
          ),
@@ -56,22 +56,37 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const items = (
-      order.items as Array<{
-        product_name: string;
-        quantity: number;
-        unit_price: number;
-      }>
-    ).map((i) => ({
-      name: i.product_name,
-      quantity: i.quantity,
-      unit_price: Number(i.unit_price),
-    }));
+    const deliveryFee = Number(order.delivery_fee ?? 0);
+    const commissionAmount = Number(order.commission_amount ?? 0);
+
+    const items = [
+      // Productos del pedido
+      ...(
+        order.items as Array<{
+          product_name: string;
+          quantity: number;
+          unit_price: number;
+        }>
+      ).map((i) => ({
+        name: i.product_name,
+        quantity: i.quantity,
+        unit_price: Number(i.unit_price),
+      })),
+      // Costo de envío como ítem separado (si aplica)
+      ...(deliveryFee > 0
+        ? [{ name: "Envío", quantity: 1, unit_price: deliveryFee }]
+        : []),
+    ];
+
+    // marketplace_fee = comisión Piki sobre productos + costo de envío completo
+    // El envío va íntegro a Piki (para pagar al rider).
+    // El comercio recibe: subtotal - comisión Piki.
+    const marketplaceFee = commissionAmount + deliveryFee;
 
     const preference = await createMPPreference({
       orderId: order.id,
       items,
-      marketplaceFee: Number(order.commission_amount),
+      marketplaceFee,
       businessAccessToken: business.mp_access_token,
     });
 
