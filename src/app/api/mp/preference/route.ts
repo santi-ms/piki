@@ -56,25 +56,39 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const items = (
-      order.items as Array<{
-        product_name: string;
-        quantity: number;
-        unit_price: number;
-      }>
-    ).map((i) => ({
-      name: i.product_name,
-      quantity: i.quantity,
-      unit_price: Number(i.unit_price),
-    }));
+    const subtotal = Number(order.subtotal ?? 0);
+    const commissionAmount = Number(order.commission_amount ?? 0);
 
-    // marketplace_fee = comisión Piki sobre los productos.
-    // El envío lo cobra el rider directamente al cliente (transfer o efectivo).
+    // Cargo de servicio: 4% del subtotal para cubrir la comisión de MP.
+    // Va íntegro a Piki (se suma al marketplace_fee).
+    const SERVICE_FEE_RATE = 0.04;
+    const serviceFee = Math.round(subtotal * SERVICE_FEE_RATE);
+
+    const items = [
+      ...(
+        order.items as Array<{
+          product_name: string;
+          quantity: number;
+          unit_price: number;
+        }>
+      ).map((i) => ({
+        name: i.product_name,
+        quantity: i.quantity,
+        unit_price: Number(i.unit_price),
+      })),
+      // Cargo de servicio como ítem separado
+      ...(serviceFee > 0
+        ? [{ name: "Cargo de servicio", quantity: 1, unit_price: serviceFee }]
+        : []),
+    ];
+
+    // marketplace_fee = comisión Piki + cargo de servicio (ambos van a Piki).
+    // El envío lo cobra el rider directamente al cliente.
     // El comercio recibe: subtotal − comisión Piki.
     const preference = await createMPPreference({
       orderId: order.id,
       items,
-      marketplaceFee: Number(order.commission_amount ?? 0),
+      marketplaceFee: commissionAmount + serviceFee,
       businessAccessToken: business.mp_access_token,
     });
 

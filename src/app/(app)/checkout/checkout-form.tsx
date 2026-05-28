@@ -148,6 +148,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
 
+  const SERVICE_FEE_RATE = 0.04;
+  const serviceFee = paymentMethod === "mercadopago" ? Math.round(subtotal * SERVICE_FEE_RATE) : 0;
+
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
     null,
@@ -854,8 +857,14 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
               </span>
             </div>
           )}
+          {serviceFee > 0 && (
+            <div className="flex justify-between">
+              <span className="text-on-surface-variant">Cargo de servicio</span>
+              <span className="font-semibold">{formatARS(serviceFee)}</span>
+            </div>
+          )}
           <div className="flex justify-between">
-            <span className="text-on-surface-variant">
+            <span className="text-on-surface-variant flex items-center gap-1">
               Envío
               {quote.status === "ok"
                 ? ` (${quote.distance_km.toFixed(1)} km)`
@@ -871,6 +880,12 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                   : "—"}
             </span>
           </div>
+          {paymentMethod === "mercadopago" && quote.status === "ok" && (
+            <p className="text-label-md text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2">
+              💳 Pagás <strong>{formatARS(subtotal + serviceFee - (appliedCoupon?.discount ?? 0))}</strong> ahora por MP.
+              El envío (<strong>{formatARS(appliedCoupon?.free_delivery ? 0 : quote.delivery_fee)}</strong>) se lo pagás al rider al recibir.
+            </p>
+          )}
           <div className="flex justify-between pt-1 border-t border-outline-variant/40 mt-1 text-headline-md font-bold">
             <span>Total</span>
             <span className="text-primary">
@@ -879,6 +894,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                     Math.max(
                       0,
                       subtotal +
+                        serviceFee +
                         (appliedCoupon?.free_delivery ? 0 : quote.delivery_fee) -
                         (appliedCoupon?.discount ?? 0),
                     ),
