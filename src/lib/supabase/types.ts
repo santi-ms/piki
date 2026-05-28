@@ -138,6 +138,10 @@ export type Database = {
           owner_id: string
           phone: string
           rating_avg: number | null
+          mp_access_token: string | null
+          mp_refresh_token: string | null
+          mp_token_expires_at: string | null
+          mp_user_id: number | null
           rating_count: number
           slug: string
           status: Database["public"]["Enums"]["business_status"]
@@ -168,6 +172,10 @@ export type Database = {
           number?: string | null
           owner_id: string
           phone: string
+          mp_access_token?: string | null
+          mp_refresh_token?: string | null
+          mp_token_expires_at?: string | null
+          mp_user_id?: number | null
           rating_avg?: number | null
           rating_count?: number
           slug: string
@@ -194,6 +202,10 @@ export type Database = {
           location?: unknown
           logo_url?: string | null
           min_order_amount?: number | null
+          mp_access_token?: string | null
+          mp_refresh_token?: string | null
+          mp_token_expires_at?: string | null
+          mp_user_id?: number | null
           name?: string
           neighborhood?: string | null
           number?: string | null
@@ -553,6 +565,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -588,6 +601,7 @@ export type Database = {
           id?: string
           is_scheduled?: boolean
           mercadopago_payment_id?: string | null
+          mp_preference_id?: string | null
           order_number?: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status?: Database["public"]["Enums"]["payment_status"]
@@ -623,6 +637,7 @@ export type Database = {
           id?: string
           is_scheduled?: boolean
           mercadopago_payment_id?: string | null
+          mp_preference_id?: string | null
           order_number?: number
           payment_method?: Database["public"]["Enums"]["payment_method"]
           payment_status?: Database["public"]["Enums"]["payment_status"]
