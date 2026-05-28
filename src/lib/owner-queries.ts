@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/supabase/auth";
 
 export async function getMyBusinesses() {
@@ -97,7 +98,7 @@ export async function getBusinessOrders(
   businessId: string,
   scope: "active" | "all" = "active",
 ) {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   let q = supabase
     .from("orders")
     .select(
@@ -135,7 +136,7 @@ export async function getBusinessOrderById(
   businessId: string,
   orderId: string,
 ) {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { data, error } = await supabase
     .from("orders")
     .select(
@@ -188,7 +189,7 @@ export type BusinessEarnings = {
 export async function getBusinessEarnings(
   businessId: string,
 ): Promise<BusinessEarnings> {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const since = new Date();
   since.setDate(since.getDate() - 30);
   since.setHours(0, 0, 0, 0);
@@ -301,7 +302,7 @@ export async function getBusinessEarnings(
 }
 
 export async function getBusinessTodayStats(businessId: string) {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const { data, error } = await supabase
