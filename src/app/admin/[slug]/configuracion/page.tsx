@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { getMyBusinessBySlug } from "@/lib/owner-queries";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { SettingsForm } from "./settings-form";
 import { HoursForm } from "./hours-form";
+import { MPConnect } from "./mp-connect";
 
 export default async function SettingsPage(props: {
   params: Promise<{ slug: string }>;
@@ -12,10 +14,18 @@ export default async function SettingsPage(props: {
   if (!business) notFound();
 
   const supabase = await createClient();
-  const { data: hours } = await supabase
-    .from("business_hours")
-    .select("day_of_week, opens_at, closes_at, is_closed")
-    .eq("business_id", business.id);
+  const admin = getAdminClient();
+  const [{ data: hours }, { data: mpData }] = await Promise.all([
+    supabase
+      .from("business_hours")
+      .select("day_of_week, opens_at, closes_at, is_closed")
+      .eq("business_id", business.id),
+    admin
+      .from("businesses")
+      .select("mp_user_id")
+      .eq("id", business.id)
+      .maybeSingle(),
+  ]);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto space-y-6">
@@ -25,6 +35,10 @@ export default async function SettingsPage(props: {
           Cómo te ven los clientes en Piki.
         </p>
       </div>
+      <MPConnect
+        businessId={business.id}
+        mpUserId={(mpData as { mp_user_id?: number | null } | null)?.mp_user_id ?? null}
+      />
       <SettingsForm
         slug={slug}
         business={{

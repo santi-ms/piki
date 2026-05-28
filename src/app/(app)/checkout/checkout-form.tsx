@@ -463,12 +463,29 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       });
       if (result && "error" in result) {
         setError(result.error);
-        // Free the lock so the user can fix the issue (e.g. change coupon,
-        // address, etc.) and try again.
         submitLockRef.current = false;
         return;
       }
-      // Redirect happened server-side; clear cart on the client.
+
+      // Pago con Mercado Pago: crear preferencia y redirigir a MP
+      if (result && "orderId" in result) {
+        const prefRes = await fetch("/api/mp/preference", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: result.orderId }),
+        });
+        const prefData = await prefRes.json();
+        if (!prefRes.ok || !prefData.checkoutUrl) {
+          setError(prefData.error ?? "No pudimos iniciar el pago con Mercado Pago.");
+          submitLockRef.current = false;
+          return;
+        }
+        clear();
+        window.location.href = prefData.checkoutUrl;
+        return;
+      }
+
+      // Efectivo: el redirect ocurrió server-side; limpiar carrito
       clear();
       router.refresh();
     });
@@ -771,8 +788,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             checked={paymentMethod === "mercadopago"}
             onChange={() => setPaymentMethod("mercadopago")}
             title="Mercado Pago"
-            subtitle="Próximamente — por ahora elegí efectivo."
-            disabled
+            subtitle="Tarjeta, débito o saldo MP. Te redirigimos a Mercado Pago."
           />
         </div>
         {paymentMethod === "cash" && (

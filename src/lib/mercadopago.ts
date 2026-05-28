@@ -1,0 +1,109 @@
+import "server-only";
+import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
+
+const APP_ID = process.env.MP_APP_ID!;
+const ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN!;
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL!;
+
+// URL a la que MP redirige al comercio después del OAuth
+export const MP_OAUTH_REDIRECT_URI = `${SITE_URL}/api/mp/oauth/callback`;
+
+// Cliente de la plataforma (cuenta de Piki)
+export function getPlatformClient() {
+  return new MercadoPagoConfig({ accessToken: ACCESS_TOKEN });
+}
+
+// Cliente de un comercio específico (para Marketplace)
+export function getBusinessMPClient(accessToken: string) {
+  return new MercadoPagoConfig({ accessToken });
+}
+
+// URL de autorización OAuth que el comercio debe visitar
+export function getOAuthUrl(businessId: string): string {
+  const params = new URLSearchParams({
+    client_id: APP_ID,
+    response_type: "code",
+    platform_id: "mp",
+    redirect_uri: MP_OAUTH_REDIRECT_URI,
+    state: businessId,
+  });
+  return `https://auth.mercadopago.com.ar/authorization?${params}`;
+}
+
+// Intercambia el código OAuth por el access_token del comercio
+export async function exchangeOAuthCode(code: string): Promise<{
+  access_token: string;
+  refresh_token: string;
+  user_id: number;
+  expires_in: number;
+}> {
+  const res = await fetch("https://api.mercadopago.com/oauth/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: APP_ID,
+      client_secret: ACCESS_TOKEN,
+      code,
+      redirect_uri: MP_OAUTH_REDIRECT_URI,
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`MP OAuth error ${res.status}: ${body}`);
+  }
+  return res.json();
+}
+
+export type PreferenceInput = {
+  orderId: string;
+  items: Array<{ name: string; quantity: number; unit_price: number }>;
+  marketplaceFee: number; // comisión de Piki en ARS
+  businessAccessToken: string;
+};
+
+// Crea una preferencia de pago MP usando el token del comercio
+// marketplace_fee = comisión de Piki → va automáticamente a la cuenta de Piki
+export async function createMPPreference(input: PreferenceInput): Promise<{
+  id: string;
+  init_point: string;     // link de producción
+  sandbox_init_point: string; // link de prueba
+}> {
+  const client = getBusinessMPClient(input.businessAccessToken);
+  const preferenceApi = new Preference(client);
+
+  const result = await preferenceApi.create({
+    body: {
+      external_reference: input.orderId,
+      marketplace: APP_ID,
+      marketplace_fee: Math.round(input.marketplaceFee), // en ARS, entero
+      items: input.items.map((i) => ({
+        title: i.name,
+        quantity: i.quantity,
+        unit_price: Number(i.unit_price),
+        currency_id: "ARS",
+      })),
+      back_urls: {
+        success: `${SITE_URL}/pedidos/${input.orderId}?pago=ok`,
+        failure: `${SITE_URL}/pedidos/${input.orderId}?pago=error`,
+        pending: `${SITE_URL}/pedidos/${input.orderId}?pago=pendiente`,
+      },
+      auto_return: "approved",
+      notification_url: `${SITE_URL}/api/mp/webhook`,
+      statement_descriptor: "PIKI",
+    },
+  });
+
+  return {
+    id: result.id!,
+    init_point: result.init_point!,
+    sandbox_init_point: result.sandbox_init_point!,
+  };
+}
+
+// Obtiene los detalles de un pago MP (para el webhook)
+export async function getMPPayment(paymentId: string) {
+  const client = getPlatformClient();
+  const paymentApi = new Payment(client);
+  return paymentApi.get({ id: paymentId });
+}
