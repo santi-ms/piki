@@ -34,7 +34,7 @@ export type CheckoutInput = {
 
 export async function checkoutAction(
   input: CheckoutInput,
-): Promise<{ error: string } | never> {
+): Promise<{ error: string } | { orderId: string } | never> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -73,5 +73,12 @@ export async function checkoutAction(
   }
 
   revalidatePath("/pedidos", "page");
+
+  // Para pagos con MP no redirigimos acá — el cliente llama a /api/mp/preference
+  // con el orderId y luego redirige a la URL de MP.
+  if (input.paymentMethod === "mercadopago") {
+    return { orderId: data as unknown as string };
+  }
+
   redirect(`/pedidos/${data}?nuevo=1`);
 }
