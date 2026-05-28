@@ -77,7 +77,8 @@ export async function createMPPreference(input: PreferenceInput): Promise<{
       external_reference: input.orderId,
       marketplace: APP_ID,
       marketplace_fee: Math.round(input.marketplaceFee), // en ARS, entero
-      items: input.items.map((i) => ({
+      items: input.items.map((i, idx) => ({
+        id: String(idx + 1),
         title: i.name,
         quantity: i.quantity,
         unit_price: Number(i.unit_price),
