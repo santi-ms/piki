@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import type { Database } from "@/lib/supabase/types";
+
+async function assertAdmin() {
+  const { user, role } = await getCurrentUserWithRole();
+  if (!user || role !== "admin") throw new Error("No autorizado");
+}
 
 type CouponType = Database["public"]["Enums"]["coupon_type"];
 
@@ -24,6 +30,7 @@ export type UpsertCouponInput = {
 export async function upsertCouponAction(
   input: UpsertCouponInput,
 ): Promise<{ error: string } | { ok: true; id: string }> {
+  await assertAdmin();
   const supabase = getAdminClient();
   const { data, error } = await supabase.rpc("admin_upsert_coupon", {
     p_id: input.id ?? undefined,
@@ -48,6 +55,7 @@ export async function upsertCouponAction(
 export async function deleteCouponAction(
   id: string,
 ): Promise<{ error: string } | { ok: true }> {
+  await assertAdmin();
   const supabase = getAdminClient();
   const { error } = await supabase.rpc("admin_delete_coupon", { p_id: id });
   if (error) return { error: error.message };
