@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -51,6 +51,59 @@ export function SettingsForm({
     lng: business.lng ?? OBERA_LNG,
   });
   const [locating, setLocating] = useState(false);
+  const [geocoding, setGeocoding] = useState(false);
+  const [geocodeMiss, setGeocodeMiss] = useState(false);
+
+  // Geocodifica automáticamente cuando cambian calle o número
+  useEffect(() => {
+    const s = b.street.trim();
+    if (s.length < 3) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
+      setGeocoding(true);
+      setGeocodeMiss(false);
+      const viewbox = "-55.40,-27.30,-54.85,-27.65";
+      const tryQuery = async (q: string) => {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(q)}`,
+          { headers: { "Accept-Language": "es-AR" } },
+        );
+        const data = (await res.json()) as Array<{ lat: string; lon: string }>;
+        return data?.[0] ?? null;
+      };
+      try {
+        const n = b.number.trim();
+        const variants = [
+          `${s}${n ? ` ${n}` : ""}, Oberá`,
+          `Avenida ${s}${n ? ` ${n}` : ""}, Oberá`,
+          `Calle ${s}${n ? ` ${n}` : ""}, Oberá`,
+          `${s}, Oberá`,
+        ];
+        let hit: { lat: string; lon: string } | null = null;
+        for (const v of variants) {
+          hit = await tryQuery(v);
+          if (hit) break;
+        }
+        if (cancelled) return;
+        if (hit) {
+          const lat = Number(hit.lat);
+          const lng = Number(hit.lon);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            setCoords({ lat, lng });
+            return;
+          }
+        }
+        setGeocodeMiss(true);
+      } catch {
+        if (!cancelled) setGeocodeMiss(true);
+      } finally {
+        if (!cancelled) setGeocoding(false);
+      }
+    }, 600);
+    return () => { cancelled = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b.street, b.number]);
 
   const useMyLocation = () => {
     if (!("geolocation" in navigator)) return;
@@ -134,6 +187,15 @@ export function SettingsForm({
           </Field>
         </div>
       </div>
+
+      {geocoding && (
+        <p className="text-label-md text-on-surface-variant">Buscando dirección…</p>
+      )}
+      {geocodeMiss && !geocoding && (
+        <p className="text-label-md text-on-surface-variant">
+          No encontramos la dirección — arrastrá el pin manualmente.
+        </p>
+      )}
 
       <Field label="Barrio">
         <input
