@@ -11,6 +11,7 @@ import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
+import { getAdminClient } from "@/lib/supabase/admin";
 
 export default async function AdminDashboard(props: {
   params: Promise<{ slug: string }>;
@@ -101,10 +102,17 @@ export default async function AdminDashboard(props: {
     );
   }
 
-  const [stats, activeOrders] = await Promise.all([
+  const adminClient = getAdminClient();
+  const [stats, activeOrders, settingRow] = await Promise.all([
     getBusinessTodayStats(business.id),
     getBusinessOrders(business.id, "active"),
+    adminClient
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "pre_launch_mode")
+      .maybeSingle(),
   ]);
+  const preLaunch = settingRow.data?.value === true;
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-5xl mx-auto">
@@ -112,10 +120,11 @@ export default async function AdminDashboard(props: {
         channel={`admin-dashboard:${business.id}`}
         filter={`business_id=eq.${business.id}`}
       />
-      {business.status === "active" && !business.is_open_now ? (
+      {business.status === "active" && (!business.is_open_now || preLaunch) ? (
         <ClosedBanner
           slug={business.slug}
           businessId={business.id}
+          preLaunch={preLaunch}
         />
       ) : null}
 
@@ -126,7 +135,7 @@ export default async function AdminDashboard(props: {
         <h1 className="text-headline-lg font-bold">{business.name}</h1>
       </div>
 
-      {business.status === "active" && business.is_open_now ? (
+      {business.status === "active" && business.is_open_now && !preLaunch ? (
         <div className="mb-6">
           <ToggleOpen
             slug={business.slug}

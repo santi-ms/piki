@@ -12,9 +12,11 @@ import { toggleOpenAction } from "../actions";
 export function ClosedBanner({
   slug,
   businessId,
+  preLaunch = false,
 }: {
   slug: string;
   businessId: string;
+  preLaunch?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -30,6 +32,22 @@ export function ClosedBanner({
       router.refresh();
     });
   };
+
+  if (preLaunch) {
+    return (
+      <section className="bg-surface-container-low border border-outline-variant/40 rounded-2xl px-4 py-3 mb-4 flex items-center gap-3">
+        <span className="text-xl shrink-0">🚀</span>
+        <div className="flex-1 min-w-0">
+          <p className="text-body-md font-bold leading-tight">
+            Piki aún no está lanzado
+          </p>
+          <p className="text-body-sm text-on-surface-variant leading-tight">
+            Aprovechá para cargar tu menú y configurar todo. El botón para abrir estará disponible el día de la inauguración.
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="sticky top-2 z-20 bg-error text-on-error rounded-2xl px-4 py-3 mb-4 shadow-card flex items-center gap-3">
