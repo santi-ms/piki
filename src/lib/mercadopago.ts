@@ -45,12 +45,6 @@ export async function exchangeOAuthCode(code: string): Promise<{
     redirect_uri: MP_OAUTH_REDIRECT_URI,
     grant_type: "authorization_code",
   };
-  console.log("[MP OAuth] request body:", JSON.stringify({
-    ...body,
-    client_secret: ACCESS_TOKEN?.slice(0, 20) + "...",
-    redirect_uri: MP_OAUTH_REDIRECT_URI,
-    code: code?.slice(0, 10) + "...",
-  }));
 
   const res = await fetch("https://api.mercadopago.com/oauth/token", {
     method: "POST",
@@ -58,7 +52,6 @@ export async function exchangeOAuthCode(code: string): Promise<{
     body: JSON.stringify(body),
   });
   const responseText = await res.text();
-  console.log("[MP OAuth] response status:", res.status, "body:", responseText);
   if (!res.ok) {
     throw new Error(`MP OAuth error ${res.status}: ${responseText}`);
   }
