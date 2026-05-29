@@ -46,7 +46,7 @@ export async function registerRiderAction(input: RegisterRiderInput) {
   });
   if (error) return { error: error.message };
 
-  // Fire-and-forget confirmation email.
+  // Fire-and-forget emails: confirmación al rider + alerta interna a Piki.
   const user = await getCurrentUser();
   if (user?.email) {
     const fullName =
@@ -54,6 +54,26 @@ export async function registerRiderAction(input: RegisterRiderInput) {
     const tpl = riderSubmittedEmail(fullName);
     void sendEmail({ to: user.email, ...tpl });
   }
+
+  const PIKI_ADMIN_EMAIL = process.env.PIKI_ADMIN_EMAIL ?? "santinomartins539@gmail.com";
+  void sendEmail({
+    to: PIKI_ADMIN_EMAIL,
+    subject: `[Piki] Nuevo rider para revisar: ${user?.user_metadata?.full_name ?? user?.email ?? "—"}`,
+    html: `
+      <p>Se registró un nuevo repartidor que requiere revisión:</p>
+      <ul>
+        <li><strong>Nombre:</strong> ${user?.user_metadata?.full_name ?? "—"}</li>
+        <li><strong>Email:</strong> ${user?.email ?? "—"}</li>
+        <li><strong>DNI:</strong> ${input.dni}</li>
+        <li><strong>Vehículo:</strong> ${input.vehicle_type}${input.vehicle_plate ? ` · ${input.vehicle_plate}` : ""}</li>
+      </ul>
+      <p>
+        <a href="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar"}/admin-piki">
+          Revisar en el panel →
+        </a>
+      </p>
+    `,
+  });
 
   revalidatePath("/rider");
   return { ok: true } as const;

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { sendEmail } from "@/lib/email/send";
 import {
   businessApprovedEmail,
@@ -14,7 +15,13 @@ import type { Database } from "@/lib/supabase/types";
 type BizStatus = Database["public"]["Enums"]["business_status"];
 type RiderStatus = Database["public"]["Enums"]["rider_status"];
 
+async function assertAdmin() {
+  const { user, role } = await getCurrentUserWithRole();
+  if (!user || role !== "admin") throw new Error("No autorizado");
+}
+
 export async function setBusinessStatusAction(id: string, status: BizStatus) {
+  await assertAdmin();
   const supabase = getAdminClient();
 
   // We need the owner email + names before the RPC, so we can email after.
@@ -69,6 +76,7 @@ export async function extendBusinessBonusAction(
   businessId: string,
   newUntilIso: string | null,
 ) {
+  await assertAdmin();
   const supabase = getAdminClient();
   // Generated types declare p_new_until as non-null, but the underlying RPC
   // accepts NULL to clear the bonus. Cast through unknown to keep the
@@ -85,6 +93,7 @@ export async function extendBusinessBonusAction(
 }
 
 export async function setRiderStatusAction(id: string, status: RiderStatus) {
+  await assertAdmin();
   const supabase = getAdminClient();
 
   const { data: pre, error: preErr } = await supabase

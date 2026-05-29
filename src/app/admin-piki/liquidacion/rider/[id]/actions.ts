@@ -2,6 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+
+async function assertAdmin() {
+  const { user, role } = await getCurrentUserWithRole();
+  if (!user || role !== "admin") throw new Error("No autorizado");
+}
 
 export type RegisterDepositInput = {
   riderId: string;
@@ -12,6 +18,7 @@ export type RegisterDepositInput = {
 };
 
 export async function registerDepositAction(input: RegisterDepositInput) {
+  await assertAdmin();
   if (!input.amount || input.amount <= 0) {
     return { error: "El monto debe ser positivo." };
   }
