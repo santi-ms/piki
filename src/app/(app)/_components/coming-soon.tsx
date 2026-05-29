@@ -32,7 +32,7 @@ export function ComingSoon({
   // Seed para que el contador arranque desde un número razonable aunque
   // haya pocos registrados reales. Se suma a los usuarios reales y se
   // redondea hacia abajo a múltiplo de 5.
-  const SEED = 20;
+  const SEED = 50;
   const displayCount = Math.floor((count + SEED) / 5) * 5;
 
   return (
