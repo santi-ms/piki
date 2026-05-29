@@ -511,7 +511,7 @@ function FAQ() {
     },
     {
       q: "¿Cuándo cobro lo que vendo?",
-      a: "Por ahora, todos los pedidos son en efectivo. Cuando un rider pasa a retirar el pedido, te paga directamente el monto del pedido menos nuestra comisión. No hay liquidaciones diferidas. Próximamente sumamos pago online con Mercado Pago.",
+      a: "Aceptamos dos formas de pago: efectivo y Mercado Pago. Para pedidos en efectivo, el rider te paga directamente cuando retira el pedido, ya con la comisión descontada. Para pedidos con Mercado Pago, el dinero se acredita en tu cuenta de MP automáticamente.",
     },
     {
       q: "¿Tengo que tener delivery propio?",

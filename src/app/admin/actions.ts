@@ -33,14 +33,12 @@ export async function acceptOrderAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   if ("ok" in r) {
-    // Fire customer + rider notifications in parallel. Notifying riders as
-    // soon as the comercio accepts lets a rider get on the way while the
-    // food is being prepared, saving 5-10 minutes vs. the old 'request
-    // rider' button gating.
-    await Promise.all([
-      notifyCustomer(orderId, "accepted"),
-      notifyRidersNewPickup(orderId),
-    ]);
+    // Notificamos al cliente y a los riders en paralelo. Cada uno con su
+    // try/catch para que un fallo de una notificación no cancele la otra.
+    try { await notifyCustomer(orderId, "accepted"); }
+    catch (err) { console.error("[acceptOrder] notifyCustomer:", err); }
+    try { await notifyRidersNewPickup(orderId); }
+    catch (err) { console.error("[acceptOrder] notifyRidersNewPickup:", err); }
   }
   return r;
 }

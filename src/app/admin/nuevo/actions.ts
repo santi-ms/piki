@@ -52,8 +52,7 @@ export async function createBusinessAction(input: CreateBusinessInput) {
   });
   if (error) return { error: error.message };
 
-  // Fire-and-forget: confirmation email. We already have the session user,
-  // so no extra RPC needed for the email lookup.
+  // Fire-and-forget: confirmation email to the business owner + alert to Piki.
   const user = await getCurrentUser();
   if (user?.email) {
     const fullName =
@@ -61,6 +60,28 @@ export async function createBusinessAction(input: CreateBusinessInput) {
     const tpl = businessSubmittedEmail(fullName, input.name);
     void sendEmail({ to: user.email, ...tpl });
   }
+
+  // Alerta interna a Piki para que revisen la solicitud.
+  const PIKI_ADMIN_EMAIL = process.env.PIKI_ADMIN_EMAIL ?? "santinomartins539@gmail.com";
+  void sendEmail({
+    to: PIKI_ADMIN_EMAIL,
+    subject: `[Piki] Nuevo comercio para revisar: ${input.name}`,
+    html: `
+      <p>Se registró un nuevo comercio que requiere revisión:</p>
+      <ul>
+        <li><strong>Nombre:</strong> ${input.name}</li>
+        <li><strong>Responsable:</strong> ${user?.email ?? "—"}</li>
+        <li><strong>Teléfono:</strong> ${input.phone}</li>
+        <li><strong>Dirección:</strong> ${input.street}${input.number ? ` ${input.number}` : ""}${input.neighborhood ? `, ${input.neighborhood}` : ""}</li>
+        <li><strong>CUIT:</strong> ${input.cuit}</li>
+      </ul>
+      <p>
+        <a href="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar"}/piki-admin/comercios">
+          Revisar en el panel →
+        </a>
+      </p>
+    `,
+  });
 
   revalidatePath("/admin", "layout");
   return data as { slug: string };
