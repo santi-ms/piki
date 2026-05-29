@@ -52,6 +52,22 @@ export default function PrivacidadPage() {
           <strong>Datos técnicos básicos:</strong> dispositivo, navegador, IP,
           logs de error.
         </li>
+        <li>
+          <strong>Datos adicionales para comercios:</strong> CUIT o CUIL y
+          fotografía del DNI del responsable, requeridos para verificar la
+          identidad antes de activar el comercio. Estos documentos son
+          accesibles únicamente por el equipo de Piki durante el proceso de
+          revisión. Una vez que el comercio es activado o rechazado, los
+          documentos se conservan durante el tiempo que exija la normativa
+          aplicable y luego se eliminan. Si el comercio conecta Mercado Pago,
+          almacenamos su token de acceso de forma segura para procesar pagos
+          en su nombre.
+        </li>
+        <li>
+          <strong>Datos adicionales para repartidores:</strong> DNI (frente y
+          dorso), licencia de conducir y foto del vehículo, para verificar
+          identidad y habilitación antes de activar la cuenta.
+        </li>
       </ul>
 
       <h2 className="text-headline-md font-bold mt-10 mb-3">
@@ -137,6 +153,22 @@ export default function PrivacidadPage() {
           <strong>Meta Platforms, Inc.</strong> (Facebook / Instagram): recibe
           datos de uso a través del Meta Pixel para medir publicidad. Ver
           punto 3 para más detalle.
+        </li>
+        <li>
+          <strong>Mercado Pago (MercadoLibre S.R.L.):</strong> cuando un
+          comercio conecta su cuenta de Mercado Pago o un cliente elige ese
+          método de pago, los datos de la transacción (monto, descripción del
+          pedido, identificador de orden) se comparten con Mercado Pago para
+          procesar el cobro. Se rige por su propia{" "}
+          <a
+            href="https://www.mercadopago.com.ar/privacidad"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary underline font-semibold"
+          >
+            política de privacidad
+          </a>
+          .
         </li>
       </ul>
       <p>
