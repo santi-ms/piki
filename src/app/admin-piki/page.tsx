@@ -60,13 +60,21 @@ export default async function AdminPikiHome() {
   return (
     <div className="space-y-10">
       <section>
-        <header className="flex items-baseline justify-between mb-4">
+        <header className="flex items-center justify-between mb-4 gap-3 flex-wrap">
           <h1 className="text-headline-lg font-bold">
             Comercios pendientes
           </h1>
-          <span className="text-label-md text-on-surface-variant">
-            {bizPending.data?.length ?? 0} pendientes
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-label-md text-on-surface-variant">
+              {bizPending.data?.length ?? 0} pendientes
+            </span>
+            <Link
+              href="/admin-piki/comercios/nuevo"
+              className="bg-primary text-on-primary text-label-md font-bold px-4 py-2 rounded-full hover:opacity-90 transition-opacity"
+            >
+              + Nuevo comercio
+            </Link>
+          </div>
         </header>
         {(bizPending.data ?? []).length === 0 ? (
           <EmptyState

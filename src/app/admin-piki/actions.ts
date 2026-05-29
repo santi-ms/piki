@@ -92,6 +92,54 @@ export async function extendBusinessBonusAction(
   return { ok: true } as const;
 }
 
+export async function createBusinessAction(data: {
+  email: string;
+  password: string;
+  fullName: string;
+  businessName: string;
+  phone: string;
+  categorySlug: string;
+  street: string;
+  number?: string;
+  neighborhood?: string;
+  description?: string;
+}) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+
+  // 1. Crear usuario en GoTrue (confirma email automáticamente)
+  const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+    email: data.email,
+    password: data.password,
+    email_confirm: true,
+  });
+  if (authError) return { error: authError.message };
+
+  const userId = authData.user.id;
+
+  // 2. Crear el comercio y actualizar el perfil via SECURITY DEFINER RPC
+  const { error: bizError } = await supabase.rpc("admin_create_business_for_user", {
+    p_owner_id: userId,
+    p_full_name: data.fullName,
+    p_name: data.businessName,
+    p_phone: data.phone,
+    p_category_slug: data.categorySlug,
+    p_street: data.street,
+    p_number: data.number ?? null,
+    p_neighborhood: data.neighborhood ?? null,
+    p_description: data.description ?? null,
+  });
+
+  if (bizError) {
+    // Rollback: eliminar el usuario de auth si el negocio falla
+    await supabase.auth.admin.deleteUser(userId);
+    return { error: bizError.message };
+  }
+
+  revalidatePath("/admin-piki");
+  return { ok: true } as const;
+}
+
 export async function updateBusinessDniAction(businessId: string, dniUrl: string) {
   await assertAdmin();
   const supabase = getAdminClient();
@@ -104,6 +152,7 @@ export async function updateBusinessDniAction(businessId: string, dniUrl: string
   revalidatePath(`/admin-piki/comercios/${businessId}`);
   return { ok: true } as const;
 }
+
 
 export async function setRiderStatusAction(id: string, status: RiderStatus) {
   await assertAdmin();
