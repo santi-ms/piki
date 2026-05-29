@@ -99,7 +99,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   const [savedId, setSavedId] = useState<string>(
     addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? "",
   );
-  const [paymentMethod] = useState<"mercadopago">("mercadopago");
+  const paymentMethod = "mercadopago" as const;
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -990,42 +990,6 @@ function Input({
         onChange={(e) => onChange(e.target.value)}
         className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
       />
-    </label>
-  );
-}
-
-function RadioRow({
-  checked,
-  onChange,
-  title,
-  subtitle,
-  disabled,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  title: string;
-  subtitle: string;
-  disabled?: boolean;
-}) {
-  return (
-    <label
-      className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${
-        checked
-          ? "border-primary bg-primary-container/10"
-          : "border-outline-variant/60"
-      } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
-    >
-      <input
-        type="radio"
-        className="mt-1 accent-primary"
-        checked={checked}
-        disabled={disabled}
-        onChange={onChange}
-      />
-      <div>
-        <p className="text-body-md font-semibold">{title}</p>
-        <p className="text-body-sm text-on-surface-variant">{subtitle}</p>
-      </div>
     </label>
   );
 }

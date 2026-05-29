@@ -190,9 +190,16 @@ export async function getBusinessEarnings(
   businessId: string,
 ): Promise<BusinessEarnings> {
   const supabase = getAdminClient();
-  const since = new Date();
+
+  // Calculamos fechas en zona horaria de Argentina (UTC-3, sin DST)
+  const nowDateAR = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+  const todayAR = new Date(`${nowDateAR}T00:00:00-03:00`);
+
+  // "Hace 30 días" desde medianoche argentina
+  const since = new Date(todayAR);
   since.setDate(since.getDate() - 30);
-  since.setHours(0, 0, 0, 0);
 
   const { data, error } = await supabase
     .from("orders")
@@ -207,13 +214,12 @@ export async function getBusinessEarnings(
   if (error) throw error;
   const rows = data ?? [];
 
-  const now = new Date();
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  const startOfWeek = new Date(startOfToday);
-  const dow = (startOfWeek.getDay() + 6) % 7;
+  // Puntos de corte en UTC (ya ajustados a medianoche Argentina)
+  const startOfToday = todayAR;
+  const startOfWeek = new Date(todayAR);
+  const dow = (startOfWeek.getDay() + 6) % 7; // lunes=0
   startOfWeek.setDate(startOfWeek.getDate() - dow);
-  const start14 = new Date(startOfToday);
+  const start14 = new Date(todayAR);
   start14.setDate(start14.getDate() - 13);
 
   let todaySubtotal = 0;
@@ -301,15 +307,22 @@ export async function getBusinessEarnings(
   };
 }
 
+// Oberá siempre es UTC-3 (Argentina no usa horario de verano)
+function startOfTodayAR(): string {
+  const dateAR = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+  // ISO 8601 con offset: PostgreSQL interpreta la timezone correctamente
+  return `${dateAR}T00:00:00-03:00`;
+}
+
 export async function getBusinessTodayStats(businessId: string) {
   const supabase = getAdminClient();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
   const { data, error } = await supabase
     .from("orders")
     .select("status, total, business_payout")
     .eq("business_id", businessId)
-    .gte("created_at", today.toISOString());
+    .gte("created_at", startOfTodayAR());
   if (error) throw error;
   const orders = data ?? [];
   const delivered = orders.filter((o) => o.status === "delivered");

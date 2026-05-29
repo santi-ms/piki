@@ -248,7 +248,15 @@ export default async function AdminPikiHome() {
 }
 
 function DocPreview({ label, url }: { label: string; url: string }) {
-  const isPdf = url.toLowerCase().endsWith(".pdf");
+  // Las URLs firmadas de Supabase tienen query params (?token=…), por lo
+  // que endsWith(".pdf") siempre es false. Chequeamos el pathname.
+  const isPdf = (() => {
+    try {
+      return new URL(url).pathname.toLowerCase().endsWith(".pdf");
+    } catch {
+      return url.toLowerCase().includes(".pdf");
+    }
+  })();
   return (
     <a
       href={url}
