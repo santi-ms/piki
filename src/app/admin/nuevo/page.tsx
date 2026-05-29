@@ -15,10 +15,11 @@ export default async function NewBusinessPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name")
+    .select("full_name, phone")
     .eq("id", user.id)
     .maybeSingle();
   const responsibleName = profile?.full_name ?? null;
+  const profilePhone = profile?.phone ?? null;
 
   return (
     <div className="px-4 md:px-8 py-8 max-w-xl mx-auto">
@@ -28,13 +29,77 @@ export default async function NewBusinessPage() {
         activo.
       </p>
 
+      {/* Comisión bonificada — destacado al inicio */}
+      <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 mb-5">
+        <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
+          🎉 Oferta de lanzamiento
+        </p>
+        <div className="flex items-end gap-4 mb-3">
+          <div>
+            <p className="text-[52px] font-black text-tertiary leading-none">8%</p>
+            <p className="text-body-sm font-bold text-tertiary">primeros 3 meses</p>
+          </div>
+          <div className="pb-2 text-on-surface-variant text-body-lg font-bold">→</div>
+          <div>
+            <p className="text-[36px] font-black text-on-surface-variant leading-none">15%</p>
+            <p className="text-body-sm text-on-surface-variant">desde el mes 4</p>
+          </div>
+        </div>
+        <p className="text-body-sm text-on-surface-variant">
+          Los 3 meses empiezan a contar desde el día que te activamos, no desde
+          que cargás los datos. Si entrás ahora tenés tiempo para probar la
+          plataforma con la comisión más baja.
+        </p>
+      </div>
+
+      {/* Cómo funciona el dinero — antes del formulario */}
+      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-5 space-y-3">
+        <p className="text-body-sm font-bold">Cómo recibís el dinero</p>
+        <ul className="text-body-sm text-on-surface-variant space-y-2">
+          <li className="flex items-start gap-2">
+            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
+            <span>
+              El cliente paga el pedido por <strong className="text-on-surface">Mercado Pago</strong>{" "}
+              antes de que salga el rider.
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
+            <span>
+              MP acredita en tu cuenta el subtotal{" "}
+              <strong className="text-on-surface">menos la comisión de Piki</strong>,
+              de forma automática. La comisión ya está descontada antes de
+              que veas el dinero.
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
+            <span>
+              El costo de envío lo cobra el rider directamente al cliente —{" "}
+              <strong className="text-on-surface">no pasa por vos ni por Piki.</strong>
+            </span>
+          </li>
+        </ul>
+        <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm space-y-1">
+          <p>
+            <strong className="text-on-surface">Cargo de servicio:</strong>{" "}
+            Piki le suma un 4% al subtotal del cliente para cubrir las comisiones
+            de Mercado Pago. Ese costo lo absorbe el cliente, no vos.
+          </p>
+          <p>
+            <strong className="text-on-surface">Necesitás una cuenta de Mercado Pago.</strong>{" "}
+            La conectás desde tu panel en un clic, una vez que te activemos.
+          </p>
+        </div>
+      </div>
+
       <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-4 mb-5 space-y-2">
         <p className="text-body-sm font-bold">Qué vamos a pedirte</p>
         <ul className="text-body-sm text-on-surface-variant space-y-1 list-disc pl-5">
           <li>Datos del local: nombre, rubro, teléfono y dirección.</li>
           <li>
-            <strong>CUIT/CUIL</strong> para facturarte la comisión (no se
-            muestra al cliente).
+            <strong>CUIT/CUIL</strong> si estás inscripto en AFIP (opcional
+            por ahora, recomendado si ya sos monotributista o autónomo).
           </li>
           <li>
             <strong>Foto del DNI</strong> del responsable para verificar
@@ -67,7 +132,7 @@ export default async function NewBusinessPage() {
         </div>
       )}
 
-      <NewBusinessForm categories={categories ?? []} userId={user.id} />
+      <NewBusinessForm categories={categories ?? []} userId={user.id} initialPhone={profilePhone} />
 
       <div className="text-label-md text-on-surface-variant mt-5 space-y-1">
         <p>

@@ -99,10 +99,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
   const [savedId, setSavedId] = useState<string>(
     addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? "",
   );
-  const [paymentMethod, setPaymentMethod] = useState<"cash" | "mercadopago">(
-    "cash",
-  );
-  const [cashChangeFor, setCashChangeFor] = useState<string>("");
+  const [paymentMethod] = useState<"mercadopago">("mercadopago");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -432,7 +429,6 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     submitLockRef.current = true;
     setError(null);
     startTransition(async () => {
-      const cashChange = cashChangeFor ? Number(cashChangeFor) : undefined;
       const scheduledFor =
         timing === "scheduled" && acceptsScheduled
           ? new Date(scheduledLocal).toISOString()
@@ -444,7 +440,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           quantity: i.quantity,
         })),
         paymentMethod,
-        cashChangeFor: paymentMethod === "cash" ? cashChange : undefined,
+        cashChangeFor: undefined,
         customerNotes: notes || undefined,
         addressId: addressMode === "saved" ? savedId : undefined,
         scheduledFor,
@@ -488,7 +484,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         return;
       }
 
-      // Efectivo: el redirect ocurrió server-side; limpiar carrito
+      // Fallback: limpiar carrito y refrescar
       clear();
       router.refresh();
     });
@@ -780,31 +776,17 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       </Section>
 
       <Section title="Pago">
-        <div className="space-y-2">
-          <RadioRow
-            checked={paymentMethod === "cash"}
-            onChange={() => setPaymentMethod("cash")}
-            title="Efectivo"
-            subtitle="Pagás al rider cuando entrega."
-          />
-          <RadioRow
-            checked={paymentMethod === "mercadopago"}
-            onChange={() => setPaymentMethod("mercadopago")}
-            title="Mercado Pago"
-            subtitle="Tarjeta, débito o saldo MP. Te redirigimos a Mercado Pago."
-          />
-        </div>
-        {paymentMethod === "cash" && (
-          <div className="mt-3">
-            <Input
-              label="¿Necesitás cambio? Indicá con qué pagás."
-              type="number"
-              value={cashChangeFor}
-              onChange={(v) => setCashChangeFor(v)}
-              placeholder="Ej: 20000"
-            />
+        <div className="flex items-center gap-3 p-3 rounded-xl border border-primary bg-primary-container/10">
+          <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+            <span className="text-body-md">💳</span>
           </div>
-        )}
+          <div>
+            <p className="text-body-md font-semibold">Mercado Pago</p>
+            <p className="text-body-sm text-on-surface-variant">
+              Tarjeta, débito o saldo MP. Te redirigimos a Mercado Pago para completar el pago.
+            </p>
+          </div>
+        </div>
       </Section>
 
       <Section title="Aclaraciones (opcional)">

@@ -25,9 +25,11 @@ type Category = { slug: string; name: string };
 export function NewBusinessForm({
   categories,
   userId,
+  initialPhone,
 }: {
   categories: Category[];
   userId: string;
+  initialPhone?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -35,7 +37,7 @@ export function NewBusinessForm({
 
   const [name, setName] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone ?? "");
   const [cuit, setCuit] = useState("");
   const [dniUrl, setDniUrl] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -142,7 +144,7 @@ export function NewBusinessForm({
       return;
     }
     const cuitDigits = cuit.replace(/\D/g, "");
-    if (cuitDigits.length !== 10 && cuitDigits.length !== 11) {
+    if (cuit.trim() && cuitDigits.length !== 10 && cuitDigits.length !== 11) {
       setError("El CUIT/CUIL tiene que tener 10 u 11 dígitos.");
       return;
     }
@@ -171,7 +173,7 @@ export function NewBusinessForm({
         description: description.trim() || undefined,
         lat: coords.lat,
         lng: coords.lng,
-        cuit: cuitDigits,
+        cuit: cuitDigits || undefined,
         dni_responsable_url: dniUrl,
       });
       if (!r || "error" in r) {
@@ -186,6 +188,9 @@ export function NewBusinessForm({
 
   return (
     <div className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+
+      <SectionHeader title="Datos del local" />
+
       <Field label="Nombre del comercio" required>
         <input
           value={name}
@@ -212,7 +217,7 @@ export function NewBusinessForm({
         </select>
       </Field>
 
-      <Field label="Teléfono" required>
+      <Field label="Teléfono de contacto" required>
         <input
           type="tel"
           value={phone}
@@ -220,9 +225,14 @@ export function NewBusinessForm({
           placeholder="+54 9 3755 ..."
           className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
         />
+        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+          Lo ven los riders para coordinar el retiro.
+        </span>
       </Field>
 
-      <Field label="CUIT / CUIL" required>
+      <SectionHeader title="Verificación de identidad" />
+
+      <Field label="CUIT / CUIL (opcional)">
         <input
           type="text"
           inputMode="numeric"
@@ -231,9 +241,25 @@ export function NewBusinessForm({
           placeholder="20-12345678-3"
           className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
         />
-        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
-          Lo usamos para facturarte la comisión. No lo mostramos a los clientes.
-        </span>
+        <div className="flex items-center justify-between mt-1">
+          <span className="text-label-md text-on-surface-variant">
+            Si estás inscripto en AFIP, ingresalo. Si no, podés dejarlo vacío por ahora.
+          </span>
+          {(() => {
+            const digits = cuit.replace(/\D/g, "").length;
+            const valid = digits === 10 || digits === 11;
+            if (digits === 0) return null;
+            return (
+              <span
+                className={`text-label-md font-semibold shrink-0 ml-2 ${
+                  valid ? "text-success" : "text-on-surface-variant"
+                }`}
+              >
+                {valid ? "✓" : `${digits} dígitos`}
+              </span>
+            );
+          })()}
+        </div>
       </Field>
 
       <div>
@@ -246,9 +272,11 @@ export function NewBusinessForm({
           aspect="wide"
         />
         <span className="text-label-md text-on-surface-variant mt-1 inline-block">
-          Foto clara del DNI. Lo revisamos antes de activar el comercio.
+          Foto nítida con todos los datos legibles, sin reflejos ni partes tapadas.
         </span>
       </div>
+
+      <SectionHeader title="Ubicación del local" />
 
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
@@ -322,7 +350,9 @@ export function NewBusinessForm({
         />
       </div>
 
-      <Field label="Descripción (opcional)">
+      <SectionHeader title="Sobre el local (opcional)" />
+
+      <Field label="Descripción">
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -331,6 +361,20 @@ export function NewBusinessForm({
           className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md resize-y"
         />
       </Field>
+
+      <div className="bg-surface-container-low rounded-2xl px-4 py-3 text-body-sm text-on-surface-variant space-y-1">
+        <p className="font-semibold text-on-surface">
+          💳 Solo aceptamos Mercado Pago por ahora
+        </p>
+        <p>
+          Durante esta primera etapa de la plataforma los pedidos se cobran
+          exclusivamente por Mercado Pago. Necesitás conectar tu cuenta de MP
+          desde el panel una vez que te activemos.{" "}
+          <strong className="text-on-surface">
+            Próximamente habilitaremos el pago en efectivo.
+          </strong>
+        </p>
+      </div>
 
       <label className="flex items-start gap-2 text-body-sm">
         <input
@@ -358,8 +402,10 @@ export function NewBusinessForm({
           >
             Política de Privacidad
           </a>
-          . Entiendo que la comisión es del 8% bonificado los primeros 3
-          meses desde la activación, y 15% después.
+          . Entiendo que la comisión es del{" "}
+          <strong>8% bonificado los primeros 3 meses</strong> desde la
+          activación, y <strong>15%</strong> después, descontada
+          automáticamente de cada pedido.
         </span>
       </label>
 
@@ -399,5 +445,16 @@ function Field({
       </span>
       {children}
     </label>
+  );
+}
+
+function SectionHeader({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-3 pt-2">
+      <span className="text-label-md font-bold uppercase tracking-wider text-primary shrink-0">
+        {title}
+      </span>
+      <span className="flex-1 h-px bg-outline-variant/40" />
+    </div>
   );
 }

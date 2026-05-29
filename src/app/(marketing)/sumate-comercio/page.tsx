@@ -14,17 +14,17 @@ import { Reveal } from "../_components/reveal";
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery en Oberá" },
   description:
-    "Vendé más con el delivery local de Oberá. 8% bonificado los primeros 3 meses, 15% después. Cobrás en efectivo al toque. Sin alta mínima ni permanencia.",
+    "Vendé más con el delivery local de Oberá. 8% bonificado los primeros 3 meses, 15% después. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
   openGraph: {
     title: "Sumá tu comercio a Piki",
     description:
-      "8% bonificado los primeros 3 meses · Cobrás en efectivo al toque · Sin permanencia",
+      "8% bonificado los primeros 3 meses · Cobrás directo en Mercado Pago · Sin permanencia",
     type: "website",
   },
 };
 
-const SIGNUP_HREF = "/registro?tipo=comercio";
+const SIGNUP_HREF = "/admin/nuevo";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 
@@ -37,7 +37,7 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá. 8% de comisión bonificada los primeros 3 meses, 15% después. Cobrás en efectivo al toque, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá. 8% de comisión bonificada los primeros 3 meses, 15% después. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
@@ -241,7 +241,7 @@ function HowItWorks() {
     {
       n: "01",
       title: "Te das de alta",
-      desc: "Cargás datos básicos del local, CUIT y foto del DNI. Te aprobamos en 24-48hs.",
+      desc: "Cargás datos básicos del local y foto del DNI. CUIT opcional. Te aprobamos en 24-48hs.",
       emoji: "📝",
     },
     {
@@ -253,7 +253,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Te llegan pedidos",
-      desc: "Aceptás, preparás y un rider de Oberá pasa a retirar. Te paga en efectivo.",
+      desc: "Aceptás, preparás y un rider de Oberá pasa a retirar. El pago ya está acreditado en tu cuenta de Mercado Pago.",
       emoji: "🛵",
     },
   ];
@@ -311,8 +311,8 @@ function WhyPiki() {
       icon: <Receipt className="size-6 text-primary" />,
     },
     {
-      title: "Cobrás al toque, en efectivo",
-      desc: "El rider te paga el efectivo del pedido cuando pasa a retirar, ya con la comisión descontada. Sin esperar liquidaciones ni transferencias.",
+      title: "Cobrás directo en tu cuenta de MP",
+      desc: "Cada pedido se acredita automáticamente en tu cuenta de Mercado Pago, con la comisión ya descontada. Sin esperar liquidaciones ni transferencias manuales.",
       icon: <Wallet className="size-6 text-primary" />,
     },
     {
@@ -343,9 +343,9 @@ function WhyPiki() {
         </Reveal>
         <Reveal delay={120}>
           <p className="text-body-md text-on-surface-variant text-center max-w-2xl mx-auto mb-12">
-            Las apps grandes te cobran 20-30% y se quedan con la plata varios
-            días. Piki es de Oberá, para Oberá: comisión más baja, plata en mano
-            y soporte humano.
+            Piki es la primera y única app de delivery de Oberá: comisión baja,
+            el dinero llega directo a tu Mercado Pago en cuanto entra el pedido,
+            y soporte humano real.
           </p>
         </Reveal>
         <div className="grid sm:grid-cols-2 gap-5">
@@ -414,7 +414,7 @@ function Commission() {
               </p>
               <p className="text-[56px] font-black leading-none">15%</p>
               <p className="text-body-md text-on-surface-variant mt-2">
-                Tarifa estándar. Sigue siendo más baja que Rappi o PedidosYa.
+                Tarifa estándar, sin alta ni permanencia.
               </p>
             </div>
           </Reveal>
@@ -424,9 +424,9 @@ function Commission() {
           <div className="mt-8 bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/40">
             <p className="text-body-sm text-on-surface-variant">
               <strong className="text-on-surface">Ejemplo:</strong> un pedido de
-              $10.000 con 8% — vos cobrás <strong>$9.200</strong> en efectivo
-              cuando el rider pasa a retirar. Los $800 restantes son la
-              comisión de Piki.
+              $10.000 con 8% — se acreditan <strong>$9.200</strong> en tu
+              cuenta de Mercado Pago automáticamente. Los $800 restantes son
+              la comisión de Piki.
             </p>
           </div>
         </Reveal>
@@ -440,8 +440,8 @@ function Commission() {
 function Requirements() {
   const items = [
     {
-      title: "CUIT o CUIL",
-      desc: "Lo usamos para emitirte la factura por la comisión. No lo mostramos al cliente.",
+      title: "CUIT o CUIL (si tenés)",
+      desc: "Si ya estás inscripto en AFIP ingresalo. Si no, podés dejarlo vacío — no es un requisito para empezar.",
     },
     {
       title: "DNI del responsable",
@@ -452,8 +452,8 @@ function Requirements() {
       desc: "Calle, número y un pin en el mapa para que los riders sepan exactamente dónde retirar.",
     },
     {
-      title: "Email y teléfono",
-      desc: "Para avisarte cuando entran pedidos y coordinar con vos si hace falta.",
+      title: "Cuenta de Mercado Pago",
+      desc: "La conectás desde tu panel en un clic. Es el único método de pago disponible en esta primera etapa.",
     },
   ];
   return (
@@ -511,7 +511,7 @@ function FAQ() {
     },
     {
       q: "¿Cuándo cobro lo que vendo?",
-      a: "Aceptamos dos formas de pago: efectivo y Mercado Pago. Para pedidos en efectivo, el rider te paga directamente cuando retira el pedido, ya con la comisión descontada. Para pedidos con Mercado Pago, el dinero se acredita en tu cuenta de MP automáticamente.",
+      a: "Cada pedido se acredita automáticamente en tu cuenta de Mercado Pago en cuanto el cliente paga, con la comisión de Piki ya descontada. En esta primera etapa trabajamos solo con Mercado Pago; próximamente sumaremos el pago en efectivo.",
     },
     {
       q: "¿Tengo que tener delivery propio?",
@@ -531,7 +531,7 @@ function FAQ() {
     },
     {
       q: "¿Quién paga el envío al cliente?",
-      a: "El cliente paga el envío al rider cuando recibe el pedido. Es independiente de tu comisión: vos cobrás el 100% del subtotal de los productos menos nuestra comisión.",
+      a: "El cliente le paga el costo de envío directamente al rider cuando recibe el pedido (en efectivo o por transferencia). Es independiente de tu comisión: vos recibís el 100% del subtotal menos la comisión de Piki.",
     },
   ];
 
