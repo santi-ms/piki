@@ -75,8 +75,8 @@ export function CreateBusinessForm({ categories }: { categories: Category[] }) {
             placeholder="comercio@ejemplo.com" autoComplete="off" />
         </F>
         <F label="Contraseña *" hint="Mínimo 8 caracteres. El comercio puede cambiarla después.">
-          <input className="input" type="text" value={form.password} onChange={set("password")}
-            placeholder="Contraseña inicial" autoComplete="off" />
+          <input className="input" type="password" value={form.password} onChange={set("password")}
+            placeholder="Contraseña inicial" autoComplete="new-password" />
         </F>
       </section>
 
