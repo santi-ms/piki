@@ -99,6 +99,12 @@ export default async function AdminPikiHome() {
                           CUIT: <span className="font-mono">{b.cuit}</span>
                         </p>
                       )}
+                      <Link
+                        href={`/admin-piki/comercios/${b.id}`}
+                        className="text-label-md text-primary font-semibold hover:underline"
+                      >
+                        Ver todos los datos →
+                      </Link>
                     </div>
                     <ApprovalRow
                       kind="business"

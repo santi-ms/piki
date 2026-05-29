@@ -92,6 +92,19 @@ export async function extendBusinessBonusAction(
   return { ok: true } as const;
 }
 
+export async function updateBusinessDniAction(businessId: string, dniUrl: string) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("businesses")
+    .update({ dni_responsable_url: dniUrl })
+    .eq("id", businessId);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki");
+  revalidatePath(`/admin-piki/comercios/${businessId}`);
+  return { ok: true } as const;
+}
+
 export async function setRiderStatusAction(id: string, status: RiderStatus) {
   await assertAdmin();
   const supabase = getAdminClient();
