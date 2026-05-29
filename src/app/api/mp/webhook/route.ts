@@ -1,11 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHmac, timingSafeEqual } from "crypto";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getMPPayment } from "@/lib/mercadopago";
 import { notifyBusinessOwnerNewOrder } from "@/lib/push/notifications";
 import { emailCustomerOrderEvent } from "@/lib/email/order-events";
 
+const WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;
+
+/**
+ * Verifica la firma HMAC-SHA256 que MP incluye en el header x-signature.
+ * Docs: https://www.mercadopago.com.ar/developers/es/docs/your-integrations/notifications/webhooks
+ *
+ * Formato: x-signature: ts=<timestamp>,v1=<hmac_hex>
+ * Template: id:<notificationId>;request-date-created:<ts>;data.id:<dataId>
+ */
+function verifyMPSignature(
+  req: NextRequest,
+  notificationId: string | number,
+  dataId: string,
+): boolean {
+  if (!WEBHOOK_SECRET) {
+    // Sin secret configurado: permitir pero advertir (útil en desarrollo)
+    console.warn(
+      "[MP webhook] MP_WEBHOOK_SECRET no configurado — verificación de firma omitida",
+    );
+    return true;
+  }
+
+  const signatureHeader = req.headers.get("x-signature");
+  if (!signatureHeader) {
+    console.error("[MP webhook] Header x-signature ausente");
+    return false;
+  }
+
+  // Parsear "ts=1234,v1=abcd..." → { ts: "1234", v1: "abcd..." }
+  const parts: Record<string, string> = {};
+  for (const part of signatureHeader.split(",")) {
+    const idx = part.indexOf("=");
+    if (idx !== -1) parts[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+  }
+  const { ts, v1 } = parts;
+  if (!ts || !v1) {
+    console.error("[MP webhook] Header x-signature malformado:", signatureHeader);
+    return false;
+  }
+
+  const manifest = `id:${notificationId};request-date-created:${ts};data.id:${dataId}`;
+  const computed = createHmac("sha256", WEBHOOK_SECRET)
+    .update(manifest)
+    .digest("hex");
+
+  // Comparación timing-safe para evitar timing attacks
+  try {
+    return timingSafeEqual(Buffer.from(computed), Buffer.from(v1));
+  } catch {
+    return false;
+  }
+}
+
 // Mercado Pago llama a este endpoint cuando cambia el estado de un pago.
-// Docs: https://www.mercadopago.com.ar/developers/es/docs/your-integrations/notifications/webhooks
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -16,39 +69,55 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
+    const notificationId = body.id ?? "";
     const paymentId = String(body.data?.id ?? body.id ?? "");
     if (!paymentId) {
       return NextResponse.json({ error: "sin payment id" }, { status: 400 });
     }
 
-    // Obtener detalles del pago desde MP
+    // ── 1. Verificar firma ────────────────────────────────────────────────────
+    if (!verifyMPSignature(req, notificationId, paymentId)) {
+      return NextResponse.json({ error: "firma inválida" }, { status: 401 });
+    }
+
+    const admin = getAdminClient();
+
+    // ── 2. Idempotencia: si el pago ya fue procesado, no hacer nada ──────────
+    const { data: existing } = await admin
+      .from("orders")
+      .select("id, payment_status")
+      .eq("mercadopago_payment_id", paymentId)
+      .maybeSingle();
+
+    if (existing?.payment_status === "paid") {
+      return NextResponse.json({ ok: true, skipped: "ya procesado" });
+    }
+
+    // ── 3. Obtener detalles del pago desde MP ─────────────────────────────────
     const payment = await getMPPayment(paymentId);
     const orderId = payment.external_reference;
     if (!orderId) {
       return NextResponse.json({ error: "sin external_reference" }, { status: 400 });
     }
 
-    const admin = getAdminClient();
-
-    // Mapear estado de MP a nuestro payment_status
-    const mpStatus = payment.status; // approved | pending | rejected | cancelled
+    // Mapear estado MP → payment_status interno
+    const mpStatus = payment.status;
     let paymentStatus: "paid" | "pending" | "failed" | null = null;
     if (mpStatus === "approved") paymentStatus = "paid";
     else if (mpStatus === "pending" || mpStatus === "in_process") paymentStatus = "pending";
     else if (mpStatus === "rejected" || mpStatus === "cancelled") paymentStatus = "failed";
 
     if (!paymentStatus) {
-      // Estado desconocido, ignorar
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true }); // estado desconocido, ignorar
     }
 
-    // Actualizar el pedido
+    // ── 4. Actualizar el pedido ───────────────────────────────────────────────
     const { data: order } = await admin
       .from("orders")
       .update({
         mercadopago_payment_id: paymentId,
         payment_status: paymentStatus,
-        // Si el pago fue aprobado, pasar a pending_business para que el comercio lo vea
+        // Aprobado → el comercio tiene que verlo
         ...(paymentStatus === "paid" ? { status: "pending_business" } : {}),
       })
       .eq("id", orderId)
@@ -56,18 +125,24 @@ export async function POST(req: NextRequest) {
       .select("id, status, payment_status")
       .maybeSingle();
 
-    // Si se confirmó el pago, notificar al comercio y al cliente
+    // ── 5. Notificaciones: cada una en su propio try/catch ───────────────────
     if (paymentStatus === "paid" && order) {
-      await Promise.all([
-        notifyBusinessOwnerNewOrder(orderId),
-        emailCustomerOrderEvent(orderId, "confirmed"),
-      ]);
+      try {
+        await notifyBusinessOwnerNewOrder(orderId);
+      } catch (err) {
+        console.error("[MP webhook] Error notificando al comercio:", err);
+      }
+      try {
+        await emailCustomerOrderEvent(orderId, "confirmed");
+      } catch (err) {
+        console.error("[MP webhook] Error enviando email al cliente:", err);
+      }
     }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("[MP webhook]", err);
-    // Siempre devolvemos 200 para que MP no reintente indefinidamente
+    console.error("[MP webhook] Error inesperado:", err);
+    // Siempre 200 para que MP no reintente indefinidamente en errores nuestros
     return NextResponse.json({ ok: true });
   }
 }

@@ -66,10 +66,18 @@ export async function checkoutAction(
   // right away. MP-paid orders will fire from the payment webhook instead.
   if (input.paymentMethod === "cash" && data) {
     const orderId = data as unknown as string;
-    await Promise.all([
-      notifyBusinessOwnerNewOrder(orderId),
-      emailCustomerOrderEvent(orderId, "confirmed"),
-    ]);
+    // Cada notificación en su propio try/catch para que un fallo de email/push
+    // no rompa el checkout del cliente.
+    try {
+      await notifyBusinessOwnerNewOrder(orderId);
+    } catch (err) {
+      console.error("[checkout] Error notificando al comercio:", err);
+    }
+    try {
+      await emailCustomerOrderEvent(orderId, "confirmed");
+    } catch (err) {
+      console.error("[checkout] Error enviando email al cliente:", err);
+    }
   }
 
   revalidatePath("/pedidos", "page");
