@@ -118,7 +118,8 @@ export async function createBusinessAction(data: {
   const userId = authData.user.id;
 
   // 2. Crear el comercio y actualizar el perfil via SECURITY DEFINER RPC
-  const { error: bizError } = await supabase.rpc("admin_create_business_for_user", {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error: bizError } = await (supabase as any).rpc("admin_create_business_for_user", {
     p_owner_id: userId,
     p_full_name: data.fullName,
     p_name: data.businessName,
