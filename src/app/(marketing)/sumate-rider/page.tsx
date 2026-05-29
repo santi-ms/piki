@@ -254,7 +254,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Entregás y cobrás",
-      desc: "Retirás del comercio, llevás al cliente y cobrás el envío en efectivo al entregar.",
+      desc: "Retirás del comercio, llevás al cliente y cobrás el envío al entregar (efectivo o transferencia).",
       emoji: "💸",
     },
   ];
@@ -307,8 +307,8 @@ function HowItWorks() {
 function WhyPiki() {
   const items = [
     {
-      title: "Cobrás en mano, no esperás liquidaciones",
-      desc: "En cada entrega cobrás el costo de envío directamente del cliente, en efectivo. Sin esperar pagos semanales ni transferencias diferidas.",
+      title: "Cobrás al entregar, no esperás liquidaciones",
+      desc: "En cada entrega cobrás el costo de envío directamente del cliente (efectivo o transferencia). Sin esperar pagos semanales ni liquidaciones diferidas.",
       icon: <Wallet className="size-6 text-tertiary" />,
     },
     {
@@ -514,7 +514,7 @@ function FAQ() {
   const items: { q: string; a: React.ReactNode }[] = [
     {
       q: "¿Cuándo y cómo cobro?",
-      a: "En cada entrega cobrás el costo de envío en efectivo, directamente del cliente, en el momento. No hay liquidaciones diferidas ni transferencias semanales. Toda la plata que cobrás es tuya, Piki no toma comisión del envío.",
+      a: "En cada entrega cobrás el costo de envío directamente del cliente al momento de entregar, en efectivo o por transferencia. No hay liquidaciones diferidas ni transferencias semanales. Toda la plata del envío es tuya — Piki no toma comisión sobre eso.",
     },
     {
       q: "¿Tengo que cumplir un horario?",

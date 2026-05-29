@@ -103,12 +103,12 @@ export default async function BusinessIncomePage(props: {
 
       <section className="bg-primary-container/20 border border-primary/30 rounded-2xl p-5 mb-6">
         <p className="text-body-md font-bold mb-1">
-          Cobrás al toque del rider en efectivo.
+          Cobrás directo en tu cuenta de Mercado Pago.
         </p>
         <p className="text-body-sm text-on-surface-variant">
-          Por cada pedido en efectivo, el rider te entrega el monto del pedido
-          menos nuestra comisión cuando viene a retirar. Más abajo ves el
-          desglose por pedido.
+          Cada pedido entregado se acredita automáticamente en tu cuenta de MP
+          con la comisión de Piki ya descontada. Más abajo ves el desglose por
+          pedido.
         </p>
       </section>
 

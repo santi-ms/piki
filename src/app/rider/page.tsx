@@ -65,8 +65,8 @@ export default async function RiderHome() {
             <ul className="text-label-md text-on-surface-variant space-y-2">
               <li>
                 <strong className="text-on-surface">Cómo cobrás:</strong>{" "}
-                cobrás el costo de envío en efectivo, directo del cliente, en
-                cada entrega.
+                cobrás el costo de envío directo del cliente en cada entrega,
+                en efectivo o por transferencia.
               </li>
               <li>
                 <strong className="text-on-surface">Horario:</strong> vos elegís

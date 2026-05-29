@@ -41,7 +41,7 @@ export function CategoryPills({
           return (
             <Link
               key={cat.id}
-              href={`/?cat=${cat.slug}`}
+              href={`/inicio?cat=${cat.slug}`}
               className={`shrink-0 flex flex-col items-center gap-1.5 ${
                 isActive ? "text-primary" : "text-on-surface-variant"
               }`}

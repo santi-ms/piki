@@ -9,12 +9,12 @@ const items = [
     a: "Depende de la distancia entre el comercio y tu casa. Lo ves antes de confirmar el pedido — sin sorpresas. La base arranca en $2.000 y sube según la distancia.",
   },
   {
-    q: "¿Puedo pagar en efectivo?",
-    a: "Sí. Elegís efectivo en el checkout y le pagás al rider cuando entrega. Si necesitás cambio, lo decís en el momento y el rider te lo lleva.",
+    q: "¿Cómo se paga el pedido?",
+    a: "Los pedidos se pagan con Mercado Pago antes de la entrega — podés usar tarjeta, débito o saldo de tu cuenta MP. El costo de envío se lo pagás directamente al rider cuando llegue, en efectivo o por transferencia.",
   },
   {
     q: "¿Qué pasa si me cancelan el pedido?",
-    a: "Si pagaste en efectivo, no se cobra nada. Si pagaste con tarjeta, te devolvemos el 100% automáticamente — la plata vuelve a tu cuenta en 24 a 72 horas.",
+    a: "Te devolvemos el 100% automáticamente a través de Mercado Pago. La plata vuelve a tu cuenta en 24 a 72 horas.",
   },
   {
     q: "¿Cómo me sumo como comercio?",

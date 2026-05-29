@@ -76,15 +76,23 @@ export default async function AdminDashboard(props: {
                 desc="La que ven los clientes en el listado."
               />
             </ul>
-            <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/40">
+            <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/40 space-y-1">
               <p>
                 <strong className="text-on-surface">Comisión:</strong> 8%
-                bonificado durante los primeros 3 meses desde la activación, 15%
-                después.
+                bonificado durante los primeros 3 meses desde la activación,
+                15% después.
               </p>
-              <p className="mt-1">
-                <strong className="text-on-surface">Cobros:</strong> en efectivo,
-                directamente al rider, con comisión ya descontada.
+              <p>
+                <strong className="text-on-surface">Cobros:</strong> los pedidos
+                se pagan con Mercado Pago. Una vez activo, conectá tu cuenta de
+                MP desde{" "}
+                <span className="font-semibold text-on-surface">
+                  Configuración → Pagos
+                </span>{" "}
+                para empezar a recibir pedidos.
+              </p>
+              <p className="text-primary font-semibold">
+                Próximamente: pagos en efectivo.
               </p>
             </div>
           </div>

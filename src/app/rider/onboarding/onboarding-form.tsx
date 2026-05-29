@@ -77,6 +77,41 @@ export function OnboardingForm({ userId }: { userId: string }) {
         </p>
       </div>
 
+      {/* Cómo ganás plata — lo más importante antes del formulario */}
+      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-5 space-y-3">
+        <p className="text-body-sm font-bold">¿Cómo ganás plata?</p>
+        <ul className="text-body-sm text-on-surface-variant space-y-2">
+          <li className="flex items-start gap-2">
+            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
+            <span>
+              <strong className="text-on-surface">El cliente paga el pedido por Mercado Pago</strong> — ese
+              dinero va directo entre el cliente y el comercio. Vos no manejás ese dinero.
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
+            <span>
+              <strong className="text-on-surface">Vas al local, retirás el pedido y lo llevás al cliente.</strong>
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
+            <span>
+              El cliente te paga el costo de envío cuando recibe el pedido,{" "}
+              <strong className="text-on-surface">en efectivo o por transferencia</strong>.
+              Ese dinero es tuyo — Piki no te descuenta nada del envío.
+            </span>
+          </li>
+        </ul>
+        <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm">
+          <p className="font-semibold text-on-surface">El costo de envío lo calcula Piki según la distancia.</p>
+          <p className="text-on-surface-variant mt-0.5">
+            Cuanto más lejos entregás, más cobrás. Vos ves el monto de cada entrega
+            antes de aceptarla.
+          </p>
+        </div>
+      </div>
+
       <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-4 mb-5 space-y-2">
         <p className="text-body-sm font-bold">Qué vamos a pedirte</p>
         <ul className="text-body-sm text-on-surface-variant space-y-1 list-disc pl-5">
@@ -216,8 +251,11 @@ export function OnboardingForm({ userId }: { userId: string }) {
               Política de Privacidad
             </a>
             . Entiendo que trabajo como <strong>repartidor independiente</strong>,
-            sin relación de dependencia con Piki, y que cobro el costo de envío
-            en efectivo directamente del cliente en cada entrega.
+            sin relación de dependencia con Piki, y que cobro el{" "}
+            <strong>costo de envío directamente del cliente</strong> al momento
+            de la entrega (en efectivo o por transferencia). El pago del pedido
+            es procesado por Mercado Pago entre el cliente y el comercio — no
+            manejo ese dinero.
           </span>
         </label>
 

@@ -16,7 +16,7 @@ export default async function AdminLayout({
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
       <AdminNav businesses={businesses} />
-      <main className="flex-1 w-full overflow-x-hidden pb-12">{children}</main>
+      <main className="flex-1 w-full overflow-x-hidden pb-24 md:pb-12">{children}</main>
     </div>
   );
 }
