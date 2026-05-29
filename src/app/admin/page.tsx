@@ -38,8 +38,8 @@ export default async function AdminIndexPage() {
               $
             </span>
             <span>
-              <strong>Cobrás en efectivo</strong> cuando el rider pasa a
-              retirar, ya con la comisión descontada.
+              <strong>Cobrás en efectivo</strong> cuando el rider retira (comisión ya descontada),
+              o por <strong>Mercado Pago</strong> si lo activás en tu panel.
             </span>
           </li>
           <li className="flex items-start gap-3 text-body-sm">

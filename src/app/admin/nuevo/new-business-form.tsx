@@ -174,9 +174,10 @@ export function NewBusinessForm({
         cuit: cuitDigits,
         dni_responsable_url: dniUrl,
       });
-      if (r && "error" in r) {
-        setError(r.error);
-        toast.error(r.error);
+      if (!r || "error" in r) {
+        const msg = (r as { error: string } | null)?.error ?? "Algo salió mal. Intentá de nuevo.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       router.push(`/admin/${r.slug}`);
