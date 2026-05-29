@@ -51,6 +51,9 @@ export async function createBusinessAction(input: CreateBusinessInput) {
     p_dni_responsable_url: input.dni_responsable_url,
   });
   if (error) return { error: error.message };
+  if (!data || !(data as { slug?: string }).slug) {
+    return { error: "No se pudo crear el comercio. Intentá de nuevo." };
+  }
 
   // Fire-and-forget: confirmation email to the business owner + alert to Piki.
   const user = await getCurrentUser();
