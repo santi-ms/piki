@@ -76,7 +76,7 @@ export async function createBusinessAction(input: CreateBusinessInput) {
         <li><strong>CUIT:</strong> ${input.cuit}</li>
       </ul>
       <p>
-        <a href="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar"}/piki-admin/comercios">
+        <a href="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar"}/admin-piki">
           Revisar en el panel →
         </a>
       </p>
