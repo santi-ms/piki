@@ -18,23 +18,22 @@ import Script from "next/script";
 //     into our auth cards on mobile.
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-export function TurnstileWidget() {
+export function TurnstileWidget({ resetKey }: { resetKey?: unknown } = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // The implicit render mode reads data-sitekey from this div automatically
-  // once the script loads. No extra JS needed from us.
+  // Reset the widget whenever resetKey changes (e.g. a failed login attempt).
+  // Turnstile tokens are single-use: after a server error the old token is
+  // consumed and we need a fresh one before the user can retry.
   useEffect(() => {
-    // Force a re-render if we're inside a transitional navigation that
-    // re-mounted the form: in some flows Turnstile needs an explicit reset.
-    const w = (window as unknown as { turnstile?: { reset?: () => void } }).turnstile;
+    const w = (window as unknown as { turnstile?: { reset?: (el?: Element | null) => void } }).turnstile;
     if (w?.reset) {
       try {
-        w.reset();
+        w.reset(containerRef.current);
       } catch {
         // ignore
       }
     }
-  }, []);
+  }, [resetKey]);
 
   if (!SITE_KEY) return null;
 
