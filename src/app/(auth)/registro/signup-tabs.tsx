@@ -220,7 +220,7 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
           </p>
         )}
 
-        <TurnstileWidget />
+        <TurnstileWidget resetKey={state?.error} />
 
         {state?.error ? (
           <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
