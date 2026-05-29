@@ -95,12 +95,23 @@ export default function TerminosPage() {
       </h2>
       <ul className="list-disc pl-5 space-y-2">
         <li>
-          <strong>Efectivo:</strong> se paga directamente al rider o al
-          comercio al recibir el pedido. Piki no toma parte de esa transacción.
+          <strong>Efectivo:</strong> el cliente paga al rider al recibir el
+          pedido. El rider entrega al comercio el monto del pedido{" "}
+          <em>ya con la comisión de Piki descontada</em>. El rider conserva el
+          costo de envío. El comercio es responsable de que la transacción
+          se efectúe correctamente.
         </li>
         <li>
-          <strong>Mercado Pago:</strong> próximamente disponible para pagar
-          online.
+          <strong>Mercado Pago:</strong> el cliente paga online antes de la
+          entrega. El monto se acredita en la cuenta de Mercado Pago del
+          comercio, descontada automáticamente la comisión de Piki (vía
+          marketplace fee). Además, Piki aplica un{" "}
+          <strong>cargo de servicio del 4%</strong> sobre el subtotal al
+          cliente para cubrir las comisiones de la plataforma de pagos. El
+          envío se cobra aparte, en efectivo, al recibir el pedido. Para
+          usar Mercado Pago, el comercio debe conectar su cuenta de MP desde
+          el panel de configuración, autorizando a Piki a procesar pagos en
+          su nombre bajo el modelo de Marketplace de Mercado Pago.
         </li>
       </ul>
 
@@ -109,29 +120,32 @@ export default function TerminosPage() {
       </h2>
       <ul className="list-disc pl-5 space-y-2">
         <li>
-          El <strong>cliente</strong> paga el subtotal de los productos + el
-          costo de envío.
+          El <strong>cliente</strong> paga el subtotal de los productos más el
+          costo de envío. En pagos con Mercado Pago se suma un cargo de
+          servicio del 4% sobre el subtotal.
         </li>
         <li>
           El <strong>rider</strong> cobra el costo de envío por cada entrega
-          que realiza.
+          que realiza, directamente del cliente.
         </li>
         <li>
           Piki cobra al <strong>comercio</strong> una comisión sobre el
-          subtotal de cada pedido entregado:
+          subtotal de los productos de cada pedido entregado (el subtotal no
+          incluye el costo de envío ni descuentos de cupones aplicados):
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li>
               <strong>Comisión bonificada del 8%</strong> durante los
-              primeros 3 meses contados desde la activación de la cuenta
-              del comercio (fecha en la que pasa a estado <em>activo</em>).
+              primeros 3 meses contados desde la{" "}
+              <em>activación</em> de la cuenta del comercio (fecha en la que
+              Piki aprueba la solicitud y el comercio pasa a estado activo).
             </li>
             <li>
               <strong>Comisión estándar del 15%</strong> a partir del
-              cuarto mes.
+              cuarto mes desde la activación.
             </li>
             <li>
               La comisión puede modificarse con un aviso previo mínimo
-              de 30 días al comercio.
+              de <strong>30 días</strong> comunicado al comercio por email.
             </li>
           </ul>
         </li>
