@@ -119,7 +119,7 @@ export async function createBusinessAction(data: {
 
   // 2. Crear el comercio y actualizar el perfil via SECURITY DEFINER RPC
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error: bizError } = await (supabase as any).rpc("admin_create_business_for_user", {
+  const { data: bizId, error: bizError } = await (supabase as any).rpc("admin_create_business_for_user", {
     p_owner_id: userId,
     p_full_name: data.fullName,
     p_name: data.businessName,
@@ -135,6 +135,21 @@ export async function createBusinessAction(data: {
     // Rollback: eliminar el usuario de auth si el negocio falla
     await supabase.auth.admin.deleteUser(userId);
     return { error: bizError.message };
+  }
+
+  // 3. Activar inmediatamente el comercio recién creado.
+  //    admin_set_business_status detecta que commission_rate_bonus_until era NULL
+  //    y lo setea a now() + 3 meses, aplicando la tarifa bonificada del 8%.
+  if (bizId) {
+    const { error: activateError } = await supabase.rpc("admin_set_business_status", {
+      p_id: bizId as string,
+      p_status: "active",
+    });
+    if (activateError) {
+      // No es bloqueante: el negocio existe pero queda pending_approval.
+      // El admin puede aprobarlo manualmente desde el panel.
+      console.warn("[createBusinessAction] No se pudo activar el comercio:", activateError.message);
+    }
   }
 
   revalidatePath("/admin-piki");

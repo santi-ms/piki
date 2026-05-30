@@ -53,7 +53,7 @@ export function CreateBusinessForm({ categories }: { categories: Category[] }) {
         toast.error(result.error);
         return;
       }
-      toast.success("Comercio creado. Revisalo en la lista de pendientes.");
+      toast.success("Comercio creado y activado con tarifa bonificada (8%).");
       router.push("/admin-piki");
       router.refresh();
     });
