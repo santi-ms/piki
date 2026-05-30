@@ -67,6 +67,9 @@ export default async function BusinessPage(props: {
   const businessCategorySlug = Array.isArray(business.category)
     ? business.category[0]?.slug
     : business.category?.slug;
+  const businessCategoryName = Array.isArray(business.category)
+    ? business.category[0]?.name
+    : business.category?.name;
 
   const grouped = categories.map((c) => ({
     ...c,
@@ -107,7 +110,7 @@ export default async function BusinessPage(props: {
           <div className="flex items-start justify-between gap-3 mb-2">
             <div>
               <span className="text-label-md text-primary font-semibold uppercase">
-                {business.category?.name}
+                {businessCategoryName}
               </span>
               <h1 className="text-headline-lg md:text-headline-xl font-bold text-on-surface">
                 {business.name}
@@ -171,6 +174,7 @@ export default async function BusinessPage(props: {
                       product={p}
                       business={businessLite}
                       categorySlug={businessCategorySlug}
+                      isOpen={business.is_open_now ?? false}
                     />
                   ))}
                 </div>
@@ -189,6 +193,7 @@ export default async function BusinessPage(props: {
                     product={p}
                     business={businessLite}
                     categorySlug={businessCategorySlug}
+                    isOpen={business.is_open_now ?? false}
                   />
                 ))}
               </div>

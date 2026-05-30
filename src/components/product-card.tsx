@@ -16,12 +16,15 @@ type ProductCardProps = {
   };
   business: { id: string; name: string; slug: string };
   categorySlug?: string | null;
+  /** Si el comercio está cerrado, los botones de agregar/quitar se deshabilitan. */
+  isOpen?: boolean;
 };
 
 export function ProductCard({
   product,
   business,
   categorySlug,
+  isOpen = true,
 }: ProductCardProps) {
   const inCart = useCart((s) =>
     s.items.find((i) => i.productId === product.id),
@@ -59,7 +62,11 @@ export function ProductCard({
         </p>
       </div>
       <div className="shrink-0">
-        {inCart ? (
+        {!isOpen ? (
+          <span className="text-label-md text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-full">
+            Cerrado
+          </span>
+        ) : inCart ? (
           <div className="flex items-center gap-2 bg-primary-container/20 rounded-full p-1">
             <button
               type="button"

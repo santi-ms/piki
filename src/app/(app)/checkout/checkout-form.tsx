@@ -912,6 +912,17 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           {error}
         </p>
       )}
+      {!canSubmit && !pending && (
+        <p className="text-body-sm text-on-surface-variant text-center mb-3">
+          {addressMode === "new" && !newAddressValid
+            ? "Ingresá tu dirección para continuar."
+            : quote.status === "idle"
+              ? "Ingresá tu dirección para calcular el envío."
+              : quote.status === "loading"
+                ? "Calculando costo de envío…"
+                : null}
+        </p>
+      )}
       <button
         type="button"
         disabled={!canSubmit}
