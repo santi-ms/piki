@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { TopBar } from "@/components/layout/top-bar";
 import { CategoryPills } from "@/components/category-pills";
 import { BusinessSearch } from "@/components/business-search";
-import { getCategories, getBusinesses } from "@/lib/queries";
+import { getCategories, getBusinesses, getMyAddresses } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "Inicio",
@@ -14,11 +14,19 @@ export const metadata: Metadata = {
 export default async function HomePage(props: {
   searchParams: Promise<{ cat?: string }>;
 }) {
-  const { cat } = await props.searchParams;
+  const [{ cat }, addresses] = await Promise.all([
+    props.searchParams,
+    getMyAddresses().catch(() => [] as Awaited<ReturnType<typeof getMyAddresses>>),
+  ]);
+
+  const defaultAddr = addresses.find((a) => a.is_default) ?? addresses[0];
+  const addressDisplay = defaultAddr
+    ? `${defaultAddr.street}${defaultAddr.number ? ` ${defaultAddr.number}` : ""}`
+    : undefined;
 
   return (
     <div>
-      <TopBar />
+      <TopBar address={addressDisplay} />
 
       <section className="px-4 md:px-12 mb-6 mt-2">
         <Suspense fallback={<CategoriesSkeleton />}>

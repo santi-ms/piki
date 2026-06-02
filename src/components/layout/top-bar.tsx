@@ -8,16 +8,21 @@ type TopBarProps = {
 };
 
 export function TopBar({
-  address = "Av. Sarmiento 1234",
+  address,
   userInitials = "TÚ",
 }: TopBarProps) {
+  const hasAddress = Boolean(address);
+  const displayAddress = address ?? "¿Dónde entregamos?";
+
   return (
     <>
       {/* Desktop */}
       <header className="hidden md:flex items-center justify-between sticky top-0 z-30 bg-surface/95 backdrop-blur-sm border-b border-outline-variant/40 px-12 h-16">
         <div className="flex items-center gap-2 bg-surface-container-low rounded-full px-4 py-2">
-          <MapPin className="size-4 text-on-surface-variant" />
-          <span className="text-body-sm">Entregar en {address}</span>
+          <MapPin className={`size-4 ${hasAddress ? "text-primary" : "text-on-surface-variant"}`} />
+          <span className={`text-body-sm ${hasAddress ? "" : "text-on-surface-variant"}`}>
+            {hasAddress ? "Entregar en " : ""}<span className={hasAddress ? "font-medium" : ""}>{displayAddress}</span>
+          </span>
           <ChevronDown className="size-4 text-on-surface-variant" />
         </div>
         <div className="flex items-center gap-3">
@@ -39,13 +44,17 @@ export function TopBar({
       <header className="md:hidden sticky top-0 z-30 bg-background/95 backdrop-blur-sm px-4 pt-3 pb-2">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-label-md text-primary">Entregar en</span>
+            {hasAddress && (
+              <span className="text-label-md text-primary">Entregar en</span>
+            )}
             <button
               type="button"
               className="flex items-center gap-1 text-on-surface"
             >
-              <span className="text-headline-md">{address}</span>
-              <ChevronDown className="size-4 text-primary" />
+              <span className={hasAddress ? "text-headline-md" : "text-body-md text-on-surface-variant"}>
+                {displayAddress}
+              </span>
+              <ChevronDown className={`size-4 ${hasAddress ? "text-primary" : "text-on-surface-variant"}`} />
             </button>
           </div>
           <button
