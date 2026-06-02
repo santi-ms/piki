@@ -82,8 +82,8 @@ export default async function AdminIndexPage() {
               className="block bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-0.5 transition-transform"
             >
               <p className="text-body-md font-semibold">{b.name}</p>
-              <p className="text-body-sm text-on-surface-variant">
-                Estado: {b.is_open_now ? "Abierto" : "Cerrado"}
+              <p className={`text-body-sm font-medium ${statusColor(b.status, b.is_open_now)}`}>
+                {statusLabel(b.status, b.is_open_now)}
               </p>
             </Link>
           </li>
@@ -91,4 +91,19 @@ export default async function AdminIndexPage() {
       </ul>
     </div>
   );
+}
+
+function statusLabel(status: string, isOpen: boolean): string {
+  if (status === "pending_approval") return "En revisión";
+  if (status === "rejected") return "Rechazado";
+  if (status === "suspended") return "Suspendido";
+  if (status === "active") return isOpen ? "Abierto" : "Cerrado";
+  return status;
+}
+
+function statusColor(status: string, isOpen: boolean): string {
+  if (status === "pending_approval") return "text-on-surface-variant";
+  if (status === "rejected" || status === "suspended") return "text-error";
+  if (status === "active" && isOpen) return "text-success";
+  return "text-on-surface-variant";
 }

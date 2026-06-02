@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, X, Loader2, ShoppingBag } from "@/components/icons";
+import { Plus, X, Loader2, ShoppingBag, Pencil } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import { ImageUploader } from "@/components/image-uploader";
@@ -125,8 +125,7 @@ export function MenuEditor({
                 );
                 return;
               }
-              if (confirm(`¿Eliminar la categoría "${cat.name}"?`))
-                run(() => deleteCategoryAction(slug, cat.id));
+              run(() => deleteCategoryAction(slug, cat.id));
             }}
             onAddProduct={() => setNewProductCat(cat.id)}
             onEditProduct={(p) => setEditingProduct(p)}
@@ -136,8 +135,7 @@ export function MenuEditor({
               )
             }
             onDeleteProduct={(p) => {
-              if (confirm(`¿Eliminar "${p.name}"?`))
-                run(() => deleteProductAction(slug, p.id));
+              run(() => deleteProductAction(slug, p.id));
             }}
             businessCategorySlug={businessCategorySlug}
           />
@@ -159,8 +157,7 @@ export function MenuEditor({
                   )
                 }
                 onDelete={() => {
-                  if (confirm(`¿Eliminar "${p.name}"?`))
-                    run(() => deleteProductAction(slug, p.id));
+                  run(() => deleteProductAction(slug, p.id));
                 }}
                 businessCategorySlug={businessCategorySlug}
               />
@@ -226,6 +223,7 @@ function CategoryBlock({
 }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(category.name);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
@@ -236,43 +234,79 @@ function CategoryBlock({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") { onRename(name); setRenaming(false); }
+                if (e.key === "Escape") setRenaming(false);
+              }}
               className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
             />
             <button
               type="button"
-              onClick={() => {
-                onRename(name);
-                setRenaming(false);
-              }}
+              onClick={() => { onRename(name); setRenaming(false); }}
               className="bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md"
             >
               Guardar
             </button>
+            <button
+              type="button"
+              onClick={() => setRenaming(false)}
+              className="text-on-surface-variant px-2 py-1.5 text-label-md"
+            >
+              Cancelar
+            </button>
           </div>
         ) : (
-          <h3
-            className="text-headline-md font-semibold cursor-pointer"
-            onClick={() => setRenaming(true)}
-          >
-            {category.name}
-          </h3>
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="text-headline-md font-semibold truncate">
+              {category.name}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setRenaming(true)}
+              aria-label="Renombrar categoría"
+              className="shrink-0 size-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+            >
+              <Pencil className="size-3.5" />
+            </button>
+          </div>
         )}
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={onAddProduct}
-            className="bg-primary-container/20 text-primary font-semibold px-3 py-1.5 rounded-full text-label-md flex items-center gap-1"
-          >
-            <Plus className="size-3.5" /> Producto
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="text-error font-semibold px-2 py-1.5 text-label-md"
-          >
-            Eliminar
-          </button>
-        </div>
+        {!renaming && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onAddProduct}
+              className="bg-primary-container/20 text-primary font-semibold px-3 py-1.5 rounded-full text-label-md flex items-center gap-1"
+            >
+              <Plus className="size-3.5" /> Producto
+            </button>
+            {confirmingDelete ? (
+              <span className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  className="text-label-md text-on-surface-variant px-2 py-1.5"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onDelete(); setConfirmingDelete(false); }}
+                  className="text-label-md text-error font-semibold bg-error-container/60 px-3 py-1.5 rounded-full"
+                >
+                  Confirmar
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                className="text-error font-semibold px-2 py-1.5 text-label-md"
+              >
+                Eliminar
+              </button>
+            )}
+          </div>
+        )}
       </header>
       {category.items.length === 0 ? (
         <p className="text-body-sm text-on-surface-variant">
@@ -309,6 +343,8 @@ function ProductRow({
   onDelete: () => void;
   businessCategorySlug: string | null;
 }) {
+  const [confirming, setConfirming] = useState(false);
+
   return (
     <li className="py-3 flex items-center gap-3">
       {product.image_url ? (
@@ -337,7 +373,7 @@ function ProductRow({
           {formatARS(Number(product.price))}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onToggle}
@@ -356,14 +392,33 @@ function ProductRow({
         >
           Editar
         </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          aria-label="Eliminar"
-          className="text-error p-1"
-        >
-          <X className="size-4" />
-        </button>
+        {confirming ? (
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="text-label-md text-on-surface-variant px-2 py-1"
+            >
+              No
+            </button>
+            <button
+              type="button"
+              onClick={() => { onDelete(); setConfirming(false); }}
+              className="text-label-md text-error font-semibold bg-error-container/60 px-2.5 py-1 rounded-full"
+            >
+              Eliminar
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            aria-label="Eliminar producto"
+            className="text-error p-1"
+          >
+            <X className="size-4" />
+          </button>
+        )}
       </div>
     </li>
   );
