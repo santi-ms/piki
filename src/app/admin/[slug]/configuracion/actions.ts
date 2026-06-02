@@ -15,13 +15,9 @@ export async function updateBusinessHoursAction(
   businessId: string,
   rows: HourRow[],
 ) {
+  if (rows.length === 0) return { error: "Sin horarios para guardar." };
+
   const supabase = await createClient();
-  // Wipe + re-insert is the simplest correct path: 7 rows, never grows.
-  const { error: delErr } = await supabase
-    .from("business_hours")
-    .delete()
-    .eq("business_id", businessId);
-  if (delErr) return { error: delErr.message };
   const payload = rows.map((r) => ({
     business_id: businessId,
     day_of_week: r.day_of_week,
@@ -29,12 +25,16 @@ export async function updateBusinessHoursAction(
     closes_at: r.closes_at,
     is_closed: r.is_closed,
   }));
-  if (payload.length > 0) {
-    const { error: insErr } = await supabase
-      .from("business_hours")
-      .insert(payload);
-    if (insErr) return { error: insErr.message };
-  }
+
+  // Upsert en una sola llamada (atómica) usando el unique index
+  // business_hours_business_day_unique (business_id, day_of_week).
+  // Reemplaza el patrón DELETE + INSERT que dejaba el comercio sin horarios
+  // si la red se cortaba entre las dos operaciones.
+  const { error } = await supabase
+    .from("business_hours")
+    .upsert(payload, { onConflict: "business_id,day_of_week" });
+  if (error) return { error: error.message };
+
   revalidatePath(`/admin/${slug}/configuracion`);
   revalidatePath(`/comercio/${slug}`);
   return { ok: true } as const;
