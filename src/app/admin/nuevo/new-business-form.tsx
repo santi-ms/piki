@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, MapPin } from "@/components/icons";
+import { ChevronLeft, Loader2, MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
 import { createBusinessAction } from "./actions";
 
@@ -22,6 +22,12 @@ const LocationPicker = dynamic(
 
 type Category = { slug: string; name: string };
 
+const STEPS = [
+  { label: "Datos básicos" },
+  { label: "Verificación" },
+  { label: "Ubicación" },
+];
+
 export function NewBusinessForm({
   categories,
   userId,
@@ -34,6 +40,7 @@ export function NewBusinessForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState(1);
 
   const [name, setName] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
@@ -137,6 +144,46 @@ export function NewBusinessForm({
     );
   };
 
+  const validateStep = (s: number): string | null => {
+    if (s === 1) {
+      if (!name.trim()) return "Completá el nombre del comercio.";
+      if (!categorySlug) return "Elegí una categoría.";
+      if (!phone.trim()) return "Ingresá el teléfono de contacto.";
+    }
+    if (s === 2) {
+      const cuitDigits = cuit.replace(/\D/g, "");
+      if (cuit.trim() && cuitDigits.length !== 10 && cuitDigits.length !== 11) {
+        return "El CUIT/CUIL tiene que tener 10 u 11 dígitos.";
+      }
+      if (!dniUrl) return "Subí una foto del DNI del responsable.";
+    }
+    if (s === 3) {
+      if (!street.trim()) return "Ingresá la calle del local.";
+      if (!coordsTouched)
+        return "Marcá la ubicación exacta de tu local en el mapa.";
+      if (!acceptedTerms)
+        return "Tenés que aceptar los términos y condiciones para continuar.";
+    }
+    return null;
+  };
+
+  const nextStep = () => {
+    const err = validateStep(step);
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError(null);
+    setStep((s) => s + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const prevStep = () => {
+    setError(null);
+    setStep((s) => s - 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const submit = () => {
     setError(null);
     if (!name.trim() || !phone.trim() || !categorySlug || !street.trim()) {
@@ -177,7 +224,8 @@ export function NewBusinessForm({
         dni_responsable_url: dniUrl,
       });
       if (!r || "error" in r) {
-        const msg = (r as { error: string } | null)?.error ?? "Algo salió mal. Intentá de nuevo.";
+        const msg =
+          (r as { error: string } | null)?.error ?? "Algo salió mal. Intentá de nuevo.";
         setError(msg);
         toast.error(msg);
         return;
@@ -187,243 +235,332 @@ export function NewBusinessForm({
   };
 
   return (
-    <div className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+    <div className="space-y-5">
+      <StepIndicator current={step} />
 
-      <SectionHeader title="Datos del local" />
+      <div className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+        {/* Step 1: Datos básicos */}
+        {step === 1 && (
+          <>
+            <Field label="Nombre del comercio" required>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={80}
+                placeholder="Ej: Pizzería Don Carlos"
+                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+              />
+            </Field>
 
-      <Field label="Nombre del comercio" required>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={80}
-          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-        />
-      </Field>
-
-      <Field label="Categoría" required>
-        <select
-          value={categorySlug}
-          onChange={(e) => setCategorySlug(e.target.value)}
-          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-        >
-          <option value="" disabled>
-            Elegí una…
-          </option>
-          {categories.map((c) => (
-            <option key={c.slug} value={c.slug}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      <Field label="Teléfono de contacto" required>
-        <input
-          type="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="+54 9 3755 ..."
-          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-        />
-        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
-          Lo ven los riders para coordinar el retiro.
-        </span>
-      </Field>
-
-      <SectionHeader title="Verificación de identidad" />
-
-      <Field label="CUIT / CUIL (opcional)">
-        <input
-          type="text"
-          inputMode="numeric"
-          value={cuit}
-          onChange={(e) => setCuit(e.target.value)}
-          placeholder="20-12345678-3"
-          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-        />
-        <div className="flex items-center justify-between mt-1">
-          <span className="text-label-md text-on-surface-variant">
-            Si estás inscripto en AFIP, ingresalo. Si no, podés dejarlo vacío por ahora.
-          </span>
-          {(() => {
-            const digits = cuit.replace(/\D/g, "").length;
-            const valid = digits === 10 || digits === 11;
-            if (digits === 0) return null;
-            return (
-              <span
-                className={`text-label-md font-semibold shrink-0 ml-2 ${
-                  valid ? "text-success" : "text-on-surface-variant"
-                }`}
+            <Field label="Categoría" required>
+              <select
+                value={categorySlug}
+                onChange={(e) => setCategorySlug(e.target.value)}
+                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
               >
-                {valid ? "✓" : `${digits} dígitos`}
+                <option value="" disabled>
+                  Elegí una…
+                </option>
+                {categories.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Teléfono de contacto" required>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+54 9 3755 ..."
+                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+              />
+              <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+                Lo ven los riders para coordinar el retiro.
               </span>
-            );
-          })()}
-        </div>
-      </Field>
+            </Field>
+          </>
+        )}
 
-      <div>
-        <ImageUploader
-          bucket="documents"
-          folder={`${userId}/business-dni`}
-          value={dniUrl}
-          onChange={setDniUrl}
-          label="DNI del responsable (frente) *"
-          aspect="wide"
-        />
-        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
-          Foto nítida con todos los datos legibles, sin reflejos ni partes tapadas.
-        </span>
-      </div>
+        {/* Step 2: Verificación de identidad */}
+        {step === 2 && (
+          <>
+            <p className="text-body-sm text-on-surface-variant">
+              Necesitamos verificar tu identidad para activar el comercio.
+              Estos datos quedan seguros y solo los usa el equipo de Piki.
+            </p>
 
-      <SectionHeader title="Ubicación del local" />
+            <Field label="CUIT / CUIL (opcional)">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={cuit}
+                onChange={(e) => setCuit(e.target.value)}
+                placeholder="20-12345678-3"
+                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+              />
+              <div className="flex items-center justify-between mt-1">
+                <span className="text-label-md text-on-surface-variant">
+                  Si estás inscripto en AFIP, ingresalo. Si no, podés dejarlo vacío por ahora.
+                </span>
+                {(() => {
+                  const digits = cuit.replace(/\D/g, "").length;
+                  const valid = digits === 10 || digits === 11;
+                  if (digits === 0) return null;
+                  return (
+                    <span
+                      className={`text-label-md font-semibold shrink-0 ml-2 ${
+                        valid ? "text-success" : "text-on-surface-variant"
+                      }`}
+                    >
+                      {valid ? "✓" : `${digits} dígitos`}
+                    </span>
+                  );
+                })()}
+              </div>
+            </Field>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div className="col-span-2">
-          <Field label="Calle" required>
-            <input
-              value={street}
-              onChange={(e) => setStreet(e.target.value)}
-              className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-            />
-          </Field>
-        </div>
-        <div className="col-span-1">
-          <Field label="Número">
-            <input
-              value={number}
-              onChange={(e) => setNumber(e.target.value)}
-              className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-            />
-          </Field>
-        </div>
-      </div>
-
-      <Field label="Barrio">
-        <input
-          value={neighborhood}
-          onChange={(e) => setNeighborhood(e.target.value)}
-          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-        />
-      </Field>
-
-      <div className="space-y-2">
-        <div className="bg-surface-container-low rounded-xl px-3 py-2">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-body-sm min-w-0">
-              <MapPin className="size-4 text-primary shrink-0" />
-              <span className="truncate">
-                {geocoding
-                  ? "Buscando ubicación…"
-                  : coordsFromGeocode
-                    ? "Ubicación detectada — ajustá el pin a la puerta"
-                    : geocodeMiss
-                      ? "No encontramos esa dirección — arrastrá el pin"
-                      : coordsTouched
-                        ? "Ubicación lista"
-                        : "Sin ubicación todavía"}
+            <div>
+              <ImageUploader
+                bucket="documents"
+                folder={`${userId}/business-dni`}
+                value={dniUrl}
+                onChange={setDniUrl}
+                label="DNI del responsable (frente) *"
+                aspect="wide"
+              />
+              <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+                Foto nítida con todos los datos legibles, sin reflejos ni partes tapadas.
               </span>
             </div>
+          </>
+        )}
+
+        {/* Step 3: Ubicación + Finalizar */}
+        {step === 3 && (
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <Field label="Calle" required>
+                  <input
+                    value={street}
+                    onChange={(e) => setStreet(e.target.value)}
+                    placeholder="Ej: Rivadavia"
+                    className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+                  />
+                </Field>
+              </div>
+              <div className="col-span-1">
+                <Field label="Número">
+                  <input
+                    value={number}
+                    onChange={(e) => setNumber(e.target.value)}
+                    placeholder="456"
+                    className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+                  />
+                </Field>
+              </div>
+            </div>
+
+            <Field label="Barrio">
+              <input
+                value={neighborhood}
+                onChange={(e) => setNeighborhood(e.target.value)}
+                placeholder="Ej: Centro"
+                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+              />
+            </Field>
+
+            <div className="space-y-2">
+              <div className="bg-surface-container-low rounded-xl px-3 py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-body-sm min-w-0">
+                    <MapPin className="size-4 text-primary shrink-0" />
+                    <span className="truncate">
+                      {geocoding
+                        ? "Buscando ubicación…"
+                        : coordsFromGeocode
+                          ? "Ubicación detectada — ajustá el pin a la puerta"
+                          : geocodeMiss
+                            ? "No encontramos esa dirección — arrastrá el pin"
+                            : coordsTouched
+                              ? "Ubicación lista"
+                              : "Sin ubicación todavía"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={useMyLocation}
+                    disabled={locating}
+                    className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50"
+                  >
+                    {locating ? "Localizando…" : "Usar mi ubicación"}
+                  </button>
+                </div>
+                <p className="text-label-md text-on-surface-variant mt-1">
+                  Es la ubicación desde donde sale cada pedido. Asegurate que el pin
+                  esté en la puerta del local.
+                </p>
+              </div>
+              <LocationPicker
+                lat={coords.lat}
+                lng={coords.lng}
+                onChange={(p) => {
+                  setCoords(p);
+                  setCoordsFromGeocode(false);
+                  setCoordsTouched(true);
+                  setGeocodeMiss(false);
+                }}
+              />
+            </div>
+
+            <Field label="Descripción (opcional)">
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                maxLength={300}
+                placeholder="Contales a tus clientes qué ofrecés, tu especialidad, horarios habituales…"
+                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md resize-y"
+              />
+            </Field>
+
+            <div className="bg-surface-container-low rounded-2xl px-4 py-3 text-body-sm text-on-surface-variant space-y-1">
+              <p className="font-semibold text-on-surface">
+                💳 Solo aceptamos Mercado Pago por ahora
+              </p>
+              <p>
+                Durante esta primera etapa de la plataforma los pedidos se cobran
+                exclusivamente por Mercado Pago. Necesitás conectar tu cuenta de MP
+                desde el panel una vez que te activemos.{" "}
+                <strong className="text-on-surface">
+                  Próximamente habilitaremos el pago en efectivo.
+                </strong>
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2 text-body-sm">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-1 accent-primary"
+              />
+              <span>
+                Acepto los{" "}
+                <a
+                  href="/legales/terminos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary font-semibold underline"
+                >
+                  Términos y Condiciones
+                </a>{" "}
+                y la{" "}
+                <a
+                  href="/legales/privacidad"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary font-semibold underline"
+                >
+                  Política de Privacidad
+                </a>
+                . Entiendo que la comisión es del{" "}
+                <strong>8% bonificado los primeros 3 meses</strong> desde la
+                activación, y <strong>15%</strong> después, descontada
+                automáticamente de cada pedido.
+              </span>
+            </label>
+          </>
+        )}
+
+        {error ? (
+          <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
+            {error}
+          </p>
+        ) : null}
+
+        <div className={`flex gap-3 ${step > 1 ? "justify-between" : ""}`}>
+          {step > 1 && (
             <button
               type="button"
-              onClick={useMyLocation}
-              disabled={locating}
-              className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50"
+              onClick={prevStep}
+              className="flex items-center gap-1 text-body-md font-semibold text-on-surface-variant hover:text-on-surface transition-colors px-1 py-1"
             >
-              {locating ? "Localizando…" : "Usar mi ubicación"}
+              <ChevronLeft className="size-4" />
+              Volver
             </button>
-          </div>
-          <p className="text-label-md text-on-surface-variant mt-1">
-            Es la ubicación desde donde sale cada pedido. Asegurate que el pin
-            esté en la puerta del local.
-          </p>
+          )}
+          {step < STEPS.length ? (
+            <button
+              type="button"
+              onClick={nextStep}
+              className="flex-1 bg-primary text-on-primary font-bold py-3 rounded-full"
+            >
+              Siguiente
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={submit}
+              disabled={pending || !acceptedTerms}
+              className="flex-1 bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
+            >
+              {pending && <Loader2 className="size-4 animate-spin" />}
+              Enviar para revisión
+            </button>
+          )}
         </div>
-        <LocationPicker
-          lat={coords.lat}
-          lng={coords.lng}
-          onChange={(p) => {
-            setCoords(p);
-            setCoordsFromGeocode(false);
-            setCoordsTouched(true);
-            setGeocodeMiss(false);
-          }}
-        />
       </div>
+    </div>
+  );
+}
 
-      <SectionHeader title="Sobre el local (opcional)" />
-
-      <Field label="Descripción">
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={3}
-          maxLength={300}
-          className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md resize-y"
-        />
-      </Field>
-
-      <div className="bg-surface-container-low rounded-2xl px-4 py-3 text-body-sm text-on-surface-variant space-y-1">
-        <p className="font-semibold text-on-surface">
-          💳 Solo aceptamos Mercado Pago por ahora
-        </p>
-        <p>
-          Durante esta primera etapa de la plataforma los pedidos se cobran
-          exclusivamente por Mercado Pago. Necesitás conectar tu cuenta de MP
-          desde el panel una vez que te activemos.{" "}
-          <strong className="text-on-surface">
-            Próximamente habilitaremos el pago en efectivo.
-          </strong>
-        </p>
-      </div>
-
-      <label className="flex items-start gap-2 text-body-sm">
-        <input
-          type="checkbox"
-          checked={acceptedTerms}
-          onChange={(e) => setAcceptedTerms(e.target.checked)}
-          className="mt-1 accent-primary"
-        />
-        <span>
-          Acepto los{" "}
-          <a
-            href="/legales/terminos"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary font-semibold underline"
-          >
-            Términos y Condiciones
-          </a>{" "}
-          y la{" "}
-          <a
-            href="/legales/privacidad"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary font-semibold underline"
-          >
-            Política de Privacidad
-          </a>
-          . Entiendo que la comisión es del{" "}
-          <strong>8% bonificado los primeros 3 meses</strong> desde la
-          activación, y <strong>15%</strong> después, descontada
-          automáticamente de cada pedido.
-        </span>
-      </label>
-
-      {error ? (
-        <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
-          {error}
-        </p>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={submit}
-        disabled={pending || !acceptedTerms}
-        className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
-      >
-        {pending && <Loader2 className="size-4 animate-spin" />}
-        Enviar para revisión
-      </button>
+function StepIndicator({ current }: { current: number }) {
+  return (
+    <div className="flex items-start px-1">
+      {STEPS.map((s, i) => {
+        const n = i + 1;
+        const done = n < current;
+        const active = n === current;
+        return (
+          <div key={n} className="flex items-start flex-1">
+            <div className="flex flex-col items-center gap-1 shrink-0 w-16">
+              <div
+                className={`size-7 rounded-full flex items-center justify-center text-label-sm font-bold transition-all duration-300 ${
+                  done
+                    ? "bg-success text-white"
+                    : active
+                      ? "bg-primary text-on-primary"
+                      : "bg-surface-container-high text-on-surface-variant"
+                }`}
+              >
+                {done ? "✓" : n}
+              </div>
+              <span
+                className={`text-label-sm text-center leading-tight ${
+                  active
+                    ? "text-primary font-semibold"
+                    : done
+                      ? "text-on-surface-variant"
+                      : "text-on-surface-variant/50"
+                }`}
+              >
+                {s.label}
+              </span>
+            </div>
+            {n < STEPS.length && (
+              <div
+                className={`flex-1 h-0.5 mt-3.5 transition-colors duration-300 ${
+                  done ? "bg-success" : "bg-outline-variant/40"
+                }`}
+              />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -445,16 +582,5 @@ function Field({
       </span>
       {children}
     </label>
-  );
-}
-
-function SectionHeader({ title }: { title: string }) {
-  return (
-    <div className="flex items-center gap-3 pt-2">
-      <span className="text-label-md font-bold uppercase tracking-wider text-primary shrink-0">
-        {title}
-      </span>
-      <span className="flex-1 h-px bg-outline-variant/40" />
-    </div>
   );
 }
