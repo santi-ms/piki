@@ -50,19 +50,19 @@ function AppFooter() {
   return (
     <footer className="mt-12 border-t border-outline-variant/40 px-6 py-6">
       <nav className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-label-md text-on-surface-variant">
-        <Link href="/sobre" className="hover:text-on-surface">
+        <Link href="/sobre" className="hover:text-on-surface transition-colors duration-150">
           Sobre Piki
         </Link>
-        <Link href="/contacto" className="hover:text-on-surface">
+        <Link href="/contacto" className="hover:text-on-surface transition-colors duration-150">
           Contacto
         </Link>
-        <Link href="/legales/terminos" className="hover:text-on-surface">
+        <Link href="/legales/terminos" className="hover:text-on-surface transition-colors duration-150">
           Términos
         </Link>
-        <Link href="/legales/privacidad" className="hover:text-on-surface">
+        <Link href="/legales/privacidad" className="hover:text-on-surface transition-colors duration-150">
           Privacidad
         </Link>
-        <Link href="/perfil/soporte" className="hover:text-on-surface">
+        <Link href="/perfil/soporte" className="hover:text-on-surface transition-colors duration-150">
           Soporte
         </Link>
       </nav>

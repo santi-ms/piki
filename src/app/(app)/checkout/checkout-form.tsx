@@ -720,7 +720,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                   max={toLocal(maxScheduled)}
                   step={900}
                   onChange={(e) => setScheduledLocal(e.target.value)}
-                  className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+                  className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md"
                 />
               </label>
               <p className="text-label-md text-on-surface-variant mt-1">
@@ -760,7 +760,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
               value={couponInput}
               onChange={(e) => setCouponInput(e.target.value)}
               placeholder="Ej: PIKI10"
-              className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md uppercase"
+              className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md uppercase"
             />
             <button
               type="button"
@@ -795,7 +795,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
           placeholder="Sin cebolla, dejar en portería, etc."
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
+          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md resize-none"
         />
       </Section>
 
@@ -999,7 +999,7 @@ function Input({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+        className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md"
       />
     </label>
   );

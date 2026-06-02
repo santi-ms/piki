@@ -18,7 +18,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Piki — Delivery en Oberá, Misiones | Comida, farmacia, súper",
+    default: "Piki · Delivery en Oberá, Misiones | Comida, farmacia, súper",
     template: "%s · Piki",
   },
   description:
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     siteName: "Piki",
     locale: "es_AR",
     url: SITE_URL,
-    title: "Piki — Delivery local en Oberá",
+    title: "Piki · Delivery local en Oberá",
     description:
       "Comida, farmacia, súper y más en 30 minutos. Hecho por y para Oberá.",
     images: [
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Piki — Delivery en Oberá",
+    title: "Piki · Delivery en Oberá",
     description: "Comida, farmacia, súper. 30 minutos. Local.",
     images: [`${SITE_URL}/piki-logo.png`],
   },
