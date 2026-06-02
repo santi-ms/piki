@@ -159,3 +159,101 @@ html { scroll-behavior: smooth; }
   100% { transform: scale(1.4); opacity: 0; }
 }
 .animate-ping-slow { animation: ping-slow 2.5s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+/* ============================================================
+   Piki Motion System
+   Basado en Emil Kowalski's design engineering philosophy:
+   - Solo animamos transform y opacity (GPU, sin layout/paint)
+   - Ease-out para entradas (sensación de velocidad inmediata)
+   - Duraciones < 300ms en UI interactiva
+   - Nunca scale(0) — siempre desde scale(0.85) o superior
+   ============================================================ */
+
+:root {
+  --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Feedback táctil global en todos los botones presionables */
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+/* Transición suave para el scale — solo transform, nunca "all" */
+button:not(:disabled) {
+  transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+
+/* Hover solo en dispositivos con mouse real */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover {
+    opacity: 0.92;
+  }
+}
+
+/* Respeto por prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Animaciones reutilizables ── */
+
+/* Contador de cantidad — pulse al cambiar */
+@keyframes qty-bump {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.animate-qty-bump {
+  animation: qty-bump 220ms var(--ease-spring);
+}
+
+/* Entrada del counter +/- al agregar el primer item */
+@keyframes counter-enter {
+  from { transform: scale(0.6); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+.animate-counter-enter {
+  animation: counter-enter 280ms var(--ease-spring) forwards;
+}
+
+/* Cards y elementos entrando desde abajo */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  opacity: 0;
+  animation: fade-up 300ms var(--ease-out) forwards;
+}
+
+/* Stagger helper para listas de cards */
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 80ms; }
+.stagger-3 { animation-delay: 120ms; }
+.stagger-4 { animation-delay: 160ms; }
+.stagger-5 { animation-delay: 200ms; }
+.stagger-6 { animation-delay: 240ms; }
+
+/* ── Business card hover ── */
+.piki-business-card {
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+.piki-business-card-img {
+  transition: transform 350ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .piki-business-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0px 12px 32px rgba(0, 0, 0, 0.10);
+  }
+  .piki-business-card:hover .piki-business-card-img {
+    transform: scale(1.05);
+  }
+}
+.piki-business-card:active {
+  transform: scale(0.99);
+}

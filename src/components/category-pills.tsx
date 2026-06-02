@@ -20,12 +20,13 @@ export function CategoryPills({
       <div className="flex gap-3 min-w-max">
         <Link
           href="/inicio"
-          className={`shrink-0 flex flex-col items-center gap-1.5 ${
+          className={`shrink-0 flex flex-col items-center gap-1.5 active:scale-95 transition-transform duration-150 ${
             !active ? "text-primary" : "text-on-surface-variant"
           }`}
+          style={{ transitionTimingFunction: "cubic-bezier(0.23,1,0.32,1)" }}
         >
           <span
-            className={`size-14 rounded-full flex items-center justify-center ${
+            className={`size-14 rounded-full flex items-center justify-center transition-colors duration-200 ${
               !active
                 ? "bg-primary text-on-primary"
                 : "bg-surface-container-high"
@@ -42,12 +43,13 @@ export function CategoryPills({
             <Link
               key={cat.id}
               href={`/inicio?cat=${cat.slug}`}
-              className={`shrink-0 flex flex-col items-center gap-1.5 ${
+              className={`shrink-0 flex flex-col items-center gap-1.5 active:scale-95 transition-transform duration-150 ${
                 isActive ? "text-primary" : "text-on-surface-variant"
               }`}
+              style={{ transitionTimingFunction: "cubic-bezier(0.23,1,0.32,1)" }}
             >
               <span
-                className={`size-14 rounded-full flex items-center justify-center transition-colors ${
+                className={`size-14 rounded-full flex items-center justify-center transition-colors duration-200 ${
                   isActive
                     ? "bg-primary text-on-primary"
                     : "bg-surface-container-high hover:bg-surface-container-highest"
