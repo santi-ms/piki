@@ -114,11 +114,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.text-headline-xl { font-size: 32px; font-weight: 700; line-height: 40px; letter-spacing: -0.02em; }
-.text-headline-lg { font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: -0.01em; }
-.text-headline-md { font-size: 20px; font-weight: 600; line-height: 28px; }
-.text-body-lg { font-size: 18px; font-weight: 400; line-height: 26px; }
-.text-body-md { font-size: 16px; font-weight: 400; line-height: 24px; }
+.text-headline-xl { font-size: 32px; font-weight: 700; line-height: 40px; letter-spacing: -0.02em; text-wrap: balance; }
+.text-headline-lg { font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: -0.01em; text-wrap: balance; }
+.text-headline-md { font-size: 20px; font-weight: 600; line-height: 28px; text-wrap: balance; }
+.text-body-lg { font-size: 18px; font-weight: 400; line-height: 26px; text-wrap: pretty; }
+.text-body-md { font-size: 16px; font-weight: 400; line-height: 24px; text-wrap: pretty; }
 .text-body-sm { font-size: 14px; font-weight: 400; line-height: 20px; }
 .text-label-md { font-size: 12px; font-weight: 600; line-height: 16px; }
 
@@ -148,11 +148,11 @@ html { scroll-behavior: smooth; }
   height: auto;
 }
 
-@keyframes bounce-slow {
+@keyframes float-slow {
   0%, 100% { transform: translateY(0) rotate(-6deg); }
-  50% { transform: translateY(-10px) rotate(-6deg); }
+  50% { transform: translateY(-8px) rotate(-6deg); }
 }
-.animate-bounce-slow { animation: bounce-slow 4s ease-in-out infinite; }
+.animate-float-slow { animation: float-slow 4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 
 @keyframes ping-slow {
   0% { transform: scale(1); opacity: 0.6; }
@@ -171,7 +171,7 @@ html { scroll-behavior: smooth; }
 
 :root {
   --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -189,6 +189,19 @@ button:not(:disabled) {
   button:not(:disabled):hover {
     opacity: 0.92;
   }
+}
+
+/* Focus ring — navegación por teclado (accesibilidad WCAG 2.4.7) */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+/* Inputs tienen su propio borde de foco; usamos glow en lugar de outline */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
 /* Respeto por prefers-reduced-motion */

@@ -69,12 +69,12 @@ export function ProductCard({
           </span>
         ) : inCart ? (
           /* Counter +/- — entra con spring animation */
-          <div className="flex items-center gap-2 bg-primary-container/20 rounded-full p-1 animate-counter-enter">
+          <div className="flex items-center gap-1.5 bg-primary-container/20 rounded-full p-1 animate-counter-enter">
             <button
               type="button"
               onClick={() => dec(product.id)}
               aria-label="Quitar uno"
-              className="size-8 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center"
+              className="size-10 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center"
             >
               <Minus className="size-4" />
             </button>
@@ -91,7 +91,7 @@ export function ProductCard({
               type="button"
               onClick={() => inc(product.id)}
               aria-label="Agregar uno"
-              className="size-8 rounded-full bg-primary text-on-primary flex items-center justify-center"
+              className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center"
             >
               <Plus className="size-4" />
             </button>

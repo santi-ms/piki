@@ -115,11 +115,11 @@ export default function CartPage() {
                 {formatARS(item.price)} c/u
               </p>
             </div>
-            <div className="flex items-center gap-2 bg-surface-container rounded-full p-1">
+            <div className="flex items-center gap-1.5 bg-surface-container rounded-full p-1">
               <button
                 type="button"
                 onClick={() => dec(item.productId)}
-                className="size-8 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center"
+                className="size-10 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center"
                 aria-label="Quitar uno"
               >
                 <Minus className="size-4" />
@@ -130,7 +130,7 @@ export default function CartPage() {
               <button
                 type="button"
                 onClick={() => inc(item.productId)}
-                className="size-8 rounded-full bg-primary text-on-primary flex items-center justify-center"
+                className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center"
                 aria-label="Agregar uno"
               >
                 <Plus className="size-4" />
@@ -175,7 +175,7 @@ export default function CartPage() {
           href="/checkout"
           className="flex-1 bg-primary text-on-primary px-5 py-3 rounded-full text-body-md font-bold text-center"
         >
-          Continuar
+          Ir al checkout
         </Link>
       </div>
       <p className="text-label-md text-center text-on-surface-variant mt-3">
