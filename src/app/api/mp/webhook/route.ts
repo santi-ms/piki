@@ -112,6 +112,9 @@ export async function POST(req: NextRequest) {
     }
 
     // ── 4. Actualizar el pedido ───────────────────────────────────────────────
+    // Solo actualizamos si la orden sigue en pending_payment. Si fue
+    // cancelada automáticamente (pg_cron tras 45 min) y el cliente paga
+    // después, ignoramos el webhook — no resucitamos una orden cancelada.
     const { data: order } = await admin
       .from("orders")
       .update({
@@ -122,6 +125,7 @@ export async function POST(req: NextRequest) {
       })
       .eq("id", orderId)
       .eq("payment_method", "mercadopago")
+      .eq("status", "pending_payment")
       .select("id, status, payment_status")
       .maybeSingle();
 

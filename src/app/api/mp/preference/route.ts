@@ -21,7 +21,9 @@ export async function POST(req: NextRequest) {
 
     const admin = getAdminClient();
 
-    // Obtener el pedido con datos del comercio e items
+    // Obtener el pedido con datos del comercio e items.
+    // Solo aceptamos órdenes en pending_payment — si fue cancelada
+    // (auto-cancel tras 45 min u otro motivo) no generamos preferencia.
     const { data: order, error: orderErr } = await admin
       .from("orders")
       .select(
@@ -34,6 +36,7 @@ export async function POST(req: NextRequest) {
       .eq("id", orderId)
       .eq("customer_id", user.id)
       .eq("payment_method", "mercadopago")
+      .eq("status", "pending_payment")
       .maybeSingle();
 
     if (orderErr || !order) {
