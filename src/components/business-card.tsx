@@ -30,7 +30,7 @@ export function BusinessCard(props: BusinessCardProps) {
   return (
     <Link
       href={`/comercio/${slug}`}
-      className="group block bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden hover:-translate-y-0.5 transition-transform"
+      className="piki-business-card group block bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden"
     >
       <div className="relative aspect-[16/9] bg-surface-container-high overflow-hidden">
         {coverUrl ? (
@@ -39,7 +39,7 @@ export function BusinessCard(props: BusinessCardProps) {
             alt={name}
             fill
             sizes="(min-width:768px) 33vw, 100vw"
-            className="object-cover group-hover:scale-[1.03] transition-transform duration-300"
+            className="piki-business-card-img object-cover"
           />
         ) : null}
         {!isOpen && (

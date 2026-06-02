@@ -61,13 +61,15 @@ export function ProductCard({
           {formatARS(product.price)}
         </p>
       </div>
+
       <div className="shrink-0">
         {!isOpen ? (
           <span className="text-label-md text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-full">
             Cerrado
           </span>
         ) : inCart ? (
-          <div className="flex items-center gap-2 bg-primary-container/20 rounded-full p-1">
+          /* Counter +/- — entra con spring animation */
+          <div className="flex items-center gap-2 bg-primary-container/20 rounded-full p-1 animate-counter-enter">
             <button
               type="button"
               onClick={() => dec(product.id)}
@@ -76,9 +78,15 @@ export function ProductCard({
             >
               <Minus className="size-4" />
             </button>
-            <span className="text-body-md font-bold text-on-surface w-5 text-center">
+
+            {/* key={quantity} → React remonta el span → re-dispara el bump */}
+            <span
+              key={inCart.quantity}
+              className="text-body-md font-bold text-on-surface w-5 text-center animate-qty-bump"
+            >
               {inCart.quantity}
             </span>
+
             <button
               type="button"
               onClick={() => inc(product.id)}
@@ -99,7 +107,10 @@ export function ProductCard({
                 imageUrl: product.image_url,
               })
             }
-            className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-105 transition"
+            /* active:scale-[0.97] ya está en el global, pero override
+               para este botón específico que tiene hover:scale-105 */
+            className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-110 active:scale-95 transition-transform duration-150"
+            style={{ transitionTimingFunction: "cubic-bezier(0.23,1,0.32,1)" }}
             aria-label={`Agregar ${product.name} al carrito`}
           >
             <Plus className="size-5" />
