@@ -19,6 +19,7 @@ import { OrderTrackingMap } from "@/components/order-tracking-map";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import {
   CustomerCancelMenu,
+  MpPaymentBanner,
   NewOrderBanner,
   OrderEta,
   OrderRealtimeWatcher,
@@ -72,10 +73,10 @@ const STATUS_LABEL: Record<string, { label: string; description: string }> = {
 
 export default async function OrderDetailPage(props: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ nuevo?: string }>;
+  searchParams: Promise<{ nuevo?: string; pago?: string }>;
 }) {
   const { id } = await props.params;
-  const { nuevo } = await props.searchParams;
+  const { nuevo, pago } = await props.searchParams;
   const [order, rating, me] = await Promise.all([
     getMyOrder(id),
     getMyOrderRating(id),
@@ -125,6 +126,7 @@ export default async function OrderDetailPage(props: {
         orderId={order.id}
         total={Number(order.total)}
       />
+      <MpPaymentBanner pago={pago} />
 
       <OrderEta
         status={order.status as string}

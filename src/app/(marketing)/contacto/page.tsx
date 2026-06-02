@@ -28,8 +28,8 @@ export default function ContactoPage() {
           <ContactCard
             icon={<Phone className="size-5" />}
             label="WhatsApp"
-            value="+54 9 3756 630607"
-            href="https://wa.me/5493756630607"
+            value="+54 9 3764 993746"
+            href="https://wa.me/5493764993746"
           />
           <ContactCard
             icon={<Clock className="size-5" />}

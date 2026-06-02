@@ -199,6 +199,66 @@ export function NewOrderBanner({
   );
 }
 
+// Banner que se muestra cuando el cliente vuelve desde MercadoPago.
+// MP redirige a ?pago=ok (auto, si auto_return=approved), ?pago=error o
+// ?pago=pendiente. El status de la orden puede seguir en pending_payment
+// mientras el webhook no llegó, así que este banner evita confusión.
+export function MpPaymentBanner({ pago }: { pago?: string }) {
+  const [visible, setVisible] = useState(Boolean(pago));
+
+  useEffect(() => {
+    if (pago !== "ok") return;
+    const t = setTimeout(() => setVisible(false), 10000);
+    return () => clearTimeout(t);
+  }, [pago]);
+
+  if (!pago || !visible) return null;
+
+  if (pago === "ok") {
+    return (
+      <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-4 mb-4">
+        <p className="text-body-md font-semibold text-primary">
+          ¡Pago recibido!
+        </p>
+        <p className="text-body-sm text-on-surface-variant mt-0.5">
+          Estamos confirmando tu pago con Mercado Pago. El comercio lo va a
+          recibir en unos instantes.
+        </p>
+      </div>
+    );
+  }
+
+  if (pago === "pendiente") {
+    return (
+      <div className="bg-tertiary-container/20 border border-tertiary/30 rounded-2xl p-4 mb-4">
+        <p className="text-body-md font-semibold text-on-surface">
+          Pago en proceso
+        </p>
+        <p className="text-body-sm text-on-surface-variant mt-0.5">
+          Mercado Pago está procesando tu pago. Te notificamos cuando se
+          confirme.
+        </p>
+      </div>
+    );
+  }
+
+  if (pago === "error") {
+    return (
+      <div className="bg-error-container/20 border border-error/30 rounded-2xl p-4 mb-4">
+        <p className="text-body-md font-semibold text-error">
+          El pago no se completó
+        </p>
+        <p className="text-body-sm text-on-surface-variant mt-0.5">
+          Hubo un problema con Mercado Pago. Podés intentarlo de nuevo desde el
+          carrito.
+        </p>
+      </div>
+    );
+  }
+
+  return null;
+}
+
 function formatMins(mins: number): string {
   const n = Math.max(1, Math.round(mins));
   if (n < 60) return `${n} min`;
