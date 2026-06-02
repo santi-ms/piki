@@ -12,6 +12,7 @@ import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminDashboard(props: {
   params: Promise<{ slug: string }>;
@@ -102,17 +103,39 @@ export default async function AdminDashboard(props: {
     );
   }
 
+  const supabase = await createClient();
   const adminClient = getAdminClient();
-  const [stats, activeOrders, settingRow] = await Promise.all([
-    getBusinessTodayStats(business.id),
-    getBusinessOrders(business.id, "active"),
-    adminClient
-      .from("platform_settings")
-      .select("value")
-      .eq("key", "pre_launch_mode")
-      .maybeSingle(),
-  ]);
+  const [stats, activeOrders, settingRow, mpRow, productCountRow, hoursCountRow] =
+    await Promise.all([
+      getBusinessTodayStats(business.id),
+      getBusinessOrders(business.id, "active"),
+      adminClient
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "pre_launch_mode")
+        .maybeSingle(),
+      adminClient
+        .from("businesses")
+        .select("mp_user_id")
+        .eq("id", business.id)
+        .maybeSingle(),
+      supabase
+        .from("products")
+        .select("id", { count: "exact", head: true })
+        .eq("business_id", business.id),
+      supabase
+        .from("business_hours")
+        .select("id", { count: "exact", head: true })
+        .eq("business_id", business.id),
+    ]);
   const preLaunch = settingRow.data?.value === true;
+  const hasMp = Boolean(
+    (mpRow.data as { mp_user_id?: number | null } | null)?.mp_user_id,
+  );
+  const hasCover = Boolean(business.cover_url);
+  const hasProducts = (productCountRow.count ?? 0) > 0;
+  const hasHours = (hoursCountRow.count ?? 0) > 0;
+  const allReady = hasMp && hasCover && hasProducts && hasHours;
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-5xl mx-auto">
@@ -127,6 +150,57 @@ export default async function AdminDashboard(props: {
           preLaunch={preLaunch}
         />
       ) : null}
+
+      {/* Banner: sin MP conectado */}
+      {business.status === "active" && !hasMp && (
+        <div className="mb-4 bg-error-container rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-body-md font-semibold text-on-error-container">
+              Sin Mercado Pago conectado
+            </p>
+            <p className="text-body-sm text-on-error-container/80">
+              No podés cobrar pedidos hasta vincular tu cuenta de Mercado Pago.
+            </p>
+          </div>
+          <Link
+            href={`/admin/${slug}/configuracion`}
+            className="shrink-0 self-start sm:self-auto bg-error text-on-error font-semibold px-4 py-2 rounded-full text-body-sm"
+          >
+            Conectar ahora
+          </Link>
+        </div>
+      )}
+
+      {/* Checklist de setup */}
+      {business.status === "active" && !allReady && (
+        <div className="mb-6 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+          <p className="text-headline-md font-semibold mb-3">
+            Completá tu perfil
+          </p>
+          <ul className="space-y-2.5">
+            <SetupItem
+              done={hasMp}
+              label="Conectar Mercado Pago"
+              href={`/admin/${slug}/configuracion`}
+            />
+            <SetupItem
+              done={hasCover}
+              label="Agregar imagen de portada"
+              href={`/admin/${slug}/configuracion`}
+            />
+            <SetupItem
+              done={hasProducts}
+              label="Cargar al menos un producto"
+              href={`/admin/${slug}/menu`}
+            />
+            <SetupItem
+              done={hasHours}
+              label="Configurar horarios de atención"
+              href={`/admin/${slug}/configuracion`}
+            />
+          </ul>
+        </div>
+      )}
 
       <div className="mb-6">
         <p className="text-label-md text-on-surface-variant">
@@ -289,5 +363,49 @@ function StatusBadge({ status }: { status: string }) {
     >
       {STATUS_LABEL[status] ?? status}
     </span>
+  );
+}
+
+function SetupItem({
+  done,
+  label,
+  href,
+}: {
+  done: boolean;
+  label: string;
+  href: string;
+}) {
+  return (
+    <li className="flex items-center gap-3">
+      <span
+        className={`size-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+          done
+            ? "bg-success/20 text-success"
+            : "border-2 border-outline-variant/60"
+        }`}
+      >
+        {done ? "✓" : ""}
+      </span>
+      {done ? (
+        <span className="text-body-sm text-on-surface-variant line-through">
+          {label}
+        </span>
+      ) : (
+        <Link
+          href={href}
+          className="text-body-sm text-on-surface font-medium hover:text-primary transition-colors duration-150"
+        >
+          {label}
+        </Link>
+      )}
+      {!done && (
+        <Link
+          href={href}
+          className="ml-auto text-label-md font-semibold text-primary shrink-0"
+        >
+          Ir →
+        </Link>
+      )}
+    </li>
   );
 }
