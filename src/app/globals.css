@@ -154,7 +154,6 @@ html { scroll-behavior: smooth; }
 }
 .animate-float-slow {
   animation: float-slow 3.5s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes ping-slow {
