@@ -40,9 +40,10 @@ export default async function LandingPage() {
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      {/* Background blobs */}
-      <div aria-hidden className="absolute inset-0 -z-10">
+    <section className="relative">
+      {/* Background blobs — overflow-hidden aquí para clipear los blobs
+          sin clipear los íconos flotantes del PhoneMockup */}
+      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary-container/25 via-background to-background" />
         <div className="absolute -top-40 -right-40 size-[700px] rounded-full bg-primary/35 blur-3xl" />
         <div className="absolute top-1/3 -left-40 size-[500px] rounded-full bg-primary-container/40 blur-3xl" />
