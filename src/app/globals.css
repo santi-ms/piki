@@ -149,10 +149,13 @@ html { scroll-behavior: smooth; }
 }
 
 @keyframes float-slow {
-  0%, 100% { transform: translateY(0) rotate(-6deg); }
-  50% { transform: translateY(-8px) rotate(-6deg); }
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-10px); }
 }
-.animate-float-slow { animation: float-slow 3.5s ease-in-out infinite; }
+.animate-float-slow {
+  animation: float-slow 3.5s ease-in-out infinite;
+  will-change: transform;
+}
 
 @keyframes ping-slow {
   0% { transform: scale(1); opacity: 0.6; }
