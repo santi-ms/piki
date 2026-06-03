@@ -149,10 +149,8 @@ export function PhoneMockup() {
       <div className="absolute -top-6 -right-6 size-16 rounded-2xl bg-surface-container-lowest shadow-floating rotate-12 flex items-center justify-center text-3xl">
         🍕
       </div>
-      <div className="absolute top-1/3 -left-10 animate-float-slow">
-        <div className="size-14 rounded-2xl bg-surface-container-lowest shadow-floating -rotate-6 flex items-center justify-center text-2xl">
-          🛒
-        </div>
+      <div className="absolute top-1/3 -left-10 size-14 rounded-2xl bg-surface-container-lowest shadow-floating -rotate-6 flex items-center justify-center text-2xl">
+        🛒
       </div>
       <div className="absolute -bottom-4 -right-10 size-16 rounded-2xl bg-tertiary-container text-on-tertiary-container shadow-floating rotate-6 flex items-center justify-center text-2xl">
         💊
