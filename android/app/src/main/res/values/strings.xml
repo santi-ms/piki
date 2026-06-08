@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Piki</string>
+    <string name="title_activity_main">Piki</string>
+    <string name="package_name">ar.piki.app</string>
+    <string name="custom_url_scheme">ar.piki.app</string>
+</resources>
