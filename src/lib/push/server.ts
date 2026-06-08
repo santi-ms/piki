@@ -1,6 +1,7 @@
 import "server-only";
 import webpush from "web-push";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { sendFcmToUser as _sendFcmToUser, sendFcmToUsers as _sendFcmToUsers } from "./fcm";
 
 export type PushPayload = {
   title: string;
@@ -96,6 +97,12 @@ export async function sendPushToUser(
       .in("id", liveIds);
   }
 
+  // Also send via FCM (Capacitor Android app). Runs in parallel and never
+  // blocks the web-push result — FCM is best-effort on top of web-push.
+  _sendFcmToUser(userId, payload).catch((err) =>
+    console.error("[push] FCM side-channel failed", err),
+  );
+
   return { sent, expired: expiredIds.length, failed };
 }
 
@@ -113,6 +120,10 @@ export async function sendPushToUsers(
       totals.expired += r.expired;
       totals.failed += r.failed;
     }),
+  );
+  // FCM for all users in parallel — separate from web-push result.
+  _sendFcmToUsers(userIds, payload).catch((err) =>
+    console.error("[push] FCM broadcast failed", err),
   );
   return totals;
 }

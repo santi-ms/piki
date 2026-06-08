@@ -15,16 +15,28 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "es-AR",
     icons: [
       {
-        src: "/piki-logo.png",
-        sizes: "1080x1080",
+        src: "/icon-192.png",
+        sizes: "192x192",
         type: "image/png",
         purpose: "any",
+      },
+      {
+        src: "/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
       {
         src: "/piki-logo.png",
         sizes: "1080x1080",
         type: "image/png",
-        purpose: "maskable",
+        purpose: "any",
       },
     ],
     categories: ["food", "shopping", "business"],

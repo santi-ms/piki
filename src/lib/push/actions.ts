@@ -56,6 +56,30 @@ export async function unsubscribePushAction(endpoint: string) {
   return { ok: true } as const;
 }
 
+// Register (or refresh) an FCM token for the calling user.
+// Called by the Capacitor app right after PushNotifications.register() resolves.
+export async function registerFcmTokenAction(token: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión." };
+  if (!token) return { error: "Token FCM vacío." };
+
+  // Upsert by token so re-installs / token refreshes don't create duplicates.
+  const { error } = await supabase.from("fcm_tokens").upsert(
+    {
+      user_id: user.id,
+      token,
+      platform: "android",
+      last_used_at: new Date().toISOString(),
+    },
+    { onConflict: "token" },
+  );
+  if (error) return { error: error.message };
+  return { ok: true } as const;
+}
+
 // Send a test push to the current user. Used by the UI's 'Probar' button so
 // they can verify the subscription is live before any real event happens.
 export async function sendTestPushAction() {

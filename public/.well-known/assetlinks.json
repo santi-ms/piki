@@ -5,7 +5,7 @@
       "namespace": "android_app",
       "package_name": "ar.piki.app",
       "sha256_cert_fingerprints": [
-        "REEMPLAZAR_CON_EL_FINGERPRINT_DE_PWABUILDER"
+        "REEMPLAZAR_CON_HUELLA_SHA256_DEL_KEYSTORE"
       ]
     }
   }

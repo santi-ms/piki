@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "689446746301",
+    "project_id": "piki-91332",
+    "storage_bucket": "piki-91332.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:689446746301:android:3033d48411fc74df7d5fd4",
+        "android_client_info": {
+          "package_name": "ar.piki.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDvkxcRKT1zB82UIn5Od5hJmjKBQe5x5c8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
