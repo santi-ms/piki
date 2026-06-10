@@ -44,6 +44,7 @@ import {
   RotateCcw,
   Sparkles,
   Navigation,
+  MessageCircle,
 } from "lucide-react";
 
 export {
@@ -92,6 +93,7 @@ export {
   RotateCcw,
   Sparkles,
   Navigation,
+  MessageCircle,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
