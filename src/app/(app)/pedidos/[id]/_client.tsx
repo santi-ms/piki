@@ -6,14 +6,12 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { cancelOrderAction, rateOrderAction } from "../actions";
 import {
-  Bike,
   Clock,
   Loader2,
   MoreVertical,
   RotateCcw,
   Sparkles,
   Star,
-  Store,
   X,
 } from "@/components/icons";
 import { useCart, type CartItem } from "@/lib/cart-store";
@@ -269,63 +267,26 @@ function formatMins(mins: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
-type EtaConfig = {
-  icon: React.ReactNode;
-  pulsing: boolean;
-  accent: string;
-};
+const STAGES = ["Preparando", "En camino", "Entregado"] as const;
 
-const ETA_CONFIGS: Record<string, EtaConfig> = {
-  pending_payment: {
-    icon: <Clock className="size-5" />,
-    pulsing: false,
-    accent: "bg-surface-container-lowest",
-  },
-  pending_business: {
-    icon: <Store className="size-5" />,
-    pulsing: true,
-    accent: "bg-primary-container/15",
-  },
-  preparing: {
-    icon: <Clock className="size-5" />,
-    pulsing: true,
-    accent: "bg-primary-container/15",
-  },
-  ready_for_pickup: {
-    icon: <Bike className="size-5" />,
-    pulsing: true,
-    accent: "bg-tertiary-container/20",
-  },
-  awaiting_rider: {
-    icon: <Bike className="size-5" />,
-    pulsing: true,
-    accent: "bg-tertiary-container/20",
-  },
-  picked_up: {
-    icon: <Bike className="size-5" />,
-    pulsing: false,
-    accent: "bg-primary-container/15",
-  },
-  in_transit: {
-    icon: <Bike className="size-5" />,
-    pulsing: false,
-    accent: "bg-primary-container/15",
-  },
-};
+function stageIndex(status: string): number {
+  if (status === "delivered") return 2;
+  if (status === "picked_up" || status === "in_transit") return 1;
+  return 0;
+}
 
-const DEFAULT_ETA_CONFIG: EtaConfig = {
-  icon: <Clock className="size-5" />,
-  pulsing: false,
-  accent: "bg-surface-container-lowest",
-};
-
-export function OrderEta({
+// Hero de seguimiento: titular cálido y personalizado + ETA grande + barra
+// de progreso de 3 etapas. Reemplaza al viejo OrderEta y a la tarjeta de
+// estado: concentra el momento emocional del tracking en un solo bloque.
+export function TrackingHero({
   status,
   createdAt,
   acceptedAt,
   prepTimeMinutes,
   distanceKm,
   extraPrepMinutes,
+  riderName,
+  businessName,
 }: {
   status: string;
   createdAt: string;
@@ -333,6 +294,8 @@ export function OrderEta({
   prepTimeMinutes: number | null;
   distanceKm: number | null;
   extraPrepMinutes: number;
+  riderName: string | null;
+  businessName: string | null;
 }) {
   // Inicializa en 0 (matchea SSR), refresca al hidratar.
   const [now, setNow] = useState(0);
@@ -342,76 +305,107 @@ export function OrderEta({
     return () => clearInterval(i);
   }, []);
 
-  if (
-    status === "delivered" ||
-    status === "cancelled" ||
-    status === "rejected_by_business"
-  ) {
-    return null;
-  }
+  if (status === "cancelled" || status === "rejected_by_business") return null;
 
+  const firstName = riderName?.trim().split(" ")[0] || null;
   const prep = (prepTimeMinutes ?? 25) + extraPrepMinutes;
   const distance = distanceKm ?? 2.5;
   const deliveryMins = (distance / 25) * 60;
 
-  let title = "Tiempo estimado";
-  let detail = "";
+  let headline = "Seguimiento del pedido";
+  let eta: string | null = null;
+  let sub: string | null = null;
 
   if (status === "pending_payment") {
-    title = "Esperando pago";
-    detail = "Confirmá el pago para empezar la preparación.";
+    headline = "Confirmá tu pago";
+    sub = "Apenas se acredite, el comercio empieza a preparar.";
   } else if (status === "pending_business") {
-    title = "Esperando confirmación";
-    detail = "El comercio está revisando tu pedido.";
+    headline = businessName
+      ? `Esperando que ${businessName} confirme`
+      : "Esperando confirmación";
+    sub = "Te avisamos apenas acepten el pedido.";
   } else if (status === "preparing") {
-    const start = acceptedAt
-      ? new Date(acceptedAt).getTime()
-      : new Date(createdAt).getTime();
-    const elapsed = (now - start) / 60000;
-    const remaining = Math.max(1, prep + deliveryMins - elapsed);
-    title = `Llega en aprox. ${formatMins(remaining)}`;
-    detail = "El comercio está cocinando tu pedido.";
+    headline = businessName
+      ? `${businessName} está preparando lo tuyo`
+      : "Preparando tu pedido";
+    if (now) {
+      const start = acceptedAt
+        ? new Date(acceptedAt).getTime()
+        : new Date(createdAt).getTime();
+      const elapsed = (now - start) / 60000;
+      const remaining = Math.max(1, prep + deliveryMins - elapsed);
+      eta = `Llega en aprox. ${formatMins(remaining)}`;
+    }
   } else if (status === "ready_for_pickup" || status === "awaiting_rider") {
-    title = "Asignando tu rider…";
-    detail = "Los pedidos en Oberá tienen rider en 2-5 minutos.";
-  } else if (status === "picked_up" || status === "in_transit") {
-    const remaining = Math.max(1, deliveryMins / 2);
-    title = "El rider está en camino";
-    detail = `Llega en ~${formatMins(remaining)}.`;
+    headline = "Buscando un rider para vos";
+    sub = "En Oberá conseguimos rider en 2 a 5 minutos.";
+  } else if (status === "picked_up") {
+    headline = firstName
+      ? `${firstName} ya tiene tu pedido`
+      : "Tu pedido fue retirado";
+    if (now) eta = `Llega en ~${formatMins(Math.max(1, deliveryMins / 2))}`;
+  } else if (status === "in_transit") {
+    headline = firstName
+      ? `${firstName} va camino a tu casa`
+      : "Tu pedido va en camino";
+    if (now) eta = `Llega en ~${formatMins(Math.max(1, deliveryMins / 2))}`;
+  } else if (status === "delivered") {
+    headline = "¡Pedido entregado!";
+    sub = "Esperamos que lo hayas disfrutado.";
   }
 
-  const cfg = ETA_CONFIGS[status] ?? DEFAULT_ETA_CONFIG;
+  const idx = stageIndex(status);
+  const fillPct = idx === 0 ? 34 : idx === 1 ? 72 : 100;
 
   return (
-    <div className="sticky top-2 z-10 mb-4">
-      <section
-        className={`${cfg.accent} border border-outline-variant/30 rounded-2xl p-4 shadow-card flex items-center gap-3`}
-      >
-        {/* Ícono con dot pulsante para estados activos */}
-        <div className="relative shrink-0">
-          <div className="size-10 rounded-full bg-surface-container-lowest/80 text-primary flex items-center justify-center">
-            {cfg.icon}
-          </div>
-          {cfg.pulsing && (
-            <span className="absolute -top-0.5 -right-0.5 flex size-3">
-              <span className="animate-ping-slow absolute inline-flex size-full rounded-full bg-primary opacity-60" />
-              <span className="relative inline-flex size-3 rounded-full bg-primary" />
-            </span>
-          )}
-        </div>
+    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+      <h1 className="text-headline-lg font-bold leading-tight text-balance">
+        {headline}
+      </h1>
+      {eta ? (
+        <p className="text-headline-md font-bold text-primary mt-1">{eta}</p>
+      ) : null}
+      {sub ? (
+        <p className="text-body-md text-on-surface-variant mt-1">{sub}</p>
+      ) : null}
 
-        <div className="min-w-0 flex-1">
-          <p className="text-body-md font-semibold leading-tight">{title}</p>
-          {detail && (
-            <p className="text-body-sm text-on-surface-variant leading-tight mt-0.5">
-              {detail}
-            </p>
-          )}
+      {/* Barra de progreso de 3 etapas */}
+      <div className="mt-5">
+        <div
+          className="h-2 rounded-full bg-surface-container-high overflow-hidden"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={fillPct}
+          aria-label={`Estado: ${STAGES[idx]}`}
+        >
+          <div
+            className={`h-full rounded-full bg-primary transition-[width] duration-700 ease-out ${
+              status === "delivered" ? "" : "animate-progress-pulse"
+            }`}
+            style={{ width: `${fillPct}%` }}
+          />
         </div>
-      </section>
+        <div className="mt-2 flex justify-between text-xs">
+          {STAGES.map((label, i) => (
+            <span
+              key={label}
+              className={
+                i === idx
+                  ? "font-bold text-primary"
+                  : i < idx
+                    ? "text-on-surface font-medium"
+                    : "text-on-surface-variant"
+              }
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+      </div>
 
       {extraPrepMinutes > 0 && status !== "delivered" ? (
-        <div className="bg-tertiary-container/40 border border-tertiary/40 text-on-tertiary-container rounded-2xl p-3 mt-2 flex items-center gap-3">
+        <div className="mt-4 bg-tertiary-container/40 border border-tertiary/40 text-on-tertiary-container rounded-xl p-3 flex items-center gap-3">
           <Clock className="size-5 shrink-0" />
           <p className="text-body-sm leading-tight">
             Llega más tarde de lo previsto, en aprox{" "}
@@ -420,7 +414,7 @@ export function OrderEta({
           </p>
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 

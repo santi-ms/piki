@@ -4,11 +4,10 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Bike,
-  CheckCircle2,
   Clock,
   MapPin,
-  Store,
-  X,
+  MessageCircle,
+  Star,
 } from "@/components/icons";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -23,68 +22,12 @@ import {
   CustomerCancelMenu,
   MpPaymentBanner,
   NewOrderBanner,
-  OrderEta,
   OrderRealtimeWatcher,
   RatingSection,
   RepeatOrderButton,
+  TrackingHero,
 } from "./_client";
 import { OrderHistory } from "./_history";
-
-const STATUS_ICON: Record<string, React.ReactNode> = {
-  pending_payment: <Clock className="size-6" />,
-  pending_business: <Store className="size-6" />,
-  preparing: <Store className="size-6" />,
-  ready_for_pickup: <Bike className="size-6" />,
-  awaiting_rider: <Bike className="size-6" />,
-  picked_up: <Bike className="size-6" />,
-  in_transit: <Bike className="size-6" />,
-  delivered: <CheckCircle2 className="size-6" />,
-  cancelled: <X className="size-6" />,
-  rejected_by_business: <X className="size-6" />,
-};
-
-const STATUS_LABEL: Record<string, { label: string; description: string }> = {
-  pending_payment: {
-    label: "Esperando pago",
-    description: "Confirmá el pago para que el comercio prepare tu pedido.",
-  },
-  pending_business: {
-    label: "Esperando confirmación",
-    description: "El comercio está revisando tu pedido.",
-  },
-  rejected_by_business: {
-    label: "Rechazado",
-    description: "El comercio no pudo aceptar este pedido.",
-  },
-  preparing: {
-    label: "En preparación",
-    description: "El comercio está cocinando lo tuyo.",
-  },
-  ready_for_pickup: {
-    label: "Listo para retirar",
-    description: "Tu pedido espera al rider.",
-  },
-  awaiting_rider: {
-    label: "Buscando rider",
-    description: "Estamos asignando un repartidor.",
-  },
-  picked_up: {
-    label: "El rider lo levantó",
-    description: "En camino al punto de partida.",
-  },
-  in_transit: {
-    label: "En camino",
-    description: "El rider va para tu casa.",
-  },
-  delivered: {
-    label: "Entregado",
-    description: "¡Disfrutalo! Te invitamos a calificar.",
-  },
-  cancelled: {
-    label: "Cancelado",
-    description: "Este pedido fue cancelado.",
-  },
-};
 
 export default async function OrderDetailPage(props: {
   params: Promise<{ id: string }>;
@@ -99,10 +42,6 @@ export default async function OrderDetailPage(props: {
   ]);
   if (!order) notFound();
 
-  const status = STATUS_LABEL[order.status] ?? {
-    label: order.status,
-    description: "",
-  };
   const addr = (order.delivery_address_snapshot ?? {}) as Record<
     string,
     string | number | null
@@ -112,6 +51,21 @@ export default async function OrderDetailPage(props: {
     ? order.business[0]
     : order.business;
   const isTerminal = order.status === "delivered" || order.status === "cancelled";
+
+  // Nombre del rider (si ya hay uno asignado) para el titular personalizado.
+  const riderRel = (Array.isArray(order.rider) ? order.rider[0] : order.rider) as
+    | {
+        user?:
+          | { full_name?: string | null }
+          | { full_name?: string | null }[]
+          | null;
+      }
+    | null
+    | undefined;
+  const riderUser = Array.isArray(riderRel?.user)
+    ? riderRel?.user[0]
+    : riderRel?.user;
+  const riderName = riderUser?.full_name ?? null;
 
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-8 py-6">
@@ -123,14 +77,10 @@ export default async function OrderDetailPage(props: {
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-headline-lg font-bold">
-            Pedido #{order.order_number}
-          </h1>
-          <p className="text-body-sm text-on-surface-variant truncate">
-            En {business?.name}
-          </p>
-        </div>
+        <p className="flex-1 min-w-0 truncate text-body-sm text-on-surface-variant">
+          Pedido #{order.order_number}
+          {business?.name ? ` · ${business.name}` : ""}
+        </p>
         <CustomerCancelMenu orderId={order.id} status={order.status as string} />
       </div>
 
@@ -143,13 +93,24 @@ export default async function OrderDetailPage(props: {
       />
       <MpPaymentBanner pago={pago} />
 
-      <OrderEta
+      <TrackingHero
         status={order.status as string}
         createdAt={order.created_at}
         acceptedAt={order.accepted_at}
         prepTimeMinutes={business?.avg_prep_time_minutes ?? null}
         distanceKm={order.distance_km ? Number(order.distance_km) : null}
         extraPrepMinutes={order.extra_prep_minutes ?? 0}
+        riderName={riderName}
+        businessName={business?.name ?? null}
+      />
+
+      <OrderTrackingMap orderId={order.id} status={order.status as string} />
+
+      <RiderCard
+        order={order}
+        chatHref={
+          me && order.status !== "cancelled" ? "#order-chat" : undefined
+        }
       />
 
       <RatingSection
@@ -190,37 +151,14 @@ export default async function OrderDetailPage(props: {
       ) : null}
 
       {me && order.status !== "cancelled" ? (
-        <OrderChat
-          orderId={order.id}
-          meId={me.id}
-          counterpartName={business?.name ?? "el comercio"}
-        />
-      ) : null}
-
-      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-        <div className="flex items-center gap-3 mb-5">
-          <div
-            className={`size-12 rounded-full flex items-center justify-center shrink-0 ${
-              order.status === "delivered"
-                ? "bg-success/15 text-success"
-                : order.status === "cancelled" || order.status === "rejected_by_business"
-                ? "bg-error-container text-on-error-container"
-                : "bg-primary-container/30 text-primary"
-            }`}
-          >
-            {STATUS_ICON[order.status] ?? <Clock className="size-6" />}
-          </div>
-          <div>
-            <p className="text-headline-md font-semibold">{status.label}</p>
-            <p className="text-body-sm text-on-surface-variant">
-              {status.description}
-            </p>
-          </div>
+        <div id="order-chat" className="scroll-mt-4">
+          <OrderChat
+            orderId={order.id}
+            meId={me.id}
+            counterpartName={business?.name ?? "el comercio"}
+          />
         </div>
-        <OrderTimeline status={order.status as string} />
-      </section>
-
-      <OrderTrackingMap orderId={order.id} status={order.status as string} />
+      ) : null}
 
       {/* Aviso de envío al rider (solo pedidos MP no entregados/cancelados) */}
       {order.payment_method === "mercadopago" &&
@@ -244,8 +182,6 @@ export default async function OrderDetailPage(props: {
             </div>
           </section>
         )}
-
-      <RiderCard order={order} />
 
       <OrderHistory
         createdAt={order.created_at}
@@ -412,7 +348,13 @@ const RIDER_VISIBLE_STATUSES = new Set([
   "delivered",
 ]);
 
-function RiderCard({ order }: { order: OrderWithRider }) {
+function RiderCard({
+  order,
+  chatHref,
+}: {
+  order: OrderWithRider;
+  chatHref?: string;
+}) {
   if (!RIDER_VISIBLE_STATUSES.has(order.status)) return null;
   const rider = Array.isArray(order.rider) ? order.rider[0] : order.rider;
   if (!rider) {
@@ -434,33 +376,49 @@ function RiderCard({ order }: { order: OrderWithRider }) {
   const name = user?.full_name ?? "Tu rider";
   const initial = name.charAt(0).toUpperCase();
   const vehicleLabel = rider.vehicle_type ? VEHICLE_LABEL[rider.vehicle_type] : null;
+  const meta = [vehicleLabel ?? "Rider", rider.vehicle_plate]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 flex items-center gap-3">
+    <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card mb-4 flex items-center gap-4">
       {user?.avatar_url ? (
-        <div className="relative size-12 rounded-full overflow-hidden bg-surface-container-high">
+        <div className="relative size-14 rounded-full overflow-hidden bg-surface-container-high border-2 border-surface-container-lowest shadow-sm shrink-0">
           <Image
             src={user.avatar_url}
             alt={name}
             fill
-            sizes="48px"
+            sizes="56px"
             className="object-cover"
           />
         </div>
       ) : (
-        <div className="size-12 rounded-full bg-primary-container/30 text-primary flex items-center justify-center text-headline-md font-bold">
+        <div className="size-14 rounded-full bg-primary-container/30 text-primary flex items-center justify-center text-headline-md font-bold shrink-0">
           {initial}
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-body-md font-semibold">{name}</p>
-        <p className="text-body-sm text-on-surface-variant">
-          {vehicleLabel ?? "Rider"}
-          {rider.vehicle_plate ? ` · ${rider.vehicle_plate}` : ""}
-          {rider.rating_avg
-            ? ` · ⭐ ${Number(rider.rating_avg).toFixed(1)}`
-            : ""}
+        <p className="text-headline-md font-semibold leading-tight truncate">
+          {name}
+        </p>
+        <p className="text-body-sm text-on-surface-variant flex items-center gap-1.5 mt-0.5">
+          {rider.rating_avg ? (
+            <span className="flex items-center gap-1 text-on-surface font-semibold">
+              <Star className="size-3.5 fill-primary text-primary" />
+              {Number(rider.rating_avg).toFixed(1)}
+            </span>
+          ) : null}
+          {meta ? <span className="truncate">{meta}</span> : null}
         </p>
       </div>
+      {chatHref ? (
+        <a
+          href={chatHref}
+          aria-label={`Enviar mensaje a ${name}`}
+          className="size-12 rounded-full bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface shrink-0"
+        >
+          <MessageCircle className="size-5" />
+        </a>
+      ) : null}
     </section>
   );
 }
@@ -474,61 +432,3 @@ function Row({ label, value }: { label: React.ReactNode; value: React.ReactNode 
   );
 }
 
-const TIMELINE_STEPS: { key: string; label: string; matches: string[] }[] = [
-  { key: "received", label: "Recibido", matches: ["pending_payment", "pending_business"] },
-  { key: "preparing", label: "Preparando", matches: ["preparing"] },
-  { key: "ready", label: "Listo", matches: ["ready_for_pickup", "awaiting_rider"] },
-  { key: "in_transit", label: "En camino", matches: ["picked_up", "in_transit"] },
-  { key: "delivered", label: "Entregado", matches: ["delivered"] },
-];
-
-function OrderTimeline({ status }: { status: string }) {
-  if (status === "cancelled" || status === "rejected_by_business") return null;
-  const activeIdx = TIMELINE_STEPS.findIndex((s) => s.matches.includes(status));
-  return (
-    <ol className="flex items-center justify-between">
-      {TIMELINE_STEPS.map((step, i) => {
-        const done = activeIdx > i;
-        const active = activeIdx === i;
-        return (
-          <li key={step.key} className="flex-1 flex flex-col items-center relative">
-            {i > 0 && (
-              <div
-                className={
-                  "absolute right-1/2 top-3 h-0.5 w-full -z-0 " +
-                  (done || active
-                    ? "bg-primary"
-                    : "bg-outline-variant/60")
-                }
-              />
-            )}
-            <div
-              className={
-                "relative z-10 size-6 rounded-full flex items-center justify-center text-[10px] font-bold " +
-                (done
-                  ? "bg-primary text-on-primary"
-                  : active
-                  ? "bg-primary text-on-primary ring-4 ring-primary/20"
-                  : "bg-surface-container-high text-on-surface-variant")
-              }
-            >
-              {done ? "✓" : i + 1}
-            </div>
-            <span
-              className={
-                "mt-1.5 text-xs text-center " +
-                (active
-                  ? "text-primary font-bold"
-                  : done
-                  ? "text-on-surface"
-                  : "text-on-surface-variant")
-              }
-            >
-              {step.label}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
