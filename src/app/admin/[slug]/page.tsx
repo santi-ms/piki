@@ -6,7 +6,7 @@ import {
   getBusinessOrders,
 } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
-import { ChevronRight } from "@/components/icons";
+import { ChevronRight, ShoppingBag, Wallet } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
@@ -240,11 +240,22 @@ export default async function AdminDashboard(props: {
         <PushToggle label="Avisarme de pedidos nuevos" />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-        <Stat label="Pedidos hoy" value={String(stats.totalOrders)} />
-        <Stat label="Activos" value={String(stats.activeCount)} accent />
-        <Stat label="Entregados" value={String(stats.deliveredCount)} />
-        <Stat label="Recaudado hoy" value={formatARS(stats.payoutToday)} />
+      {/* Métricas principales del día */}
+      <div className="grid grid-cols-2 gap-3 mb-3">
+        <HeroStat
+          label="Pedidos hoy"
+          value={String(stats.totalOrders)}
+          icon={<ShoppingBag className="size-5" />}
+        />
+        <HeroStat
+          label="Recaudado hoy"
+          value={formatARS(stats.payoutToday)}
+          icon={<Wallet className="size-5" />}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3 mb-8">
+        <MiniStat label="Activos" value={String(stats.activeCount)} accent />
+        <MiniStat label="Entregados" value={String(stats.deliveredCount)} />
       </div>
 
       <section>
@@ -280,15 +291,18 @@ export default async function AdminDashboard(props: {
                     <StatusBadge status={o.status as string} />
                   </div>
                   <p className="text-body-sm text-on-surface-variant">
-                    {o.items?.length ?? 0} producto(s) ·{" "}
-                    {new Date(o.created_at).toLocaleTimeString("es-AR", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {o.items?.length ?? 0} producto(s) · {minsAgo(o.created_at)}
                   </p>
-                  <p className="text-body-md font-bold text-primary mt-1">
+                  <p className="text-body-md font-bold text-primary mt-1 mb-3">
                     {formatARS(Number(o.total))}
                   </p>
+                  {/* Progreso del pedido (pendiente → entregado) */}
+                  <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${orderProgress(o.status as string)}%` }}
+                    />
+                  </div>
                 </Link>
               </li>
             ))}
@@ -324,7 +338,29 @@ function NextStepLink({
   );
 }
 
-function Stat({
+function HeroStat({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl p-4 shadow-card bg-surface-container-lowest">
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <p className="text-label-md text-on-surface-variant">{label}</p>
+        <span className="size-8 rounded-full bg-primary-container/20 text-primary flex items-center justify-center shrink-0">
+          {icon}
+        </span>
+      </div>
+      <p className="text-headline-xl font-black leading-none">{value}</p>
+    </div>
+  );
+}
+
+function MiniStat({
   label,
   value,
   accent,
@@ -335,16 +371,47 @@ function Stat({
 }) {
   return (
     <div
-      className={`rounded-2xl p-4 shadow-card ${
+      className={`rounded-2xl p-4 shadow-card flex items-center justify-between gap-2 ${
         accent ? "bg-primary text-on-primary" : "bg-surface-container-lowest"
       }`}
     >
-      <p className={accent ? "text-label-md opacity-90" : "text-label-md text-on-surface-variant"}>
+      <p
+        className={
+          accent
+            ? "text-body-sm opacity-90"
+            : "text-body-sm text-on-surface-variant"
+        }
+      >
         {label}
       </p>
-      <p className="text-headline-lg font-bold">{value}</p>
+      <p className="text-headline-md font-bold">{value}</p>
     </div>
   );
+}
+
+// Progreso del pedido (0-100) según su estado, para la barrita de la card.
+const ORDER_PROGRESS: Record<string, number> = {
+  pending_business: 15,
+  preparing: 40,
+  ready_for_pickup: 60,
+  awaiting_rider: 70,
+  picked_up: 85,
+  in_transit: 92,
+  delivered: 100,
+};
+function orderProgress(status: string): number {
+  return ORDER_PROGRESS[status] ?? 10;
+}
+
+function minsAgo(createdAt: string): string {
+  const mins = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(createdAt).getTime()) / 60_000),
+  );
+  if (mins < 1) return "recién";
+  if (mins < 60) return `hace ${mins} min`;
+  const h = Math.floor(mins / 60);
+  return `hace ${h} h`;
 }
 
 const STATUS_BADGE: Record<string, string> = {
