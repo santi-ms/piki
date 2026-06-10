@@ -95,9 +95,9 @@ function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div aria-hidden className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary-container/30 via-background to-background" />
-        <div className="absolute -top-40 -right-40 size-[680px] rounded-full bg-primary/30 blur-3xl" />
-        <div className="absolute top-1/3 -left-40 size-[480px] rounded-full bg-primary-container/40 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-primary-container/15 via-background to-background" />
+        <div className="absolute -top-40 -right-40 size-[680px] rounded-full bg-primary/12 blur-3xl" />
+        <div className="absolute top-1/3 -left-40 size-[480px] rounded-full bg-primary-container/20 blur-3xl" />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 pt-12 md:pt-20 pb-16 md:pb-24 grid md:grid-cols-2 gap-12 items-center">
