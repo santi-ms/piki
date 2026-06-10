@@ -53,7 +53,9 @@ export async function notifyCustomer(
     const admin = getAdminClient();
     const { data, error } = await admin
       .from("orders")
-      .select("customer_id, order_number, business:businesses(name, slug)")
+      .select(
+        "customer_id, order_number, delivery_fee, business:businesses(name, slug)",
+      )
       .eq("id", orderId)
       .maybeSingle();
     if (error || !data) return;
@@ -62,6 +64,16 @@ export async function notifyCustomer(
       : data.business;
     const businessName = biz?.name ?? "el comercio";
     const copy = CUSTOMER_COPY[event](Number(data.order_number), businessName);
+
+    // El envío se le paga al rider en la entrega (efectivo o transferencia,
+    // a elección del cliente). En el momento "en camino" se lo recordamos con
+    // el monto exacto para que no lo agarre desprevenido. Mismo criterio que
+    // el aviso del checkout y del seguimiento: solo si hay envío a pagar.
+    const deliveryFee = Number(data.delivery_fee ?? 0);
+    if (event === "in_transit" && deliveryFee > 0) {
+      copy.body = `Tu rider ya salió. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`;
+    }
+
     await sendPushToUser(data.customer_id, {
       ...copy,
       url: `/pedidos/${orderId}`,
