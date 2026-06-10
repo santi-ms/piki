@@ -45,6 +45,7 @@ import {
   Sparkles,
   Navigation,
   MessageCircle,
+  Shirt,
 } from "lucide-react";
 
 export {
@@ -94,6 +95,7 @@ export {
   Sparkles,
   Navigation,
   MessageCircle,
+  Shirt,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
@@ -104,5 +106,6 @@ export const categoryIcons: Record<string, typeof Home> = {
   mascotas: Dog,
   floreria: Flower,
   regalos: Gift,
+  indumentaria: Shirt,
   otros: Store,
 };
