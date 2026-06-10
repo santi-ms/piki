@@ -147,12 +147,9 @@ export default function TerminosPage() {
               Piki aprueba la solicitud y el comercio pasa a estado activo).
             </li>
             <li>
-              <strong>Comisión estándar del 15%</strong> a partir del
-              cuarto mes desde la activación.
-            </li>
-            <li>
-              La comisión puede modificarse con un aviso previo mínimo
-              de <strong>30 días</strong> comunicado al comercio por email.
+              A partir del cuarto mes se aplica la <strong>comisión estándar vigente</strong>,
+              que Piki comunicará al comercio con un aviso previo mínimo
+              de <strong>30 días</strong> por email antes de cualquier cambio.
             </li>
           </ul>
         </li>

@@ -14,7 +14,7 @@ import { Reveal } from "../_components/reveal";
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery en Oberá" },
   description:
-    "Vendé más con el delivery local de Oberá. 8% bonificado los primeros 3 meses, 15% después. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
+    "Vendé más con el delivery local de Oberá. 8% bonificado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
   openGraph: {
     title: "Sumá tu comercio a Piki",
@@ -37,7 +37,7 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá. 8% de comisión bonificada los primeros 3 meses, 15% después. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá. 8% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
@@ -63,7 +63,7 @@ const serviceJsonLd = {
       unitText: "porcentaje del subtotal",
     },
     description:
-      "8% bonificada los primeros 3 meses desde la activación. Después, 15% de comisión estándar.",
+      "8% bonificada los primeros 3 meses desde la activación.",
     url: `${SITE_URL}/sumate-comercio`,
   },
   url: `${SITE_URL}/sumate-comercio`,
@@ -307,7 +307,7 @@ function WhyPiki() {
   const items = [
     {
       title: "Comisión clara, sin sorpresas",
-      desc: "8% bonificado los primeros 3 meses, 15% después. Sin letra chica, sin recargos ocultos. Si en algún momento cambia, te avisamos con 30 días.",
+      desc: "8% bonificado los primeros 3 meses. Sin letra chica, sin recargos ocultos. Si en algún momento cambia, te avisamos con 30 días.",
       icon: <Receipt className="size-6 text-primary" />,
     },
     {
@@ -331,11 +331,6 @@ function WhyPiki() {
     <section className="py-20">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <Reveal>
-          <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
-            Por qué Piki
-          </p>
-        </Reveal>
-        <Reveal delay={60}>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
             Una alternativa{" "}
             <span className="text-primary">local y justa.</span>
@@ -375,14 +370,8 @@ function Commission() {
     <section className="py-20 bg-primary-container/12 border-y border-primary-container/30">
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
-          <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
-            Comisión
-          </p>
-        </Reveal>
-        <Reveal delay={60}>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
-            8% los primeros 3 meses.{" "}
-            <span className="text-primary">15% después.</span>
+            8% bonificado los primeros 3 meses.
           </h2>
         </Reveal>
         <Reveal delay={120}>
@@ -392,29 +381,17 @@ function Commission() {
           </p>
         </Reveal>
 
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="max-w-sm mx-auto">
           <Reveal>
-            <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-3xl p-6">
+            <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-3xl p-8 text-center">
               <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-1">
-                Mes 1 al 3
+                Comisión bonificada
               </p>
-              <p className="text-[56px] font-black text-tertiary leading-none">
+              <p className="text-[72px] font-black text-tertiary leading-none">
                 8%
               </p>
-              <p className="text-body-md text-on-surface-variant mt-2">
-                Bonificación de arranque para que pruebes la plataforma sin
-                riesgo.
-              </p>
-            </div>
-          </Reveal>
-          <Reveal delay={120}>
-            <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-3xl p-6">
-              <p className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-                Desde el mes 4
-              </p>
-              <p className="text-[56px] font-black leading-none">15%</p>
-              <p className="text-body-md text-on-surface-variant mt-2">
-                Tarifa estándar, sin alta ni permanencia.
+              <p className="text-body-md text-on-surface-variant mt-3">
+                Durante los primeros 3 meses desde la activación. Sin alta, sin permanencia.
               </p>
             </div>
           </Reveal>
@@ -460,11 +437,6 @@ function Requirements() {
     <section className="py-20">
       <div className="max-w-5xl mx-auto px-4 md:px-8">
         <Reveal>
-          <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
-            Qué necesitás
-          </p>
-        </Reveal>
-        <Reveal delay={60}>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
             5 minutos y estos datos.
           </h2>
@@ -507,7 +479,7 @@ function FAQ() {
     },
     {
       q: "¿Cuánto cobran de comisión?",
-      a: "8% sobre el subtotal de cada pedido entregado, durante los primeros 3 meses desde la activación. A partir del cuarto mes, 15%. No cobramos alta ni mantenimiento mensual.",
+      a: "8% sobre el subtotal de cada pedido entregado, durante los primeros 3 meses desde la activación. No cobramos alta ni mantenimiento mensual.",
     },
     {
       q: "¿Cuándo cobro lo que vendo?",
@@ -539,13 +511,8 @@ function FAQ() {
     <section className="py-20 bg-primary-container/12 border-y border-primary-container/30">
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
-          <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
-            Preguntas frecuentes
-          </p>
-        </Reveal>
-        <Reveal delay={60}>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-12">
-            Antes de sumarte
+            Preguntas frecuentes
           </h2>
         </Reveal>
         <div className="space-y-3">

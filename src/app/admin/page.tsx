@@ -29,7 +29,7 @@ export default async function AdminIndexPage() {
               %
             </span>
             <span>
-              <strong>8% bonificado los primeros 3 meses</strong>, 15% después.
+              <strong>8% bonificado los primeros 3 meses</strong> desde la activación.
               Sin alta, sin permanencia.
             </span>
           </li>

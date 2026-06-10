@@ -469,8 +469,7 @@ export function NewBusinessForm({
                 </a>
                 . Entiendo que la comisión es del{" "}
                 <strong>8% bonificado los primeros 3 meses</strong> desde la
-                activación, y <strong>15%</strong> después, descontada
-                automáticamente de cada pedido.
+                activación, descontada automáticamente de cada pedido.
               </span>
             </label>
           </>

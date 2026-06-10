@@ -7,10 +7,10 @@
 
 :root {
   /* Surfaces */
-  --color-background: #fff8f6;
-  --color-surface: #fff8f6;
+  --color-background: oklch(0.97 0.024 32);
+  --color-surface: oklch(0.97 0.024 32);
   --color-surface-dim: #efd5cb;
-  --color-surface-bright: #fff8f6;
+  --color-surface-bright: oklch(0.99 0.012 32);
   --color-surface-container-lowest: #ffffff;
   --color-surface-container-low: #fff1ec;
   --color-surface-container: #ffe9e2;
@@ -219,20 +219,26 @@ select:focus-visible {
 /* Contador de cantidad — pulse al cambiar */
 @keyframes qty-bump {
   0%   { transform: scale(1); }
-  40%  { transform: scale(1.35); }
+  40%  { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
 .animate-qty-bump {
-  animation: qty-bump 220ms var(--ease-spring);
+  animation: qty-bump 200ms var(--ease-out);
 }
 
 /* Entrada del counter +/- al agregar el primer item */
 @keyframes counter-enter {
-  from { transform: scale(0.6); opacity: 0; }
-  to   { transform: scale(1);   opacity: 1; }
+  from { transform: scale(0.75); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
 }
 .animate-counter-enter {
-  animation: counter-enter 280ms var(--ease-spring) forwards;
+  animation: counter-enter 250ms var(--ease-out) forwards;
+}
+
+/* Headline letra por letra — caída desde arriba */
+@keyframes letter-fall {
+  from { opacity: 0; transform: translateY(-14px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* Cards y elementos entrando desde abajo */

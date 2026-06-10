@@ -865,7 +865,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           {paymentMethod === "mercadopago" && quote.status === "ok" && (
             <p className="text-label-md text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2">
               💳 Pagás <strong>{formatARS(subtotal + serviceFee - (appliedCoupon?.discount ?? 0))}</strong> ahora por MP.
-              El envío (<strong>{formatARS(appliedCoupon?.free_delivery ? 0 : quote.delivery_fee)}</strong>) se lo pagás al rider al recibir.
+              {!appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
+                <> El envío se cobra aparte (ver aviso abajo).</>
+              )}
             </p>
           )}
           <div className="flex justify-between pt-1 border-t border-outline-variant/40 mt-1 text-headline-md font-bold">
@@ -907,30 +909,56 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         )}
       </div>
 
+      {/* Aviso prominente del split de pago — aparece cuando hay envío a pagar */}
+      {quote.status === "ok" && !appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
+        <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3">
+          <span className="text-xl shrink-0 mt-0.5">🛵</span>
+          <div>
+            <p className="text-body-sm font-semibold text-on-surface">
+              El envío se paga al rider cuando llega
+            </p>
+            <p className="text-body-sm text-on-surface-variant mt-0.5">
+              Tené <strong className="text-on-surface">{formatARS(quote.delivery_fee)}</strong> listos en efectivo o
+              por transferencia al momento de la entrega. El pedido en sí lo pagás ahora por Mercado Pago.
+            </p>
+          </div>
+        </div>
+      )}
+
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mb-4">
           {error}
         </p>
       )}
-      {!canSubmit && !pending && (
-        <p className="text-body-sm text-on-surface-variant text-center mb-3">
-          {addressMode === "new" && !newAddressValid
-            ? "Ingresá tu dirección para continuar."
-            : quote.status === "idle"
-              ? "Ingresá tu dirección para calcular el envío."
-              : quote.status === "loading"
-                ? "Calculando costo de envío…"
-                : null}
-        </p>
-      )}
       <button
         type="button"
-        disabled={!canSubmit}
-        onClick={submit}
+        disabled={pending}
+        onClick={() => {
+          if (!canSubmit) {
+            // Feedback cuando el usuario toca el botón antes de estar listo
+            if (addressMode === "new" && !newAddressValid) {
+              toast.error("Ingresá tu dirección para continuar.");
+            } else if (quote.status === "idle" || quote.status === "loading") {
+              toast.error("Calculando el costo de envío, un momento…");
+            }
+            return;
+          }
+          submit();
+        }}
         className="w-full bg-primary text-on-primary font-bold py-4 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
       >
-        {pending && <Loader2 className="size-4 animate-spin" />}
-        Confirmar pedido
+        {pending ? (
+          <>
+            <Loader2 className="size-4 animate-spin" />
+            Confirmando…
+          </>
+        ) : !canSubmit ? (
+          quote.status === "loading"
+            ? "Calculando envío…"
+            : "Ingresá tu dirección"
+        ) : (
+          "Confirmar pedido"
+        )}
       </button>
     </div>
   );

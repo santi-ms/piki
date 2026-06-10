@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Bike,
+  CheckCircle2,
   Clock,
   MapPin,
-  CircleEllipsis,
+  Store,
+  X,
 } from "@/components/icons";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -27,6 +29,19 @@ import {
   RepeatOrderButton,
 } from "./_client";
 import { OrderHistory } from "./_history";
+
+const STATUS_ICON: Record<string, React.ReactNode> = {
+  pending_payment: <Clock className="size-6" />,
+  pending_business: <Store className="size-6" />,
+  preparing: <Store className="size-6" />,
+  ready_for_pickup: <Bike className="size-6" />,
+  awaiting_rider: <Bike className="size-6" />,
+  picked_up: <Bike className="size-6" />,
+  in_transit: <Bike className="size-6" />,
+  delivered: <CheckCircle2 className="size-6" />,
+  cancelled: <X className="size-6" />,
+  rejected_by_business: <X className="size-6" />,
+};
 
 const STATUS_LABEL: Record<string, { label: string; description: string }> = {
   pending_payment: {
@@ -184,8 +199,16 @@ export default async function OrderDetailPage(props: {
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <div className="flex items-center gap-3 mb-5">
-          <div className="size-12 rounded-full bg-primary-container/30 text-primary flex items-center justify-center">
-            <CircleEllipsis className="size-6" />
+          <div
+            className={`size-12 rounded-full flex items-center justify-center shrink-0 ${
+              order.status === "delivered"
+                ? "bg-success/15 text-success"
+                : order.status === "cancelled" || order.status === "rejected_by_business"
+                ? "bg-error-container text-on-error-container"
+                : "bg-primary-container/30 text-primary"
+            }`}
+          >
+            {STATUS_ICON[order.status] ?? <Clock className="size-6" />}
           </div>
           <div>
             <p className="text-headline-md font-semibold">{status.label}</p>
@@ -493,7 +516,7 @@ function OrderTimeline({ status }: { status: string }) {
             </div>
             <span
               className={
-                "mt-1.5 text-[10px] text-center " +
+                "mt-1.5 text-xs text-center " +
                 (active
                   ? "text-primary font-bold"
                   : done

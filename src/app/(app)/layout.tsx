@@ -4,6 +4,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { CartFab } from "@/components/layout/cart-fab";
 import { CartOwnerGuard } from "@/components/cart-owner-guard";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
+import { WelcomeScreen } from "@/components/welcome-screen";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ComingSoon } from "./_components/coming-soon";
@@ -38,6 +39,10 @@ export default async function AppLayout({
       <CartOwnerGuard userId={user?.id ?? null} />
       {/* Inicia FCM push en la app Android (no-op en navegador) */}
       <CapacitorPushInit />
+      {/* Bienvenida one-time para clientes nuevos */}
+      {role === "customer" && (
+        <WelcomeScreen userName={user?.user_metadata?.full_name as string | undefined ?? null} />
+      )}
       <SideDrawer isOwner={isOwner} isRider={isRider} />
       <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
         <div className="flex-1">{children}</div>
