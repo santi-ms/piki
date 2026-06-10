@@ -8,6 +8,7 @@ import {
   getMyActiveDeliveries,
 } from "@/lib/rider-queries";
 import { formatARS } from "@/lib/utils";
+import { getCurrentUser } from "@/lib/supabase/auth";
 import { AvailabilityToggle } from "./_components/availability-toggle";
 import { ClaimButton } from "./_components/claim-button";
 import { NewPickupAlert } from "./_components/new-pickup-alert";
@@ -15,7 +16,7 @@ import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { PushToggle } from "@/components/push-toggle";
 
 export default async function RiderHome() {
-  const rider = await getMyRider();
+  const [rider, user] = await Promise.all([getMyRider(), getCurrentUser()]);
   if (!rider) redirect("/rider/onboarding");
 
   if (rider.status !== "active") {
@@ -105,7 +106,11 @@ export default async function RiderHome() {
       </div>
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-headline-lg font-bold">¡Hola!</h1>
+          <h1 className="text-headline-lg font-bold">
+            {user?.user_metadata?.full_name
+              ? `¡Hola, ${(user.user_metadata.full_name as string).split(" ")[0]}!`
+              : "¡Hola!"}
+          </h1>
           <p className="text-body-sm text-on-surface-variant">
             {rider.total_deliveries} entregas ·{" "}
             {rider.vehicle_type === "moto"

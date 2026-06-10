@@ -37,12 +37,7 @@ export default async function NewBusinessPage() {
         <div className="flex items-end gap-4 mb-3">
           <div>
             <p className="text-[52px] font-black text-tertiary leading-none">8%</p>
-            <p className="text-body-sm font-bold text-tertiary">primeros 3 meses</p>
-          </div>
-          <div className="pb-2 text-on-surface-variant text-body-lg font-bold">→</div>
-          <div>
-            <p className="text-[36px] font-black text-on-surface-variant leading-none">15%</p>
-            <p className="text-body-sm text-on-surface-variant">desde el mes 4</p>
+            <p className="text-body-sm font-bold text-tertiary">bonificado los primeros 3 meses</p>
           </div>
         </div>
         <p className="text-body-sm text-on-surface-variant">

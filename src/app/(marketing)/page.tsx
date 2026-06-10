@@ -14,7 +14,7 @@ import {
 } from "@/components/icons";
 import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
-import { PhoneMockup } from "./_components/phone-mockup";
+import { SplitText } from "@/components/split-text";
 import { getCurrentUser } from "@/lib/supabase/auth";
 
 export default async function LandingPage() {
@@ -23,7 +23,7 @@ export default async function LandingPage() {
 
   return (
     <main>
-      <Hero />
+      <Hero isLoggedIn={isLoggedIn} />
       <StatsBar />
       <Categories isLoggedIn={isLoggedIn} />
       <HowItWorks />
@@ -38,92 +38,123 @@ export default async function LandingPage() {
 
 /* ────────────────────────────── HERO ────────────────────────────── */
 
-function Hero() {
+function Hero({ isLoggedIn }: { isLoggedIn: boolean }) {
+  const ctaHref = isLoggedIn ? "/inicio" : "/registro?tipo=cliente";
+  const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
+
   return (
-    <section className="relative">
-      {/* Background blobs — overflow-hidden aquí para clipear los blobs
-          sin clipear los íconos flotantes del PhoneMockup */}
-      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary-container/25 via-background to-background" />
-        <div className="absolute -top-40 -right-40 size-[700px] rounded-full bg-primary/35 blur-3xl" />
-        <div className="absolute top-1/3 -left-40 size-[500px] rounded-full bg-primary-container/40 blur-3xl" />
+    <section className="relative flex flex-col justify-between px-5 pt-8 pb-8 min-h-[calc(100dvh-3.5rem)]">
+      {/* Glow naranja arriba */}
+      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
         <div
-          className="absolute inset-0 opacity-[0.05]"
+          className="absolute -top-8 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full blur-3xl"
           style={{
-            backgroundImage:
-              "radial-gradient(circle, currentColor 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-            color: "var(--color-primary)",
+            background:
+              "radial-gradient(circle, rgba(234,88,12,0.13) 0%, transparent 70%)",
           }}
         />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 pt-12 md:pt-20 pb-20 md:pb-32 grid md:grid-cols-2 gap-12 items-center">
-        <div>
-          <Reveal>
-            <h1 className="text-[40px] md:text-[64px] font-black leading-[1.05] tracking-tight text-on-surface">
-              Pedí lo que necesites.{" "}
-              <span className="text-primary">Sin moverte.</span>
-            </h1>
-          </Reveal>
+      {/* Logo */}
+      <div className="text-center">
+        <p className="text-[30px] font-black text-primary leading-none tracking-tight">
+          piki
+        </p>
+        <p className="text-label-md text-on-surface-variant mt-1">
+          Oberá · Misiones
+        </p>
+      </div>
 
-          <Reveal delay={160}>
-            <p className="mt-5 text-body-lg text-on-surface-variant max-w-md">
-              Comida, farmacia, súper y más, traído por repartidores de tu
-              ciudad. Listo en 30 minutos.
-            </p>
-          </Reveal>
+      {/* Hero card */}
+      <div
+        className="w-full rounded-3xl p-6"
+        style={{
+          background: "#ffe9e2",
+          boxShadow: "0 8px 24px rgba(234,88,12,0.15)",
+        }}
+      >
+        <h1 className="text-[42px] font-black leading-[1.1] tracking-tight text-on-surface mb-3">
+          <SplitText text={"¿Qué pedimos\nhoy?"} charDelay={36} />
+        </h1>
+        <p className="text-body-md text-on-surface-variant mb-5">
+          Comida, farmacia, súper y más — en 30 min
+        </p>
+        <Link
+          href={ctaHref}
+          className="block w-full text-center text-on-primary font-bold py-4 rounded-full text-body-md"
+          style={{
+            background: "linear-gradient(180deg, #f06020 0%, #d94f08 100%)",
+            boxShadow: "0 6px 16px rgba(234,88,12,0.38)",
+          }}
+        >
+          Explorar comercios →
+        </Link>
+      </div>
 
-          <Reveal delay={240}>
-            <div className="mt-8 flex flex-col sm:flex-row gap-3">
-              <Link
-                href="/registro?tipo=cliente"
-                className="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-bold px-6 py-4 rounded-full text-body-md hover:opacity-95 shadow-floating"
+      {/* Tiles */}
+      <div className="w-full grid grid-cols-2 gap-3">
+        <Link
+          href="/sumate-comercio"
+          className="bg-surface-container-lowest rounded-2xl p-4 shadow-card block"
+        >
+          <div className="size-10 rounded-full bg-[#fff1ec] flex items-center justify-center mb-3">
+            <Store className="size-5 text-primary" />
+          </div>
+          <p className="text-body-md font-bold text-on-surface">
+            Comercios{" "}
+            <span className="text-primary">→</span>
+          </p>
+          <p className="text-body-sm text-on-surface-variant">Sumá tu local</p>
+        </Link>
+        <Link
+          href="/sumate-rider"
+          className="bg-surface-container-lowest rounded-2xl p-4 shadow-card block"
+        >
+          <div className="size-10 rounded-full bg-[#e0f4ff] flex items-center justify-center mb-3">
+            <Bike className="size-5 text-tertiary" />
+          </div>
+          <p className="text-body-md font-bold text-on-surface">
+            Repartidores{" "}
+            <span className="text-tertiary">→</span>
+          </p>
+          <p className="text-body-sm text-on-surface-variant">
+            Trabajá con nosotros
+          </p>
+        </Link>
+      </div>
+
+      {/* Social proof + login */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-center gap-3">
+          <div className="flex -space-x-2">
+            {(
+              [
+                { i: "MA", bg: "#ea580c" },
+                { i: "JP", bg: "#006493" },
+                { i: "LU", bg: "#5a4137" },
+              ] as const
+            ).map((a) => (
+              <div
+                key={a.i}
+                className="size-8 rounded-full border-2 border-background flex items-center justify-center text-[10px] font-bold text-white"
+                style={{ background: a.bg }}
               >
-                Empezar a pedir
-                <ChevronRight className="size-4" />
-              </Link>
-              <Link
-                href="/sumate-comercio"
-                className="inline-flex items-center justify-center gap-2 bg-surface-container-lowest border border-outline-variant/60 text-on-surface font-bold px-6 py-4 rounded-full text-body-md hover:bg-surface-container"
-              >
-                Sumá tu comercio
-              </Link>
-            </div>
-          </Reveal>
-
-          <Reveal delay={320}>
-            <div className="mt-8 flex items-center gap-4 text-body-sm text-on-surface-variant">
-              <div className="flex -space-x-2">
-                {["bg-primary", "bg-tertiary", "bg-secondary-container"].map(
-                  (c, i) => (
-                    <div
-                      key={i}
-                      className={`size-9 rounded-full ${c} border-2 border-background flex items-center justify-center text-on-primary text-label-md font-bold`}
-                    >
-                      {["MA", "JP", "LU"][i]}
-                    </div>
-                  ),
-                )}
-                <div className="size-9 rounded-full bg-surface-container-high border-2 border-background flex items-center justify-center text-label-md font-bold">
-                  +
-                </div>
+                {a.i}
               </div>
-              <div>
-                <p className="text-on-surface font-semibold">
-                  +100 obereños registrados
-                </p>
-                <p className="text-label-md">
-                  y sumando todos los días.
-                </p>
-              </div>
-            </div>
-          </Reveal>
+            ))}
+          </div>
+          <p className="text-body-sm text-on-surface-variant">
+            200+ vecinos ya pidieron
+          </p>
         </div>
-
-        <Reveal delay={120} className="flex justify-center md:justify-end">
-          <PhoneMockup />
-        </Reveal>
+        <div className="border-t border-outline-variant/40 pt-3">
+          <p className="text-body-sm text-center text-on-surface-variant">
+            ¿Ya tenés cuenta?{" "}
+            <Link href={loginHref} className="text-primary font-semibold">
+              Iniciá sesión
+            </Link>
+          </p>
+        </div>
       </div>
     </section>
   );
@@ -280,7 +311,7 @@ function HowItWorks() {
 
 function ForBusinesses() {
   const benefits = [
-    "8% bonificado los primeros 3 meses, 15% después",
+    "8% bonificado los primeros 3 meses",
     "Cobrás en efectivo al toque, neto de comisión",
     "Panel para gestionar menú, pedidos y horarios",
     "Soporte humano de Oberá",

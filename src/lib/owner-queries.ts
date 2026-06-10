@@ -132,6 +132,40 @@ export async function getBusinessOrders(
   });
 }
 
+// Tamaño de página para la vista de historial del comercio.
+export const ORDERS_PAGE_SIZE = 25;
+
+/**
+ * Versión paginada de la lista de pedidos — solo para la vista "Todos".
+ * Usa `.range()` + `count: "exact"` para que el caller pueda renderizar
+ * la navegación sin una segunda query de conteo.
+ */
+export async function getBusinessOrdersPaged(
+  businessId: string,
+  page: number,
+) {
+  const supabase = getAdminClient();
+  const from = page * ORDERS_PAGE_SIZE;
+  const to = from + ORDERS_PAGE_SIZE - 1;
+  const { data, error, count } = await supabase
+    .from("orders")
+    .select(
+      `id, order_number, status, payment_method, payment_status,
+       subtotal, delivery_fee, total, distance_km, created_at,
+       accepted_at, ready_at, delivered_at, cancelled_at,
+       is_scheduled, scheduled_for,
+       customer_notes, cash_change_for, delivery_address_snapshot,
+       customer:profiles!orders_customer_id_fkey ( full_name, phone ),
+       items:order_items ( id, product_name, quantity, unit_price, subtotal )`,
+      { count: "exact" },
+    )
+    .eq("business_id", businessId)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  if (error) throw error;
+  return { orders: data ?? [], total: count ?? 0 };
+}
+
 export async function getBusinessOrderById(
   businessId: string,
   orderId: string,

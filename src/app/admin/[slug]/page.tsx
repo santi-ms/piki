@@ -81,8 +81,7 @@ export default async function AdminDashboard(props: {
             <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/40 space-y-1">
               <p>
                 <strong className="text-on-surface">Comisión:</strong> 8%
-                bonificado durante los primeros 3 meses desde la activación,
-                15% después.
+                bonificado durante los primeros 3 meses desde la activación.
               </p>
               <p>
                 <strong className="text-on-surface">Cobros:</strong> los pedidos
@@ -202,11 +201,29 @@ export default async function AdminDashboard(props: {
         </div>
       )}
 
-      <div className="mb-6">
-        <p className="text-label-md text-on-surface-variant">
-          Panel del comercio
-        </p>
-        <h1 className="text-headline-lg font-bold">{business.name}</h1>
+      <div className="mb-6 flex items-start justify-between gap-3">
+        <div>
+          <p className="text-label-md text-on-surface-variant">
+            Panel del comercio
+          </p>
+          <h1 className="text-headline-lg font-bold">{business.name}</h1>
+        </div>
+        {business.status === "active" && (
+          <span
+            className={`shrink-0 mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md font-semibold ${
+              business.is_open_now && !preLaunch
+                ? "bg-success/15 text-success"
+                : "bg-error-container text-on-error-container"
+            }`}
+          >
+            <span
+              className={`size-2 rounded-full ${
+                business.is_open_now && !preLaunch ? "bg-success" : "bg-error"
+              }`}
+            />
+            {business.is_open_now && !preLaunch ? "Abierto" : "Cerrado"}
+          </span>
+        )}
       </div>
 
       {business.status === "active" && business.is_open_now && !preLaunch ? (

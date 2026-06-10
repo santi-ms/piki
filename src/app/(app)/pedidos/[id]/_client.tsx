@@ -6,12 +6,14 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { cancelOrderAction, rateOrderAction } from "../actions";
 import {
+  Bike,
   Clock,
   Loader2,
   MoreVertical,
   RotateCcw,
   Sparkles,
   Star,
+  Store,
   X,
 } from "@/components/icons";
 import { useCart, type CartItem } from "@/lib/cart-store";
@@ -267,6 +269,56 @@ function formatMins(mins: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
+type EtaConfig = {
+  icon: React.ReactNode;
+  pulsing: boolean;
+  accent: string;
+};
+
+const ETA_CONFIGS: Record<string, EtaConfig> = {
+  pending_payment: {
+    icon: <Clock className="size-5" />,
+    pulsing: false,
+    accent: "bg-surface-container-lowest",
+  },
+  pending_business: {
+    icon: <Store className="size-5" />,
+    pulsing: true,
+    accent: "bg-primary-container/15",
+  },
+  preparing: {
+    icon: <Clock className="size-5" />,
+    pulsing: true,
+    accent: "bg-primary-container/15",
+  },
+  ready_for_pickup: {
+    icon: <Bike className="size-5" />,
+    pulsing: true,
+    accent: "bg-tertiary-container/20",
+  },
+  awaiting_rider: {
+    icon: <Bike className="size-5" />,
+    pulsing: true,
+    accent: "bg-tertiary-container/20",
+  },
+  picked_up: {
+    icon: <Bike className="size-5" />,
+    pulsing: false,
+    accent: "bg-primary-container/15",
+  },
+  in_transit: {
+    icon: <Bike className="size-5" />,
+    pulsing: false,
+    accent: "bg-primary-container/15",
+  },
+};
+
+const DEFAULT_ETA_CONFIG: EtaConfig = {
+  icon: <Clock className="size-5" />,
+  pulsing: false,
+  accent: "bg-surface-container-lowest",
+};
+
 export function OrderEta({
   status,
   createdAt,
@@ -290,7 +342,11 @@ export function OrderEta({
     return () => clearInterval(i);
   }, []);
 
-  if (status === "delivered" || status === "cancelled" || status === "rejected_by_business") {
+  if (
+    status === "delivered" ||
+    status === "cancelled" ||
+    status === "rejected_by_business"
+  ) {
     return null;
   }
 
@@ -308,35 +364,52 @@ export function OrderEta({
     title = "Esperando confirmación";
     detail = "El comercio está revisando tu pedido.";
   } else if (status === "preparing") {
-    const start = acceptedAt ? new Date(acceptedAt).getTime() : new Date(createdAt).getTime();
+    const start = acceptedAt
+      ? new Date(acceptedAt).getTime()
+      : new Date(createdAt).getTime();
     const elapsed = (now - start) / 60000;
     const remaining = Math.max(1, prep + deliveryMins - elapsed);
     title = `Llega en aprox. ${formatMins(remaining)}`;
     detail = "El comercio está cocinando tu pedido.";
   } else if (status === "ready_for_pickup" || status === "awaiting_rider") {
-    title = "Esperando rider";
-    detail = "Tu pedido está listo, asignando repartidor.";
+    title = "Asignando tu rider…";
+    detail = "Los pedidos en Oberá tienen rider en 2-5 minutos.";
   } else if (status === "picked_up" || status === "in_transit") {
     const remaining = Math.max(1, deliveryMins / 2);
-    title = `El rider está en camino`;
+    title = "El rider está en camino";
     detail = `Llega en ~${formatMins(remaining)}.`;
   }
 
+  const cfg = ETA_CONFIGS[status] ?? DEFAULT_ETA_CONFIG;
+
   return (
     <div className="sticky top-2 z-10 mb-4">
-      <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card flex items-center gap-3">
-        <div className="size-10 rounded-full bg-primary-container/30 text-primary flex items-center justify-center shrink-0">
-          <Clock className="size-5" />
+      <section
+        className={`${cfg.accent} border border-outline-variant/30 rounded-2xl p-4 shadow-card flex items-center gap-3`}
+      >
+        {/* Ícono con dot pulsante para estados activos */}
+        <div className="relative shrink-0">
+          <div className="size-10 rounded-full bg-surface-container-lowest/80 text-primary flex items-center justify-center">
+            {cfg.icon}
+          </div>
+          {cfg.pulsing && (
+            <span className="absolute -top-0.5 -right-0.5 flex size-3">
+              <span className="animate-ping-slow absolute inline-flex size-full rounded-full bg-primary opacity-60" />
+              <span className="relative inline-flex size-3 rounded-full bg-primary" />
+            </span>
+          )}
         </div>
-        <div className="min-w-0">
+
+        <div className="min-w-0 flex-1">
           <p className="text-body-md font-semibold leading-tight">{title}</p>
           {detail && (
-            <p className="text-body-sm text-on-surface-variant leading-tight">
+            <p className="text-body-sm text-on-surface-variant leading-tight mt-0.5">
               {detail}
             </p>
           )}
         </div>
       </section>
+
       {extraPrepMinutes > 0 && status !== "delivered" ? (
         <div className="bg-tertiary-container/40 border border-tertiary/40 text-on-tertiary-container rounded-2xl p-3 mt-2 flex items-center gap-3">
           <Clock className="size-5 shrink-0" />

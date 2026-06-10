@@ -43,7 +43,7 @@ export function businessSubmittedEmail(name: string, businessName: string) {
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
          <strong>Comisión:</strong> 8% bonificada los primeros 3 meses desde la
-         activación. Después pasa a 15%.
+         activación.
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0">
          <strong>Cobros:</strong> el rider te paga en efectivo al pasar a buscar

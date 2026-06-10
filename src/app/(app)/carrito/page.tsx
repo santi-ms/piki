@@ -18,6 +18,7 @@ import { formatARS } from "@/lib/utils";
 
 export default function CartPage() {
   const [hydrated, setHydrated] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   useEffect(() => setHydrated(true), []);
 
   const items = useCart((s) => s.items);
@@ -166,7 +167,7 @@ export default function CartPage() {
       <div className="flex gap-3">
         <button
           type="button"
-          onClick={() => clear()}
+          onClick={() => setConfirmClear(true)}
           className="px-5 py-3 rounded-full text-body-md font-semibold text-on-surface-variant bg-surface-container hover:bg-surface-container-high"
         >
           Vaciar
@@ -181,6 +182,34 @@ export default function CartPage() {
       <p className="text-label-md text-center text-on-surface-variant mt-3">
         El envío se calcula al confirmar.
       </p>
+
+      {/* Confirmación vaciar carrito */}
+      {confirmClear && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-surface-container-lowest rounded-3xl shadow-floating w-full max-w-xs p-6 animate-fade-up">
+            <h2 className="text-headline-md font-bold mb-2">¿Vaciar carrito?</h2>
+            <p className="text-body-sm text-on-surface-variant mb-6">
+              Se van a quitar todos los productos. Esta acción no se puede deshacer.
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmClear(false)}
+                className="flex-1 py-3 rounded-full text-body-md font-semibold bg-surface-container text-on-surface"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => { clear(); setConfirmClear(false); }}
+                className="flex-1 py-3 rounded-full text-body-md font-bold bg-error text-on-error"
+              >
+                Vaciar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

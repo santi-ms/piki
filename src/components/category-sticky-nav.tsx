@@ -1,0 +1,74 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+type Cat = { id: string; name: string };
+
+/**
+ * Barra de categorías sticky con scroll-spy para la página del comercio.
+ * Aparece sólo cuando hay 2 o más categorías con ítems.
+ * Hace smooth-scroll a cada sección al hacer tap.
+ */
+export function CategoryStickyNav({ categories }: { categories: Cat[] }) {
+  const [activeId, setActiveId] = useState<string>(categories[0]?.id ?? "");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Scroll-spy: marca la categoría activa usando IntersectionObserver.
+  useEffect(() => {
+    if (categories.length < 2) return;
+
+    const observers = categories.map((c) => {
+      const el = document.getElementById(`cat-${c.id}`);
+      if (!el) return null;
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) setActiveId(c.id);
+        },
+        // Cuando el encabezado de sección está en el tercio superior de la pantalla
+        { rootMargin: "-30% 0px -65% 0px", threshold: 0 },
+      );
+      obs.observe(el);
+      return obs;
+    });
+
+    return () => observers.forEach((o) => o?.disconnect());
+  }, [categories]);
+
+  // Centra la pill activa cuando cambia por scroll.
+  useEffect(() => {
+    const nav = scrollRef.current;
+    if (!nav) return;
+    const active = nav.querySelector<HTMLElement>("[data-active=true]");
+    if (!active) return;
+    active.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [activeId]);
+
+  if (categories.length < 2) return null;
+
+  return (
+    <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-outline-variant/30 -mx-4 md:-mx-8">
+      <div
+        ref={scrollRef}
+        className="flex gap-2 overflow-x-auto no-scrollbar px-4 md:px-8 py-2.5"
+      >
+        {categories.map((c) => {
+          const active = activeId === c.id;
+          return (
+            <a
+              key={c.id}
+              href={`#cat-${c.id}`}
+              data-active={active}
+              className={`shrink-0 px-4 py-1.5 rounded-full text-label-md font-semibold transition-colors duration-150 ${
+                active
+                  ? "bg-primary text-on-primary"
+                  : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
+              }`}
+            >
+              {c.name}
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

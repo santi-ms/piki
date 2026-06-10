@@ -9,6 +9,7 @@ import { formatARS } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { FavoriteButton } from "@/app/(app)/favoritos/favorite-button";
+import { CategoryStickyNav } from "@/components/category-sticky-nav";
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>;
@@ -160,10 +161,17 @@ export default async function BusinessPage(props: {
           </div>
         </div>
 
+        {/* Sticky category nav — aparece cuando hay 2+ categorías con ítems */}
+        <CategoryStickyNav
+          categories={grouped
+            .filter((c) => c.items.length > 0)
+            .map((c) => ({ id: c.id, name: c.name }))}
+        />
+
         <div className="py-8 space-y-8">
           {grouped.map((cat) =>
             cat.items.length === 0 ? null : (
-              <section key={cat.id}>
+              <section key={cat.id} id={`cat-${cat.id}`}>
                 <h2 className="text-headline-md font-semibold text-on-surface mb-3">
                   {cat.name}
                 </h2>
