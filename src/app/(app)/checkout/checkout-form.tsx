@@ -800,7 +800,15 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       </Section>
 
       <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-        <h3 className="text-headline-md font-semibold mb-3">Tu pedido</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-headline-md font-semibold">Tu pedido</h3>
+          <Link
+            href="/carrito"
+            className="text-label-md font-semibold text-primary shrink-0"
+          >
+            Editar
+          </Link>
+        </div>
         <ul className="space-y-1 text-body-sm">
           {items.map((i) => (
             <li
