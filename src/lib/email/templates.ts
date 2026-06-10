@@ -100,8 +100,8 @@ export function riderSubmittedEmail(name: string) {
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
          <strong>Cómo se cobra:</strong> cobrás el costo de envío de cada
-         pedido directamente del cliente, en efectivo, cuando lo entregás.
-         Sin liquidaciones diferidas.
+         pedido directamente del cliente cuando lo entregás, en efectivo o
+         por transferencia. Sin liquidaciones diferidas.
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
          <strong>Horario:</strong> vos elegís cuándo estar online. No hay
