@@ -55,6 +55,16 @@ function Hero({ isLoggedIn }: { isLoggedIn: boolean }) {
         />
       </div>
 
+      {/* Logo */}
+      <div className="text-center">
+        <p className="text-[30px] font-black text-primary leading-none tracking-tight">
+          piki
+        </p>
+        <p className="text-label-md text-on-surface-variant mt-1">
+          Oberá · Misiones
+        </p>
+      </div>
+
       {/* Hero card */}
       <div
         className="w-full rounded-3xl p-6"

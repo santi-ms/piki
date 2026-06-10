@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MarketingHeader } from "./_components/marketing-header";
 
 export const metadata: Metadata = {
   // absolute evita que el template del root layout agregue "· Piki" de más
@@ -19,35 +20,6 @@ export default function LandingLayout({
       <div className="flex-1">{children}</div>
       <MarketingFooter />
     </div>
-  );
-}
-
-function MarketingHeader() {
-  return (
-    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-outline-variant/40">
-      <div className="max-w-7xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between">
-        <Link
-          href="/"
-          className="text-headline-md font-black text-primary tracking-tight"
-        >
-          Piki
-        </Link>
-        <nav className="flex items-center gap-1">
-          <Link
-            href="/iniciar-sesion"
-            className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full text-body-sm font-semibold text-on-surface hover:bg-surface-container"
-          >
-            Iniciar sesión
-          </Link>
-          <Link
-            href="/registro?tipo=cliente"
-            className="inline-flex items-center px-3 py-1.5 rounded-full text-body-sm font-bold bg-primary text-on-primary hover:opacity-95"
-          >
-            Probar Piki
-          </Link>
-        </nav>
-      </div>
-    </header>
   );
 }
 
