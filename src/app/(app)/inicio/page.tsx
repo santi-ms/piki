@@ -3,7 +3,14 @@ import { Suspense } from "react";
 import { TopBar } from "@/components/layout/top-bar";
 import { CategoryPills } from "@/components/category-pills";
 import { BusinessSearch } from "@/components/business-search";
-import { getCategories, getBusinesses, getMyAddresses } from "@/lib/queries";
+import { SorteoBanner } from "@/components/sorteo-banner";
+import {
+  getCategories,
+  getBusinesses,
+  getMyAddresses,
+  getMyFavoriteBusinessIds,
+} from "@/lib/queries";
+import { getCurrentUser } from "@/lib/supabase/auth";
 
 export const metadata: Metadata = {
   title: "Inicio",
@@ -14,15 +21,21 @@ export const metadata: Metadata = {
 export default async function HomePage(props: {
   searchParams: Promise<{ cat?: string }>;
 }) {
-  const [{ cat }, addresses] = await Promise.all([
+  const [{ cat }, user, addresses, favIds] = await Promise.all([
     props.searchParams,
+    getCurrentUser(),
     getMyAddresses().catch(() => [] as Awaited<ReturnType<typeof getMyAddresses>>),
+    getMyFavoriteBusinessIds().catch(() => new Set<string>()),
   ]);
 
   const defaultAddr = addresses.find((a) => a.is_default) ?? addresses[0];
   const addressDisplay = defaultAddr
     ? `${defaultAddr.street}${defaultAddr.number ? ` ${defaultAddr.number}` : ""}`
     : undefined;
+
+  // El corazón solo tiene sentido logueado (la acción de favorito requiere
+  // sesión). Logueado sin favoritos => array vacío (igual mostramos corazón).
+  const favoriteIds = user ? Array.from(favIds) : undefined;
 
   return (
     <div>
@@ -34,12 +47,14 @@ export default async function HomePage(props: {
         </Suspense>
       </section>
 
+      {!cat && <SorteoBanner />}
+
       <h2 className="px-4 md:px-12 text-headline-md md:text-headline-lg font-semibold text-on-surface mb-4">
         {cat ? "Resultados" : "Comercios destacados en Oberá"}
       </h2>
 
       <Suspense fallback={<BusinessesSkeleton />}>
-        <Businesses categorySlug={cat} />
+        <Businesses categorySlug={cat} favoriteIds={favoriteIds} />
       </Suspense>
     </div>
   );
@@ -50,7 +65,13 @@ async function Categories({ active }: { active?: string }) {
   return <CategoryPills categories={categories} active={active} />;
 }
 
-async function Businesses({ categorySlug }: { categorySlug?: string }) {
+async function Businesses({
+  categorySlug,
+  favoriteIds,
+}: {
+  categorySlug?: string;
+  favoriteIds?: string[];
+}) {
   const businesses = await getBusinesses({ categorySlug });
   if (businesses.length === 0) {
     return (
@@ -59,7 +80,7 @@ async function Businesses({ categorySlug }: { categorySlug?: string }) {
       </p>
     );
   }
-  return <BusinessSearch businesses={businesses} />;
+  return <BusinessSearch businesses={businesses} favoriteIds={favoriteIds} />;
 }
 
 function CategoriesSkeleton() {

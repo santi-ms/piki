@@ -109,6 +109,20 @@ export async function getMyAddresses() {
   return data ?? [];
 }
 
+// IDs de los comercios que el usuario marcó como favoritos. Liviano: solo
+// trae la columna business_id para poder pintar el corazón en las cards.
+export async function getMyFavoriteBusinessIds(): Promise<Set<string>> {
+  const user = await getCurrentUser();
+  if (!user) return new Set();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("favorites")
+    .select("business_id")
+    .eq("user_id", user.id);
+  if (error) return new Set();
+  return new Set((data ?? []).map((r) => r.business_id as string));
+}
+
 export async function getMyOrders() {
   const user = await getCurrentUser();
   if (!user) return [];

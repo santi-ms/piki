@@ -27,7 +27,14 @@ const SORT_LABELS: Record<SortKey, string> = {
   name: "A–Z",
 };
 
-export function BusinessSearch({ businesses }: { businesses: Business[] }) {
+export function BusinessSearch({
+  businesses,
+  favoriteIds,
+}: {
+  businesses: Business[];
+  favoriteIds?: string[];
+}) {
+  const favSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
   const [q, setQ] = useState("");
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [sort, setSort] = useState<SortKey>("rating");
@@ -139,6 +146,8 @@ export function BusinessSearch({ businesses }: { businesses: Business[] }) {
                 prepTimeMin={b.avg_prep_time_minutes}
                 minOrderAmount={b.min_order_amount}
                 isOpen={Boolean(b.is_open_now)}
+                businessId={favoriteIds ? b.id : undefined}
+                isFavorite={favSet.has(b.id)}
               />
             ))}
           </div>
