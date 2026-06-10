@@ -73,11 +73,11 @@ function Hero({ isLoggedIn }: { isLoggedIn: boolean }) {
           boxShadow: "0 8px 24px rgba(234,88,12,0.15)",
         }}
       >
-        <h1 className="text-[42px] font-black leading-[1.1] tracking-tight text-on-surface mb-3">
-          <SplitText text={"¿Qué pedimos\nhoy?"} charDelay={36} />
+        <h1 className="text-[42px] font-black leading-[1.1] tracking-tight text-on-surface mb-3 text-center">
+          <SplitText text={"¿Qué pedimos\nhoy?"} />
         </h1>
-        <p className="text-body-md text-on-surface-variant mb-5">
-          Comida, farmacia, súper y más — en 30 min
+        <p className="text-body-md text-on-surface-variant mb-5 text-center text-balance">
+          Comida, farmacia, súper y más en 30 min
         </p>
         <Link
           href={ctaHref}
