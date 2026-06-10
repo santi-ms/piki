@@ -55,6 +55,7 @@ export default async function SettingsPage(props: {
           cover_url: business.cover_url ?? "",
           accepts_scheduled: business.accepts_scheduled ?? false,
           delivery_radius_km: business.delivery_radius_km,
+          return_policy: business.return_policy ?? "",
         }}
       />
       <HoursForm

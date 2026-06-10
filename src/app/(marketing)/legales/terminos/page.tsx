@@ -173,6 +173,16 @@ export default function TerminosPage() {
           de los productos ni por demoras imputables al comercio o al rider,
           aunque hacemos lo posible por mediar en caso de conflicto.
         </li>
+        <li>
+          <strong>Cambios y devoluciones.</strong> Cada comercio define su
+          propia política de cambios y devoluciones, que se muestra en su
+          perfil dentro de la app. Los cambios y devoluciones se coordinan{" "}
+          <strong>directamente entre el cliente y el comercio</strong> (por
+          ejemplo, a través del chat del pedido). Piki facilita el contacto pero
+          no procesa la devolución ni el reintegro. Esto no afecta los derechos
+          que la normativa de defensa del consumidor le reconoce al cliente
+          frente al comercio vendedor.
+        </li>
       </ul>
 
       <h2 className="text-headline-md font-bold mt-10 mb-3">

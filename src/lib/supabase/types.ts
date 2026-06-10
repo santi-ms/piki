@@ -143,6 +143,7 @@ export type Database = {
           mp_token_expires_at: string | null
           mp_user_id: number | null
           rating_count: number
+          return_policy: string | null
           slug: string
           status: Database["public"]["Enums"]["business_status"]
           street: string
@@ -178,6 +179,7 @@ export type Database = {
           mp_user_id?: number | null
           rating_avg?: number | null
           rating_count?: number
+          return_policy?: string | null
           slug: string
           status?: Database["public"]["Enums"]["business_status"]
           street: string
@@ -213,6 +215,7 @@ export type Database = {
           phone?: string
           rating_avg?: number | null
           rating_count?: number
+          return_policy?: string | null
           slug?: string
           status?: Database["public"]["Enums"]["business_status"]
           street?: string

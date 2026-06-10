@@ -2,7 +2,15 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Star, Clock, Bike, MapPin } from "@/components/icons";
+import {
+  ArrowLeft,
+  Star,
+  Clock,
+  Bike,
+  MapPin,
+  RotateCcw,
+  ChevronDown,
+} from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { getBusinessBySlug, getBusinessMenu } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
@@ -159,6 +167,19 @@ export default async function BusinessPage(props: {
               {business.street} {business.number ?? ""}, {business.city}
             </span>
           </div>
+
+          {business.return_policy ? (
+            <details className="mt-4 group">
+              <summary className="flex items-center gap-1.5 cursor-pointer text-body-sm font-semibold text-on-surface list-none">
+                <RotateCcw className="size-4 text-primary" />
+                Política de cambios
+                <ChevronDown className="size-4 text-on-surface-variant transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="mt-2 text-body-sm text-on-surface-variant whitespace-pre-line">
+                {business.return_policy}
+              </p>
+            </details>
+          ) : null}
         </div>
 
         {/* Sticky category nav — aparece cuando hay 2+ categorías con ítems */}

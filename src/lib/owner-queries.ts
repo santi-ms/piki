@@ -29,7 +29,7 @@ export async function getMyBusinessBySlug(slug: string) {
        status, is_open_now, accepts_scheduled, commission_rate,
        commission_rate_bonus_until,
        min_order_amount, avg_prep_time_minutes, rating_avg, rating_count,
-       delivery_radius_km,
+       delivery_radius_km, return_policy,
        category:categories ( slug, name )`,
     )
     .eq("owner_id", user.id)

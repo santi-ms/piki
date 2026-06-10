@@ -83,7 +83,7 @@ export async function getBusinessBySlug(slug: string) {
       id, slug, name, description, cover_url, logo_url, phone,
       street, number, city, neighborhood,
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
-      is_open_now, status,
+      is_open_now, status, return_policy,
       category:categories ( slug, name )
     `,
     )
