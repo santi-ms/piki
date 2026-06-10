@@ -43,11 +43,11 @@ function Hero({ isLoggedIn }: { isLoggedIn: boolean }) {
   const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
 
   return (
-    <section className="relative flex flex-col justify-between px-5 pt-8 pb-8 min-h-[calc(100dvh-3.5rem)]">
+    <section className="relative mx-auto w-full max-w-md md:max-w-lg flex flex-col justify-between md:justify-center md:gap-10 px-5 pt-8 pb-8 md:py-16 min-h-[calc(100dvh-3.5rem)]">
       {/* Glow naranja arriba */}
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
         <div
-          className="absolute -top-8 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full blur-3xl"
+          className="absolute -top-8 left-1/2 -translate-x-1/2 w-[380px] h-[380px] md:w-[520px] md:h-[520px] rounded-full blur-3xl"
           style={{
             background:
               "radial-gradient(circle, rgba(234,88,12,0.13) 0%, transparent 70%)",
