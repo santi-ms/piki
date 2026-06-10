@@ -42,3 +42,11 @@ next-env.d.ts
 
 # claude code local config
 .claude/
+
+# impeccable (critiques generadas localmente)
+.impeccable/
+
+# android IDE files
+android/.idea/
+android/.gradle/
+android/local.properties
