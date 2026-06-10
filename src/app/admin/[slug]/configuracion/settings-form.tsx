@@ -33,6 +33,7 @@ type Business = {
   cover_url: string;
   accepts_scheduled: boolean;
   delivery_radius_km: number | null;
+  return_policy: string;
 };
 
 export function SettingsForm({
@@ -134,6 +135,7 @@ export function SettingsForm({
         cover_url: b.cover_url,
         accepts_scheduled: b.accepts_scheduled,
         delivery_radius_km: b.delivery_radius_km,
+        return_policy: b.return_policy,
       });
       if (r && "error" in r) {
         const msg = r.error ?? "Algo salió mal.";
@@ -299,6 +301,21 @@ export function SettingsForm({
         <span className="text-label-md text-on-surface-variant mt-1 inline-block">
           Dejá vacío para entregar en toda la zona de Piki. Si seteás un valor,
           tus pedidos van a llegar como máximo a esa distancia desde tu local.
+        </span>
+      </Field>
+
+      <Field label="Política de cambios y devoluciones (opcional)">
+        <textarea
+          value={b.return_policy}
+          onChange={(e) => setB({ ...b, return_policy: e.target.value })}
+          rows={3}
+          maxLength={400}
+          placeholder="Ej: Aceptamos cambios por talle dentro de 7 días. Coordinás conmigo por el chat del pedido."
+          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
+        />
+        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+          Se muestra al cliente en tu comercio. Piki es intermediario: los
+          cambios los coordinás directamente vos con el cliente.
         </span>
       </Field>
 

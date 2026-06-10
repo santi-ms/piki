@@ -53,6 +53,7 @@ export type BusinessSettingsInput = {
   cover_url: string;
   accepts_scheduled: boolean;
   delivery_radius_km: number | null;
+  return_policy: string;
 };
 
 export async function updateBusinessSettingsAction(
@@ -86,6 +87,7 @@ export async function updateBusinessSettingsAction(
       cover_url: input.cover_url.trim() || null,
       accepts_scheduled: input.accepts_scheduled,
       delivery_radius_km: input.delivery_radius_km,
+      return_policy: input.return_policy.trim() || null,
     })
     .eq("id", businessId);
   if (error) return { error: error.message };

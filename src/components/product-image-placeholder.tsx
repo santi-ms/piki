@@ -14,6 +14,7 @@ const CATEGORY_EMOJI: Record<string, string> = {
   mascotas: "🐶",
   floreria: "💐",
   regalos: "🎁",
+  indumentaria: "👕",
   otros: "📦",
 };
 
