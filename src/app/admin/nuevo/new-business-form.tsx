@@ -504,7 +504,7 @@ export function NewBusinessForm({
             <button
               type="button"
               onClick={submit}
-              disabled={pending || !acceptedTerms}
+              disabled={pending}
               className="flex-1 bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {pending && <Loader2 className="size-4 animate-spin" />}
