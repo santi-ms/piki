@@ -41,7 +41,7 @@ export default async function HomePage(props: {
     <div>
       <TopBar address={addressDisplay} />
 
-      <section className="px-4 md:px-12 mb-6 mt-2">
+      <section className="px-4 md:px-12 pt-4 pb-5">
         <Suspense fallback={<CategoriesSkeleton />}>
           <Categories active={cat} />
         </Suspense>
@@ -49,9 +49,11 @@ export default async function HomePage(props: {
 
       {!cat && <SorteoBanner />}
 
-      <h2 className="px-4 md:px-12 text-headline-md md:text-headline-lg font-semibold text-on-surface mb-4">
-        {cat ? "Resultados" : "Comercios destacados en Oberá"}
-      </h2>
+      <div className="px-4 md:px-12 mb-3">
+        <h2 className="text-headline-md font-bold text-on-surface">
+          {cat ? "Resultados" : "Comercios en Oberá"}
+        </h2>
+      </div>
 
       <Suspense fallback={<BusinessesSkeleton />}>
         <Businesses categorySlug={cat} favoriteIds={favoriteIds} />
@@ -85,12 +87,12 @@ async function Businesses({
 
 function CategoriesSkeleton() {
   return (
-    <div className="flex gap-3">
+    <div className="flex gap-4">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div
-          key={i}
-          className="size-14 rounded-full bg-surface-container-high animate-pulse"
-        />
+        <div key={i} className="flex flex-col items-center gap-1.5">
+          <div className="size-14 rounded-2xl bg-surface-container-high animate-pulse" />
+          <div className="h-3 w-10 rounded-full bg-surface-container-high animate-pulse" />
+        </div>
       ))}
     </div>
   );
@@ -98,12 +100,18 @@ function CategoriesSkeleton() {
 
 function BusinessesSkeleton() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 px-4 md:px-12">
-      {Array.from({ length: 6 }).map((_, i) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 px-4 md:px-12">
+      {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
-          className="aspect-[16/11] rounded-2xl bg-surface-container-high animate-pulse"
-        />
+          className="rounded-2xl bg-surface-container-lowest shadow-card overflow-hidden"
+        >
+          <div className="aspect-[16/10] bg-surface-container-high animate-pulse" />
+          <div className="px-3.5 py-3 space-y-1.5">
+            <div className="h-4 w-3/4 rounded-full bg-surface-container-high animate-pulse" />
+            <div className="h-3 w-1/2 rounded-full bg-surface-container-high animate-pulse" />
+          </div>
+        </div>
       ))}
     </div>
   );

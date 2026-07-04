@@ -6,52 +6,52 @@
    ============================================================ */
 
 :root {
-  /* Surfaces */
-  --color-background: oklch(0.97 0.024 32);
-  --color-surface: oklch(0.97 0.024 32);
-  --color-surface-dim: #efd5cb;
-  --color-surface-bright: oklch(0.99 0.012 32);
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #fff1ec;
-  --color-surface-container: #ffe9e2;
-  --color-surface-container-high: #fde3d9;
-  --color-surface-container-highest: #f7ddd3;
-  --color-surface-variant: #f7ddd3;
-  --color-inverse-surface: #3d2d26;
-  --color-inverse-on-surface: #ffede7;
+  /* Surfaces — clean neutral, no warm tint */
+  --color-background: #F4F4F5;
+  --color-surface: #F4F4F5;
+  --color-surface-dim: #E4E4E7;
+  --color-surface-bright: #FAFAFA;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F9F9F9;
+  --color-surface-container: #F1F1F2;
+  --color-surface-container-high: #E8E8EA;
+  --color-surface-container-highest: #DDDDE0;
+  --color-surface-variant: #EDEDF0;
+  --color-inverse-surface: #1C1C1F;
+  --color-inverse-on-surface: #F4F4F5;
 
-  /* Foreground */
-  --color-on-surface: #261813;
-  --color-on-surface-variant: #5a4137;
-  --color-on-background: #261813;
-  --color-outline: #8e7165;
-  --color-outline-variant: #e2bfb2;
+  /* Foreground — near-black neutral */
+  --color-on-surface: #1C1C1F;
+  --color-on-surface-variant: #6B6B72;
+  --color-on-background: #1C1C1F;
+  --color-outline: #B8B8BE;
+  --color-outline-variant: #E0E0E5;
 
-  /* Primary (vibrant orange) */
-  --color-primary: #ea580c;
+  /* Primary — vibrant Piki orange */
+  --color-primary: #F04E00;
   --color-on-primary: #ffffff;
-  --color-primary-container: #ff7a1f;
-  --color-on-primary-container: #4a1700;
-  --color-inverse-primary: #ffb596;
+  --color-primary-container: #FFCDB8;
+  --color-on-primary-container: #3A1300;
+  --color-inverse-primary: #FFB896;
 
   /* Secondary */
-  --color-secondary: #ea580c;
+  --color-secondary: #F04E00;
   --color-on-secondary: #ffffff;
-  --color-secondary-container: #ff7a1f;
-  --color-on-secondary-container: #4a1700;
+  --color-secondary-container: #FFCDB8;
+  --color-on-secondary-container: #3A1300;
 
-  /* Tertiary (blue accent) */
-  --color-tertiary: #006493;
+  /* Tertiary (blue accent for tracking/info) */
+  --color-tertiary: #0055CC;
   --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #00a2eb;
-  --color-on-tertiary-container: #003550;
+  --color-tertiary-container: #DBEAFE;
+  --color-on-tertiary-container: #002966;
 
   /* Feedback */
-  --color-error: #ba1a1a;
+  --color-error: #CC2222;
   --color-on-error: #ffffff;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #93000a;
-  --color-success: #22c55e;
+  --color-error-container: #FFE4E4;
+  --color-on-error-container: #7F0000;
+  --color-success: #16A34A;
 }
 
 @theme inline {
@@ -122,8 +122,8 @@ body {
 .text-body-sm { font-size: 14px; font-weight: 400; line-height: 20px; }
 .text-label-md { font-size: 12px; font-weight: 600; line-height: 16px; }
 
-.shadow-card { box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.05); }
-.shadow-floating { box-shadow: 0px 10px 28px rgba(234, 88, 12, 0.28); }
+.shadow-card { box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.07), 0px 0px 1px rgba(0, 0, 0, 0.06); }
+.shadow-floating { box-shadow: 0px 10px 28px rgba(240, 78, 0, 0.30); }
 
 html { scroll-behavior: smooth; }
 

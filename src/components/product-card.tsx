@@ -34,9 +34,9 @@ export function ProductCard({
   const dec = useCart((s) => s.dec);
 
   return (
-    <div className="flex items-center gap-3 bg-surface-container-lowest rounded-xl p-3 shadow-card">
+    <div className="flex items-center gap-3 bg-surface-container-lowest rounded-2xl p-3.5 shadow-card border border-outline-variant/50">
       {product.image_url ? (
-        <div className="relative size-20 rounded-lg overflow-hidden shrink-0 bg-surface-container-high">
+        <div className="relative size-20 rounded-xl overflow-hidden shrink-0 bg-surface-container-high">
           <Image
             src={product.image_url}
             alt={product.name}
@@ -49,15 +49,15 @@ export function ProductCard({
         <ProductImagePlaceholder size="md" category={categorySlug} />
       )}
       <div className="flex-1 min-w-0">
-        <h4 className="text-body-md font-semibold text-on-surface line-clamp-1">
+        <h4 className="text-body-md font-bold text-on-surface line-clamp-1">
           {product.name}
         </h4>
         {product.description ? (
-          <p className="text-body-sm text-on-surface-variant line-clamp-2">
+          <p className="text-body-sm text-on-surface-variant line-clamp-2 mt-0.5">
             {product.description}
           </p>
         ) : null}
-        <p className="text-body-md font-bold text-primary mt-1">
+        <p className="text-body-lg font-black text-primary mt-1.5">
           {formatARS(product.price)}
         </p>
       </div>
