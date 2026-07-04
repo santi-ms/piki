@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Heart } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { getPreLaunchMode } from "@/lib/queries";
 import { BusinessCard } from "@/components/business-card";
 
 export default async function FavoritosPage() {
@@ -27,7 +28,7 @@ export default async function FavoritosPage() {
     );
   }
 
-  const supabase = await createClient();
+  const [supabase, preLaunch] = await Promise.all([createClient(), getPreLaunchMode()]);
   const { data } = await supabase
     .from("favorites")
     .select(
@@ -103,6 +104,7 @@ export default async function FavoritosPage() {
                 prepTimeMin={b.avg_prep_time_minutes}
                 minOrderAmount={b.min_order_amount}
                 isOpen={b.is_open_now ?? true}
+                preLaunch={preLaunch}
                 businessId={b.id}
                 isFavorite={true}
               />

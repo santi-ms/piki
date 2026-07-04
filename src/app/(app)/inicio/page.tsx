@@ -8,6 +8,7 @@ import {
   getBusinesses,
   getMyAddresses,
   getMyFavoriteBusinessIds,
+  getPreLaunchMode,
 } from "@/lib/queries";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 
@@ -24,7 +25,8 @@ export default async function HomePage() {
   if (user && (role === "business" || role === "admin")) redirect("/admin");
   if (user && role === "rider") redirect("/rider");
 
-  const [addresses, favIds, categories, businesses] = await Promise.all([
+  const [preLaunch, addresses, favIds, categories, businesses] = await Promise.all([
+    getPreLaunchMode(),
     getMyAddresses().catch(() => [] as Awaited<ReturnType<typeof getMyAddresses>>),
     getMyFavoriteBusinessIds().catch(() => new Set<string>()),
     getCategories(),
@@ -46,6 +48,7 @@ export default async function HomePage() {
           businesses={businesses}
           categories={categories}
           favoriteIds={favoriteIds}
+          preLaunch={preLaunch}
         />
       </Suspense>
     </div>

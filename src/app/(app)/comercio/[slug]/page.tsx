@@ -12,7 +12,7 @@ import {
   ChevronDown,
 } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
-import { getBusinessBySlug, getBusinessMenu } from "@/lib/queries";
+import { getBusinessBySlug, getBusinessMenu, getPreLaunchMode } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -45,9 +45,10 @@ export default async function BusinessPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const [business, user] = await Promise.all([
+  const [business, user, preLaunch] = await Promise.all([
     getBusinessBySlug(slug),
     getCurrentUser(),
+    getPreLaunchMode(),
   ]);
   if (!business) notFound();
 
@@ -166,12 +167,18 @@ export default async function BusinessPage(props: {
             </div>
             <span
               className={`shrink-0 px-3 py-1.5 rounded-full text-label-md font-bold ${
-                business.is_open_now
+                business.is_open_now && !preLaunch
                   ? "bg-success/15 text-success"
-                  : "bg-error-container text-on-error-container"
+                  : preLaunch
+                    ? "bg-primary/15 text-primary"
+                    : "bg-error-container text-on-error-container"
               }`}
             >
-              {business.is_open_now ? "Abierto" : "Cerrado"}
+              {business.is_open_now && !preLaunch
+                ? "Abierto"
+                : preLaunch
+                  ? "Próximamente"
+                  : "Cerrado"}
             </span>
           </div>
 
@@ -236,7 +243,7 @@ export default async function BusinessPage(props: {
                           product={p}
                           business={businessLite}
                           categorySlug={businessCategorySlug}
-                          isOpen={business.is_open_now ?? false}
+                          isOpen={(business.is_open_now ?? false) && !preLaunch}
                         />
                       </div>
                     ))}

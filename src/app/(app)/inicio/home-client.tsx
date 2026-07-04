@@ -32,10 +32,12 @@ export function HomeClient({
   businesses,
   categories,
   favoriteIds,
+  preLaunch = false,
 }: {
   businesses: Business[];
   categories: Category[];
   favoriteIds?: string[];
+  preLaunch?: boolean;
 }) {
   const favSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
   const [q, setQ] = useState("");
@@ -205,6 +207,7 @@ export function HomeClient({
                 prepTimeMin={b.avg_prep_time_minutes}
                 minOrderAmount={b.min_order_amount}
                 isOpen={Boolean(b.is_open_now)}
+                preLaunch={preLaunch}
                 businessId={favoriteIds !== undefined ? b.id : undefined}
                 isFavorite={favSet.has(b.id)}
                 listIndex={i}
@@ -213,31 +216,50 @@ export function HomeClient({
           </div>
         )}
 
-        {/* Card "más comercios pronto" — siempre visible */}
+        {/* Card pre-launch / crecimiento */}
         <div
           className="mt-8 mb-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card text-center max-w-lg mx-auto animate-slide-up"
           style={{ animationDelay: "300ms" }}
         >
-          <p className="text-body-md font-bold text-on-surface mb-1">
-            ¡Estamos creciendo!
-          </p>
-          <p className="text-body-sm text-on-surface-variant mb-4">
-            Más comercios de Oberá se suman cada semana. ¿Querés ver tu local aquí?
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2 justify-center items-center">
-            <Link
-              href="/sumate-comercio"
-              className="px-5 py-2.5 rounded-full bg-primary text-on-primary text-label-md font-bold"
-            >
-              Sumate gratis
-            </Link>
-            <Link
-              href="/contacto"
-              className="px-5 py-2.5 rounded-full border border-outline-variant text-label-md font-semibold text-on-surface-variant hover:border-outline transition-colors"
-            >
-              Recomendar un comercio
-            </Link>
-          </div>
+          {preLaunch ? (
+            <>
+              <p className="text-body-md font-bold text-on-surface mb-1">
+                ¡Muy pronto abrimos!
+              </p>
+              <p className="text-body-sm text-on-surface-variant mb-4">
+                Ya podés explorar los comercios. En breve vas a poder hacer tu primer pedido desde acá.
+              </p>
+              <Link
+                href="/sumate-comercio"
+                className="inline-block px-5 py-2.5 rounded-full bg-primary text-on-primary text-label-md font-bold"
+              >
+                ¿Tenés un comercio? Sumate
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-body-md font-bold text-on-surface mb-1">
+                ¡Estamos creciendo!
+              </p>
+              <p className="text-body-sm text-on-surface-variant mb-4">
+                Más comercios de Oberá se suman cada semana. ¿Querés ver tu local aquí?
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 justify-center items-center">
+                <Link
+                  href="/sumate-comercio"
+                  className="px-5 py-2.5 rounded-full bg-primary text-on-primary text-label-md font-bold"
+                >
+                  Sumate gratis
+                </Link>
+                <Link
+                  href="/contacto"
+                  className="px-5 py-2.5 rounded-full border border-outline-variant text-label-md font-semibold text-on-surface-variant hover:border-outline transition-colors"
+                >
+                  Recomendar un comercio
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </section>
     </>

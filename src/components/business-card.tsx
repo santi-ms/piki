@@ -16,6 +16,7 @@ type BusinessCardProps = {
   prepTimeMin?: number | null;
   minOrderAmount?: number | null;
   isOpen?: boolean;
+  preLaunch?: boolean;
   businessId?: string;
   isFavorite?: boolean;
   listIndex?: number;
@@ -32,6 +33,7 @@ export function BusinessCard({
   prepTimeMin,
   minOrderAmount,
   isOpen = true,
+  preLaunch = false,
   businessId,
   isFavorite,
   listIndex = 0,
@@ -64,11 +66,11 @@ export function BusinessCard({
             </div>
           )}
 
-          {/* Overlay cerrado */}
-          {!isOpen && (
+          {/* Overlay cerrado / próximamente */}
+          {(!isOpen || preLaunch) && (
             <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
               <span className="bg-black/70 text-white text-body-sm font-bold px-4 py-1.5 rounded-full backdrop-blur-sm">
-                Cerrado
+                {preLaunch ? "Próximamente" : "Cerrado"}
               </span>
             </div>
           )}
