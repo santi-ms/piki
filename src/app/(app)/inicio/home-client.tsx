@@ -2,9 +2,9 @@
 
 import { useDeferredValue, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
-import { Search } from "@/components/icons";
+import { Search, Store } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
-import { categoryIcons, Store } from "@/components/icons";
+import { categoryIcons } from "@/components/icons";
 import { SorteoBanner } from "@/components/sorteo-banner";
 import { searchByProductServerAction } from "@/components/business-search-action";
 import { cn } from "@/lib/utils";
@@ -160,15 +160,36 @@ export function HomeClient({
       </div>
 
       {/* Lista de comercios */}
-      <section className="px-4 md:px-12 py-4 pb-8">
+      <section className="px-4 md:px-12 py-4">
         {filtered.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-body-md text-on-surface-variant">
-              {q
-                ? `No encontramos nada para "${q}".`
-                : "No hay comercios con esos filtros."}
-            </p>
-          </div>
+          businesses.length === 0 && showingAll ? (
+            // No hay ningún comercio activo todavía
+            <div className="py-12 flex flex-col items-center text-center animate-fade-up">
+              <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
+                <Store className="size-12 text-primary" />
+              </div>
+              <h2 className="text-headline-md font-black text-on-surface mb-2">
+                ¡Ya casi llegamos!
+              </h2>
+              <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
+                Los primeros comercios de Oberá están por abrir. Guardá el link y volvé pronto.
+              </p>
+              <Link
+                href="/sumate-comercio"
+                className="inline-block bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
+              >
+                ¿Tenés un comercio? Sumate
+              </Link>
+            </div>
+          ) : (
+            <div className="py-16 text-center">
+              <p className="text-body-md text-on-surface-variant">
+                {q
+                  ? `No encontramos nada para "${q}".`
+                  : "No hay comercios con esos filtros."}
+              </p>
+            </div>
+          )
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 sm:gap-4 divide-y divide-outline-variant/40 sm:divide-y-0">
             {filtered.map((b, i) => (
@@ -191,6 +212,33 @@ export function HomeClient({
             ))}
           </div>
         )}
+
+        {/* Card "más comercios pronto" — siempre visible */}
+        <div
+          className="mt-8 mb-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card text-center max-w-lg mx-auto animate-slide-up"
+          style={{ animationDelay: "300ms" }}
+        >
+          <p className="text-body-md font-bold text-on-surface mb-1">
+            ¡Estamos creciendo!
+          </p>
+          <p className="text-body-sm text-on-surface-variant mb-4">
+            Más comercios de Oberá se suman cada semana. ¿Querés ver tu local aquí?
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 justify-center items-center">
+            <Link
+              href="/sumate-comercio"
+              className="px-5 py-2.5 rounded-full bg-primary text-on-primary text-label-md font-bold"
+            >
+              Sumate gratis
+            </Link>
+            <Link
+              href="/contacto"
+              className="px-5 py-2.5 rounded-full border border-outline-variant text-label-md font-semibold text-on-surface-variant hover:border-outline transition-colors"
+            >
+              Recomendar un comercio
+            </Link>
+          </div>
+        </div>
       </section>
     </>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { TopBar } from "@/components/layout/top-bar";
 import { HomeClient } from "./home-client";
 import {
@@ -8,7 +9,7 @@ import {
   getMyAddresses,
   getMyFavoriteBusinessIds,
 } from "@/lib/queries";
-import { getCurrentUser } from "@/lib/supabase/auth";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 
 export const metadata: Metadata = {
   title: "Inicio",
@@ -17,8 +18,13 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [user, addresses, favIds, categories, businesses] = await Promise.all([
-    getCurrentUser(),
+  const { user, role } = await getCurrentUserWithRole();
+
+  // Comercios y riders tienen su propio panel — no deberían ver el home de clientes.
+  if (user && (role === "business" || role === "admin")) redirect("/admin");
+  if (user && role === "rider") redirect("/rider");
+
+  const [addresses, favIds, categories, businesses] = await Promise.all([
     getMyAddresses().catch(() => [] as Awaited<ReturnType<typeof getMyAddresses>>),
     getMyFavoriteBusinessIds().catch(() => new Set<string>()),
     getCategories(),
