@@ -149,7 +149,7 @@ type SignupRole = "customer" | "business" | "rider";
 
 const POST_SIGNUP_REDIRECT: Record<SignupRole, string> = {
   customer: "/inicio",
-  business: "/admin",
+  business: "/admin/nuevo",
   rider: "/rider",
 };
 

@@ -22,16 +22,15 @@ function readRoleFromUser(user: User | null): UserRole | null {
   return null;
 }
 
-// Reads the user from the auth cookie locally — no network round-trip.
-// The proxy (src/proxy.ts) runs supabase.auth.getUser() on every request at
-// the edge, so by the time a layout/page calls this the cookie is already
-// validated and refreshed for this request.
+// Uses getUser() (server-verified) rather than getSession() (cookie-only).
+// The middleware already calls getUser() per request so the token is fresh,
+// but re-verifying here prevents stale-cookie exploits on auth-sensitive paths.
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const supabase = await createClient();
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  return session?.user ?? null;
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user ?? null;
 });
 
 export const getCurrentUserWithRole = cache(
