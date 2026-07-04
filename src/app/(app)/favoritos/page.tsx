@@ -83,7 +83,7 @@ export default async function FavoritosPage() {
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 sm:gap-4 divide-y divide-outline-variant/40 sm:divide-y-0">
         {favorites.map((b, idx) => {
           const cat = Array.isArray(b.category) ? b.category[0] : b.category;
           return (

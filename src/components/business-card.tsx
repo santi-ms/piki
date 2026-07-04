@@ -40,11 +40,10 @@ export function BusinessCard({
     <div
       className={cn(
         "piki-business-card group relative bg-surface-container-lowest",
-        /* En mobile (single col): sin bordes redondeados, ancho completo */
-        /* En ≥sm (grid): card con bordes y sombra */
         "sm:rounded-2xl sm:shadow-card sm:overflow-hidden",
-        listIndex === 0 ? "animate-fade-up" : "",
+        "animate-fade-up",
       )}
+      style={{ animationDelay: `${listIndex * 50}ms` }}
     >
       <Link href={`/comercio/${slug}`} className="block">
         {/* Foto — ancho completo */}

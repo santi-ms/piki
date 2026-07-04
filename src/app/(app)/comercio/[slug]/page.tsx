@@ -81,7 +81,7 @@ export default async function BusinessPage(props: {
   const hasProducts = products.length > 0;
 
   return (
-    <div className="min-h-screen bg-surface-container-lowest">
+    <div className="min-h-dvh bg-surface-container-lowest">
       {/* ── Hero ── */}
       <div className="relative h-56 md:h-72 bg-surface-container-high overflow-hidden">
         {business.cover_url ? (

@@ -106,7 +106,7 @@ export function HomeClient({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Comercios, platos y productos"
-            className="w-full bg-white border-none focus:outline-none rounded-full pl-12 pr-4 py-3 text-body-md shadow-lg placeholder:text-on-surface-variant/50"
+            className="w-full bg-surface-container-lowest border-none focus:outline-none rounded-full pl-12 pr-4 py-3 text-body-md shadow-lg placeholder:text-on-surface-variant/50"
           />
         </div>
       </div>

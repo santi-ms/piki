@@ -36,9 +36,8 @@ export function AddAddressForm({ hasAny }: { hasAny: boolean }) {
       <input type="hidden" name="lat" value={coords.lat} />
       <input type="hidden" name="lng" value={coords.lng} />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div>
         <Field label="Etiqueta" name="label" placeholder="Casa, Trabajo…" />
-        <div></div>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">

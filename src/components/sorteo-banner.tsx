@@ -13,7 +13,7 @@ export function SorteoBanner() {
       <Link
         href="/sorteo"
         className="group block relative overflow-hidden rounded-2xl p-5 text-on-primary shadow-floating"
-        style={{ background: "linear-gradient(135deg, #f06020 0%, #d94f08 100%)" }}
+        style={{ background: "linear-gradient(135deg, #F04E00 0%, #C73E00 100%)" }}
       >
         <div className="flex items-center gap-4">
           <div className="size-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">

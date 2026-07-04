@@ -15,8 +15,8 @@ const STATUS_BADGE: Record<string, { label: string; cls: string; dot: string }> 
   },
   pending_business: {
     label: "Esperando confirmación",
-    cls: "bg-amber-100 text-amber-800",
-    dot: "bg-amber-500",
+    cls: "bg-tertiary-container/40 text-on-tertiary-container",
+    dot: "bg-tertiary",
   },
   rejected_by_business: {
     label: "Rechazado",

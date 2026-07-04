@@ -8,7 +8,7 @@ import { formatARS } from "@/lib/utils";
 import { checkoutAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
-import { ArrowLeft, MapPin, Clock, Loader2, Bike } from "@/components/icons";
+import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag } from "@/components/icons";
 import { toast } from "sonner";
 
 // Leaflet touches `window` at import time and is only needed when the
@@ -403,7 +403,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
         <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-          <span className="text-4xl">🛒</span>
+          <ShoppingBag className="size-10 text-primary" />
         </div>
         <h1 className="text-headline-md font-black text-on-surface mb-2">
           Tu carrito está vacío
