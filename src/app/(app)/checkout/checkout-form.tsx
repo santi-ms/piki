@@ -468,23 +468,30 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
 
       // Pago con Mercado Pago: crear preferencia y redirigir a MP
       if (result && "orderId" in result) {
-        const prefRes = await fetch("/api/mp/preference", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId: result.orderId }),
-        });
-        const prefData = await prefRes.json();
-        if (!prefRes.ok || !prefData.checkoutUrl) {
-          setError(prefData.error ?? "No pudimos iniciar el pago con Mercado Pago.");
+        try {
+          const prefRes = await fetch("/api/mp/preference", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId: result.orderId }),
+          });
+          const prefData = await prefRes.json();
+          if (!prefRes.ok || !prefData.checkoutUrl) {
+            setError(prefData.error ?? "No pudimos iniciar el pago con Mercado Pago.");
+            submitLockRef.current = false;
+            return;
+          }
+          // No limpiamos el carrito antes del redirect: si el pago falla o el
+          // usuario cancela en MP, el carrito sigue disponible para reintentar.
+          // MpPaymentBanner lo limpia cuando vuelve con ?pago=ok.
+          window.location.href = prefData.checkoutUrl;
+        } catch {
+          setError("Error de conexión al iniciar el pago. Verificá tu red e intentá de nuevo.");
           submitLockRef.current = false;
-          return;
         }
-        clear();
-        window.location.href = prefData.checkoutUrl;
         return;
       }
 
-      // Fallback: limpiar carrito y refrescar
+      // Fallback (pago en efectivo): limpiar carrito y refrescar
       clear();
       router.refresh();
     });
@@ -948,6 +955,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
               toast.error("Ingresá tu dirección para continuar.");
             } else if (quote.status === "idle" || quote.status === "loading") {
               toast.error("Calculando el costo de envío, un momento…");
+            } else if (quote.status === "error") {
+              toast.error("No podemos calcular el envío a esa dirección. Verificala e intentá de nuevo.");
             }
             return;
           }
