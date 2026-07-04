@@ -366,7 +366,7 @@ export function TrackingHero({
   const fillPct = idx === 0 ? 34 : idx === 1 ? 72 : 100;
 
   return (
-    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up" style={{ animationDelay: "60ms" }}>
       <h1 className="text-headline-lg font-bold leading-tight text-balance">
         {headline}
       </h1>
