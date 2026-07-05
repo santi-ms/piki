@@ -101,6 +101,7 @@ export function HomeClient({
     <>
       {/* Barra de búsqueda — visualmente parte del header naranja */}
       <div className="bg-primary px-4 pt-1 pb-4">
+        <div className="max-w-5xl mx-auto">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-on-surface-variant pointer-events-none" />
           <input
@@ -110,6 +111,7 @@ export function HomeClient({
             placeholder="Comercios, platos y productos"
             className="w-full bg-surface-container-lowest border-none focus:outline-none rounded-full pl-12 pr-4 py-3 text-body-md shadow-lg placeholder:text-on-surface-variant/50"
           />
+        </div>
         </div>
       </div>
 
@@ -143,7 +145,8 @@ export function HomeClient({
       </div>
 
       {/* Filtros + conteo */}
-      <div className="px-4 py-3 flex items-center gap-2 flex-wrap bg-surface">
+      <div className="bg-surface px-4 py-3">
+        <div className="max-w-5xl mx-auto flex items-center gap-2 flex-wrap">
         <span className="text-label-md text-on-surface-variant flex-1 min-w-0">
           {filtered.length} comercio{filtered.length !== 1 ? "s" : ""}
           {activeCategory ? ` en ${categories.find((c) => c.slug === activeCategory)?.name}` : ""}
@@ -159,10 +162,12 @@ export function HomeClient({
             Más rápidos
           </FilterChip>
         </div>
+        </div>
       </div>
 
       {/* Lista de comercios */}
       <section className="px-4 md:px-12 py-4">
+        <div className="max-w-5xl mx-auto">
         {filtered.length === 0 ? (
           businesses.length === 0 && showingAll ? (
             // No hay ningún comercio activo todavía
@@ -260,6 +265,7 @@ export function HomeClient({
               </div>
             </>
           )}
+        </div>
         </div>
       </section>
     </>
