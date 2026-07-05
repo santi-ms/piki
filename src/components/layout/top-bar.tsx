@@ -1,5 +1,4 @@
-"use client";
-
+import Link from "next/link";
 import { Bell, ChevronDown } from "@/components/icons";
 
 type TopBarProps = {
@@ -13,8 +12,8 @@ export function TopBar({ address }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 bg-primary">
       <div className="flex items-center gap-3 px-4 md:px-12 py-3">
-        {/* Dirección — estilo PedidosYa */}
-        <button type="button" className="flex-1 min-w-0 flex flex-col items-start">
+        {/* Dirección — va a gestión de direcciones */}
+        <Link href="/perfil/direcciones" className="flex-1 min-w-0 flex flex-col items-start">
           <span className="text-on-primary/75 text-label-md font-medium">
             {hasAddress ? "Entregar en" : "Piki Delivery"}
           </span>
@@ -24,17 +23,16 @@ export function TopBar({ address }: TopBarProps) {
             </span>
             <ChevronDown className="size-4 text-on-primary/80 shrink-0" />
           </div>
-        </button>
+        </Link>
 
-        {/* Campana */}
-        <button
-          type="button"
+        {/* Campana — va a pedidos activos */}
+        <Link
+          href="/pedidos"
           className="relative size-10 flex items-center justify-center shrink-0"
-          aria-label="Notificaciones"
+          aria-label="Mis pedidos"
         >
           <Bell className="size-6 text-on-primary" />
-          <span className="absolute top-1.5 right-1.5 size-2 bg-on-primary rounded-full" />
-        </button>
+        </Link>
       </div>
     </header>
   );
