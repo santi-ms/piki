@@ -111,7 +111,7 @@ export function PendingOrderBanner({
           type="button"
           onClick={accept}
           disabled={pending}
-          className="flex-1 min-w-[140px] bg-success text-white font-bold px-6 py-3 rounded-full text-body-md flex items-center justify-center gap-2 disabled:opacity-60"
+          className="flex-1 min-w-[140px] bg-surface-container-lowest text-success font-bold px-6 py-3 rounded-full text-body-md flex items-center justify-center gap-2 disabled:opacity-60"
         >
           {pending ? (
             <Loader2 className="size-5 animate-spin" />
@@ -132,20 +132,20 @@ export function PendingOrderBanner({
       </div>
 
       {showReject && (
-        <div className="mt-3 bg-on-primary/10 rounded-xl p-3 space-y-2">
+        <div className="mt-3 bg-white/10 rounded-xl p-3 space-y-2">
           <textarea
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Motivo del rechazo (opcional)"
-            className="w-full bg-on-primary text-on-surface border border-on-primary/40 focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none placeholder:text-on-surface-variant"
+            className="w-full bg-surface-container-lowest text-on-surface border border-outline-variant/40 focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none placeholder:text-on-surface-variant"
           />
           <div className="flex gap-2 justify-end">
             <button
               type="button"
               onClick={() => setShowReject(false)}
               disabled={pending}
-              className="px-4 py-2 rounded-full text-body-sm font-semibold bg-on-primary/10 text-on-primary"
+              className="px-4 py-2 rounded-full text-body-sm font-semibold bg-white/15 text-on-primary"
             >
               Cancelar
             </button>

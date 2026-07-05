@@ -451,11 +451,11 @@ function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-on-surface/40 flex items-end md:items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-surface w-full max-w-md rounded-2xl p-5 shadow-floating"
+        className="bg-surface-container-lowest w-full max-w-md rounded-2xl p-5 shadow-floating"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
