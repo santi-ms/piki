@@ -60,7 +60,9 @@ function HomeSkeleton() {
     <>
       {/* Search skeleton */}
       <div className="bg-primary px-4 pt-1 pb-4">
-        <div className="h-12 rounded-full bg-white/30 animate-pulse" />
+        <div className="max-w-5xl mx-auto">
+          <div className="h-12 rounded-full bg-white/30 animate-pulse" />
+        </div>
       </div>
       {/* Category chips skeleton */}
       <div className="flex gap-2 px-4 py-3 border-b border-outline-variant/40 overflow-hidden">
@@ -69,16 +71,18 @@ function HomeSkeleton() {
         ))}
       </div>
       {/* Cards skeleton */}
-      <div className="px-4 py-4 space-y-4">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="rounded-2xl overflow-hidden bg-surface-container-lowest shadow-card">
-            <div className="aspect-[16/8] bg-surface-container-high animate-pulse" />
-            <div className="p-4 space-y-2">
-              <div className="h-5 w-2/3 rounded-full bg-surface-container-high animate-pulse" />
-              <div className="h-4 w-1/3 rounded-full bg-surface-container-high animate-pulse" />
+      <div className="px-4 md:px-12 py-4">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 sm:gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="sm:rounded-2xl overflow-hidden bg-surface-container-lowest sm:shadow-card">
+              <div className="aspect-[16/8] sm:aspect-[16/9] bg-surface-container-high animate-pulse" />
+              <div className="p-4 space-y-2">
+                <div className="h-5 w-2/3 rounded-full bg-surface-container-high animate-pulse" />
+                <div className="h-4 w-1/3 rounded-full bg-surface-container-high animate-pulse" />
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </>
   );
