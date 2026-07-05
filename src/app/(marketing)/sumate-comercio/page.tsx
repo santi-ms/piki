@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
 };
 
-const SIGNUP_HREF = "/admin/nuevo";
+const SIGNUP_HREF = "/registro?tipo=comercio";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 

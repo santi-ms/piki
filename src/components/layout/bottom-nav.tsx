@@ -15,7 +15,7 @@ const items = [
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest border-t border-outline-variant/60 pb-[env(safe-area-inset-bottom)]">
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest border-t border-outline-variant pb-[env(safe-area-inset-bottom)]">
       <ul className="grid grid-cols-4">
         {items.map(({ href, label, icon: Icon }) => {
           const active =
@@ -24,18 +24,27 @@ export function BottomNav() {
             <li key={href}>
               <Link
                 href={href}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-1 py-2.5 text-label-md",
-                  active
-                    ? "text-primary"
-                    : "text-on-surface-variant hover:text-on-surface",
-                )}
+                className="flex flex-col items-center justify-center gap-0.5 py-2.5"
               >
                 <Icon
-                  className={cn("size-6", active && "fill-primary/15")}
-                  strokeWidth={active ? 2.4 : 2}
+                  className={cn(
+                    "size-6 transition-colors",
+                    active ? "text-primary" : "text-on-surface-variant",
+                  )}
+                  strokeWidth={active ? 2.5 : 2}
                 />
-                <span>{label}</span>
+                <span
+                  className={cn(
+                    "text-label-md font-semibold transition-colors",
+                    active ? "text-primary" : "text-on-surface-variant",
+                  )}
+                >
+                  {label}
+                </span>
+                {/* Indicador activo — punto abajo como PedidosYa */}
+                {active && (
+                  <span className="size-1 rounded-full bg-primary mt-0.5" />
+                )}
               </Link>
             </li>
           );

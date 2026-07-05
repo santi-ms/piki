@@ -8,7 +8,7 @@ import { formatARS } from "@/lib/utils";
 import { checkoutAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
-import { ArrowLeft, MapPin, Clock, Loader2 } from "@/components/icons";
+import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag } from "@/components/icons";
 import { toast } from "sonner";
 
 // Leaflet touches `window` at import time and is only needed when the
@@ -383,23 +383,39 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
 
   if (!hydrated) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-primary" />
+      <div className="max-w-2xl mx-auto px-4 pt-6 pb-28 space-y-4">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="size-10 rounded-full bg-surface-container-high animate-shimmer shrink-0" />
+          <div className="h-6 w-44 rounded-lg bg-surface-container-high animate-shimmer" />
+        </div>
+        {[1, 2, 3].map((n) => (
+          <div key={n} className="bg-surface-container-lowest rounded-2xl p-5 shadow-card space-y-3">
+            <div className="h-5 w-1/3 rounded bg-surface-container-high animate-shimmer" />
+            <div className="h-12 w-full rounded-xl bg-surface-container-high animate-shimmer" />
+            <div className="h-12 w-full rounded-xl bg-surface-container-high animate-shimmer" />
+          </div>
+        ))}
       </div>
     );
   }
 
   if (items.length === 0 || !businessId) {
     return (
-      <div className="px-4 py-12 text-center">
-        <p className="text-body-md text-on-surface-variant mb-4">
-          Tu carrito está vacío.
+      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
+        <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+          <ShoppingBag className="size-10 text-primary" />
+        </div>
+        <h1 className="text-headline-md font-black text-on-surface mb-2">
+          Tu carrito está vacío
+        </h1>
+        <p className="text-body-md text-on-surface-variant mb-6">
+          Agregá productos antes de finalizar el pedido.
         </p>
         <Link
           href="/inicio"
-          className="inline-block bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+          className="inline-block bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
         >
-          Volver a comercios
+          Ver comercios
         </Link>
       </div>
     );
@@ -468,23 +484,30 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
 
       // Pago con Mercado Pago: crear preferencia y redirigir a MP
       if (result && "orderId" in result) {
-        const prefRes = await fetch("/api/mp/preference", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId: result.orderId }),
-        });
-        const prefData = await prefRes.json();
-        if (!prefRes.ok || !prefData.checkoutUrl) {
-          setError(prefData.error ?? "No pudimos iniciar el pago con Mercado Pago.");
+        try {
+          const prefRes = await fetch("/api/mp/preference", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId: result.orderId }),
+          });
+          const prefData = await prefRes.json();
+          if (!prefRes.ok || !prefData.checkoutUrl) {
+            setError(prefData.error ?? "No pudimos iniciar el pago con Mercado Pago.");
+            submitLockRef.current = false;
+            return;
+          }
+          // No limpiamos el carrito antes del redirect: si el pago falla o el
+          // usuario cancela en MP, el carrito sigue disponible para reintentar.
+          // MpPaymentBanner lo limpia cuando vuelve con ?pago=ok.
+          window.location.href = prefData.checkoutUrl;
+        } catch {
+          setError("Error de conexión al iniciar el pago. Verificá tu red e intentá de nuevo.");
           submitLockRef.current = false;
-          return;
         }
-        clear();
-        window.location.href = prefData.checkoutUrl;
         return;
       }
 
-      // Fallback: limpiar carrito y refrescar
+      // Fallback (pago en efectivo): limpiar carrito y refrescar
       clear();
       router.refresh();
     });
@@ -511,30 +534,30 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       : null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 md:px-8 py-6">
-      <div className="flex items-center gap-3 mb-6">
+    <>
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-32">
+      <div className="flex items-center gap-3 mb-5 animate-fade-up">
         <Link
           href="/carrito"
-          className="size-10 rounded-full bg-surface-container-low flex items-center justify-center"
+          className="size-10 rounded-full bg-surface-container flex items-center justify-center shrink-0"
           aria-label="Volver"
         >
-          <ArrowLeft className="size-5" />
+          <ArrowLeft className="size-5 text-on-surface" />
         </Link>
-        <div>
-          <h1 className="text-headline-lg font-bold">Finalizar pedido</h1>
-          <p className="text-body-sm text-on-surface-variant">
-            En{" "}
-            <Link
-              href={`/comercio/${businessSlug}`}
-              className="text-primary font-semibold"
-            >
-              {businessName}
-            </Link>
-          </p>
+        <div className="min-w-0">
+          <h1 className="text-headline-md font-black text-on-surface leading-tight">
+            Finalizar pedido
+          </h1>
+          <Link
+            href={`/comercio/${businessSlug}`}
+            className="text-label-md text-primary font-semibold truncate block"
+          >
+            {businessName}
+          </Link>
         </div>
       </div>
 
-      <Section title="Dirección de entrega">
+      <Section title="Dirección de entrega" delay={60}>
         {addresses.length > 0 && (
           <div className="flex gap-2 mb-3 text-label-md">
             <PillButton
@@ -695,7 +718,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       </Section>
 
       {acceptsScheduled && (
-        <Section title="¿Cuándo querés recibirlo?">
+        <Section title="¿Cuándo querés recibirlo?" delay={120}>
           <div className="flex gap-2 mb-3 text-label-md">
             <PillButton active={timing === "now"} onClick={() => setTiming("now")}>
               Lo antes posible
@@ -731,7 +754,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         </Section>
       )}
 
-      <Section title="Cupón (opcional)">
+      <Section title="Cupón (opcional)" delay={160}>
         {appliedCoupon ? (
           <div className="flex items-center justify-between gap-3 bg-success/10 border border-success/40 rounded-xl px-3 py-2">
             <div className="min-w-0">
@@ -775,7 +798,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         )}
       </Section>
 
-      <Section title="Pago">
+      <Section title="Pago" delay={200}>
         <div className="flex items-center gap-3 p-3 rounded-xl border border-primary bg-primary-container/10">
           <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
             <span className="text-body-md">💳</span>
@@ -789,7 +812,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         </div>
       </Section>
 
-      <Section title="Aclaraciones (opcional)">
+      <Section title="Aclaraciones (opcional)" delay={240}>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -799,9 +822,13 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         />
       </Section>
 
-      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+      {/* Resumen del pedido */}
+      <div
+        className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up"
+        style={{ animationDelay: "280ms" }}
+      >
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-headline-md font-semibold">Tu pedido</h3>
+          <h3 className="text-body-md font-bold text-on-surface">Tu pedido</h3>
           <Link
             href="/carrito"
             className="text-label-md font-semibold text-primary shrink-0"
@@ -809,22 +836,22 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             Editar
           </Link>
         </div>
-        <ul className="space-y-1 text-body-sm">
+        <ul className="space-y-1.5 text-body-sm mb-3">
           {items.map((i) => (
             <li
               key={i.productId}
-              className="flex justify-between text-on-surface-variant"
+              className="flex justify-between"
             >
-              <span>
+              <span className="text-on-surface-variant">
                 {i.quantity}× {i.name}
               </span>
-              <span className="text-on-surface font-medium">
+              <span className="text-on-surface font-semibold">
                 {formatARS(i.quantity * i.price)}
               </span>
             </li>
           ))}
         </ul>
-        <div className="border-t border-outline-variant/40 mt-3 pt-3 space-y-1 text-body-md">
+        <div className="border-t border-outline-variant/40 pt-3 space-y-1.5 text-body-sm">
           <div className="flex justify-between">
             <span className="text-on-surface-variant">Subtotal</span>
             <span className="font-semibold">{formatARS(subtotal)}</span>
@@ -836,8 +863,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
                 {appliedCoupon.free_delivery ? " (envío gratis)" : ""}
               </span>
               <span className="font-semibold">
-                -
-                {formatARS(
+                -{formatARS(
                   appliedCoupon.free_delivery
                     ? quote.status === "ok"
                       ? quote.delivery_fee
@@ -855,10 +881,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           )}
           <div className="flex justify-between">
             <span className="text-on-surface-variant flex items-center gap-1">
-              Envío
-              {quote.status === "ok"
-                ? ` (${quote.distance_km.toFixed(1)} km)`
-                : ""}
+              <Bike className="size-3.5 text-primary" />
+              Envío{quote.status === "ok" ? ` (${quote.distance_km.toFixed(1)} km)` : ""}
             </span>
             <span className="font-semibold">
               {quote.status === "ok"
@@ -874,13 +898,13 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             <p className="text-label-md text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2">
               💳 Pagás <strong>{formatARS(subtotal + serviceFee - (appliedCoupon?.discount ?? 0))}</strong> ahora por MP.
               {!appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
-                <> El envío se cobra aparte (ver aviso abajo).</>
+                <> El envío se cobra aparte.</>
               )}
             </p>
           )}
-          <div className="flex justify-between pt-1 border-t border-outline-variant/40 mt-1 text-headline-md font-bold">
+          <div className="flex justify-between pt-2 border-t border-outline-variant/40 mt-1 text-body-md font-bold">
             <span>Total</span>
-            <span className="text-primary">
+            <span className="text-primary text-headline-md">
               {quote.status === "ok"
                 ? formatARS(
                     Math.max(
@@ -896,8 +920,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
           </div>
         </div>
         {timing === "scheduled" ? (
-          <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1">
-            <Clock className="size-3.5" />
+          <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1.5">
+            <Clock className="size-3.5 text-primary" />
             Programado para{" "}
             {new Date(scheduledLocal).toLocaleString("es-AR", {
               dateStyle: "short",
@@ -905,8 +929,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
             })}
           </p>
         ) : etaMinutes !== null ? (
-          <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1">
-            <Clock className="size-3.5" />
+          <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1.5">
+            <Clock className="size-3.5 text-primary" />
             Llega en aproximadamente {etaMinutes} min
           </p>
         ) : null}
@@ -917,71 +941,83 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         )}
       </div>
 
-      {/* Aviso prominente del split de pago — aparece cuando hay envío a pagar */}
+      {/* Aviso split de pago */}
       {quote.status === "ok" && !appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
-        <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3">
+        <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3 animate-fade-up">
           <span className="text-xl shrink-0 mt-0.5">🛵</span>
           <div>
             <p className="text-body-sm font-semibold text-on-surface">
               El envío se paga al rider cuando llega
             </p>
             <p className="text-body-sm text-on-surface-variant mt-0.5">
-              Tené <strong className="text-on-surface">{formatARS(quote.delivery_fee)}</strong> listos en efectivo o
-              por transferencia al momento de la entrega. El pedido en sí lo pagás ahora por Mercado Pago.
+              Tené <strong className="text-on-surface">{formatARS(quote.delivery_fee)}</strong> listos en efectivo o por transferencia.
             </p>
           </div>
         </div>
       )}
 
       {error && (
-        <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mb-4">
+        <p className="text-body-sm text-on-error-container bg-error-container rounded-xl px-4 py-3 mb-4">
           {error}
         </p>
       )}
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => {
-          if (!canSubmit) {
-            // Feedback cuando el usuario toca el botón antes de estar listo
-            if (addressMode === "new" && !newAddressValid) {
-              toast.error("Ingresá tu dirección para continuar.");
-            } else if (quote.status === "idle" || quote.status === "loading") {
-              toast.error("Calculando el costo de envío, un momento…");
-            }
-            return;
-          }
-          submit();
-        }}
-        className="w-full bg-primary text-on-primary font-bold py-4 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
-      >
-        {pending ? (
-          <>
-            <Loader2 className="size-4 animate-spin" />
-            Confirmando…
-          </>
-        ) : !canSubmit ? (
-          quote.status === "loading"
-            ? "Calculando envío…"
-            : "Ingresá tu dirección"
-        ) : (
-          "Confirmar pedido"
-        )}
-      </button>
     </div>
+
+    {/* ── CTA fijo abajo ── */}
+    <div className="fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="max-w-2xl mx-auto">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (!canSubmit) {
+              if (addressMode === "new" && !newAddressValid) {
+                toast.error("Ingresá tu dirección para continuar.");
+              } else if (quote.status === "idle" || quote.status === "loading") {
+                toast.error("Calculando el costo de envío, un momento…");
+              } else if (quote.status === "error") {
+                toast.error("No podemos calcular el envío a esa dirección.");
+              }
+              return;
+            }
+            submit();
+          }}
+          className="w-full bg-primary text-on-primary font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-floating disabled:opacity-60"
+        >
+          {pending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              Confirmando…
+            </>
+          ) : !canSubmit ? (
+            quote.status === "loading"
+              ? "Calculando envío…"
+              : "Ingresá tu dirección"
+          ) : (
+            "Confirmar pedido"
+          )}
+        </button>
+      </div>
+    </div>
+    </>
   );
 }
 
 function Section({
   title,
   children,
+  delay = 0,
 }: {
   title: string;
   children: React.ReactNode;
+  delay?: number;
 }) {
   return (
-    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-      <h2 className="text-headline-md font-semibold mb-3">{title}</h2>
+    <section
+      className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <h2 className="text-body-md font-bold text-on-surface mb-3">{title}</h2>
       {children}
     </section>
   );

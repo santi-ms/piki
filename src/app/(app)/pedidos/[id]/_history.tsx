@@ -19,9 +19,6 @@ const fmt = (iso: string | null) =>
       })
     : null;
 
-// Compact ordered list of every state transition the order has been through.
-// Shows only the steps that actually happened (no placeholders for the future),
-// so the customer can scroll back and see exactly when things moved.
 export function OrderHistory({
   createdAt,
   acceptedAt,
@@ -36,34 +33,66 @@ export function OrderHistory({
   if (createdAt) events.push({ label: "Pedido recibido", at: createdAt });
   if (acceptedAt) events.push({ label: "Aceptado por el comercio", at: acceptedAt });
   if (readyAt) events.push({ label: "Listo para retirar", at: readyAt });
-  if (riderArrivedAt)
-    events.push({ label: "Rider llegó al comercio", at: riderArrivedAt });
-  if (pickedUpAt)
-    events.push({ label: "Rider salió con el pedido", at: pickedUpAt });
-  if (deliveredAt) events.push({ label: "Entregado", at: deliveredAt });
+  if (riderArrivedAt) events.push({ label: "Rider llegó al comercio", at: riderArrivedAt });
+  if (pickedUpAt) events.push({ label: "Rider salió con el pedido", at: pickedUpAt });
+  if (deliveredAt) events.push({ label: "¡Pedido entregado!", at: deliveredAt });
   if (cancelledAt && status === "cancelled")
     events.push({ label: "Pedido cancelado", at: cancelledAt });
 
   if (events.length <= 1) return null;
 
+  const isDelivered = status === "delivered";
+  const isCancelled = status === "cancelled";
+
   return (
-    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-      <h2 className="text-headline-md font-semibold mb-3 flex items-center gap-2">
-        <Clock className="size-5 text-primary" />
+    <section
+      className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up"
+      style={{ animationDelay: "300ms" }}
+    >
+      <h2 className="text-body-md font-bold text-on-surface mb-4 flex items-center gap-2">
+        <Clock className="size-4 text-primary" />
         Historial
       </h2>
-      <ol className="space-y-2">
-        {events.map((e, i) => (
-          <li
-            key={i}
-            className="flex items-start gap-3 text-body-sm border-l-2 border-outline-variant/40 pl-3"
-          >
-            <div>
-              <p className="font-semibold text-on-surface">{e.label}</p>
-              <p className="text-on-surface-variant text-label-md">{fmt(e.at)}</p>
-            </div>
-          </li>
-        ))}
+
+      <ol className="relative">
+        {/* Línea vertical conectora */}
+        <div className="absolute left-[9px] top-2 bottom-2 w-px bg-outline-variant/50" />
+
+        {events.map((e, i) => {
+          const isLast = i === events.length - 1;
+          const isFirst = i === 0;
+          const dotColor =
+            isLast && isCancelled
+              ? "bg-error border-error/30"
+              : isLast && isDelivered
+                ? "bg-success border-success/30"
+                : isFirst
+                  ? "bg-primary border-primary/30"
+                  : "bg-outline border-outline/30";
+
+          return (
+            <li
+              key={i}
+              className="relative flex gap-4 pb-4 last:pb-0 animate-fade-up"
+              style={{ animationDelay: `${i * 40 + 320}ms`, opacity: 0 }}
+            >
+              {/* Dot */}
+              <div
+                className={`relative z-10 size-[18px] rounded-full border-2 shrink-0 mt-0.5 ${dotColor}`}
+              />
+
+              {/* Texto */}
+              <div className="min-w-0 flex-1">
+                <p className={`text-body-sm font-bold ${isLast && isCancelled ? "text-error" : isLast && isDelivered ? "text-success" : "text-on-surface"}`}>
+                  {e.label}
+                </p>
+                <p className="text-label-md text-on-surface-variant mt-0.5">
+                  {fmt(e.at)}
+                </p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

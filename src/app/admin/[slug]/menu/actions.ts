@@ -83,6 +83,14 @@ export async function createProductAction(
     return { error: "Precio inválido." };
   }
   const supabase = await createClient();
+  const { data: maxOrder } = await supabase
+    .from("products")
+    .select("display_order")
+    .eq("business_id", businessId)
+    .order("display_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const nextOrder = (maxOrder?.display_order ?? 0) + 1;
   const { error } = await supabase.from("products").insert({
     business_id: businessId,
     name: input.name.trim(),
@@ -91,7 +99,7 @@ export async function createProductAction(
     image_url: input.image_url?.trim() || null,
     product_category_id: input.product_category_id ?? null,
     is_available: true,
-    display_order: 0,
+    display_order: nextOrder,
   });
   if (error) return { error: error.message };
   guard(slug);

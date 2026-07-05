@@ -3,100 +3,148 @@ import Image from "next/image";
 import { Star, Clock, Bike } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { FavoriteButton } from "@/app/(app)/favoritos/favorite-button";
+import { cn } from "@/lib/utils";
 
 type BusinessCardProps = {
   slug: string;
   name: string;
   coverUrl?: string | null;
+  logoUrl?: string | null;
   category?: string | null;
   ratingAvg?: number | null;
   ratingCount?: number | null;
   prepTimeMin?: number | null;
   minOrderAmount?: number | null;
   isOpen?: boolean;
-  /** Si se pasa, muestra el corazón de favorito superpuesto. */
+  preLaunch?: boolean;
   businessId?: string;
   isFavorite?: boolean;
+  listIndex?: number;
 };
 
-export function BusinessCard(props: BusinessCardProps) {
-  const {
-    slug,
-    name,
-    coverUrl,
-    category,
-    ratingAvg,
-    ratingCount,
-    prepTimeMin,
-    minOrderAmount,
-    isOpen = true,
-    businessId,
-    isFavorite,
-  } = props;
-  const showFav = Boolean(businessId);
+export function BusinessCard({
+  slug,
+  name,
+  coverUrl,
+  logoUrl,
+  category,
+  ratingAvg,
+  ratingCount,
+  prepTimeMin,
+  minOrderAmount,
+  isOpen = true,
+  preLaunch = false,
+  businessId,
+  isFavorite,
+  listIndex = 0,
+}: BusinessCardProps) {
   return (
-    <div className="piki-business-card group relative bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden">
+    <div
+      className={cn(
+        "piki-business-card group relative bg-surface-container-lowest",
+        "sm:rounded-2xl sm:shadow-card sm:overflow-hidden",
+        "animate-fade-up",
+      )}
+      style={{ animationDelay: `${listIndex * 50}ms` }}
+    >
       <Link href={`/comercio/${slug}`} className="block">
-        <div className="relative aspect-[16/9] bg-surface-container-high overflow-hidden">
+        {/* Foto — ancho completo */}
+        <div className="relative aspect-[16/8] sm:aspect-[16/9] bg-surface-container-high overflow-hidden sm:rounded-t-2xl">
           {coverUrl ? (
             <Image
               src={coverUrl}
               alt={name}
               fill
-              sizes="(min-width:768px) 33vw, 100vw"
+              sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
               className="piki-business-card-img object-cover"
             />
-          ) : null}
-          {!isOpen && (
-            <div className="absolute inset-0 bg-on-surface/60 flex items-center justify-center">
-              <span className="text-on-primary text-body-md font-bold">
-                Cerrado
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+              <span className="text-headline-xl font-black text-primary/30">
+                {name[0]}
               </span>
             </div>
           )}
-          {category && (
-            <span className="absolute top-3 left-3 bg-surface-container-lowest/95 text-on-surface text-label-md px-2.5 py-1 rounded-full font-semibold">
-              {category}
-            </span>
+
+          {/* Overlay cerrado / próximamente */}
+          {(!isOpen || preLaunch) && (
+            <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
+              <span className="bg-black/70 text-white text-body-sm font-bold px-4 py-1.5 rounded-full backdrop-blur-sm">
+                {preLaunch ? "Próximamente" : "Cerrado"}
+              </span>
+            </div>
           )}
         </div>
-        <div className="p-4">
-          <div className="flex items-start justify-between gap-3 mb-1">
-            <h3 className="text-body-lg font-semibold text-on-surface line-clamp-1">
-              {name}
-            </h3>
-            {ratingAvg ? (
-              <span className="flex items-center gap-1 shrink-0 bg-surface-container px-2 py-0.5 rounded-md text-label-md text-on-surface font-bold">
-                <Star className="size-3.5 fill-primary text-primary" />
-                {Number(ratingAvg).toFixed(1)}
-                {ratingCount ? (
-                  <span className="text-on-surface-variant font-normal">
-                    ({ratingCount})
-                  </span>
-                ) : null}
-              </span>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-3 text-body-sm text-on-surface-variant">
-            {prepTimeMin ? (
-              <span className="flex items-center gap-1">
-                <Clock className="size-3.5" />
-                {prepTimeMin} min
-              </span>
-            ) : null}
-            {minOrderAmount && minOrderAmount > 0 ? (
-              <span className="flex items-center gap-1">
-                <Bike className="size-3.5" />
-                Mín. {formatARS(minOrderAmount)}
-              </span>
-            ) : null}
+
+        {/* Info row — estilo PedidosYa */}
+        <div className="flex items-start gap-3 px-4 py-3.5">
+          {/* Logo del comercio (si existe) */}
+          {logoUrl ? (
+            <div className="relative size-12 rounded-xl overflow-hidden shrink-0 bg-surface-container border border-outline-variant/60 shadow-card mt-0.5">
+              <Image
+                src={logoUrl}
+                alt={`Logo ${name}`}
+                fill
+                sizes="48px"
+                className="object-cover"
+              />
+            </div>
+          ) : null}
+
+          {/* Datos */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2 mb-0.5">
+              <h3 className="text-body-md font-bold text-on-surface line-clamp-1 flex-1">
+                {name}
+              </h3>
+              {ratingAvg ? (
+                <span className="flex items-center gap-1 shrink-0 text-label-md font-bold text-on-surface">
+                  <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                  {Number(ratingAvg).toFixed(1)}
+                  {ratingCount ? (
+                    <span className="text-on-surface-variant font-normal">
+                      ({ratingCount})
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
+            </div>
+
+            {category && (
+              <p className="text-label-md text-on-surface-variant mb-1.5">
+                {category}
+              </p>
+            )}
+
+            <div className="flex items-center gap-3 text-label-md text-on-surface-variant">
+              {prepTimeMin ? (
+                <span className="flex items-center gap-1">
+                  <Clock className="size-3.5 shrink-0" />
+                  {prepTimeMin} min
+                </span>
+              ) : null}
+              {minOrderAmount && minOrderAmount > 0 ? (
+                <span className="flex items-center gap-1">
+                  <Bike className="size-3.5 shrink-0" />
+                  Mín. {formatARS(minOrderAmount)}
+                </span>
+              ) : null}
+              {!prepTimeMin && !minOrderAmount && (
+                <span className="flex items-center gap-1">
+                  <Clock className="size-3.5 shrink-0" />
+                  ~30 min
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </Link>
-      {showFav ? (
+
+      {/* Favorito */}
+      {businessId ? (
         <div className="absolute top-3 right-3 z-10">
           <FavoriteButton
-            businessId={businessId as string}
+            businessId={businessId}
             initial={Boolean(isFavorite)}
             variant="icon"
           />

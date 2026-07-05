@@ -5,6 +5,16 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 
 export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
 
+export async function getPreLaunchMode(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("platform_settings")
+    .select("value")
+    .eq("key", "pre_launch_mode")
+    .maybeSingle();
+  return data?.value === true;
+}
+
 // Nota: NO usar unstable_cache acá. createClient() lee cookies
 // internamente y Next no permite contexto dinámico (cookies/headers)
 // dentro de funciones cacheadas. Si volvemos a querer cache, usar un

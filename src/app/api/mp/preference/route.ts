@@ -95,11 +95,14 @@ export async function POST(req: NextRequest) {
       businessAccessToken: business.mp_access_token,
     });
 
-    // Guardar el ID de preferencia en el pedido
-    await admin
+    // Guardar el ID de preferencia en el pedido (best-effort; no bloquea el checkout)
+    const { error: prefIdError } = await admin
       .from("orders")
       .update({ mp_preference_id: preference.id })
       .eq("id", orderId);
+    if (prefIdError) {
+      console.error("[MP preference] Error guardando mp_preference_id:", prefIdError);
+    }
 
     // En modo prueba usar sandbox_init_point, en producción init_point
     const isTest = business.mp_access_token.startsWith("TEST-");

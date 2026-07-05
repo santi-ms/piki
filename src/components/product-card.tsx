@@ -16,7 +16,6 @@ type ProductCardProps = {
   };
   business: { id: string; name: string; slug: string };
   categorySlug?: string | null;
-  /** Si el comercio está cerrado, los botones de agregar/quitar se deshabilitan. */
   isOpen?: boolean;
 };
 
@@ -26,95 +25,96 @@ export function ProductCard({
   categorySlug,
   isOpen = true,
 }: ProductCardProps) {
-  const inCart = useCart((s) =>
-    s.items.find((i) => i.productId === product.id),
-  );
+  const inCart = useCart((s) => s.items.find((i) => i.productId === product.id));
   const add = useCart((s) => s.add);
   const inc = useCart((s) => s.inc);
   const dec = useCart((s) => s.dec);
 
   return (
-    <div className="flex items-center gap-3 bg-surface-container-lowest rounded-xl p-3 shadow-card">
-      {product.image_url ? (
-        <div className="relative size-20 rounded-lg overflow-hidden shrink-0 bg-surface-container-high">
-          <Image
-            src={product.image_url}
-            alt={product.name}
-            fill
-            sizes="80px"
-            className="object-cover"
-          />
-        </div>
-      ) : (
-        <ProductImagePlaceholder size="md" category={categorySlug} />
-      )}
-      <div className="flex-1 min-w-0">
-        <h4 className="text-body-md font-semibold text-on-surface line-clamp-1">
+    <div className="flex items-start gap-4 py-4">
+      {/* ── Texto ── */}
+      <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
+        <h4 className="text-body-md font-bold text-on-surface line-clamp-2 leading-snug">
           {product.name}
         </h4>
         {product.description ? (
-          <p className="text-body-sm text-on-surface-variant line-clamp-2">
+          <p className="text-body-sm text-on-surface-variant line-clamp-2 leading-snug">
             {product.description}
           </p>
         ) : null}
-        <p className="text-body-md font-bold text-primary mt-1">
+        <p className="text-body-md font-black text-primary mt-1">
           {formatARS(product.price)}
         </p>
       </div>
 
-      <div className="shrink-0">
-        {!isOpen ? (
-          <span className="text-label-md text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-full">
-            Cerrado
-          </span>
-        ) : inCart ? (
-          /* Counter +/- — entra con spring animation */
-          <div className="flex items-center gap-1.5 bg-primary-container/20 rounded-full p-1 animate-counter-enter">
+      {/* ── Imagen + botón ── */}
+      <div className="shrink-0 flex flex-col items-center gap-2">
+        {/* Imagen */}
+        <div className="relative size-24 rounded-2xl overflow-hidden bg-surface-container-high">
+          {product.image_url ? (
+            <>
+              <Image
+                src={product.image_url}
+                alt={product.name}
+                fill
+                sizes="96px"
+                className="object-cover"
+              />
+              {/* Overlay oscuro si está cerrado */}
+              {!isOpen && (
+                <div className="absolute inset-0 bg-black/40 rounded-2xl" />
+              )}
+            </>
+          ) : (
+            <ProductImagePlaceholder size="md" category={categorySlug} />
+          )}
+
+          {/* Botón + flotando abajo-derecha cuando NO está en carrito */}
+          {isOpen && !inCart && (
+            <button
+              type="button"
+              onClick={() =>
+                add(business, {
+                  productId: product.id,
+                  name: product.name,
+                  price: product.price,
+                  imageUrl: product.image_url,
+                })
+              }
+              aria-label={`Agregar ${product.name} al carrito`}
+              className="absolute bottom-1.5 right-1.5 size-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md animate-pop-in"
+            >
+              <Plus className="size-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Counter +/- debajo de la imagen cuando YA está en carrito */}
+        {isOpen && inCart && (
+          <div className="flex items-center gap-1.5 animate-counter-enter">
             <button
               type="button"
               onClick={() => dec(product.id)}
               aria-label="Quitar uno"
-              className="size-10 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center"
+              className="size-7 rounded-full bg-surface-container text-primary flex items-center justify-center border border-outline-variant"
             >
-              <Minus className="size-4" />
+              <Minus className="size-3.5" />
             </button>
-
-            {/* key={quantity} → React remonta el span → re-dispara el bump */}
             <span
               key={inCart.quantity}
-              className="text-body-md font-bold text-on-surface w-5 text-center animate-qty-bump"
+              className="text-body-sm font-black text-on-surface w-5 text-center animate-qty-bump"
             >
               {inCart.quantity}
             </span>
-
             <button
               type="button"
               onClick={() => inc(product.id)}
               aria-label="Agregar uno"
-              className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center"
+              className="size-7 rounded-full bg-primary text-on-primary flex items-center justify-center"
             >
-              <Plus className="size-4" />
+              <Plus className="size-3.5" />
             </button>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() =>
-              add(business, {
-                productId: product.id,
-                name: product.name,
-                price: product.price,
-                imageUrl: product.image_url,
-              })
-            }
-            /* active:scale-[0.97] ya está en el global, pero override
-               para este botón específico que tiene hover:scale-105 */
-            className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-110 active:scale-95 transition-transform duration-150"
-            style={{ transitionTimingFunction: "cubic-bezier(0.23,1,0.32,1)" }}
-            aria-label={`Agregar ${product.name} al carrito`}
-          >
-            <Plus className="size-5" />
-          </button>
         )}
       </div>
     </div>

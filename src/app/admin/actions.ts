@@ -52,7 +52,10 @@ export async function rejectOrderAction(
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
-  if ("ok" in r) await notifyCustomer(orderId, "rejected");
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "rejected"); }
+    catch (err) { console.error("[rejectOrder] notifyCustomer:", err); }
+  }
   return r;
 }
 
@@ -60,7 +63,10 @@ export async function markReadyAction(slug: string, orderId: string) {
   const r = await callRpc("business_mark_ready", orderId);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
-  if ("ok" in r) await notifyCustomer(orderId, "ready");
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "ready"); }
+    catch (err) { console.error("[markReady] notifyCustomer:", err); }
+  }
   return r;
 }
 
@@ -68,7 +74,10 @@ export async function requestRiderAction(slug: string, orderId: string) {
   const r = await callRpc("business_request_rider", orderId);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
-  if ("ok" in r) await notifyRidersNewPickup(orderId);
+  if ("ok" in r) {
+    try { await notifyRidersNewPickup(orderId); }
+    catch (err) { console.error("[requestRider] notifyRidersNewPickup:", err); }
+  }
   return r;
 }
 
@@ -76,7 +85,10 @@ export async function markDeliveredAction(slug: string, orderId: string) {
   const r = await callRpc("business_mark_delivered", orderId);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
-  if ("ok" in r) await notifyCustomer(orderId, "delivered");
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "delivered"); }
+    catch (err) { console.error("[markDelivered] notifyCustomer:", err); }
+  }
   return r;
 }
 
@@ -93,7 +105,8 @@ export async function extendPrepTimeAction(
   if (error) return { error: error.message };
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
-  await notifyCustomerPrepExtended(orderId, extraMinutes);
+  try { await notifyCustomerPrepExtended(orderId, extraMinutes); }
+  catch (err) { console.error("[extendPrepTime] notify:", err); }
   return { ok: true };
 }
 

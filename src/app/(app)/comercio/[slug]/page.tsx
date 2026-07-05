@@ -12,7 +12,7 @@ import {
   ChevronDown,
 } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
-import { getBusinessBySlug, getBusinessMenu } from "@/lib/queries";
+import { getBusinessBySlug, getBusinessMenu, getPreLaunchMode } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -45,15 +45,13 @@ export default async function BusinessPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  // business + user en paralelo (no se dependen).
-  const [business, user] = await Promise.all([
+  const [business, user, preLaunch] = await Promise.all([
     getBusinessBySlug(slug),
     getCurrentUser(),
+    getPreLaunchMode(),
   ]);
   if (!business) notFound();
 
-  // menu y favorites en paralelo: menu necesita business.id, favorites
-  // necesita user.id — ambos disponibles acá.
   const supabase = await createClient();
   const [menu, favRes] = await Promise.all([
     getBusinessMenu(business.id),
@@ -68,11 +66,7 @@ export default async function BusinessPage(props: {
   ]);
   const { categories, products } = menu;
   const isFavorite = Boolean(favRes.data);
-  const businessLite = {
-    id: business.id,
-    name: business.name,
-    slug: business.slug,
-  };
+  const businessLite = { id: business.id, name: business.name, slug: business.slug };
   const businessCategorySlug = Array.isArray(business.category)
     ? business.category[0]?.slug
     : business.category?.slug;
@@ -85,10 +79,12 @@ export default async function BusinessPage(props: {
     items: products.filter((p) => p.product_category_id === c.id),
   }));
   const orphan = products.filter((p) => !p.product_category_id);
+  const hasProducts = products.length > 0;
 
   return (
-    <div>
-      <div className="relative h-48 md:h-64 bg-surface-container-high">
+    <div className="min-h-dvh bg-surface-container-lowest">
+      {/* ── Hero ── */}
+      <div className="relative h-56 md:h-72 bg-surface-container-high overflow-hidden">
         {business.cover_url ? (
           <Image
             src={business.cover_url}
@@ -96,143 +92,190 @@ export default async function BusinessPage(props: {
             fill
             sizes="100vw"
             priority
-            className="object-cover"
+            className="object-cover animate-hero-zoom"
           />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-on-surface/60 to-transparent" />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center">
+            <span className="text-[8rem] font-black text-primary/20 select-none">
+              {business.name[0]}
+            </span>
+          </div>
+        )}
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+        {/* Back button */}
         <Link
           href="/inicio"
-          className="absolute top-4 left-4 size-10 rounded-full bg-surface-container-lowest/90 backdrop-blur flex items-center justify-center text-on-surface shadow-card"
+          className="absolute top-4 left-4 size-10 rounded-full bg-black/40 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white shadow-lg hover:bg-black/60 transition-colors"
           aria-label="Volver"
         >
           <ArrowLeft className="size-5" />
         </Link>
+
+        {/* Favorite */}
         {user && (
           <div className="absolute top-4 right-4">
             <FavoriteButton businessId={business.id} initial={isFavorite} />
           </div>
         )}
+
+        {/* Nombre encima del hero (bottom) */}
+        <div className="absolute bottom-0 left-0 right-0 px-4 pb-5">
+          <span className="text-white/80 text-label-md font-semibold uppercase tracking-wide">
+            {businessCategoryName}
+          </span>
+          <h1 className="text-white font-black text-headline-lg md:text-headline-xl leading-tight drop-shadow-lg">
+            {business.name}
+          </h1>
+        </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 md:px-8 -mt-10 relative">
-        <div className="bg-surface-container-lowest rounded-2xl shadow-card p-5 md:p-6">
-          <div className="flex items-start justify-between gap-3 mb-2">
-            <div>
-              <span className="text-label-md text-primary font-semibold uppercase">
-                {businessCategoryName}
+      {/* ── Info card — slide up sobre el hero ── */}
+      <div className="max-w-4xl mx-auto">
+        <div className="animate-slide-up bg-surface-container-lowest rounded-t-3xl -mt-5 relative z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-5 pt-5 pb-4">
+          {/* Estado + stats */}
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {business.rating_avg ? (
+                <span className="flex items-center gap-1.5 text-body-sm">
+                  <Star className="size-4 fill-amber-400 text-amber-400" />
+                  <span className="font-bold text-on-surface">
+                    {Number(business.rating_avg).toFixed(1)}
+                  </span>
+                  <span className="text-on-surface-variant">
+                    ({business.rating_count})
+                  </span>
+                </span>
+              ) : null}
+              {business.avg_prep_time_minutes ? (
+                <span className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                  <Clock className="size-4 text-primary" />
+                  {business.avg_prep_time_minutes} min
+                </span>
+              ) : null}
+              {business.min_order_amount && business.min_order_amount > 0 ? (
+                <span className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                  <Bike className="size-4 text-primary" />
+                  Mín. {formatARS(business.min_order_amount)}
+                </span>
+              ) : null}
+              <span className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                <MapPin className="size-4 text-primary" />
+                {business.street} {business.number ?? ""}
               </span>
-              <h1 className="text-headline-lg md:text-headline-xl font-bold text-on-surface">
-                {business.name}
-              </h1>
             </div>
             <span
-              className={`px-3 py-1 rounded-full text-label-md font-semibold ${
-                business.is_open_now
+              className={`shrink-0 px-3 py-1.5 rounded-full text-label-md font-bold ${
+                business.is_open_now && !preLaunch
                   ? "bg-success/15 text-success"
-                  : "bg-error-container text-on-error-container"
+                  : preLaunch
+                    ? "bg-primary/15 text-primary"
+                    : "bg-error-container text-on-error-container"
               }`}
             >
-              {business.is_open_now ? "Abierto" : "Cerrado"}
+              {business.is_open_now && !preLaunch
+                ? "Abierto"
+                : preLaunch
+                  ? "Próximamente"
+                  : "Cerrado"}
             </span>
           </div>
+
+          {/* Descripción */}
           {business.description ? (
-            <p className="text-body-md text-on-surface-variant mb-4">
+            <p className="text-body-sm text-on-surface-variant mb-3 leading-relaxed">
               {business.description}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-body-sm text-on-surface-variant">
-            {business.rating_avg ? (
-              <span className="flex items-center gap-1.5">
-                <Star className="size-4 fill-primary text-primary" />
-                <span className="font-semibold text-on-surface">
-                  {Number(business.rating_avg).toFixed(1)}
-                </span>
-                <span>({business.rating_count} reseñas)</span>
-              </span>
-            ) : null}
-            {business.avg_prep_time_minutes ? (
-              <span className="flex items-center gap-1.5">
-                <Clock className="size-4" />
-                {business.avg_prep_time_minutes} min
-              </span>
-            ) : null}
-            {business.min_order_amount && business.min_order_amount > 0 ? (
-              <span className="flex items-center gap-1.5">
-                <Bike className="size-4" />
-                Mín. {formatARS(business.min_order_amount)}
-              </span>
-            ) : null}
-            <span className="flex items-center gap-1.5">
-              <MapPin className="size-4" />
-              {business.street} {business.number ?? ""}, {business.city}
-            </span>
-          </div>
 
+          {/* Política de cambios */}
           {business.return_policy ? (
-            <details className="mt-4 group">
-              <summary className="flex items-center gap-1.5 cursor-pointer text-body-sm font-semibold text-on-surface list-none">
-                <RotateCcw className="size-4 text-primary" />
-                Política de cambios
-                <ChevronDown className="size-4 text-on-surface-variant transition-transform group-open:rotate-180" />
+            <details className="group">
+              <summary className="flex items-center gap-1.5 cursor-pointer text-body-sm font-semibold text-on-surface list-none select-none">
+                <RotateCcw className="size-4 text-primary shrink-0" />
+                Política de cambios y devoluciones
+                <ChevronDown className="size-4 text-on-surface-variant ml-auto transition-transform duration-200 group-open:rotate-180" />
               </summary>
-              <p className="mt-2 text-body-sm text-on-surface-variant whitespace-pre-line">
+              <p className="mt-2 text-body-sm text-on-surface-variant whitespace-pre-line pl-6 pb-1">
                 {business.return_policy}
               </p>
             </details>
           ) : null}
         </div>
 
-        {/* Sticky category nav — aparece cuando hay 2+ categorías con ítems */}
+        {/* ── Sticky nav de categorías ── */}
         <CategoryStickyNav
           categories={grouped
             .filter((c) => c.items.length > 0)
             .map((c) => ({ id: c.id, name: c.name }))}
         />
 
-        <div className="py-8 space-y-8">
-          {grouped.map((cat) =>
-            cat.items.length === 0 ? null : (
-              <section key={cat.id} id={`cat-${cat.id}`}>
-                <h2 className="text-headline-md font-semibold text-on-surface mb-3">
-                  {cat.name}
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {cat.items.map((p) => (
-                    <ProductCard
-                      key={p.id}
-                      product={p}
-                      business={businessLite}
-                      categorySlug={businessCategorySlug}
-                      isOpen={business.is_open_now ?? false}
-                    />
-                  ))}
-                </div>
-              </section>
-            ),
-          )}
-          {orphan.length > 0 && (
-            <section>
-              <h2 className="text-headline-md font-semibold text-on-surface mb-3">
-                Otros productos
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {orphan.map((p) => (
-                  <ProductCard
-                    key={p.id}
-                    product={p}
-                    business={businessLite}
-                    categorySlug={businessCategorySlug}
-                    isOpen={business.is_open_now ?? false}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-          {products.length === 0 && (
-            <p className="text-body-md text-on-surface-variant text-center py-12">
+        {/* ── Catálogo de productos ── */}
+        <div className="px-4 md:px-6 pb-10">
+          {!hasProducts && (
+            <p className="text-body-md text-on-surface-variant text-center py-16">
               Este comercio todavía no cargó su catálogo.
             </p>
           )}
+
+          <div className="space-y-8 pt-4">
+            {grouped.map((cat, catIdx) =>
+              cat.items.length === 0 ? null : (
+                <section key={cat.id} id={`cat-${cat.id}`}>
+                  <h2
+                    className="text-headline-md font-black text-on-surface mb-1 animate-fade-up"
+                    style={{ animationDelay: `${catIdx * 60}ms` }}
+                  >
+                    {cat.name}
+                  </h2>
+                  <div className="divide-y divide-outline-variant/40">
+                    {cat.items.map((p, pIdx) => (
+                      <div
+                        key={p.id}
+                        className="animate-fade-up"
+                        style={{
+                          animationDelay: `${catIdx * 60 + pIdx * 50 + 80}ms`,
+                          opacity: 0,
+                        }}
+                      >
+                        <ProductCard
+                          product={p}
+                          business={businessLite}
+                          categorySlug={businessCategorySlug}
+                          isOpen={(business.is_open_now ?? false) && !preLaunch}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ),
+            )}
+
+            {orphan.length > 0 && (
+              <section>
+                <h2 className="text-headline-md font-black text-on-surface mb-1 animate-fade-up">
+                  Otros productos
+                </h2>
+                <div className="divide-y divide-outline-variant/40">
+                  {orphan.map((p, pIdx) => (
+                    <div
+                      key={p.id}
+                      className="animate-fade-up"
+                      style={{ animationDelay: `${pIdx * 50 + 80}ms`, opacity: 0 }}
+                    >
+                      <ProductCard
+                        product={p}
+                        business={businessLite}
+                        categorySlug={businessCategorySlug}
+                        isOpen={business.is_open_now ?? false}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
         </div>
       </div>
     </div>
