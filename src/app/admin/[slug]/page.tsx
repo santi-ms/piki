@@ -29,7 +29,7 @@ export default async function AdminDashboard(props: {
     return (
       <div className="px-4 md:px-8 py-10 max-w-xl mx-auto space-y-5">
         <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
-          <div className="size-16 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4 text-primary text-2xl">
+          <div className="size-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary text-2xl">
             {isPending ? "⏳" : isRejected ? "✕" : "⏸"}
           </div>
           <h1 className="text-headline-lg font-bold mb-2">
@@ -351,7 +351,7 @@ function HeroStat({
     <div className="rounded-2xl p-4 shadow-card bg-surface-container-lowest">
       <div className="flex items-start justify-between gap-2 mb-2">
         <p className="text-label-md text-on-surface-variant">{label}</p>
-        <span className="size-8 rounded-full bg-primary-container/20 text-primary flex items-center justify-center shrink-0">
+        <span className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
           {icon}
         </span>
       </div>
@@ -416,11 +416,11 @@ function minsAgo(createdAt: string): string {
 
 const STATUS_BADGE: Record<string, string> = {
   pending_business: "bg-error-container text-on-error-container",
-  preparing: "bg-tertiary-container/30 text-on-tertiary-container",
-  ready_for_pickup: "bg-tertiary-container/30 text-on-tertiary-container",
-  awaiting_rider: "bg-secondary-container/30 text-on-secondary-container",
-  picked_up: "bg-tertiary-container/30 text-on-tertiary-container",
-  in_transit: "bg-tertiary-container/30 text-on-tertiary-container",
+  preparing: "bg-tertiary-container/40 text-on-tertiary-container",
+  ready_for_pickup: "bg-tertiary-container/40 text-on-tertiary-container",
+  awaiting_rider: "bg-tertiary-container/40 text-on-tertiary-container",
+  picked_up: "bg-tertiary-container/40 text-on-tertiary-container",
+  in_transit: "bg-tertiary-container/40 text-on-tertiary-container",
   delivered: "bg-success/15 text-success",
   cancelled: "bg-surface-container-high text-on-surface-variant",
   rejected_by_business: "bg-error-container text-on-error-container",
@@ -464,7 +464,7 @@ function SetupItem({
       <span
         className={`size-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
           done
-            ? "bg-success/20 text-success"
+            ? "bg-success/15 text-success"
             : "border-2 border-outline-variant/60"
         }`}
       >

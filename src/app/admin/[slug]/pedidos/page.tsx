@@ -96,7 +96,7 @@ export default async function AdminOrdersPage(props: {
                     <div className="flex flex-col items-end gap-1">
                       <StatusBadge status={o.status as string} />
                       {o.is_scheduled && o.scheduled_for ? (
-                        <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/30 text-on-tertiary-container">
+                        <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
                           Programado ·{" "}
                           {new Date(o.scheduled_for).toLocaleString("es-AR", {
                             dateStyle: "short",
@@ -196,11 +196,11 @@ function Tab({
 
 const STATUS_BADGE: Record<string, string> = {
   pending_business: "bg-error-container text-on-error-container",
-  preparing: "bg-tertiary-container/30 text-on-tertiary-container",
-  ready_for_pickup: "bg-tertiary-container/30 text-on-tertiary-container",
-  awaiting_rider: "bg-secondary-container/30 text-on-secondary-container",
-  picked_up: "bg-tertiary-container/30 text-on-tertiary-container",
-  in_transit: "bg-tertiary-container/30 text-on-tertiary-container",
+  preparing: "bg-tertiary-container/40 text-on-tertiary-container",
+  ready_for_pickup: "bg-tertiary-container/40 text-on-tertiary-container",
+  awaiting_rider: "bg-tertiary-container/40 text-on-tertiary-container",
+  picked_up: "bg-tertiary-container/40 text-on-tertiary-container",
+  in_transit: "bg-tertiary-container/40 text-on-tertiary-container",
   delivered: "bg-success/15 text-success",
   cancelled: "bg-surface-container-high text-on-surface-variant",
   rejected_by_business: "bg-error-container text-on-error-container",

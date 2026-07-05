@@ -72,7 +72,7 @@ export default async function AdminOrderDetail(props: {
       />
 
       {order.is_scheduled && order.scheduled_for ? (
-        <section className="bg-tertiary-container/15 border border-tertiary/30 rounded-2xl p-4 mb-4">
+        <section className="bg-tertiary-container/40 border border-outline-variant/40 rounded-2xl p-4 mb-4">
           <p className="text-label-md text-on-surface-variant">
             Pedido programado
           </p>

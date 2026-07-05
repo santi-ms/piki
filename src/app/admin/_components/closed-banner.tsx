@@ -67,7 +67,7 @@ export function ClosedBanner({
         type="button"
         onClick={open}
         disabled={pending}
-        className="shrink-0 bg-on-error text-error font-bold px-5 py-2.5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+        className="shrink-0 bg-surface-container-lowest text-error font-bold px-5 py-2.5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
       >
         {pending && <Loader2 className="size-4 animate-spin" />}
         Abrir comercio
