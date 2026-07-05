@@ -41,18 +41,18 @@ export function ToggleOpen({
       aria-pressed={isOpen}
       className={`w-full sm:w-auto group flex items-center gap-4 rounded-2xl shadow-card px-5 py-4 transition-colors ${
         isOpen
-          ? "bg-success/15 border border-success/40"
-          : "bg-error-container border border-error/40"
+          ? "bg-success/15 border border-outline-variant/40"
+          : "bg-error-container border border-outline-variant/40"
       } disabled:opacity-60`}
     >
       <span
         className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${
-          isOpen ? "bg-success" : "bg-error/70"
+          isOpen ? "bg-success" : "bg-error"
         }`}
         aria-hidden
       >
         <span
-          className={`inline-block size-6 rounded-full bg-white shadow transform transition-transform ${
+          className={`inline-block size-6 rounded-full bg-surface-container-lowest shadow transform transition-transform ${
             isOpen ? "translate-x-7" : "translate-x-1"
           }`}
         />
