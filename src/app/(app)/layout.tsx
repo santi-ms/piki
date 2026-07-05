@@ -6,33 +6,15 @@ import { CartOwnerGuard } from "@/components/cart-owner-guard";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
-import { createClient } from "@/lib/supabase/server";
-import { ComingSoon } from "./_components/coming-soon";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, role, earlyAccess } = await getCurrentUserWithRole();
+  const { user, role } = await getCurrentUserWithRole();
   const isOwner = role === "business" || role === "admin";
   const isRider = role === "rider";
-
-  // Pre-launch gate: customers without early_access see "Próximamente".
-  // Comercios/riders/admin always pass through — they need their panels.
-  if (user && role === "customer" && !earlyAccess) {
-    const supabase = await createClient();
-    const { count } = await supabase
-      .from("profiles")
-      .select("*", { count: "exact", head: true })
-      .eq("role", "customer");
-    return (
-      <ComingSoon
-        name={user.user_metadata?.full_name as string | undefined ?? null}
-        count={count ?? 0}
-      />
-    );
-  }
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">

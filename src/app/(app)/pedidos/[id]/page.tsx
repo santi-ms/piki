@@ -68,18 +68,24 @@ export default async function OrderDetailPage(props: {
   const riderName = riderUser?.full_name ?? null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 md:px-8 py-6">
-      <div className="flex items-center gap-3 mb-4">
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-10">
+      <div className="flex items-center gap-3 mb-4 animate-fade-up">
         <Link
           href="/pedidos"
-          className="size-10 rounded-full bg-surface-container-low flex items-center justify-center shrink-0"
+          className="size-10 rounded-full bg-surface-container flex items-center justify-center shrink-0"
           aria-label="Volver"
         >
-          <ArrowLeft className="size-5" />
+          <ArrowLeft className="size-5 text-on-surface" />
         </Link>
-        <p className="flex-1 min-w-0 truncate text-body-sm text-on-surface-variant">
-          Pedido #{order.order_number}
-          {business?.name ? ` · ${business.name}` : ""}
+        <p className="flex-1 min-w-0">
+          <span className="block text-body-sm font-bold text-on-surface truncate">
+            Pedido #{order.order_number}
+          </span>
+          {business?.name && (
+            <span className="text-label-md text-primary font-semibold truncate block">
+              {business.name}
+            </span>
+          )}
         </p>
         <CustomerCancelMenu orderId={order.id} status={order.status as string} />
       </div>
@@ -194,8 +200,8 @@ export default async function OrderDetailPage(props: {
         status={order.status as string}
       />
 
-      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-        <h2 className="text-headline-md font-semibold mb-3">Productos</h2>
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up" style={{ animationDelay: "160ms" }}>
+        <h2 className="text-body-md font-bold text-on-surface mb-3">Productos</h2>
         <ul className="space-y-3">
           {order.items?.map((it) => (
             <li key={it.id} className="flex items-center gap-3">
@@ -228,8 +234,8 @@ export default async function OrderDetailPage(props: {
         </ul>
       </section>
 
-      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-        <h2 className="text-headline-md font-semibold mb-3">Resumen</h2>
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up" style={{ animationDelay: "220ms" }}>
+        <h2 className="text-body-md font-bold text-on-surface mb-3">Resumen</h2>
         <dl className="space-y-2 text-body-md">
           <Row label="Subtotal" value={formatARS(Number(order.subtotal))} />
           {Number(order.discount ?? 0) > 0 && (
@@ -294,8 +300,8 @@ export default async function OrderDetailPage(props: {
         </p>
       </section>
 
-      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
-        <h2 className="text-headline-md font-semibold mb-3 flex items-center gap-2">
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card animate-slide-up" style={{ animationDelay: "280ms" }}>
+        <h2 className="text-body-md font-bold text-on-surface mb-3 flex items-center gap-2">
           <MapPin className="size-5 text-primary" />
           Entrega
         </h2>

@@ -205,6 +205,14 @@ export function NewOrderBanner({
 // mientras el webhook no llegó, así que este banner evita confusión.
 export function MpPaymentBanner({ pago }: { pago?: string }) {
   const [visible, setVisible] = useState(Boolean(pago));
+  const { clear } = useCart();
+
+  // El carrito no se limpia antes del redirect a MP (para que el usuario
+  // pueda reintentar si el pago falla). Lo limpiamos recién acá, cuando
+  // MP confirma el pago exitoso con ?pago=ok.
+  useEffect(() => {
+    if (pago === "ok") clear();
+  }, [pago, clear]);
 
   useEffect(() => {
     if (pago !== "ok") return;
@@ -358,7 +366,7 @@ export function TrackingHero({
   const fillPct = idx === 0 ? 34 : idx === 1 ? 72 : 100;
 
   return (
-    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up" style={{ animationDelay: "60ms" }}>
       <h1 className="text-headline-lg font-bold leading-tight text-balance">
         {headline}
       </h1>

@@ -12,6 +12,7 @@ import {
   Pencil,
   ChevronRight,
   LifeBuoy,
+  Bell,
 } from "@/components/icons";
 
 export default async function PerfilPage() {
@@ -19,24 +20,24 @@ export default async function PerfilPage() {
 
   if (!user) {
     return (
-      <div className="px-4 md:px-12 py-12 max-w-md mx-auto text-center">
-        <div className="size-20 mx-auto rounded-full bg-surface-container-high flex items-center justify-center mb-4">
-          <User className="size-9 text-on-surface-variant" />
+      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
+        <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
+          <User className="size-11 text-primary" />
         </div>
-        <h1 className="text-headline-lg font-bold mb-2">Tu cuenta</h1>
-        <p className="text-body-md text-on-surface-variant mb-6">
-          Iniciá sesión para gestionar tus pedidos y direcciones.
+        <h1 className="text-headline-lg font-black text-on-surface mb-2">Tu cuenta</h1>
+        <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
+          Iniciá sesión para gestionar tus pedidos, direcciones y preferencias.
         </p>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 w-full max-w-xs">
           <Link
             href="/iniciar-sesion"
-            className="bg-primary text-on-primary px-5 py-3 rounded-full font-semibold"
+            className="bg-primary text-on-primary px-5 py-3.5 rounded-2xl font-bold text-center shadow-floating"
           >
             Iniciar sesión
           </Link>
           <Link
             href="/registro"
-            className="bg-surface-container px-5 py-3 rounded-full font-semibold text-on-surface"
+            className="bg-surface-container px-5 py-3.5 rounded-2xl font-semibold text-on-surface text-center"
           >
             Crear cuenta
           </Link>
@@ -48,91 +49,134 @@ export default async function PerfilPage() {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, phone")
+    .select("full_name, phone, avatar_url")
     .eq("id", user.id)
     .maybeSingle();
 
+  const name = profile?.full_name ?? "Sin nombre";
+  const initial = name.trim()[0]?.toUpperCase() ?? "?";
+
   return (
-    <div className="px-4 md:px-12 py-8 max-w-2xl mx-auto">
-      <h1 className="text-headline-lg font-bold mb-6">Perfil</h1>
-      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-        <p className="text-label-md text-on-surface-variant">Nombre</p>
-        <p className="text-body-lg font-semibold mb-3">
-          {profile?.full_name ?? "Sin nombre"}
-        </p>
-        <p className="text-label-md text-on-surface-variant">Email</p>
-        <p className="text-body-md mb-3">{user.email}</p>
-        {profile?.phone ? (
-          <>
-            <p className="text-label-md text-on-surface-variant">Teléfono</p>
-            <p className="text-body-md">{profile.phone}</p>
-          </>
-        ) : null}
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-10">
+
+      {/* ── Avatar card ── */}
+      <div className="animate-slide-up bg-surface-container-lowest rounded-3xl shadow-card overflow-hidden mb-4">
+        {/* Gradiente naranja arriba */}
+        <div className="h-24 bg-gradient-to-br from-primary to-primary/70 relative" />
+        {/* Avatar */}
+        <div className="px-5 pb-5 -mt-10 relative">
+          <div className="size-20 rounded-full bg-primary-container border-4 border-surface-container-lowest flex items-center justify-center shadow-md mb-3">
+            {profile?.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.avatar_url}
+                alt={name}
+                className="size-full rounded-full object-cover"
+              />
+            ) : (
+              <span className="text-headline-lg font-black text-primary">
+                {initial}
+              </span>
+            )}
+          </div>
+          <h1 className="text-headline-md font-black text-on-surface leading-tight">{name}</h1>
+          <p className="text-body-sm text-on-surface-variant mt-0.5">{user.email}</p>
+          {profile?.phone && (
+            <p className="text-label-md text-on-surface-variant mt-0.5">{profile.phone}</p>
+          )}
+          <Link
+            href="/perfil/editar"
+            className="mt-3 inline-flex items-center gap-1.5 text-label-md font-bold text-primary"
+          >
+            <Pencil className="size-3.5" />
+            Editar perfil
+          </Link>
+        </div>
       </div>
 
-      <ul className="space-y-2 mb-4">
+      {/* ── Menú de cuenta ── */}
+      <div
+        className="bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden mb-4 animate-slide-up divide-y divide-outline-variant/40"
+        style={{ animationDelay: "80ms" }}
+      >
         <RowLink
           href="/perfil/editar"
-          icon={<Pencil className="size-4" />}
+          icon={<Pencil className="size-4 text-primary" />}
           label="Editar perfil"
         />
         <RowLink
           href="/perfil/direcciones"
-          icon={<MapPin className="size-4" />}
+          icon={<MapPin className="size-4 text-primary" />}
           label="Mis direcciones"
         />
-      </ul>
+      </div>
 
-      <Link
-        href="/perfil/soporte"
-        className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-2xl px-5 py-4 shadow-card hover:bg-surface-container-low mb-4"
+      {/* ── Notificaciones ── */}
+      <div
+        className="bg-surface-container-lowest rounded-2xl shadow-card p-5 mb-4 animate-slide-up"
+        style={{ animationDelay: "140ms" }}
       >
-        <span className="flex flex-col">
-          <span className="flex items-center gap-2 font-semibold text-body-lg">
-            <LifeBuoy className="size-4 text-primary" />
-            ¿Necesitás ayuda?
-          </span>
-          <span className="text-label-md text-on-surface-variant">
-            Chateá con el equipo Piki
-          </span>
-        </span>
-        <ChevronRight className="size-4 text-on-surface-variant" />
-      </Link>
-
-      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
-        <p className="text-headline-md font-semibold mb-2">Notificaciones</p>
+        <div className="flex items-center gap-3 mb-3">
+          <Bell className="size-4 text-primary" />
+          <p className="text-body-md font-bold text-on-surface">Notificaciones</p>
+        </div>
         <PushToggle label="Avisarme del estado de mis pedidos" />
       </div>
+
+      {/* ── Soporte ── */}
+      <Link
+        href="/perfil/soporte"
+        className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-2xl px-5 py-4 shadow-card mb-4 animate-slide-up"
+        style={{ animationDelay: "180ms" }}
+      >
+        <span className="flex items-center gap-3">
+          <span className="size-9 rounded-full bg-primary/10 flex items-center justify-center">
+            <LifeBuoy className="size-4 text-primary" />
+          </span>
+          <span>
+            <span className="block text-body-md font-bold text-on-surface">¿Necesitás ayuda?</span>
+            <span className="block text-label-md text-on-surface-variant">Chateá con el equipo Piki</span>
+          </span>
+        </span>
+        <ChevronRight className="size-4 text-on-surface-variant shrink-0" />
+      </Link>
+
+      {/* ── Roles especiales ── */}
       {(role === "business" || role === "admin") && (
         <Link
           href="/admin"
-          className="w-full flex items-center justify-center gap-2 bg-primary text-on-primary font-semibold py-3 rounded-full mb-3"
+          className="w-full flex items-center justify-center gap-2 bg-primary text-on-primary font-bold py-3.5 rounded-2xl mb-3 shadow-floating animate-fade-up"
+          style={{ animationDelay: "220ms" }}
         >
           <Store className="size-4" />
-          Ir al panel del comercio
+          Panel del comercio
         </Link>
       )}
       {role === "rider" ? (
         <Link
           href="/rider"
-          className="w-full flex items-center justify-center gap-2 bg-tertiary text-on-tertiary font-semibold py-3 rounded-full mb-3"
+          className="w-full flex items-center justify-center gap-2 bg-tertiary text-on-tertiary font-bold py-3.5 rounded-2xl mb-3 animate-fade-up"
+          style={{ animationDelay: "240ms" }}
         >
           <Bike className="size-4" />
-          Ir a la app del rider
+          App del rider
         </Link>
       ) : (
         <Link
           href="/rider/onboarding"
-          className="w-full flex items-center justify-center gap-2 bg-surface-container-high text-on-surface font-semibold py-3 rounded-full mb-3"
+          className="w-full flex items-center justify-center gap-2 bg-surface-container-high text-on-surface font-semibold py-3.5 rounded-2xl mb-3 animate-fade-up"
+          style={{ animationDelay: "240ms" }}
         >
           <Bike className="size-4" />
           Sumarme como rider
         </Link>
       )}
-      <form action={logoutAction}>
+
+      {/* ── Cerrar sesión ── */}
+      <form action={logoutAction} className="animate-fade-up" style={{ animationDelay: "280ms" }}>
         <button
           type="submit"
-          className="w-full flex items-center justify-center gap-2 bg-error-container text-on-error-container font-semibold py-3 rounded-full"
+          className="w-full flex items-center justify-center gap-2 bg-error-container text-on-error-container font-semibold py-3.5 rounded-2xl"
         >
           <LogOut className="size-4" />
           Cerrar sesión
@@ -152,17 +196,15 @@ function RowLink({
   label: string;
 }) {
   return (
-    <li>
-      <Link
-        href={href}
-        className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-2xl px-5 py-4 shadow-card hover:bg-surface-container-low"
-      >
-        <span className="flex items-center gap-3 font-semibold">
-          {icon}
-          {label}
-        </span>
-        <ChevronRight className="size-4 text-on-surface-variant" />
-      </Link>
-    </li>
+    <Link
+      href={href}
+      className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-surface-container-low transition-colors"
+    >
+      <span className="flex items-center gap-3 text-body-md font-semibold text-on-surface">
+        {icon}
+        {label}
+      </span>
+      <ChevronRight className="size-4 text-on-surface-variant shrink-0" />
+    </Link>
   );
 }

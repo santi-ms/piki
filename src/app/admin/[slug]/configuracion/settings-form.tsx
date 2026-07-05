@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -54,9 +54,13 @@ export function SettingsForm({
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeMiss, setGeocodeMiss] = useState(false);
+  // Solo geocodificar cuando el usuario edita la calle — nunca al montar,
+  // porque el comercio ya tiene coordenadas guardadas que no deben pisarse.
+  const streetDirtyRef = useRef(false);
 
   // Geocodifica automáticamente cuando cambian calle o número
   useEffect(() => {
+    if (!streetDirtyRef.current) return;
     const s = b.street.trim();
     if (s.length < 3) return;
     let cancelled = false;
@@ -174,7 +178,10 @@ export function SettingsForm({
           <Field label="Calle">
             <input
               value={b.street}
-              onChange={(e) => setB({ ...b, street: e.target.value })}
+              onChange={(e) => {
+                streetDirtyRef.current = true;
+                setB({ ...b, street: e.target.value });
+              }}
               className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
             />
           </Field>
@@ -183,7 +190,10 @@ export function SettingsForm({
           <Field label="Número">
             <input
               value={b.number}
-              onChange={(e) => setB({ ...b, number: e.target.value })}
+              onChange={(e) => {
+                streetDirtyRef.current = true;
+                setB({ ...b, number: e.target.value });
+              }}
               className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
             />
           </Field>

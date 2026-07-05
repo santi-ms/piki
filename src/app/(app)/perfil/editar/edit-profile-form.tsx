@@ -15,10 +15,7 @@ export function EditProfileForm({
   email: string;
 }) {
   const [pState, pAction, pPending] = useActionState(updateProfileAction, null);
-  const [wState, wAction, wPending] = useActionState(
-    changePasswordAction,
-    null,
-  );
+  const [wState, wAction, wPending] = useActionState(changePasswordAction, null);
 
   useEffect(() => {
     if (!pState) return;
@@ -29,22 +26,21 @@ export function EditProfileForm({
   useEffect(() => {
     if (!wState) return;
     if ("error" in wState && wState.error) toast.error(wState.error);
-    else if ("ok" in wState && wState.ok)
-      toast.success("Contraseña actualizada");
+    else if ("ok" in wState && wState.ok) toast.success("Contraseña actualizada");
   }, [wState]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {/* Datos personales */}
       <form
         action={pAction}
-        className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card"
+        className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card animate-slide-up"
+        style={{ animationDelay: "60ms" }}
       >
-        <h2 className="text-headline-md font-bold">Datos personales</h2>
+        <h2 className="text-body-md font-bold text-on-surface">Datos personales</h2>
 
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">
-            Nombre y apellido
-          </span>
+          <span className="text-label-md text-on-surface-variant">Nombre y apellido</span>
           <input
             type="text"
             name="fullName"
@@ -54,9 +50,7 @@ export function EditProfileForm({
           />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">
-            Teléfono
-          </span>
+          <span className="text-label-md text-on-surface-variant">Teléfono</span>
           <input
             type="tel"
             name="phone"
@@ -68,7 +62,8 @@ export function EditProfileForm({
         <div>
           <span className="text-label-md text-on-surface-variant">Email</span>
           <p className="mt-1 text-body-md text-on-surface-variant">
-            {email} <span className="text-label-md">(no se puede cambiar)</span>
+            {email}{" "}
+            <span className="text-label-md">(no se puede cambiar)</span>
           </p>
         </div>
 
@@ -77,31 +72,26 @@ export function EditProfileForm({
             {pState.error}
           </p>
         ) : null}
-        {pState && "ok" in pState && pState.ok ? (
-          <p className="text-body-sm text-success bg-primary-container/15 rounded-lg px-3 py-2">
-            Datos actualizados.
-          </p>
-        ) : null}
 
         <button
           type="submit"
           disabled={pPending}
-          className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
+          className="w-full bg-primary text-on-primary font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 disabled:opacity-70"
         >
           {pPending && <Loader2 className="size-4 animate-spin" />}
           Guardar cambios
         </button>
       </form>
 
+      {/* Contraseña */}
       <form
         action={wAction}
-        className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card"
+        className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card animate-slide-up"
+        style={{ animationDelay: "120ms" }}
       >
-        <h2 className="text-headline-md font-bold">Contraseña</h2>
+        <h2 className="text-body-md font-bold text-on-surface">Contraseña</h2>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">
-            Nueva contraseña
-          </span>
+          <span className="text-label-md text-on-surface-variant">Nueva contraseña</span>
           <input
             type="password"
             name="password"
@@ -119,15 +109,10 @@ export function EditProfileForm({
             {wState.error}
           </p>
         ) : null}
-        {wState && "ok" in wState && wState.ok ? (
-          <p className="text-body-sm text-success bg-primary-container/15 rounded-lg px-3 py-2">
-            Contraseña actualizada.
-          </p>
-        ) : null}
         <button
           type="submit"
           disabled={wPending}
-          className="w-full bg-surface-container-high text-on-surface font-semibold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
+          className="w-full bg-surface-container-high text-on-surface font-semibold py-3.5 rounded-2xl flex items-center justify-center gap-2 disabled:opacity-70"
         >
           {wPending && <Loader2 className="size-4 animate-spin" />}
           Cambiar contraseña

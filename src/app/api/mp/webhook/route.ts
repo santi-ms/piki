@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     // Solo actualizamos si la orden sigue en pending_payment. Si fue
     // cancelada automáticamente (pg_cron tras 45 min) y el cliente paga
     // después, ignoramos el webhook — no resucitamos una orden cancelada.
-    const { data: order } = await admin
+    const { data: order, error: updateError } = await admin
       .from("orders")
       .update({
         mercadopago_payment_id: paymentId,
@@ -128,6 +128,12 @@ export async function POST(req: NextRequest) {
       .eq("status", "pending_payment")
       .select("id, status, payment_status")
       .maybeSingle();
+
+    // Error real de DB (no "sin filas"): retornamos 500 para que MP reintente.
+    if (updateError) {
+      console.error("[MP webhook] Error actualizando pedido:", updateError);
+      return NextResponse.json({ error: "db_error" }, { status: 500 });
+    }
 
     // ── 5. Notificaciones: cada una en su propio try/catch ───────────────────
     if (paymentStatus === "paid" && order) {
@@ -146,7 +152,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[MP webhook] Error inesperado:", err);
-    // Siempre 200 para que MP no reintente indefinidamente en errores nuestros
-    return NextResponse.json({ ok: true });
+    // 500 para que MP reintente — errores inesperados son transitorios.
+    // Los casos permanentes (firma inválida, pago ya procesado, orderId vacío)
+    // ya retornan antes de llegar acá con el código apropiado.
+    return NextResponse.json({ error: "error_inesperado" }, { status: 500 });
   }
 }

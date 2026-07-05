@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { TopBar } from "@/components/layout/top-bar";
-import { CategoryPills } from "@/components/category-pills";
-import { BusinessSearch } from "@/components/business-search";
-import { SorteoBanner } from "@/components/sorteo-banner";
+import { HomeClient } from "./home-client";
 import {
   getCategories,
   getBusinesses,
   getMyAddresses,
   getMyFavoriteBusinessIds,
+  getPreLaunchMode,
 } from "@/lib/queries";
-import { getCurrentUser } from "@/lib/supabase/auth";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 
 export const metadata: Metadata = {
   title: "Inicio",
@@ -18,14 +18,19 @@ export const metadata: Metadata = {
     "Pedí comida, farmacia, supermercado y más en Oberá. Delivery local en 30 minutos.",
 };
 
-export default async function HomePage(props: {
-  searchParams: Promise<{ cat?: string }>;
-}) {
-  const [{ cat }, user, addresses, favIds] = await Promise.all([
-    props.searchParams,
-    getCurrentUser(),
+export default async function HomePage() {
+  const { user, role } = await getCurrentUserWithRole();
+
+  // Comercios y riders tienen su propio panel — no deberían ver el home de clientes.
+  if (user && (role === "business" || role === "admin")) redirect("/admin");
+  if (user && role === "rider") redirect("/rider");
+
+  const [preLaunch, addresses, favIds, categories, businesses] = await Promise.all([
+    getPreLaunchMode(),
     getMyAddresses().catch(() => [] as Awaited<ReturnType<typeof getMyAddresses>>),
     getMyFavoriteBusinessIds().catch(() => new Set<string>()),
+    getCategories(),
+    getBusinesses(),
   ]);
 
   const defaultAddr = addresses.find((a) => a.is_default) ?? addresses[0];
@@ -33,78 +38,48 @@ export default async function HomePage(props: {
     ? `${defaultAddr.street}${defaultAddr.number ? ` ${defaultAddr.number}` : ""}`
     : undefined;
 
-  // El corazón solo tiene sentido logueado (la acción de favorito requiere
-  // sesión). Logueado sin favoritos => array vacío (igual mostramos corazón).
   const favoriteIds = user ? Array.from(favIds) : undefined;
 
   return (
     <div>
       <TopBar address={addressDisplay} />
-
-      <section className="px-4 md:px-12 mb-6 mt-2">
-        <Suspense fallback={<CategoriesSkeleton />}>
-          <Categories active={cat} />
-        </Suspense>
-      </section>
-
-      {!cat && <SorteoBanner />}
-
-      <h2 className="px-4 md:px-12 text-headline-md md:text-headline-lg font-semibold text-on-surface mb-4">
-        {cat ? "Resultados" : "Comercios destacados en Oberá"}
-      </h2>
-
-      <Suspense fallback={<BusinessesSkeleton />}>
-        <Businesses categorySlug={cat} favoriteIds={favoriteIds} />
+      <Suspense fallback={<HomeSkeleton />}>
+        <HomeClient
+          businesses={businesses}
+          categories={categories}
+          favoriteIds={favoriteIds}
+          preLaunch={preLaunch}
+        />
       </Suspense>
     </div>
   );
 }
 
-async function Categories({ active }: { active?: string }) {
-  const categories = await getCategories();
-  return <CategoryPills categories={categories} active={active} />;
-}
-
-async function Businesses({
-  categorySlug,
-  favoriteIds,
-}: {
-  categorySlug?: string;
-  favoriteIds?: string[];
-}) {
-  const businesses = await getBusinesses({ categorySlug });
-  if (businesses.length === 0) {
-    return (
-      <p className="text-body-md text-on-surface-variant py-12 text-center px-4">
-        No encontramos comercios en esta categoría todavía.
-      </p>
-    );
-  }
-  return <BusinessSearch businesses={businesses} favoriteIds={favoriteIds} />;
-}
-
-function CategoriesSkeleton() {
+function HomeSkeleton() {
   return (
-    <div className="flex gap-3">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div
-          key={i}
-          className="size-14 rounded-full bg-surface-container-high animate-pulse"
-        />
-      ))}
-    </div>
-  );
-}
-
-function BusinessesSkeleton() {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 px-4 md:px-12">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div
-          key={i}
-          className="aspect-[16/11] rounded-2xl bg-surface-container-high animate-pulse"
-        />
-      ))}
-    </div>
+    <>
+      {/* Search skeleton */}
+      <div className="bg-primary px-4 pt-1 pb-4">
+        <div className="h-12 rounded-full bg-white/30 animate-pulse" />
+      </div>
+      {/* Category chips skeleton */}
+      <div className="flex gap-2 px-4 py-3 border-b border-outline-variant/40 overflow-hidden">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="h-9 w-24 rounded-full bg-surface-container-high animate-pulse shrink-0" />
+        ))}
+      </div>
+      {/* Cards skeleton */}
+      <div className="px-4 py-4 space-y-4">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="rounded-2xl overflow-hidden bg-surface-container-lowest shadow-card">
+            <div className="aspect-[16/8] bg-surface-container-high animate-pulse" />
+            <div className="p-4 space-y-2">
+              <div className="h-5 w-2/3 rounded-full bg-surface-container-high animate-pulse" />
+              <div className="h-4 w-1/3 rounded-full bg-surface-container-high animate-pulse" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

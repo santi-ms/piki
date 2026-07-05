@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, MapPin } from "@/components/icons";
+import { ArrowLeft, MapPin } from "@/components/icons";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyAddresses } from "@/lib/queries";
 import { AddressList } from "./address-list";
@@ -13,27 +13,35 @@ export default async function DireccionesPage() {
   const addresses = await getMyAddresses();
 
   return (
-    <div className="px-4 md:px-12 py-8 max-w-2xl mx-auto">
-      <Link
-        href="/perfil"
-        className="inline-flex items-center text-body-sm text-on-surface-variant mb-4"
-      >
-        <ChevronRight className="size-4 rotate-180" />
-        Volver al perfil
-      </Link>
-      <h1 className="text-headline-lg font-bold mb-1 flex items-center gap-2">
-        <MapPin className="size-6 text-primary" />
-        Mis direcciones
-      </h1>
-      <p className="text-body-sm text-on-surface-variant mb-6">
-        Tus direcciones se usan al hacer un pedido. Marcá una como predeterminada
-        para que aparezca primero.
-      </p>
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-10">
+      <div className="flex items-center gap-3 mb-5 animate-fade-up">
+        <Link
+          href="/perfil"
+          aria-label="Volver al perfil"
+          className="size-10 rounded-full bg-surface-container flex items-center justify-center shrink-0"
+        >
+          <ArrowLeft className="size-5 text-on-surface" />
+        </Link>
+        <div>
+          <h1 className="text-headline-md font-black text-on-surface leading-tight">Mis direcciones</h1>
+          <p className="text-label-md text-on-surface-variant">
+            {addresses.length > 0
+              ? `${addresses.length} ${addresses.length === 1 ? "dirección guardada" : "direcciones guardadas"}`
+              : "Agregá tu primera dirección"}
+          </p>
+        </div>
+      </div>
 
       <AddressList addresses={addresses} />
 
-      <div className="mt-8">
-        <h2 className="text-headline-md font-bold mb-3">Agregar dirección</h2>
+      <div
+        className="mt-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card animate-slide-up"
+        style={{ animationDelay: "120ms" }}
+      >
+        <h2 className="text-body-md font-bold text-on-surface mb-4 flex items-center gap-2">
+          <MapPin className="size-4 text-primary" />
+          Agregar dirección
+        </h2>
         <AddAddressForm hasAny={addresses.length > 0} />
       </div>
     </div>

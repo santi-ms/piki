@@ -100,14 +100,14 @@ export function BusinessSearch({
   return (
     <>
       <div className="px-4 md:px-12 pb-3 md:pt-2">
-        <div className="relative max-w-xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-on-surface-variant" />
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-on-surface-variant pointer-events-none" />
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="¿Qué vas a pedir hoy? (comercio o producto)"
-            className="w-full bg-surface-container-lowest border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl pl-10 pr-4 py-3 text-body-md placeholder:text-on-surface-variant/60 shadow-card"
+            placeholder="¿Qué vas a pedir? Buscá por comercio o producto"
+            className="w-full bg-surface-container-lowest border-2 border-outline-variant focus:border-primary focus:outline-none rounded-2xl pl-12 pr-4 py-3.5 text-body-md placeholder:text-on-surface-variant/50 shadow-card transition-colors"
           />
         </div>
       </div>
@@ -170,10 +170,10 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`px-3 py-1.5 rounded-full text-label-md font-semibold transition-colors ${
+      className={`px-3.5 py-1.5 rounded-full text-label-md font-semibold transition-colors border ${
         active
-          ? "bg-primary text-on-primary"
-          : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container"
+          ? "bg-primary text-on-primary border-primary"
+          : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:border-outline hover:text-on-surface"
       }`}
     >
       {children}
