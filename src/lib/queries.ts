@@ -57,7 +57,8 @@ export async function getBusinesses(opts: {
     `,
     )
     .eq("status", "active")
-    .order("rating_avg", { ascending: false, nullsFirst: false });
+    .order("sort_order", { ascending: true, nullsFirst: false })
+    .order("name", { ascending: true });
 
   if (categoryId) query = query.eq("category_id", categoryId);
 
