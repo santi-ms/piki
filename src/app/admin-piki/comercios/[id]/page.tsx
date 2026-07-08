@@ -6,6 +6,7 @@ import { signDocumentUrl } from "@/lib/storage/sign";
 import { BonusForm } from "./bonus-form";
 import { DniUpload } from "./dni-upload";
 import { ApprovalRow } from "../../approval-row";
+import { DeleteBusinessButton } from "./delete-business-button";
 
 export default async function AdminPikiBusinessDetail(props: {
   params: Promise<{ id: string }>;
@@ -46,14 +47,17 @@ export default async function AdminPikiBusinessDetail(props: {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <Link
           href="/admin-piki"
           className="text-label-md text-on-surface-variant hover:text-on-surface"
         >
           ← Volver
         </Link>
-        <StatusBadge status={b.status ?? ""} />
+        <div className="flex items-center gap-3">
+          <DeleteBusinessButton businessId={b.id} businessName={b.name} />
+          <StatusBadge status={b.status ?? ""} />
+        </div>
       </div>
 
       {/* Header */}
