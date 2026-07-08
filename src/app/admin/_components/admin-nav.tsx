@@ -10,7 +10,9 @@ import {
   ShoppingBag,
   User,
   Wallet,
+  LogOut,
 } from "@/components/icons";
+import { logoutAction } from "@/app/(auth)/actions";
 import { cn } from "@/lib/utils";
 
 type Business = { id: string; slug: string; name: string };
@@ -35,13 +37,23 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
             Piki
           </Link>
           {current && (
-            <span className="md:hidden text-body-sm font-semibold text-on-surface line-clamp-1">
+            <span className="md:hidden text-body-sm font-semibold text-on-surface line-clamp-1 flex-1 text-center">
               {current.name}
             </span>
           )}
           <span className="hidden md:block text-label-md text-on-surface-variant">
             Panel del comercio
           </span>
+          {/* Logout — solo visible en mobile en la barra superior */}
+          <form action={logoutAction} className="md:hidden shrink-0">
+            <button
+              type="submit"
+              aria-label="Cerrar sesión"
+              className="flex items-center justify-center size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </form>
         </div>
 
         {businesses.length > 0 && (
@@ -71,8 +83,8 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
         )}
 
         {current && (
-          <div className="hidden md:block px-3 flex-1 overflow-y-auto">
-            <ul className="space-y-1 mt-2">
+          <div className="hidden md:flex flex-col px-3 flex-1 overflow-y-auto">
+            <ul className="space-y-1 mt-2 flex-1">
               <NavItem
                 href={`/admin/${current.slug}`}
                 active={pathname === `/admin/${current.slug}`}
@@ -104,6 +116,17 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
                 label="Comercio"
               />
             </ul>
+            <div className="border-t border-outline-variant/40 py-3 mt-3">
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface w-full transition-colors"
+                >
+                  <LogOut className="size-4" />
+                  Cerrar sesión
+                </button>
+              </form>
+            </div>
           </div>
         )}
       </nav>
