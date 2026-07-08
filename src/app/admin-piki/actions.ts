@@ -170,6 +170,19 @@ export async function updateBusinessDniAction(businessId: string, dniUrl: string
 }
 
 
+export async function deleteBusinessAction(businessId: string) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("businesses")
+    .delete()
+    .eq("id", businessId);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki");
+  revalidatePath("/inicio");
+  return { ok: true } as const;
+}
+
 export async function setRiderStatusAction(id: string, status: RiderStatus) {
   await assertAdmin();
   const supabase = getAdminClient();
