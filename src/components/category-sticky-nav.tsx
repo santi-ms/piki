@@ -34,13 +34,19 @@ export function CategoryStickyNav({ categories }: { categories: Cat[] }) {
     return () => observers.forEach((o) => o?.disconnect());
   }, [categories]);
 
-  // Centra la pill activa cuando cambia por scroll.
+  // Centra la pill activa cuando cambia por scroll (sin scrollIntoView que en Chrome
+  // causa que la página vuelva al inicio cuando el nav es sticky).
   useEffect(() => {
     const nav = scrollRef.current;
     if (!nav) return;
     const active = nav.querySelector<HTMLElement>("[data-active=true]");
     if (!active) return;
-    active.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    const navLeft = nav.scrollLeft;
+    const navWidth = nav.offsetWidth;
+    const elLeft = active.offsetLeft;
+    const elWidth = active.offsetWidth;
+    const target = elLeft - navWidth / 2 + elWidth / 2;
+    nav.scrollTo({ left: target, behavior: "smooth" });
   }, [activeId]);
 
   if (categories.length < 2) return null;
