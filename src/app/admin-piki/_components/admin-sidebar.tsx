@@ -15,6 +15,7 @@ import {
   ChevronRight,
   X,
   Home,
+  Camera,
 } from "@/components/icons";
 import { logoutAction } from "@/app/(auth)/actions";
 
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { href: "/admin-piki/metricas", label: "Métricas", icon: TrendingUp, exact: false },
   { href: "/admin-piki/liquidacion", label: "Liquidación", icon: Wallet, exact: false },
   { href: "/admin-piki/pedidos", label: "Pedidos", icon: ListOrdered, exact: false },
+  { href: "/admin-piki/portadas", label: "Portadas", icon: Camera, exact: false },
   { href: "/admin-piki/cupones", label: "Cupones", icon: Sparkles, exact: false },
   { href: "/admin-piki/soporte", label: "Soporte", icon: LifeBuoy, exact: false },
   { href: "/admin-piki/settings", label: "Configuración", icon: Pencil, exact: false },
