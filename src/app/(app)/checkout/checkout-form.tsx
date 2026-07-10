@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
 import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag } from "@/components/icons";
 import { toast } from "sonner";
+import { cityBounds, cityNominatimViewbox } from "@/lib/geo";
 
 // Leaflet touches `window` at import time and is only needed when the
 // 'Nueva dirección' tab is in use, so lazy-load it.
@@ -63,9 +64,10 @@ type Props = {
   addresses: SavedAddress[];
   defaultLat: number;
   defaultLng: number;
+  cityName: string;
 };
 
-export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
+export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Props) {
   const router = useRouter();
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -211,10 +213,10 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       if (cancelled) return;
       setGeocoding(true);
       setGeocodeMiss(false);
-      // Bounding box around Oberá (~25km on each side) so Nominatim doesn't
-      // happily return 'Av. Chaco' in Buenos Aires when the customer types
-      // a street that doesn't exist locally.
-      const viewbox = "-55.40,-27.30,-54.85,-27.65"; // lng1,lat1,lng2,lat2
+      // Bounding box alrededor del centro de la ciudad activa so Nominatim
+      // doesn't happily return 'Av. Chaco' in Buenos Aires when the customer
+      // types a street that doesn't exist locally.
+      const viewbox = cityNominatimViewbox(defaultLat, defaultLng);
       const tryQuery = async (q: string) => {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(
@@ -229,13 +231,14 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
         return data?.[0] ?? null;
       };
       try {
-        // Try a few variations because Oberá addresses are inconsistent:
-        // 'Chaco 221' might be 'Av. Chaco 221' or 'Calle Chaco 221'.
+        // Try a few variations because las direcciones locales son
+        // inconsistentes: 'Chaco 221' podría ser 'Av. Chaco 221' o 'Calle
+        // Chaco 221'.
         const variants = [
-          `${street}${number ? ` ${number}` : ""}, Oberá`,
-          `Avenida ${street}${number ? ` ${number}` : ""}, Oberá`,
-          `Calle ${street}${number ? ` ${number}` : ""}, Oberá`,
-          `${street}, Oberá`,
+          `${street}${number ? ` ${number}` : ""}, ${cityName}`,
+          `Avenida ${street}${number ? ` ${number}` : ""}, ${cityName}`,
+          `Calle ${street}${number ? ` ${number}` : ""}, ${cityName}`,
+          `${street}, ${cityName}`,
         ];
         let hit: { lat: string; lon: string } | null = null;
         for (const v of variants) {
@@ -264,7 +267,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [addressMode, na.street, na.number, coordsFromGeocode, defaultLat, defaultLng]);
+  }, [addressMode, na.street, na.number, coordsFromGeocode, defaultLat, defaultLng, cityName]);
 
   // Fetch business prep time + accepts_scheduled + location once we know
   // the business id. Location is rendered as a fixed pin on the map so the
@@ -696,6 +699,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng }: Props) {
               lat={coords.lat}
               lng={coords.lng}
               business={businessLocation}
+              bounds={cityBounds(defaultLat, defaultLng)}
               onChange={(p) => {
                 setCoords(p);
                 setCoordsFromGeocode(false);

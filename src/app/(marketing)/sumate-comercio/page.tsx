@@ -12,9 +12,9 @@ import {
 import { Reveal } from "../_components/reveal";
 
 export const metadata: Metadata = {
-  title: { absolute: "Sumá tu comercio a Piki — Delivery en Oberá" },
+  title: { absolute: "Sumá tu comercio a Piki — Delivery en Oberá y El Dorado" },
   description:
-    "Vendé más con el delivery local de Oberá. 8% bonificado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
+    "Vendé más con el delivery local de tu ciudad. 8% bonificado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
   openGraph: {
     title: "Sumá tu comercio a Piki",
@@ -37,22 +37,34 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá. 8% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá y El Dorado. 8% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
     sameAs: SITE_URL,
     logo: `${SITE_URL}/icon-512.png`,
   },
-  areaServed: {
-    "@type": "City",
-    name: "Oberá",
-    address: {
-      "@type": "PostalAddress",
-      addressRegion: "Misiones",
-      addressCountry: "AR",
+  // Ciudades donde operamos hoy. Sumar acá cuando lancemos una nueva.
+  areaServed: [
+    {
+      "@type": "City",
+      name: "Oberá",
+      address: {
+        "@type": "PostalAddress",
+        addressRegion: "Misiones",
+        addressCountry: "AR",
+      },
     },
-  },
+    {
+      "@type": "City",
+      name: "El Dorado",
+      address: {
+        "@type": "PostalAddress",
+        addressRegion: "Misiones",
+        addressCountry: "AR",
+      },
+    },
+  ],
   offers: {
     "@type": "Offer",
     price: "8",
@@ -105,7 +117,7 @@ function Hero() {
           <Reveal>
             <p className="inline-flex items-center gap-1.5 text-label-md font-bold uppercase tracking-wider text-primary mb-3 bg-primary-container/30 px-3 py-1 rounded-full">
               <Store className="size-3.5" />
-              Para comercios de Oberá
+              Para comercios locales
             </p>
           </Reveal>
           <Reveal delay={80}>
@@ -116,8 +128,9 @@ function Hero() {
           </Reveal>
           <Reveal delay={160}>
             <p className="mt-5 text-body-lg text-on-surface-variant max-w-md">
-              El delivery local de Oberá. Sumá tu comercio y empezá a recibir
-              pedidos online sin pagar lo que te cobran las apps grandes.
+              El delivery local de tu ciudad. Sumá tu comercio y empezá a
+              recibir pedidos online sin pagar lo que te cobran las apps
+              grandes.
             </p>
           </Reveal>
           <Reveal delay={240}>
@@ -253,7 +266,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Te llegan pedidos",
-      desc: "Aceptás, preparás y un rider de Oberá pasa a retirar. El pago ya está acreditado en tu cuenta de Mercado Pago.",
+      desc: "Aceptás, preparás y un rider local pasa a retirar. El pago ya está acreditado en tu cuenta de Mercado Pago.",
       emoji: "🛵",
     },
   ];
@@ -316,7 +329,7 @@ function WhyPiki() {
       icon: <Wallet className="size-6 text-primary" />,
     },
     {
-      title: "Riders de Oberá, no de Uber",
+      title: "Riders locales, no de Uber",
       desc: "Trabajamos con repartidores locales que se mueven por barrios que conocen. Las entregas llegan más rápido y en mejor estado.",
       icon: <Bike className="size-6 text-primary" />,
     },
@@ -338,7 +351,7 @@ function WhyPiki() {
         </Reveal>
         <Reveal delay={120}>
           <p className="text-body-md text-on-surface-variant text-center max-w-2xl mx-auto mb-12">
-            Piki es la primera y única app de delivery de Oberá: comisión baja,
+            Piki es la app de delivery local de tu ciudad: comisión baja,
             el dinero llega directo a tu Mercado Pago en cuanto entra el pedido,
             y soporte humano real.
           </p>
@@ -555,7 +568,7 @@ function FinalCTA() {
             />
 
             <h2 className="relative text-headline-xl md:text-[48px] font-black leading-[1.05] mb-4 max-w-2xl mx-auto">
-              Listo para vender más en Oberá.
+              Listo para vender más en tu ciudad.
             </h2>
             <p className="relative text-body-lg opacity-90 max-w-xl mx-auto mb-8">
               5 minutos de carga, te damos respuesta en 24-48hs. Sin alta, sin
@@ -579,7 +592,7 @@ function FinalCTA() {
             </div>
             <p className="relative text-label-md opacity-80 mt-6 flex items-center justify-center gap-1.5">
               <MapPin className="size-3.5" />
-              Oberá · Misiones
+              Oberá y El Dorado · Misiones
             </p>
           </div>
         </Reveal>

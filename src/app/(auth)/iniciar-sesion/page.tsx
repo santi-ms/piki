@@ -18,7 +18,7 @@ function LoginForm() {
     <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card">
       <h1 className="text-headline-lg font-bold mb-1">¡Hola de nuevo!</h1>
       <p className="text-body-sm text-on-surface-variant mb-6">
-        Iniciá sesión para seguir pidiendo en Oberá.
+        Iniciá sesión para seguir pidiendo en tu ciudad.
       </p>
 
       <GoogleAuthButton next={next || undefined} />

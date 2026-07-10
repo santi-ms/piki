@@ -6,15 +6,22 @@ import { CartOwnerGuard } from "@/components/cart-owner-guard";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getActiveCitySlug } from "@/lib/city";
+import { getCities } from "@/lib/queries";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, role } = await getCurrentUserWithRole();
+  const [{ user, role }, citySlug, cities] = await Promise.all([
+    getCurrentUserWithRole(),
+    getActiveCitySlug(),
+    getCities(),
+  ]);
   const isOwner = role === "business" || role === "admin";
   const isRider = role === "rider";
+  const cityName = cities.find((c) => c.slug === citySlug)?.name;
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
@@ -25,7 +32,7 @@ export default async function AppLayout({
       {role === "customer" && (
         <WelcomeScreen userName={user?.user_metadata?.full_name as string | undefined ?? null} />
       )}
-      <SideDrawer isOwner={isOwner} isRider={isRider} />
+      <SideDrawer isOwner={isOwner} isRider={isRider} cityName={cityName} />
       <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
         <div className="flex-1">{children}</div>
         <AppFooter />

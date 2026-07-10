@@ -26,7 +26,7 @@ const items = [
   },
   {
     q: "¿En qué barrios reparten?",
-    a: "Ahora cubrimos todo Oberá centro y la mayoría de los barrios. Si tu casa todavía no entra, dejanos tu mail y te avisamos cuando lleguemos.",
+    a: "Ahora cubrimos Oberá y El Dorado (centro y la mayoría de los barrios de cada ciudad). Si tu casa todavía no entra, dejanos tu mail y te avisamos cuando lleguemos.",
   },
 ];
 

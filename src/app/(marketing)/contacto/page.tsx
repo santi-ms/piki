@@ -39,7 +39,7 @@ export default function ContactoPage() {
           <ContactCard
             icon={<MapPin className="size-5" />}
             label="Dónde estamos"
-            value="Oberá, Misiones — Argentina"
+            value="Oberá y El Dorado, Misiones — Argentina"
           />
         </section>
 

@@ -29,7 +29,7 @@ const TABS: {
     Icon: ShoppingBag,
     role: "customer",
     title: "Crear cuenta",
-    subtitle: "Sumate a Piki y empezá a pedir en Oberá.",
+    subtitle: "Sumate a Piki y empezá a pedir en tu ciudad.",
     cta: "Crear cuenta",
     needsPhone: false,
   },

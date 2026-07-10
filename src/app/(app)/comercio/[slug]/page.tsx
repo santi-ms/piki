@@ -29,14 +29,15 @@ export async function generateMetadata(props: {
   const cat = Array.isArray(business.category)
     ? business.category[0]
     : business.category;
+  const cityLabel = business.city ?? "tu ciudad";
   return {
-    title: `${business.name} · Delivery en Oberá`,
+    title: `${business.name} · Delivery en ${cityLabel}`,
     description:
       business.description ??
       `Pedí en ${business.name} (${cat?.name ?? "comercio"}) y te lo llevamos en 30 minutos.`,
     openGraph: {
       title: `${business.name} en Piki`,
-      description: business.description ?? `Delivery rápido en Oberá.`,
+      description: business.description ?? `Delivery rápido en ${cityLabel}.`,
       images: business.cover_url ? [business.cover_url] : undefined,
     },
   };

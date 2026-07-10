@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ChevronLeft, Loader2, MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
 import { createBusinessAction } from "./actions";
+import { cityBounds, cityNominatimViewbox } from "@/lib/geo";
 
 // Fallback histórico — se pisa con el centro de la ciudad elegida.
 const OBERA_LAT = -27.4878;
@@ -98,8 +99,7 @@ export function NewBusinessForm({
       if (cancelled) return;
       setGeocoding(true);
       setGeocodeMiss(false);
-      // Bounding box de ~0.3° alrededor del centro de la ciudad elegida.
-      const viewbox = `${cityLng - 0.3},${cityLat + 0.2},${cityLng + 0.3},${cityLat - 0.2}`;
+      const viewbox = cityNominatimViewbox(cityLat, cityLng);
       const tryQuery = async (q: string) => {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(q)}`,
@@ -443,6 +443,7 @@ export function NewBusinessForm({
               <LocationPicker
                 lat={coords.lat}
                 lng={coords.lng}
+                bounds={cityBounds(cityLat, cityLng)}
                 onChange={(p) => {
                   setCoords(p);
                   setCoordsFromGeocode(false);

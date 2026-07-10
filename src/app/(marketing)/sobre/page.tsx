@@ -5,7 +5,7 @@ import { ChevronRight } from "@/components/icons";
 export const metadata: Metadata = {
   title: { absolute: "Sobre Piki · Quiénes somos" },
   description:
-    "Somos un grupo local de Oberá que quiere mejorar el delivery: comisiones más bajas, foco local y soporte humano.",
+    "Somos un grupo local de Misiones que quiere mejorar el delivery: comisiones más bajas, foco local y soporte humano.",
 };
 
 export default function SobrePage() {
@@ -26,7 +26,7 @@ export default function SobrePage() {
             Piki
           </p>
           <p className="text-headline-md md:text-headline-lg font-bold max-w-2xl mx-auto leading-tight">
-            El delivery local de Oberá, hecho por vecinos para vecinos.
+            El delivery local de tu ciudad, hecho por vecinos para vecinos.
           </p>
         </div>
       </section>
@@ -75,7 +75,7 @@ export default function SobrePage() {
               </p>
               <p className="text-body-sm text-on-surface-variant">
                 Un solo lugar para pedir comida, farmacia, súper, lo que sea
-                que esté en Oberá. Con seguimiento en vivo y soporte real.
+                que esté en tu ciudad. Con seguimiento en vivo y soporte real.
               </p>
             </li>
           </ul>
@@ -96,7 +96,7 @@ export default function SobrePage() {
             <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card border border-outline-variant/30">
               <p className="text-body-md font-bold mb-1">Foco local</p>
               <p className="text-body-sm text-on-surface-variant">
-                Solo Oberá y la región. No somos una multinacional, somos los
+                Solo Misiones. No somos una multinacional, somos los
                 vecinos de al lado.
               </p>
             </div>

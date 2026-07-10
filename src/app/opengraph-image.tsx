@@ -4,7 +4,7 @@ import { join } from "path";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Piki — Tu delivery en Oberá";
+export const alt = "Piki — Tu delivery en Misiones";
 
 export default function OG() {
   const buf = readFileSync(join(process.cwd(), "public/piki-logo.png"));
