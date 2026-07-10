@@ -26,7 +26,7 @@ export async function getCities() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("cities")
-    .select("id, name, slug, is_pre_launch")
+    .select("id, name, slug, is_pre_launch, center_lat, center_lng")
     .eq("active", true)
     .order("name");
   if (error) throw error;

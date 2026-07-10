@@ -2334,6 +2334,66 @@ export type Database = {
               isSetofReturn: false
             }
           }
+        | {
+            Args: {
+              p_category_slug: string
+              p_city_slug?: string
+              p_cuit?: string
+              p_description?: string
+              p_dni_responsable_url?: string
+              p_lat?: number
+              p_lng?: number
+              p_name: string
+              p_neighborhood?: string
+              p_number?: string
+              p_phone: string
+              p_street: string
+            }
+            Returns: {
+              accepts_scheduled: boolean
+              avg_prep_time_minutes: number | null
+              category_id: string
+              city: string
+              city_id: string | null
+              commission_rate: number
+              commission_rate_bonus_until: string | null
+              cover_url: string | null
+              created_at: string
+              cuit: string | null
+              delivery_radius_km: number | null
+              description: string | null
+              dni_responsable_url: string | null
+              email: string | null
+              id: string
+              is_open_now: boolean
+              location: unknown
+              logo_url: string | null
+              min_order_amount: number | null
+              mp_access_token: string | null
+              mp_refresh_token: string | null
+              mp_token_expires_at: string | null
+              mp_user_id: number | null
+              name: string
+              neighborhood: string | null
+              number: string | null
+              owner_id: string
+              phone: string
+              rating_avg: number | null
+              rating_count: number
+              return_policy: string | null
+              slug: string
+              sort_order: number | null
+              status: Database["public"]["Enums"]["business_status"]
+              street: string
+              updated_at: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "businesses"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       register_as_rider:
         | {
             Args: {
