@@ -8,14 +8,16 @@ import { Loader2, Bike } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
 
 type VehicleType = "moto" | "auto" | "bicicleta" | "a_pie";
+type City = { slug: string; name: string };
 
-export function OnboardingForm({ userId }: { userId: string }) {
+export function OnboardingForm({ userId, cities }: { userId: string; cities: City[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   const [dni, setDni] = useState("");
   const [vehicleType, setVehicleType] = useState<VehicleType>("moto");
+  const [citySlug, setCitySlug] = useState(cities[0]?.slug ?? "obera");
   const [plate, setPlate] = useState("");
   const [dniFront, setDniFront] = useState<string | null>(null);
   const [dniBack, setDniBack] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export function OnboardingForm({ userId }: { userId: string }) {
         dni_back_url: dniBack,
         license_url: license ?? undefined,
         vehicle_photo_url: vehiclePhoto ?? undefined,
+        city_slug: citySlug,
       });
       if (r && "error" in r) {
         const msg = r.error ?? "No pudimos enviar tu solicitud.";
@@ -140,6 +143,21 @@ export function OnboardingForm({ userId }: { userId: string }) {
             placeholder="40123456"
             className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
           />
+        </label>
+
+        <label className="block">
+          <span className="text-label-md text-on-surface-variant">
+            Ciudad *
+          </span>
+          <select
+            value={citySlug}
+            onChange={(e) => setCitySlug(e.target.value)}
+            className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+          >
+            {cities.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name}</option>
+            ))}
+          </select>
         </label>
 
         <label className="block">

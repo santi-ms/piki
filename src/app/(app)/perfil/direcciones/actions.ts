@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { OBERA_CENTER } from "@/lib/queries";
+import { getCityCenter } from "@/lib/queries";
+import { getActiveCitySlug } from "@/lib/city";
 
 export async function addAddressAction(_prev: unknown, formData: FormData) {
   const supabase = await createClient();
@@ -17,8 +18,10 @@ export async function addAddressAction(_prev: unknown, formData: FormData) {
   const apartment = String(formData.get("apartment") ?? "").trim();
   const neighborhood = String(formData.get("neighborhood") ?? "").trim();
   const reference = String(formData.get("reference") ?? "").trim();
-  const lat = Number(formData.get("lat") ?? OBERA_CENTER.lat);
-  const lng = Number(formData.get("lng") ?? OBERA_CENTER.lng);
+  const citySlug = await getActiveCitySlug();
+  const center = await getCityCenter(citySlug);
+  const lat = Number(formData.get("lat") ?? center.lat);
+  const lng = Number(formData.get("lng") ?? center.lng);
   const is_default = formData.get("is_default") === "on";
 
   if (!street) return { error: "Ingresá la calle." };
