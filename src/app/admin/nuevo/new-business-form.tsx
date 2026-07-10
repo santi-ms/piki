@@ -8,7 +8,7 @@ import { ChevronLeft, Loader2, MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
 import { createBusinessAction } from "./actions";
 
-// Same default as platform_settings.city_center_location (Plaza San Martín).
+// Fallback histórico — se pisa con el centro de la ciudad elegida.
 const OBERA_LAT = -27.4878;
 const OBERA_LNG = -55.1199;
 
@@ -21,6 +21,7 @@ const LocationPicker = dynamic(
 );
 
 type Category = { slug: string; name: string };
+type City = { slug: string; name: string; center_lat: number; center_lng: number };
 
 const STEPS = [
   { label: "Datos básicos" },
@@ -30,10 +31,14 @@ const STEPS = [
 
 export function NewBusinessForm({
   categories,
+  cities,
+  defaultCitySlug,
   userId,
   initialPhone,
 }: {
   categories: Category[];
+  cities: City[];
+  defaultCitySlug: string;
   userId: string;
   initialPhone?: string | null;
 }) {
@@ -44,6 +49,9 @@ export function NewBusinessForm({
 
   const [name, setName] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
+  const [citySlug, setCitySlug] = useState(
+    cities.find((c) => c.slug === defaultCitySlug)?.slug ?? cities[0]?.slug ?? "obera",
+  );
   const [phone, setPhone] = useState(initialPhone ?? "");
   const [cuit, setCuit] = useState("");
   const [dniUrl, setDniUrl] = useState<string | null>(null);
@@ -53,21 +61,33 @@ export function NewBusinessForm({
   const [neighborhood, setNeighborhood] = useState("");
   const [description, setDescription] = useState("");
 
-  const [coords, setCoords] = useState({ lat: OBERA_LAT, lng: OBERA_LNG });
+  const selectedCity = cities.find((c) => c.slug === citySlug);
+  const cityLat = selectedCity?.center_lat ?? OBERA_LAT;
+  const cityLng = selectedCity?.center_lng ?? OBERA_LNG;
+  const cityLabel = selectedCity?.name ?? "Oberá";
+
+  const [coords, setCoords] = useState({ lat: cityLat, lng: cityLng });
   const [coordsTouched, setCoordsTouched] = useState(false);
   const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeMiss, setGeocodeMiss] = useState(false);
   const [locating, setLocating] = useState(false);
 
-  // Geocode street + number against Nominatim (bounded to Oberá) so the pin
-  // moves with what the owner types. They can still drag the marker to fine-
-  // tune the door of their local.
+  // Al cambiar de ciudad (todavía no se tocó el mapa a mano), recentramos
+  // el pin en el centro de la nueva ciudad.
+  useEffect(() => {
+    if (!coordsTouched) setCoords({ lat: cityLat, lng: cityLng });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [citySlug]);
+
+  // Geocode street + number against Nominatim (bounded a la ciudad elegida)
+  // so the pin moves with what the owner types. They can still drag the
+  // marker to fine-tune the door of their local.
   useEffect(() => {
     const s = street.trim();
     if (s.length < 3) {
       if (coordsFromGeocode) {
-        setCoords({ lat: OBERA_LAT, lng: OBERA_LNG });
+        setCoords({ lat: cityLat, lng: cityLng });
         setCoordsFromGeocode(false);
         setGeocodeMiss(false);
       }
@@ -78,7 +98,8 @@ export function NewBusinessForm({
       if (cancelled) return;
       setGeocoding(true);
       setGeocodeMiss(false);
-      const viewbox = "-55.40,-27.30,-54.85,-27.65";
+      // Bounding box de ~0.3° alrededor del centro de la ciudad elegida.
+      const viewbox = `${cityLng - 0.3},${cityLat + 0.2},${cityLng + 0.3},${cityLat - 0.2}`;
       const tryQuery = async (q: string) => {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(q)}`,
@@ -93,10 +114,10 @@ export function NewBusinessForm({
       try {
         const n = number.trim();
         const variants = [
-          `${s}${n ? ` ${n}` : ""}, Oberá`,
-          `Avenida ${s}${n ? ` ${n}` : ""}, Oberá`,
-          `Calle ${s}${n ? ` ${n}` : ""}, Oberá`,
-          `${s}, Oberá`,
+          `${s}${n ? ` ${n}` : ""}, ${cityLabel}`,
+          `Avenida ${s}${n ? ` ${n}` : ""}, ${cityLabel}`,
+          `Calle ${s}${n ? ` ${n}` : ""}, ${cityLabel}`,
+          `${s}, ${cityLabel}`,
         ];
         let hit: { lat: string; lon: string } | null = null;
         for (const v of variants) {
@@ -127,7 +148,7 @@ export function NewBusinessForm({
     };
     // coordsFromGeocode intentionally not a dep — we reset it when street is short.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [street, number]);
+  }, [street, number, citySlug]);
 
   const useMyLocation = () => {
     if (!("geolocation" in navigator)) return;
@@ -222,6 +243,7 @@ export function NewBusinessForm({
         lng: coords.lng,
         cuit: cuitDigits || undefined,
         dni_responsable_url: dniUrl,
+        city_slug: citySlug,
       });
       if (!r || "error" in r) {
         const msg =
@@ -262,6 +284,20 @@ export function NewBusinessForm({
                   Elegí una…
                 </option>
                 {categories.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Ciudad" required>
+              <select
+                value={citySlug}
+                onChange={(e) => setCitySlug(e.target.value)}
+                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+              >
+                {cities.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name}
                   </option>

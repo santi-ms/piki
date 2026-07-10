@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { getCities } from "@/lib/queries";
+import { getActiveCitySlug } from "@/lib/city";
 import { NewBusinessForm } from "./new-business-form";
 
 export default async function NewBusinessPage() {
@@ -8,10 +10,11 @@ export default async function NewBusinessPage() {
   if (!user) redirect("/iniciar-sesion?next=/admin/nuevo");
 
   const supabase = await createClient();
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("slug, name")
-    .order("name");
+  const [{ data: categories }, cities, activeCitySlug] = await Promise.all([
+    supabase.from("categories").select("slug, name").order("name"),
+    getCities(),
+    getActiveCitySlug(),
+  ]);
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -127,7 +130,13 @@ export default async function NewBusinessPage() {
         </div>
       )}
 
-      <NewBusinessForm categories={categories ?? []} userId={user.id} initialPhone={profilePhone} />
+      <NewBusinessForm
+        categories={categories ?? []}
+        cities={cities}
+        defaultCitySlug={activeCitySlug ?? cities[0]?.slug ?? "obera"}
+        userId={user.id}
+        initialPhone={profilePhone}
+      />
 
       <div className="text-label-md text-on-surface-variant mt-5 space-y-1">
         <p>
