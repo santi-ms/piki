@@ -4,11 +4,18 @@ import { CreateBusinessForm } from "./create-business-form";
 
 export default async function NuevoComercioPage() {
   const supabase = getAdminClient();
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, slug, name")
-    .eq("is_active", true)
-    .order("display_order");
+  const [{ data: categories }, { data: cities }] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, slug, name")
+      .eq("is_active", true)
+      .order("display_order"),
+    supabase
+      .from("cities")
+      .select("id, slug, name")
+      .eq("active", true)
+      .order("name"),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -21,7 +28,7 @@ export default async function NuevoComercioPage() {
         </Link>
         <h1 className="text-headline-lg font-bold">Nuevo comercio</h1>
       </div>
-      <CreateBusinessForm categories={categories ?? []} />
+      <CreateBusinessForm categories={categories ?? []} cities={cities ?? []} />
     </div>
   );
 }

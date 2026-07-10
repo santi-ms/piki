@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { createBusinessAction } from "@/app/admin-piki/actions";
 
 type Category = { id: string; slug: string; name: string };
+type City = { id: string; slug: string; name: string };
 
-export function CreateBusinessForm({ categories }: { categories: Category[] }) {
+export function CreateBusinessForm({ categories, cities }: { categories: Category[]; cities: City[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -18,6 +19,7 @@ export function CreateBusinessForm({ categories }: { categories: Category[] }) {
     businessName: "",
     phone: "",
     categorySlug: categories[0]?.slug ?? "comida",
+    citySlug: cities[0]?.slug ?? "obera",
     street: "",
     number: "",
     neighborhood: "",
@@ -44,6 +46,7 @@ export function CreateBusinessForm({ categories }: { categories: Category[] }) {
         businessName: form.businessName.trim(),
         phone: form.phone.trim(),
         categorySlug: form.categorySlug,
+        citySlug: form.citySlug,
         street: form.street.trim(),
         number: form.number.trim() || undefined,
         neighborhood: form.neighborhood.trim() || undefined,
@@ -95,6 +98,13 @@ export function CreateBusinessForm({ categories }: { categories: Category[] }) {
         <F label="Categoría *">
           <select className="input" value={form.categorySlug} onChange={set("categorySlug")}>
             {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name}</option>
+            ))}
+          </select>
+        </F>
+        <F label="Ciudad *">
+          <select className="input" value={form.citySlug} onChange={set("citySlug")}>
+            {cities.map((c) => (
               <option key={c.slug} value={c.slug}>{c.name}</option>
             ))}
           </select>
