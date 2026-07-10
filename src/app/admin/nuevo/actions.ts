@@ -18,6 +18,7 @@ export type CreateBusinessInput = {
   lng: number;
   cuit?: string;
   dni_responsable_url: string;
+  city_slug: string;
 };
 
 export async function createBusinessAction(input: CreateBusinessInput) {
@@ -49,6 +50,7 @@ export async function createBusinessAction(input: CreateBusinessInput) {
     p_lng: input.lng,
     p_cuit: input.cuit,
     p_dni_responsable_url: input.dni_responsable_url,
+    p_city_slug: input.city_slug,
   });
   if (error) return { error: error.message };
   if (!data || !(data as { slug?: string }).slug) {
