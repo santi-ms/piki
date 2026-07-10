@@ -99,6 +99,7 @@ export async function createBusinessAction(data: {
   businessName: string;
   phone: string;
   categorySlug: string;
+  citySlug: string;
   street: string;
   number?: string;
   neighborhood?: string;
@@ -146,9 +147,20 @@ export async function createBusinessAction(data: {
       p_status: "active",
     });
     if (activateError) {
-      // No es bloqueante: el negocio existe pero queda pending_approval.
-      // El admin puede aprobarlo manualmente desde el panel.
       console.warn("[createBusinessAction] No se pudo activar el comercio:", activateError.message);
+    }
+
+    // 4. Asignar ciudad al comercio.
+    const { data: city } = await supabase
+      .from("cities")
+      .select("id")
+      .eq("slug", data.citySlug)
+      .maybeSingle();
+    if (city) {
+      await supabase
+        .from("businesses")
+        .update({ city_id: city.id })
+        .eq("id", bizId as string);
     }
   }
 
