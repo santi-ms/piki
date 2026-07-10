@@ -246,26 +246,30 @@ export async function notifyBusinessRiderArrived(orderId: string) {
 export async function notifyRidersNewPickup(orderId: string) {
   try {
     const admin = getAdminClient();
-    const [orderRes, ridersRes] = await Promise.all([
-      admin
-        .from("orders")
-        .select(
-          "order_number, delivery_fee, distance_km, business:businesses(name)",
-        )
-        .eq("id", orderId)
-        .maybeSingle(),
-      admin
-        .from("riders")
-        .select("user_id")
-        .eq("status", "active")
-        .eq("availability", "online"),
-    ]);
+    const orderRes = await admin
+      .from("orders")
+      .select(
+        "order_number, delivery_fee, distance_km, business:businesses(name, city_id)",
+      )
+      .eq("id", orderId)
+      .maybeSingle();
     if (orderRes.error || !orderRes.data) return;
-    if (ridersRes.error || !ridersRes.data || ridersRes.data.length === 0)
-      return;
     const biz = Array.isArray(orderRes.data.business)
       ? orderRes.data.business[0]
       : orderRes.data.business;
+
+    // Solo avisamos a riders de la misma ciudad que el comercio. Si el
+    // comercio no tiene ciudad asignada (datos legacy), no filtramos.
+    let ridersQuery = admin
+      .from("riders")
+      .select("user_id")
+      .eq("status", "active")
+      .eq("availability", "online");
+    if (biz?.city_id) ridersQuery = ridersQuery.eq("city_id", biz.city_id);
+    const ridersRes = await ridersQuery;
+    if (ridersRes.error || !ridersRes.data || ridersRes.data.length === 0)
+      return;
+
     const fee = Number(orderRes.data.delivery_fee);
     const km = orderRes.data.distance_km
       ? Number(orderRes.data.distance_km).toFixed(1)

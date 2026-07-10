@@ -9,7 +9,7 @@ export async function getMyRider() {
   const { data, error } = await supabase
     .from("riders")
     .select(
-      "id, dni, vehicle_type, vehicle_plate, status, availability, total_deliveries, rating_avg, rating_count",
+      "id, dni, vehicle_type, vehicle_plate, status, availability, total_deliveries, rating_avg, rating_count, city_id",
     )
     .eq("user_id", user.id)
     .maybeSingle();
@@ -17,20 +17,26 @@ export async function getMyRider() {
   return data;
 }
 
-export async function getAvailablePickups() {
+export async function getAvailablePickups(cityId?: string | null) {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("orders")
     .select(
       `id, order_number, status, total, distance_km, delivery_fee,
        created_at, ready_at, delivery_address_snapshot,
-       business:businesses ( name, slug, street, number, city, phone )`,
+       business:businesses!inner ( name, slug, street, number, city, phone, city_id )`,
     )
     // 'preparing' is now claimable too — the rider goes to the comercio
     // while the food is being made (parallel flow).
     .in("status", ["preparing", "ready_for_pickup", "awaiting_rider"])
     .is("rider_id", null)
     .order("created_at", { ascending: true });
+
+  // Si el rider tiene ciudad asignada, solo mostramos pedidos de comercios
+  // de esa misma ciudad (coincide con la validación de rider_claim_order).
+  if (cityId) query = query.eq("business.city_id", cityId);
+
+  const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
 }
