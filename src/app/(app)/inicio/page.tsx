@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { TopBar } from "@/components/layout/top-bar";
+import { CityPickerModal } from "@/components/city-picker-modal";
 import { HomeClient } from "./home-client";
 import {
   getCategories,
@@ -9,8 +10,10 @@ import {
   getMyAddresses,
   getMyFavoriteBusinessIds,
   getPreLaunchMode,
+  getCities,
 } from "@/lib/queries";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getActiveCitySlug } from "@/lib/city";
 
 export const metadata: Metadata = {
   title: "Inicio",
@@ -25,12 +28,15 @@ export default async function HomePage() {
   if (user && (role === "business" || role === "admin")) redirect("/admin");
   if (user && role === "rider") redirect("/rider");
 
-  const [preLaunch, addresses, favIds, categories, businesses] = await Promise.all([
-    getPreLaunchMode(),
+  const citySlug = await getActiveCitySlug();
+
+  const [preLaunch, addresses, favIds, categories, businesses, cities] = await Promise.all([
+    getPreLaunchMode(citySlug),
     getMyAddresses().catch(() => [] as Awaited<ReturnType<typeof getMyAddresses>>),
     getMyFavoriteBusinessIds().catch(() => new Set<string>()),
     getCategories(),
-    getBusinesses(),
+    getBusinesses({ citySlug }),
+    getCities(),
   ]);
 
   const defaultAddr = addresses.find((a) => a.is_default) ?? addresses[0];
@@ -39,10 +45,12 @@ export default async function HomePage() {
     : undefined;
 
   const favoriteIds = user ? Array.from(favIds) : undefined;
+  const activeCity = cities.find((c) => c.slug === citySlug);
 
   return (
     <div>
-      <TopBar address={addressDisplay} />
+      <TopBar address={addressDisplay} cityName={activeCity?.name} />
+      {!citySlug && <CityPickerModal cities={cities} />}
       <Suspense fallback={<HomeSkeleton />}>
         <HomeClient
           businesses={businesses}

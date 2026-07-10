@@ -5,8 +5,28 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 
 export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
 
-export async function getPreLaunchMode(): Promise<boolean> {
+export async function getCities() {
   const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("cities")
+    .select("id, name, slug, is_pre_launch")
+    .eq("active", true)
+    .order("name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getPreLaunchMode(citySlug?: string | null): Promise<boolean> {
+  const supabase = await createClient();
+  if (citySlug) {
+    const { data } = await supabase
+      .from("cities")
+      .select("is_pre_launch")
+      .eq("slug", citySlug)
+      .maybeSingle();
+    if (data) return data.is_pre_launch;
+  }
+  // fallback al flag global
   const { data } = await supabase
     .from("platform_settings")
     .select("value")
@@ -32,6 +52,7 @@ export async function getCategories() {
 
 export async function getBusinesses(opts: {
   categorySlug?: string;
+  citySlug?: string | null;
 } = {}) {
   const supabase = await createClient();
 
@@ -44,6 +65,17 @@ export async function getBusinesses(opts: {
       .maybeSingle();
     if (!cat) return [];
     categoryId = cat.id;
+  }
+
+  let cityId: string | undefined;
+  if (opts.citySlug) {
+    const { data: city } = await supabase
+      .from("cities")
+      .select("id")
+      .eq("slug", opts.citySlug)
+      .maybeSingle();
+    if (!city) return [];
+    cityId = city.id;
   }
 
   let query = supabase
@@ -61,6 +93,7 @@ export async function getBusinesses(opts: {
     .order("name", { ascending: true });
 
   if (categoryId) query = query.eq("category_id", categoryId);
+  if (cityId) query = query.eq("city_id", cityId);
 
   const { data, error } = await query;
   if (error) throw error;
