@@ -4,9 +4,9 @@ import { MarketingHeader } from "./_components/marketing-header";
 
 export const metadata: Metadata = {
   // absolute evita que el template del root layout agregue "· Piki" de más
-  title: { absolute: "Piki — Delivery local en Oberá, Misiones" },
+  title: { absolute: "Piki — Delivery local en Oberá y El Dorado, Misiones" },
   description:
-    "Pedí comida, farmacia, supermercado y más en Oberá. Repartidores locales, comisión justa para los comercios, listo en 30 minutos.",
+    "Pedí comida, farmacia, supermercado y más en tu ciudad. Repartidores locales, comisión justa para los comercios, listo en 30 minutos.",
 };
 
 export default function LandingLayout({
@@ -30,7 +30,7 @@ function MarketingFooter() {
         <div>
           <p className="text-headline-md font-black mb-2">Piki</p>
           <p className="text-body-sm opacity-70">
-            Oberá, Misiones · Argentina
+            Oberá y El Dorado, Misiones · Argentina
           </p>
           <p className="text-body-sm opacity-70 mt-3 max-w-[18rem]">
             El delivery local, hecho por y para vecinos.
@@ -62,7 +62,7 @@ function MarketingFooter() {
       </div>
       <div className="border-t border-on-primary/10">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row items-center justify-between gap-3 text-label-md opacity-70">
-          <p>© 2026 Piki · Hecho con ❤️ en Oberá</p>
+          <p>© 2026 Piki · Hecho con ❤️ en Misiones</p>
           <div className="flex items-center gap-3">
             <a
               href="https://instagram.com/piki.obera"

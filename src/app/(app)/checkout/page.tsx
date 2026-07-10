@@ -18,6 +18,7 @@ export default async function CheckoutPage() {
       addresses={addresses}
       defaultLat={center.lat}
       defaultLng={center.lng}
+      cityName={center.name}
     />
   );
 }

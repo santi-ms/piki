@@ -11,9 +11,9 @@ import {
 import { Reveal } from "../_components/reveal";
 
 export const metadata: Metadata = {
-  title: { absolute: "Sumate como rider de Piki — Delivery en Oberá" },
+  title: { absolute: "Sumate como rider de Piki — Delivery en Oberá y El Dorado" },
   description:
-    "Trabajá cuando quieras repartiendo en Oberá. Cobrás en efectivo en cada entrega, vos elegís el horario, sin turnos mínimos.",
+    "Trabajá cuando quieras repartiendo en tu ciudad (Oberá o El Dorado). Cobrás en efectivo en cada entrega, vos elegís el horario, sin turnos mínimos.",
   alternates: { canonical: "/sumate-rider" },
   openGraph: {
     title: "Sumate como rider de Piki",
@@ -29,14 +29,14 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 
 // JSON-LD JobPosting schema — Google indexa la página como oferta laboral y
 // puede aparecer en Google Jobs / búsquedas locales tipo "trabajo de delivery
-// en Oberá". `datePosted` se actualiza en cada build para que la oferta no
-// caduque.
+// en Oberá" o "en El Dorado". `datePosted` se actualiza en cada build para
+// que la oferta no caduque.
 const jobPostingJsonLd = {
   "@context": "https://schema.org",
   "@type": "JobPosting",
   title: "Repartidor / Rider de delivery — Piki",
   description:
-    "Sumate como repartidor independiente a Piki, la plataforma local de delivery en Oberá. Trabajás cuando querés, cobrás en efectivo en cada entrega, sin turnos mínimos.",
+    "Sumate como repartidor independiente a Piki, la plataforma local de delivery en Oberá y El Dorado. Trabajás cuando querés, cobrás en efectivo en cada entrega, sin turnos mínimos.",
   identifier: {
     "@type": "PropertyValue",
     name: "Piki",
@@ -53,15 +53,26 @@ const jobPostingJsonLd = {
     sameAs: SITE_URL,
     logo: `${SITE_URL}/icon-512.png`,
   },
-  jobLocation: {
-    "@type": "Place",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Oberá",
-      addressRegion: "Misiones",
-      addressCountry: "AR",
+  jobLocation: [
+    {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Oberá",
+        addressRegion: "Misiones",
+        addressCountry: "AR",
+      },
     },
-  },
+    {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "El Dorado",
+        addressRegion: "Misiones",
+        addressCountry: "AR",
+      },
+    },
+  ],
   applicantLocationRequirements: {
     "@type": "Country",
     name: "Argentina",
@@ -106,7 +117,7 @@ function Hero() {
           <Reveal>
             <p className="inline-flex items-center gap-1.5 text-label-md font-bold uppercase tracking-wider text-tertiary mb-3 bg-tertiary-container/30 px-3 py-1 rounded-full">
               <Bike className="size-3.5" />
-              Para repartidores de Oberá
+              Para repartidores locales
             </p>
           </Reveal>
           <Reveal delay={80}>
@@ -318,7 +329,7 @@ function WhyPiki() {
     },
     {
       title: "Distancias cortas, en tu ciudad",
-      desc: "Trabajás en Oberá: viajes de pocos km, calles que conocés, comercios del barrio. Menos kilómetros, más vueltas.",
+      desc: "Trabajás en tu ciudad: viajes de pocos km, calles que conocés, comercios del barrio. Menos kilómetros, más vueltas.",
       icon: <MapPin className="size-6 text-tertiary" />,
     },
     {
@@ -344,9 +355,9 @@ function WhyPiki() {
         </Reveal>
         <Reveal delay={120}>
           <p className="text-body-md text-on-surface-variant text-center max-w-2xl mx-auto mb-12">
-            Piki es la app local de Oberá. Trabajás como repartidor
-            independiente, en tu zona, sin tener que pagar de gasolina lo que
-            ganás de propinas.
+            Piki es la app de delivery local de tu ciudad. Trabajás como
+            repartidor independiente, en tu zona, sin tener que pagar de
+            gasolina lo que ganás de propinas.
           </p>
         </Reveal>
         <div className="grid sm:grid-cols-2 gap-5">
@@ -599,7 +610,7 @@ function FinalCTA() {
             />
 
             <h2 className="relative text-headline-xl md:text-[48px] font-black leading-[1.05] mb-4 max-w-2xl mx-auto">
-              Listo para empezar a repartir en Oberá.
+              Listo para empezar a repartir en tu ciudad.
             </h2>
             <p className="relative text-body-lg opacity-90 max-w-xl mx-auto mb-8">
               5 minutos de carga, te respondemos en 24-48hs. Sin compromisos, sin
@@ -623,7 +634,7 @@ function FinalCTA() {
             </div>
             <p className="relative text-label-md opacity-80 mt-6 flex items-center justify-center gap-1.5">
               <MapPin className="size-3.5" />
-              Oberá · Misiones
+              Oberá y El Dorado · Misiones
             </p>
           </div>
         </Reveal>

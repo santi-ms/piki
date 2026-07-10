@@ -18,19 +18,22 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Piki · Delivery en Oberá, Misiones | Comida, farmacia, súper",
+    default: "Piki · Delivery en Oberá y El Dorado, Misiones | Comida, farmacia, súper",
     template: "%s · Piki",
   },
   description:
-    "Pedí en Oberá comida, farmacia, supermercado, bebidas y más con delivery local en 30 minutos. Comisión justa para comercios, pagos directos al rider. Sin descargas.",
+    "Pedí comida, farmacia, supermercado, bebidas y más con delivery local en 30 minutos. Ya operamos en Oberá y El Dorado, Misiones. Comisión justa para comercios, pagos directos al rider. Sin descargas.",
   applicationName: "Piki",
   keywords: [
     "piki",
     "piki delivery",
     "piki oberá",
+    "piki el dorado",
     "delivery oberá",
+    "delivery el dorado misiones",
     "delivery misiones",
     "pedidos oberá",
+    "pedidos el dorado",
     "comida oberá",
     "farmacia delivery oberá",
     "supermercado delivery oberá",
@@ -47,9 +50,9 @@ export const metadata: Metadata = {
     siteName: "Piki",
     locale: "es_AR",
     url: SITE_URL,
-    title: "Piki · Delivery local en Oberá",
+    title: "Piki · Delivery local en Oberá y El Dorado",
     description:
-      "Comida, farmacia, súper y más en 30 minutos. Hecho por y para Oberá.",
+      "Comida, farmacia, súper y más en 30 minutos. Hecho por y para Misiones.",
     images: [
       {
         url: `${SITE_URL}/piki-logo.png`,
@@ -61,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Piki · Delivery en Oberá",
+    title: "Piki · Delivery en Oberá y El Dorado",
     description: "Comida, farmacia, súper. 30 minutos. Local.",
     images: [`${SITE_URL}/piki-logo.png`],
   },
@@ -106,7 +109,7 @@ const jsonLd = {
   name: "Piki",
   alternateName: "Piki Delivery",
   description:
-    "Plataforma de delivery hiperlocal en Oberá, Misiones. Comida, farmacia, supermercado y más en 30 minutos.",
+    "Plataforma de delivery hiperlocal en Misiones, Argentina. Comida, farmacia, supermercado y más en 30 minutos. Operamos en Oberá y El Dorado.",
   url: SITE_URL,
   logo: {
     "@type": "ImageObject",
@@ -118,14 +121,26 @@ const jsonLd = {
     "https://www.instagram.com/piki.obera/",
     // Sumar otras cuando esten activas (facebook, twitter, etc.)
   ],
-  areaServed: {
-    "@type": "City",
-    name: "Oberá",
-    containedInPlace: {
-      "@type": "AdministrativeArea",
-      name: "Misiones, Argentina",
+  // Ciudades donde operamos hoy. Sumar acá cuando lancemos una nueva
+  // (ver /admin-piki/ciudades para activar/desactivar en la app).
+  areaServed: [
+    {
+      "@type": "City",
+      name: "Oberá",
+      containedInPlace: {
+        "@type": "AdministrativeArea",
+        name: "Misiones, Argentina",
+      },
     },
-  },
+    {
+      "@type": "City",
+      name: "El Dorado",
+      containedInPlace: {
+        "@type": "AdministrativeArea",
+        name: "Misiones, Argentina",
+      },
+    },
+  ],
   address: {
     "@type": "PostalAddress",
     addressLocality: "Oberá",

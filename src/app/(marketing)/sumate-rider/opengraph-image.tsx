@@ -56,7 +56,7 @@ export default function OG() {
         <div style={{ display: "flex", gap: 24, marginTop: 56 }}>
           <Pill text="Efectivo en cada entrega" />
           <Pill text="Sin turnos mínimos" />
-          <Pill text="En Oberá" />
+          <Pill text="En Misiones" />
         </div>
       </div>
     ),

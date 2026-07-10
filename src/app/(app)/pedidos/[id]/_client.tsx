@@ -346,7 +346,7 @@ export function TrackingHero({
     }
   } else if (status === "ready_for_pickup" || status === "awaiting_rider") {
     headline = "Buscando un rider para vos";
-    sub = "En Oberá conseguimos rider en 2 a 5 minutos.";
+    sub = "Normalmente conseguimos rider en 2 a 5 minutos.";
   } else if (status === "picked_up") {
     headline = firstName
       ? `${firstName} ya tiene tu pedido`

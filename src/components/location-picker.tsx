@@ -8,36 +8,41 @@ import type {
 } from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-// Bounding box around Oberá. Keeps both the map viewport and the draggable
-// pin from wandering off to other cities. Must match the Nominatim viewbox
-// used in checkout-form.tsx so the UX is consistent.
-const OBERA_BOUNDS: [[number, number], [number, number]] = [
+type Bounds = [[number, number], [number, number]];
+
+// Fallback histórico (Oberá) — el llamador debería pasar `bounds` acorde
+// a la ciudad activa (ver cityBounds en lib/geo.ts).
+const OBERA_BOUNDS: Bounds = [
   [-27.65, -55.4], // south-west [lat, lng]
   [-27.3, -54.85], // north-east [lat, lng]
 ];
 
-function clampToBounds(lat: number, lng: number) {
+function clampToBounds(lat: number, lng: number, bounds: Bounds) {
   return {
-    lat: Math.min(Math.max(lat, OBERA_BOUNDS[0][0]), OBERA_BOUNDS[1][0]),
-    lng: Math.min(Math.max(lng, OBERA_BOUNDS[0][1]), OBERA_BOUNDS[1][1]),
+    lat: Math.min(Math.max(lat, bounds[0][0]), bounds[1][0]),
+    lng: Math.min(Math.max(lng, bounds[0][1]), bounds[1][1]),
   };
 }
 
 // Small interactive map preview with a draggable customer pin. If a
 // `business` location is supplied (during checkout from a known comercio),
 // also drops a fixed pin for the comercio and a dashed line between both
-// so the customer sees the distance visually.
+// so the customer sees the distance visually. `bounds` acota tanto el
+// viewport como el pin arrastrable a la ciudad activa — sin esto, un
+// usuario en otra ciudad quedaría clampeado a la zona de Oberá.
 export function LocationPicker({
   lat,
   lng,
   onChange,
   business,
+  bounds = OBERA_BOUNDS,
   className = "",
 }: {
   lat: number;
   lng: number;
   onChange: (next: { lat: number; lng: number }) => void;
   business?: { lat: number; lng: number; name?: string | null } | null;
+  bounds?: Bounds;
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -47,6 +52,8 @@ export function LocationPicker({
   const routeRef = useRef<LeafletPolyline | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const boundsRef = useRef(bounds);
+  boundsRef.current = bounds;
 
   // Initialise the map once on mount. Leaflet is loaded dynamically because
   // it touches `window` and would break Next's server build otherwise.
@@ -71,14 +78,17 @@ export function LocationPicker({
           "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
       });
 
-      const bounds = L.latLngBounds(OBERA_BOUNDS[0], OBERA_BOUNDS[1]);
+      const initialBounds = L.latLngBounds(
+        boundsRef.current[0],
+        boundsRef.current[1],
+      );
       const map = L.map(containerRef.current, {
         center: [lat, lng],
         zoom: 16,
         minZoom: 13,
         zoomControl: true,
         attributionControl: true,
-        maxBounds: bounds,
+        maxBounds: initialBounds,
         maxBoundsViscosity: 1.0,
       });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -89,7 +99,7 @@ export function LocationPicker({
       const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
       marker.on("dragend", () => {
         const p = marker.getLatLng();
-        const clamped = clampToBounds(p.lat, p.lng);
+        const clamped = clampToBounds(p.lat, p.lng, boundsRef.current);
         if (clamped.lat !== p.lat || clamped.lng !== p.lng) {
           marker.setLatLng([clamped.lat, clamped.lng]);
         }
@@ -124,6 +134,16 @@ export function LocationPicker({
       });
     }
   }, [lat, lng, business]);
+
+  // Si cambian los bounds (ej: el usuario elige otra ciudad en el wizard
+  // de alta), reajustamos el maxBounds del mapa ya montado.
+  useEffect(() => {
+    if (!mapRef.current) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      mapRef.current?.setMaxBounds(L.latLngBounds(bounds[0], bounds[1]));
+    })();
+  }, [bounds]);
 
   // Render / update the business marker + the dashed line from comercio to
   // customer pin. Also fit the viewport so both pins are visible.
