@@ -86,7 +86,7 @@ export default async function RiderHome() {
   }
 
   const [pickups, mine] = await Promise.all([
-    getAvailablePickups(),
+    getAvailablePickups(rider.city_id),
     getMyActiveDeliveries(rider.id),
   ]);
 
