@@ -118,6 +118,7 @@ export type Database = {
           avg_prep_time_minutes: number | null
           category_id: string
           city: string
+          city_id: string | null
           commission_rate: number
           commission_rate_bonus_until: string | null
           cover_url: string | null
@@ -132,19 +133,20 @@ export type Database = {
           location: unknown
           logo_url: string | null
           min_order_amount: number | null
+          mp_access_token: string | null
+          mp_refresh_token: string | null
+          mp_token_expires_at: string | null
+          mp_user_id: number | null
           name: string
           neighborhood: string | null
           number: string | null
           owner_id: string
           phone: string
           rating_avg: number | null
-          mp_access_token: string | null
-          mp_refresh_token: string | null
-          mp_token_expires_at: string | null
-          mp_user_id: number | null
           rating_count: number
           return_policy: string | null
           slug: string
+          sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
           updated_at: string
@@ -154,6 +156,7 @@ export type Database = {
           avg_prep_time_minutes?: number | null
           category_id: string
           city?: string
+          city_id?: string | null
           commission_rate?: number
           commission_rate_bonus_until?: string | null
           cover_url?: string | null
@@ -168,19 +171,20 @@ export type Database = {
           location: unknown
           logo_url?: string | null
           min_order_amount?: number | null
+          mp_access_token?: string | null
+          mp_refresh_token?: string | null
+          mp_token_expires_at?: string | null
+          mp_user_id?: number | null
           name: string
           neighborhood?: string | null
           number?: string | null
           owner_id: string
           phone: string
-          mp_access_token?: string | null
-          mp_refresh_token?: string | null
-          mp_token_expires_at?: string | null
-          mp_user_id?: number | null
           rating_avg?: number | null
           rating_count?: number
           return_policy?: string | null
           slug: string
+          sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
           street: string
           updated_at?: string
@@ -190,6 +194,7 @@ export type Database = {
           avg_prep_time_minutes?: number | null
           category_id?: string
           city?: string
+          city_id?: string | null
           commission_rate?: number
           commission_rate_bonus_until?: string | null
           cover_url?: string | null
@@ -217,6 +222,7 @@ export type Database = {
           rating_count?: number
           return_policy?: string | null
           slug?: string
+          sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
           street?: string
           updated_at?: string
@@ -227,6 +233,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "businesses_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
             referencedColumns: ["id"]
           },
           {
@@ -351,6 +364,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      cities: {
+        Row: {
+          active: boolean
+          center_lat: number
+          center_lng: number
+          created_at: string
+          id: string
+          is_pre_launch: boolean
+          name: string
+          slug: string
+        }
+        Insert: {
+          active?: boolean
+          center_lat: number
+          center_lng: number
+          created_at?: string
+          id?: string
+          is_pre_launch?: boolean
+          name: string
+          slug: string
+        }
+        Update: {
+          active?: boolean
+          center_lat?: number
+          center_lng?: number
+          created_at?: string
+          id?: string
+          is_pre_launch?: boolean
+          name?: string
+          slug?: string
+        }
+        Relationships: []
       }
       coupon_usages: {
         Row: {
@@ -1102,6 +1148,7 @@ export type Database = {
       riders: {
         Row: {
           availability: Database["public"]["Enums"]["rider_availability"]
+          city_id: string | null
           created_at: string
           current_location: unknown
           dni: string
@@ -1122,6 +1169,7 @@ export type Database = {
         }
         Insert: {
           availability?: Database["public"]["Enums"]["rider_availability"]
+          city_id?: string | null
           created_at?: string
           current_location?: unknown
           dni: string
@@ -1142,6 +1190,7 @@ export type Database = {
         }
         Update: {
           availability?: Database["public"]["Enums"]["rider_availability"]
+          city_id?: string | null
           created_at?: string
           current_location?: unknown
           dni?: string
@@ -1161,6 +1210,13 @@ export type Database = {
           vehicle_type?: Database["public"]["Enums"]["vehicle_type"]
         }
         Relationships: [
+          {
+            foreignKeyName: "riders_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "riders_user_id_fkey"
             columns: ["user_id"]
@@ -1397,6 +1453,20 @@ export type Database = {
             }
             Returns: string
           }
+      admin_create_business_for_user: {
+        Args: {
+          p_category_slug: string
+          p_description?: string
+          p_full_name: string
+          p_name: string
+          p_neighborhood?: string
+          p_number?: string
+          p_owner_id: string
+          p_phone: string
+          p_street: string
+        }
+        Returns: string
+      }
       admin_delete_coupon: { Args: { p_id: string }; Returns: undefined }
       admin_extend_business_bonus: {
         Args: { p_business_id: string; p_new_until: string }
@@ -1405,6 +1475,7 @@ export type Database = {
           avg_prep_time_minutes: number | null
           category_id: string
           city: string
+          city_id: string | null
           commission_rate: number
           commission_rate_bonus_until: string | null
           cover_url: string | null
@@ -1419,6 +1490,10 @@ export type Database = {
           location: unknown
           logo_url: string | null
           min_order_amount: number | null
+          mp_access_token: string | null
+          mp_refresh_token: string | null
+          mp_token_expires_at: string | null
+          mp_user_id: number | null
           name: string
           neighborhood: string | null
           number: string | null
@@ -1426,7 +1501,9 @@ export type Database = {
           phone: string
           rating_avg: number | null
           rating_count: number
+          return_policy: string | null
           slug: string
+          sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
           updated_at: string
@@ -1474,6 +1551,7 @@ export type Database = {
           avg_prep_time_minutes: number | null
           category_id: string
           city: string
+          city_id: string | null
           commission_rate: number
           commission_rate_bonus_until: string | null
           cover_url: string | null
@@ -1488,6 +1566,10 @@ export type Database = {
           location: unknown
           logo_url: string | null
           min_order_amount: number | null
+          mp_access_token: string | null
+          mp_refresh_token: string | null
+          mp_token_expires_at: string | null
+          mp_user_id: number | null
           name: string
           neighborhood: string | null
           number: string | null
@@ -1495,7 +1577,9 @@ export type Database = {
           phone: string
           rating_avg: number | null
           rating_count: number
+          return_policy: string | null
           slug: string
+          sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
           updated_at: string
@@ -1514,6 +1598,7 @@ export type Database = {
         }
         Returns: {
           availability: Database["public"]["Enums"]["rider_availability"]
+          city_id: string | null
           created_at: string
           current_location: unknown
           dni: string
@@ -1600,6 +1685,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -1644,6 +1730,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -1688,6 +1775,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -1732,6 +1820,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -1776,6 +1865,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -1820,6 +1910,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -1895,6 +1986,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -2143,6 +2235,7 @@ export type Database = {
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
+              city_id: string | null
               commission_rate: number
               commission_rate_bonus_until: string | null
               cover_url: string | null
@@ -2157,6 +2250,10 @@ export type Database = {
               location: unknown
               logo_url: string | null
               min_order_amount: number | null
+              mp_access_token: string | null
+              mp_refresh_token: string | null
+              mp_token_expires_at: string | null
+              mp_user_id: number | null
               name: string
               neighborhood: string | null
               number: string | null
@@ -2164,7 +2261,9 @@ export type Database = {
               phone: string
               rating_avg: number | null
               rating_count: number
+              return_policy: string | null
               slug: string
+              sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
               updated_at: string
@@ -2195,6 +2294,7 @@ export type Database = {
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
+              city_id: string | null
               commission_rate: number
               commission_rate_bonus_until: string | null
               cover_url: string | null
@@ -2209,6 +2309,10 @@ export type Database = {
               location: unknown
               logo_url: string | null
               min_order_amount: number | null
+              mp_access_token: string | null
+              mp_refresh_token: string | null
+              mp_token_expires_at: string | null
+              mp_user_id: number | null
               name: string
               neighborhood: string | null
               number: string | null
@@ -2216,7 +2320,9 @@ export type Database = {
               phone: string
               rating_avg: number | null
               rating_count: number
+              return_policy: string | null
               slug: string
+              sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
               updated_at: string
@@ -2237,6 +2343,7 @@ export type Database = {
             }
             Returns: {
               availability: Database["public"]["Enums"]["rider_availability"]
+              city_id: string | null
               created_at: string
               current_location: unknown
               dni: string
@@ -2274,6 +2381,7 @@ export type Database = {
             }
             Returns: {
               availability: Database["public"]["Enums"]["rider_availability"]
+              city_id: string | null
               created_at: string
               current_location: unknown
               dni: string
@@ -2322,6 +2430,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -2366,6 +2475,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -2411,6 +2521,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -2455,6 +2566,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -2499,6 +2611,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -2543,6 +2656,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           mercadopago_payment_id: string | null
+          mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
           payment_status: Database["public"]["Enums"]["payment_status"]
@@ -2572,6 +2686,7 @@ export type Database = {
         Args: { p_avail: Database["public"]["Enums"]["rider_availability"] }
         Returns: {
           availability: Database["public"]["Enums"]["rider_availability"]
+          city_id: string | null
           created_at: string
           current_location: unknown
           dni: string
