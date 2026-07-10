@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Loader2, MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
 import { updateBusinessSettingsAction } from "./actions";
+import { cityBounds, cityNominatimViewbox } from "@/lib/geo";
 
 const LocationPicker = dynamic(
   () =>
@@ -16,6 +17,8 @@ const LocationPicker = dynamic(
   { ssr: false },
 );
 
+// Fallback histórico — el ancla real es la ubicación ya guardada del
+// comercio (business.lat/lng), que corresponde a su ciudad real.
 const OBERA_LAT = -27.4878;
 const OBERA_LNG = -55.1199;
 
@@ -47,10 +50,12 @@ export function SettingsForm({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [b, setB] = useState(business);
-  const [coords, setCoords] = useState({
-    lat: business.lat ?? OBERA_LAT,
-    lng: business.lng ?? OBERA_LNG,
-  });
+  // Ancla geográfica: la ubicación ya guardada del comercio (su ciudad
+  // real), no un centro hardcodeado. Acota tanto el geocoding como el
+  // mapa para que no se vaya a otra ciudad.
+  const anchorLat = business.lat ?? OBERA_LAT;
+  const anchorLng = business.lng ?? OBERA_LNG;
+  const [coords, setCoords] = useState({ lat: anchorLat, lng: anchorLng });
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeMiss, setGeocodeMiss] = useState(false);
@@ -68,7 +73,7 @@ export function SettingsForm({
       if (cancelled) return;
       setGeocoding(true);
       setGeocodeMiss(false);
-      const viewbox = "-55.40,-27.30,-54.85,-27.65";
+      const viewbox = cityNominatimViewbox(anchorLat, anchorLng);
       const tryQuery = async (q: string) => {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(q)}`,
@@ -80,10 +85,10 @@ export function SettingsForm({
       try {
         const n = b.number.trim();
         const variants = [
-          `${s}${n ? ` ${n}` : ""}, Oberá`,
-          `Avenida ${s}${n ? ` ${n}` : ""}, Oberá`,
-          `Calle ${s}${n ? ` ${n}` : ""}, Oberá`,
-          `${s}, Oberá`,
+          `${s}${n ? ` ${n}` : ""}`,
+          `Avenida ${s}${n ? ` ${n}` : ""}`,
+          `Calle ${s}${n ? ` ${n}` : ""}`,
+          s,
         ];
         let hit: { lat: string; lon: string } | null = null;
         for (const v of variants) {
@@ -243,6 +248,7 @@ export function SettingsForm({
         <LocationPicker
           lat={coords.lat}
           lng={coords.lng}
+          bounds={cityBounds(anchorLat, anchorLng)}
           onChange={(p) => setCoords(p)}
         />
       </div>

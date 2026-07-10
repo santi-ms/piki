@@ -15,9 +15,11 @@ const items = [
 export function SideDrawer({
   isOwner = false,
   isRider = false,
+  cityName,
 }: {
   isOwner?: boolean;
   isRider?: boolean;
+  cityName?: string;
 }) {
   const pathname = usePathname();
   return (
@@ -25,7 +27,7 @@ export function SideDrawer({
       <div className="px-4 mb-6">
         <h1 className="text-headline-xl text-primary font-black">Piki</h1>
         <p className="text-body-sm text-on-surface-variant mt-1">
-          Oberá, Misiones
+          {cityName ? `${cityName}, Misiones` : "Misiones, Argentina"}
         </p>
       </div>
       <ul className="flex-1 space-y-1">

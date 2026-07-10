@@ -16,29 +16,37 @@ import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
 import { SplitText } from "@/components/split-text";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { getCities } from "@/lib/queries";
 
 export default async function LandingPage() {
-  const user = await getCurrentUser();
+  const [user, cities] = await Promise.all([getCurrentUser(), getCities()]);
   const isLoggedIn = Boolean(user);
+  const cityNames = cities.length > 0 ? cities.map((c) => c.name) : ["Oberá", "El Dorado"];
 
   return (
     <main>
-      <Hero isLoggedIn={isLoggedIn} />
+      <Hero isLoggedIn={isLoggedIn} cityNames={cityNames} />
       <StatsBar />
       <Categories isLoggedIn={isLoggedIn} />
       <HowItWorks />
       <ForBusinesses />
       <ForRiders />
-      <Coverage />
+      <Coverage cityNames={cityNames} />
       <FAQSection />
       <FinalCTA />
     </main>
   );
 }
 
+function joinNatural(names: string[]): string {
+  if (names.length === 0) return "Misiones";
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
+}
+
 /* ────────────────────────────── HERO ────────────────────────────── */
 
-function Hero({ isLoggedIn }: { isLoggedIn: boolean }) {
+function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: string[] }) {
   const ctaHref = isLoggedIn ? "/inicio" : "/registro?tipo=cliente";
   const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
 
@@ -61,7 +69,7 @@ function Hero({ isLoggedIn }: { isLoggedIn: boolean }) {
           piki
         </p>
         <p className="text-label-md text-on-surface-variant mt-1">
-          Oberá · Misiones
+          {joinNatural(cityNames)} · Misiones
         </p>
       </div>
 
@@ -166,7 +174,7 @@ function StatsBar() {
   const stats = [
     { value: "30 min", label: "Tiempo promedio" },
     { value: "8+", label: "Comercios locales" },
-    { value: "100%", label: "Repartidores de Oberá" },
+    { value: "100%", label: "Repartidores locales" },
   ];
   return (
     <section className="border-y border-outline-variant/40 bg-surface-container-low/60">
@@ -216,7 +224,7 @@ function Categories({ isLoggedIn }: { isLoggedIn: boolean }) {
       <Reveal delay={80}>
         <p className="text-body-md text-on-surface-variant text-center max-w-xl mx-auto mb-12">
           Desde la pizzería de la esquina hasta la farmacia de guardia. Si está
-          en Oberá, está en Piki.
+          en tu ciudad, está en Piki.
         </p>
       </Reveal>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -262,7 +270,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Recibilo en tu casa",
-      desc: "Un rider de Oberá te lo lleva en 30 minutos. Seguís el pedido en vivo.",
+      desc: "Un rider local te lo lleva en 30 minutos. Seguís el pedido en vivo.",
       emoji: "🛵",
     },
   ];
@@ -314,7 +322,7 @@ function ForBusinesses() {
     "8% bonificado los primeros 3 meses",
     "Cobrás en efectivo al toque, neto de comisión",
     "Panel para gestionar menú, pedidos y horarios",
-    "Soporte humano de Oberá",
+    "Soporte humano local",
   ];
   return (
     <section
@@ -432,8 +440,8 @@ function ForRiders() {
               <span className="text-tertiary">en tu propio barrio.</span>
             </h2>
             <p className="text-body-lg text-on-surface-variant mb-8 max-w-md">
-              Vos elegís los horarios. Cobrás por entrega. Movete por Oberá con
-              tu moto, bici o auto.
+              Vos elegís los horarios. Cobrás por entrega. Movete por tu ciudad
+              con tu moto, bici o auto.
             </p>
             <div className="grid grid-cols-3 gap-3 mb-8">
               {[
@@ -528,7 +536,7 @@ function RiderMockup() {
 
 /* ────────────────────────────── COVERAGE ────────────────────────────── */
 
-function Coverage() {
+function Coverage({ cityNames }: { cityNames: string[] }) {
   return (
     <section className="py-20">
       <div className="max-w-7xl mx-auto px-4 md:px-8 grid md:grid-cols-2 gap-12 items-center">
@@ -538,12 +546,13 @@ function Coverage() {
               Cobertura
             </p>
             <h2 className="text-headline-lg md:text-headline-xl font-bold mb-4 leading-tight">
-              Por ahora, todo Oberá.{" "}
-              <span className="text-primary">Pronto, toda la región.</span>
+              Ya estamos en {joinNatural(cityNames)}.{" "}
+              <span className="text-primary">Pronto, más ciudades.</span>
             </h2>
             <p className="text-body-lg text-on-surface-variant mb-6">
-              Estamos en el centro y en la mayoría de los barrios. Si tu casa
-              todavía no entra, dejanos tu mail y te avisamos cuando lleguemos.
+              Estamos en el centro y en la mayoría de los barrios de cada
+              ciudad. Si tu casa todavía no entra, dejanos tu mail y te
+              avisamos cuando lleguemos.
             </p>
             <form className="flex flex-col sm:flex-row gap-2 max-w-md">
               <input
@@ -594,7 +603,7 @@ function CoverageMap() {
       {/* Center pin */}
       <div className="absolute inset-1/2 -translate-x-1/2 -translate-y-1/2 size-16 rounded-full bg-primary text-on-primary flex flex-col items-center justify-center shadow-floating">
         <MapPin className="size-6" />
-        <p className="text-[9px] font-black uppercase mt-0.5">Oberá</p>
+        <p className="text-[9px] font-black uppercase mt-0.5">Piki</p>
       </div>
     </div>
   );

@@ -9,17 +9,17 @@ export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
 
 export async function getCityCenter(
   citySlug?: string | null,
-): Promise<{ lat: number; lng: number }> {
+): Promise<{ lat: number; lng: number; name: string }> {
   if (citySlug) {
     const supabase = await createClient();
     const { data } = await supabase
       .from("cities")
-      .select("center_lat, center_lng")
+      .select("name, center_lat, center_lng")
       .eq("slug", citySlug)
       .maybeSingle();
-    if (data) return { lat: data.center_lat, lng: data.center_lng };
+    if (data) return { lat: data.center_lat, lng: data.center_lng, name: data.name };
   }
-  return OBERA_CENTER;
+  return { ...OBERA_CENTER, name: "Oberá" };
 }
 
 export async function getCities() {

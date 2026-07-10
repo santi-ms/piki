@@ -179,7 +179,7 @@ export function HomeClient({
                 ¡Ya casi llegamos!
               </h2>
               <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
-                Los primeros comercios de Oberá están por abrir. Guardá el link y volvé pronto.
+                Los primeros comercios de tu ciudad están por abrir. Guardá el link y volvé pronto.
               </p>
               <Link
                 href="/sumate-comercio"
@@ -247,7 +247,7 @@ export function HomeClient({
                 ¡Estamos creciendo!
               </p>
               <p className="text-body-sm text-on-surface-variant mb-4">
-                Más comercios de Oberá se suman cada semana. ¿Querés ver tu local aquí?
+                Más comercios locales se suman cada semana. ¿Querés ver tu local aquí?
               </p>
               <div className="flex flex-col sm:flex-row gap-2 justify-center items-center">
                 <Link

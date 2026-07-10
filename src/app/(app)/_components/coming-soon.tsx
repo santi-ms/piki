@@ -53,8 +53,8 @@ export function ComingSoon({
 
         {/* Body */}
         <p className="text-body-md text-on-surface-variant mb-6">
-          Estamos activando los últimos comercios en Oberá. Cuando abramos,
-          sos de los primeros en pedir.
+          Estamos activando los últimos comercios en tu ciudad. Cuando
+          abramos, sos de los primeros en pedir.
         </p>
 
         {/* Contador */}

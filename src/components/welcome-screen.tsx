@@ -38,7 +38,7 @@ export function WelcomeScreen({ userName }: { userName?: string | null }) {
     {
       icon: <ShoppingBag className="size-6 text-primary" />,
       title: "Elegís un comercio",
-      desc: "Restaurantes, heladerías, farmacias y más de Oberá.",
+      desc: "Restaurantes, heladerías, farmacias y más de tu ciudad.",
     },
     {
       icon: <MapPin className="size-6 text-primary" />,
@@ -48,7 +48,7 @@ export function WelcomeScreen({ userName }: { userName?: string | null }) {
     {
       icon: <Bike className="size-6 text-primary" />,
       title: "Te lo llevamos",
-      desc: "Un rider de Oberá retira y entrega en tu puerta.",
+      desc: "Un rider local retira y entrega en tu puerta.",
     },
   ];
 
@@ -72,7 +72,7 @@ export function WelcomeScreen({ userName }: { userName?: string | null }) {
             {firstName ? `¡Hola, ${firstName}!` : "¡Hola!"}
           </h2>
           <p className="text-body-sm opacity-80 mt-1">
-            Delivery local en Oberá, hecho por vecinos para vecinos.
+            Delivery local en tu ciudad, hecho por vecinos para vecinos.
           </p>
         </div>
 
