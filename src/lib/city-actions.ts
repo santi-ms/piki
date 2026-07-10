@@ -11,3 +11,9 @@ export async function setCityAction(slug: string) {
     sameSite: "lax",
   });
 }
+
+// Borra la cookie: al recargar /inicio reaparece el modal de selección.
+export async function clearCityAction() {
+  const jar = await cookies();
+  jar.delete(CITY_COOKIE);
+}

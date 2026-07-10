@@ -3,7 +3,24 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/supabase/auth";
 
+// Fallback histórico — usar getCityCenter(citySlug) para el centro real
+// de la ciudad activa del usuario.
 export const OBERA_CENTER = { lat: -27.4878, lng: -55.1199 };
+
+export async function getCityCenter(
+  citySlug?: string | null,
+): Promise<{ lat: number; lng: number }> {
+  if (citySlug) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("cities")
+      .select("center_lat, center_lng")
+      .eq("slug", citySlug)
+      .maybeSingle();
+    if (data) return { lat: data.center_lat, lng: data.center_lng };
+  }
+  return OBERA_CENTER;
+}
 
 export async function getCities() {
   const supabase = await createClient();

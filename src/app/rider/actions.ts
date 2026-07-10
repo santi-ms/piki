@@ -26,6 +26,7 @@ export type RegisterRiderInput = {
   dni_back_url: string;
   license_url?: string;
   vehicle_photo_url?: string;
+  city_slug: string;
 };
 
 export async function registerRiderAction(input: RegisterRiderInput) {
@@ -45,6 +46,22 @@ export async function registerRiderAction(input: RegisterRiderInput) {
     p_vehicle_photo_url: input.vehicle_photo_url,
   });
   if (error) return { error: error.message };
+
+  // Asignar ciudad al rider (RLS permite update de la propia fila).
+  const { data: city } = await supabase
+    .from("cities")
+    .select("id")
+    .eq("slug", input.city_slug)
+    .maybeSingle();
+  if (city) {
+    const { data: userRes } = await supabase.auth.getUser();
+    if (userRes.user) {
+      await supabase
+        .from("riders")
+        .update({ city_id: city.id })
+        .eq("user_id", userRes.user.id);
+    }
+  }
 
   // Fire-and-forget emails: confirmación al rider + alerta interna a Piki.
   const user = await getCurrentUser();
