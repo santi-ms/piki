@@ -3,6 +3,7 @@ import { Heart } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getPreLaunchMode } from "@/lib/queries";
+import { getActiveCitySlug } from "@/lib/city";
 import { BusinessCard } from "@/components/business-card";
 
 export default async function FavoritosPage() {
@@ -28,7 +29,8 @@ export default async function FavoritosPage() {
     );
   }
 
-  const [supabase, preLaunch] = await Promise.all([createClient(), getPreLaunchMode()]);
+  const citySlug = await getActiveCitySlug();
+  const [supabase, preLaunch] = await Promise.all([createClient(), getPreLaunchMode(citySlug)]);
   const { data } = await supabase
     .from("favorites")
     .select(

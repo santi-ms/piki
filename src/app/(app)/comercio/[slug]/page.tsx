@@ -13,6 +13,7 @@ import {
 } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { getBusinessBySlug, getBusinessMenu, getPreLaunchMode } from "@/lib/queries";
+import { getActiveCitySlug } from "@/lib/city";
 import { formatARS } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -45,10 +46,11 @@ export default async function BusinessPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
+  const citySlug = await getActiveCitySlug();
   const [business, user, preLaunch] = await Promise.all([
     getBusinessBySlug(slug),
     getCurrentUser(),
-    getPreLaunchMode(),
+    getPreLaunchMode(citySlug),
   ]);
   if (!business) notFound();
 
