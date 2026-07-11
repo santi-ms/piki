@@ -26,6 +26,15 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getUser();
+  try {
+    await supabase.auth.getUser();
+  } catch (err) {
+    // Si Supabase Auth no responde (outage, timeout), no dejamos que se
+    // caiga el middleware entero para toda la app — seguimos sin refrescar
+    // la cookie de sesión en este request. El gating real de rutas
+    // protegidas ocurre downstream en los layouts vía getCurrentUser(),
+    // que ante una sesión inválida redirige de forma segura.
+    console.error("[middleware] Error refrescando sesión:", err);
+  }
   return supabaseResponse;
 }

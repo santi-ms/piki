@@ -20,11 +20,15 @@ function verifyMPSignature(
   dataId: string,
 ): boolean {
   if (!WEBHOOK_SECRET) {
-    // Sin secret configurado: permitir pero advertir (útil en desarrollo)
-    console.warn(
-      "[MP webhook] MP_WEBHOOK_SECRET no configurado — verificación de firma omitida",
+    // Sin secret configurado no podemos verificar que el webhook venga
+    // realmente de Mercado Pago — rechazar en vez de aceptar a ciegas.
+    // Si hace falta probar en local sin el secret real, configurar
+    // MP_WEBHOOK_SECRET en .env.local con cualquier valor consistente
+    // con el usado para firmar en el simulador de MP.
+    console.error(
+      "[MP webhook] MP_WEBHOOK_SECRET no configurado — rechazando notificación",
     );
-    return true;
+    return false;
   }
 
   const signatureHeader = req.headers.get("x-signature");
