@@ -7,6 +7,7 @@ import {
   notifyCustomerPrepExtended,
   notifyRidersNewPickup,
 } from "@/lib/push/notifications";
+import { refundOrderIfPaid } from "@/lib/orders/refund";
 
 type Result = { ok: true } | { error: string };
 
@@ -22,8 +23,9 @@ async function callRpc(
 ): Promise<Result> {
   const supabase = await createClient();
   const args: Record<string, unknown> = { p_order_id: orderId, ...(extra ?? {}) };
-  const { error } = await supabase.rpc(fn, args as never);
+  const { data: order, error } = await supabase.rpc(fn, args as never);
   if (error) return { error: error.message };
+  if (fn === "business_reject_order" && order) await refundOrderIfPaid(order);
   return { ok: true };
 }
 
