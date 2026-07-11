@@ -4,6 +4,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { getMPPayment } from "@/lib/mercadopago";
 import { notifyBusinessOwnerNewOrder } from "@/lib/push/notifications";
 import { emailCustomerOrderEvent } from "@/lib/email/order-events";
+import { refundOrderIfPaid } from "@/lib/orders/refund";
 
 const WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;
 
@@ -117,8 +118,10 @@ export async function POST(req: NextRequest) {
 
     // ── 4. Actualizar el pedido ───────────────────────────────────────────────
     // Solo actualizamos si la orden sigue en pending_payment. Si fue
-    // cancelada automáticamente (pg_cron tras 45 min) y el cliente paga
-    // después, ignoramos el webhook — no resucitamos una orden cancelada.
+    // cancelada automáticamente (pg_cron tras 45 min) o por el cliente y MP
+    // aprueba el pago después (típico con medios offline como Rapipago/Pago
+    // Fácil, que tardan horas/días), no la resucitamos — pero el dinero ya
+    // fue capturado, así que hay que reembolsarlo en vez de quedárselo.
     const { data: order, error: updateError } = await admin
       .from("orders")
       .update({
@@ -137,6 +140,32 @@ export async function POST(req: NextRequest) {
     if (updateError) {
       console.error("[MP webhook] Error actualizando pedido:", updateError);
       return NextResponse.json({ error: "db_error" }, { status: 500 });
+    }
+
+    if (paymentStatus === "paid" && !order) {
+      const { data: staleOrder } = await admin
+        .from("orders")
+        .update({ mercadopago_payment_id: paymentId, payment_status: "paid" })
+        .eq("id", orderId)
+        .eq("status", "cancelled")
+        .neq("payment_status", "paid")
+        .neq("payment_status", "refunded")
+        .select("id, business_id, payment_method")
+        .maybeSingle();
+
+      if (staleOrder) {
+        console.error(
+          `[MP webhook] Pago aprobado después de cancelar el pedido ${orderId} — reembolsando automáticamente.`,
+        );
+        await refundOrderIfPaid({
+          id: staleOrder.id,
+          business_id: staleOrder.business_id,
+          payment_method: staleOrder.payment_method,
+          payment_status: "paid",
+          mercadopago_payment_id: paymentId,
+        });
+      }
+      return NextResponse.json({ ok: true });
     }
 
     // ── 5. Notificaciones: cada una en su propio try/catch ───────────────────
