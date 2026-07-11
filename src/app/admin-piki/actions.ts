@@ -133,21 +133,34 @@ export async function createBusinessAction(data: {
   });
 
   if (bizError) {
-    // Rollback: eliminar el usuario de auth si el negocio falla
-    await supabase.auth.admin.deleteUser(userId);
+    // Rollback: eliminar el usuario de auth si el negocio falla. Si el
+    // rollback en sí falla, no lo tragamos — el admin necesita saber que
+    // puede haber quedado un usuario huérfano en auth.users para limpiar
+    // a mano desde el dashboard de Supabase.
+    const { error: rollbackError } = await supabase.auth.admin.deleteUser(userId);
+    if (rollbackError) {
+      console.error(
+        `[createBusinessAction] Rollback falló — usuario huérfano en auth.users: ${userId} (${data.email})`,
+        rollbackError.message,
+      );
+      return {
+        error: `${bizError.message} — además, no se pudo limpiar el usuario creado (${data.email}). Borralo manualmente desde Supabase Auth si no vas a reintentar con ese email.`,
+      };
+    }
     return { error: bizError.message };
   }
 
   // 3. Activar inmediatamente el comercio recién creado.
   //    admin_set_business_status detecta que commission_rate_bonus_until era NULL
   //    y lo setea a now() + 3 meses, aplicando la tarifa bonificada del 8%.
+  const warnings: string[] = [];
   if (bizId) {
     const { error: activateError } = await supabase.rpc("admin_set_business_status", {
       p_id: bizId as string,
       p_status: "active",
     });
     if (activateError) {
-      console.warn("[createBusinessAction] No se pudo activar el comercio:", activateError.message);
+      warnings.push(`no se pudo activar el comercio (${activateError.message})`);
     }
 
     // 4. Asignar ciudad al comercio.
@@ -157,14 +170,25 @@ export async function createBusinessAction(data: {
       .eq("slug", data.citySlug)
       .maybeSingle();
     if (city) {
-      await supabase
+      const { error: cityError } = await supabase
         .from("businesses")
         .update({ city_id: city.id })
         .eq("id", bizId as string);
+      if (cityError) {
+        warnings.push(`no se pudo asignar la ciudad (${cityError.message})`);
+      }
+    } else {
+      warnings.push(`no se encontró la ciudad "${data.citySlug}"`);
     }
   }
 
   revalidatePath("/admin-piki");
+  if (warnings.length > 0) {
+    return {
+      ok: true,
+      warning: `El comercio se creó, pero ${warnings.join(" y ")}. Revisalo desde su ficha en el panel.`,
+    } as const;
+  }
   return { ok: true } as const;
 }
 
