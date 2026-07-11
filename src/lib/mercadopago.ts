@@ -1,5 +1,5 @@
 import "server-only";
-import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
+import { MercadoPagoConfig, Preference, Payment, PaymentRefund } from "mercadopago";
 
 const APP_ID = process.env.MP_APP_ID!;
 const ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN!;
@@ -110,4 +110,13 @@ export async function getMPPayment(paymentId: string) {
   const client = getPlatformClient();
   const paymentApi = new Payment(client);
   return paymentApi.get({ id: paymentId });
+}
+
+// Reembolsa el pago completo. El pago pertenece a la cuenta MP del comercio
+// (marketplace: el token del comercio fue el collector), así que el
+// reembolso también se emite con ese token, no con el de la plataforma.
+export async function refundMPPayment(paymentId: string, businessAccessToken: string) {
+  const client = getBusinessMPClient(businessAccessToken);
+  const refundApi = new PaymentRefund(client);
+  return refundApi.total({ payment_id: paymentId });
 }

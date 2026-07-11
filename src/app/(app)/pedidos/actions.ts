@@ -3,16 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { notifyBusinessOwnerCancelled } from "@/lib/push/notifications";
+import { refundOrderIfPaid } from "@/lib/orders/refund";
 
 export async function cancelOrderAction(orderId: string) {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("customer_cancel_order", {
+  const { data: order, error } = await supabase.rpc("customer_cancel_order", {
     p_order_id: orderId,
   });
   if (error) return { error: error.message };
   revalidatePath(`/pedidos`);
   revalidatePath(`/pedidos/${orderId}`);
   await notifyBusinessOwnerCancelled(orderId);
+  if (order) await refundOrderIfPaid(order);
   return { ok: true } as const;
 }
 
