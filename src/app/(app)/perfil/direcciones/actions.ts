@@ -27,10 +27,11 @@ export async function addAddressAction(_prev: unknown, formData: FormData) {
   if (!street) return { error: "Ingresá la calle." };
 
   if (is_default) {
-    await supabase
+    const { error: clearError } = await supabase
       .from("addresses")
       .update({ is_default: false })
       .eq("user_id", user.id);
+    if (clearError) return { error: clearError.message };
   }
 
   const { error } = await supabase.from("addresses").insert({
@@ -64,14 +65,16 @@ export async function setDefaultAddressAction(id: string) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Iniciá sesión." };
-  await supabase
+  const { error: clearError } = await supabase
     .from("addresses")
     .update({ is_default: false })
     .eq("user_id", user.id);
+  if (clearError) return { error: clearError.message };
   const { error } = await supabase
     .from("addresses")
     .update({ is_default: true })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
   if (error) return { error: error.message };
   revalidatePath("/perfil/direcciones");
   return { ok: true } as const;

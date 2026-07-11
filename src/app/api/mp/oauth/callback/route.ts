@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     const tokens = await exchangeOAuthCode(code);
     const expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString();
 
-    await admin
+    const { error: updateError } = await admin
       .from("businesses")
       .update({
         mp_access_token: tokens.access_token,
@@ -52,6 +52,13 @@ export async function GET(req: NextRequest) {
         mp_token_expires_at: expiresAt,
       })
       .eq("id", businessId);
+
+    if (updateError) {
+      console.error("[MP OAuth callback] Error guardando tokens:", updateError);
+      return NextResponse.redirect(
+        `${SITE_URL}/admin/${business.slug}/configuracion?mp=error`,
+      );
+    }
 
     return NextResponse.redirect(
       `${SITE_URL}/admin/${business.slug}/configuracion?mp=ok`,
