@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     const { data: order, error: orderErr } = await admin
       .from("orders")
       .select(
-        `id, order_number, subtotal, total, commission_amount,
+        `id, order_number, subtotal, total, commission_amount, discount,
          business:businesses!orders_business_id_fkey (
            id, name, mp_access_token
          ),
@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
 
     const subtotal = Number(order.subtotal ?? 0);
     const commissionAmount = Number(order.commission_amount ?? 0);
+    const discount = Number(order.discount ?? 0);
 
     // Cargo de servicio: 4% del subtotal para cubrir la comisión de MP.
     // Va íntegro a Piki (se suma al marketplace_fee).
@@ -82,6 +83,12 @@ export async function POST(req: NextRequest) {
       // Cargo de servicio como ítem separado
       ...(serviceFee > 0
         ? [{ name: "Cargo de servicio", quantity: 1, unit_price: serviceFee }]
+        : []),
+      // Cupón: la checkout-form ya le mostró al cliente que iba a pagar
+      // subtotal + serviceFee - discount por MP — sin esta línea se le
+      // cobraba el precio completo pese al descuento aplicado.
+      ...(discount > 0
+        ? [{ name: "Descuento", quantity: 1, unit_price: -discount }]
         : []),
     ];
 
