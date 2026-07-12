@@ -14,6 +14,7 @@ import {
 } from "@/components/icons";
 import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
+import { HeroIllustration } from "./_components/hero-illustration";
 import { SplitText } from "@/components/split-text";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getCities } from "@/lib/queries";
@@ -51,11 +52,11 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
   const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
 
   return (
-    <section className="relative mx-auto w-full max-w-md md:max-w-lg flex flex-col justify-between md:justify-center md:gap-10 px-5 pt-8 pb-8 md:py-16 min-h-[calc(100dvh-3.5rem)]">
+    <section className="relative mx-auto w-full max-w-md md:max-w-6xl flex flex-col justify-between md:justify-center gap-6 md:gap-10 px-5 md:px-8 pt-8 pb-8 md:py-16 min-h-[calc(100dvh-3.5rem)]">
       {/* Glow naranja arriba */}
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
         <div
-          className="absolute -top-8 left-1/2 -translate-x-1/2 w-[380px] h-[380px] md:w-[520px] md:h-[520px] rounded-full blur-3xl"
+          className="absolute -top-8 left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0 w-[380px] h-[380px] md:w-[680px] md:h-[680px] rounded-full blur-3xl"
           style={{
             background:
               "radial-gradient(circle, rgba(234,88,12,0.13) 0%, transparent 70%)",
@@ -64,46 +65,53 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
       </div>
 
       {/* Logo */}
-      <div className="text-center">
-        <p className="text-[30px] font-black text-primary leading-none tracking-tight">
+      <div className="text-center md:text-left">
+        <p className="text-[30px] md:text-[34px] font-black text-primary leading-none tracking-tight">
           piki
         </p>
-        <p className="text-label-md text-on-surface-variant mt-1">
+        <p className="text-label-md md:text-body-md text-on-surface-variant mt-1">
           {joinNatural(cityNames)} · Misiones
         </p>
       </div>
 
-      {/* Hero card */}
-      <div
-        className="w-full rounded-3xl p-6"
-        style={{
-          background: "#ffe9e2",
-          boxShadow: "0 8px 24px rgba(234,88,12,0.15)",
-        }}
-      >
-        <h1 className="text-[42px] font-black leading-[1.1] tracking-tight text-on-surface mb-3 text-center">
-          <SplitText text={"¿Qué pedimos\nhoy?"} />
-        </h1>
-        <p className="text-body-md text-on-surface-variant mb-5 text-center text-balance">
-          Comida, farmacia, súper y más en 30 min
-        </p>
-        <Link
-          href={ctaHref}
-          className="block w-full text-center text-on-primary font-bold py-4 rounded-full text-body-md"
+      {/* Hero card + ilustración (desktop) */}
+      <div className="grid md:grid-cols-2 gap-6 md:gap-10 md:items-center">
+        <div
+          className="w-full rounded-3xl p-6 md:p-12 flex flex-col md:justify-center"
           style={{
-            background: "linear-gradient(180deg, #f06020 0%, #d94f08 100%)",
-            boxShadow: "0 6px 16px rgba(234,88,12,0.38)",
+            background: "#ffe9e2",
+            boxShadow: "0 8px 24px rgba(234,88,12,0.15)",
           }}
         >
-          Explorar comercios →
-        </Link>
+          <h1 className="text-[42px] md:text-[48px] font-black leading-[1.1] tracking-tight text-on-surface mb-3 text-center md:text-left">
+            <SplitText text={"¿Qué pedimos\nhoy?"} />
+          </h1>
+          <p className="text-body-md md:text-body-lg text-on-surface-variant mb-5 text-center md:text-left text-balance">
+            Comida, farmacia, súper y más en 30 min
+          </p>
+          <Link
+            href={ctaHref}
+            className="block md:inline-block w-full md:w-fit text-center text-on-primary font-bold py-4 px-8 rounded-full text-body-md"
+            style={{
+              background: "linear-gradient(180deg, #f06020 0%, #d94f08 100%)",
+              boxShadow: "0 6px 16px rgba(234,88,12,0.38)",
+            }}
+          >
+            Explorar comercios →
+          </Link>
+        </div>
+
+        {/* Ilustración — solo desktop */}
+        <div className="hidden md:flex items-center justify-center">
+          <HeroIllustration />
+        </div>
       </div>
 
       {/* Tiles */}
-      <div className="w-full grid grid-cols-2 gap-3">
+      <div className="w-full grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
         <Link
           href="/sumate-comercio"
-          className="bg-surface-container-lowest rounded-2xl p-4 shadow-card block"
+          className="bg-surface-container-lowest rounded-2xl p-4 md:p-5 shadow-card block"
         >
           <div className="size-10 rounded-full bg-[#fff1ec] flex items-center justify-center mb-3">
             <Store className="size-5 text-primary" />
@@ -116,7 +124,7 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
         </Link>
         <Link
           href="/sumate-rider"
-          className="bg-surface-container-lowest rounded-2xl p-4 shadow-card block"
+          className="bg-surface-container-lowest rounded-2xl p-4 md:p-5 shadow-card block"
         >
           <div className="size-10 rounded-full bg-[#e0f4ff] flex items-center justify-center mb-3">
             <Bike className="size-5 text-tertiary" />
@@ -129,12 +137,9 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
             Trabajá con nosotros
           </p>
         </Link>
-      </div>
-
-      {/* Social proof + login */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-center gap-3">
-          <div className="flex -space-x-2">
+        {/* Prueba social: fila propia en mobile, tercera tile en desktop */}
+        <div className="col-span-2 md:col-span-1 flex items-center justify-center md:justify-start gap-3 md:bg-surface-container-lowest md:rounded-2xl md:p-5 md:shadow-card">
+          <div className="flex -space-x-2 shrink-0">
             {(
               [
                 { i: "MA", bg: "#ea580c" },
@@ -155,15 +160,15 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
             200+ vecinos ya pidieron
           </p>
         </div>
-        <div className="border-t border-outline-variant/40 pt-3">
-          <p className="text-body-sm text-center text-on-surface-variant">
-            ¿Ya tenés cuenta?{" "}
-            <Link href={loginHref} className="text-primary font-semibold">
-              Iniciá sesión
-            </Link>
-          </p>
-        </div>
       </div>
+
+      {/* Login */}
+      <p className="text-body-sm text-center text-on-surface-variant">
+        ¿Ya tenés cuenta?{" "}
+        <Link href={loginHref} className="text-primary font-semibold">
+          Iniciá sesión
+        </Link>
+      </p>
     </section>
   );
 }
