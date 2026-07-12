@@ -11,6 +11,8 @@ import {
   Gift,
   Store,
   MapPin,
+  Wallet,
+  Bell,
 } from "@/components/icons";
 import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
@@ -52,14 +54,14 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
   const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
 
   return (
-    <section className="relative mx-auto w-full max-w-md md:max-w-6xl flex flex-col justify-between md:justify-center gap-6 md:gap-10 px-5 md:px-8 pt-8 pb-8 md:py-16 min-h-[calc(100dvh-3.5rem)]">
+    <section className="relative mx-auto w-full max-w-md md:max-w-6xl flex flex-col md:justify-center gap-8 md:gap-10 px-5 md:px-8 py-10 md:py-16">
       {/* Glow naranja arriba */}
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
         <div
           className="absolute -top-8 left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0 w-[380px] h-[380px] md:w-[680px] md:h-[680px] rounded-full blur-3xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(234,88,12,0.13) 0%, transparent 70%)",
+              "radial-gradient(circle, color-mix(in srgb, var(--color-primary) 13%, transparent) 0%, transparent 70%)",
           }}
         />
       </div>
@@ -79,8 +81,9 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
         <div
           className="w-full rounded-3xl p-6 md:p-12 flex flex-col md:justify-center"
           style={{
-            background: "#ffe9e2",
-            boxShadow: "0 8px 24px rgba(234,88,12,0.15)",
+            background: "var(--marketing-peach)",
+            boxShadow:
+              "0 8px 24px color-mix(in srgb, var(--color-primary) 15%, transparent)",
           }}
         >
           <h1 className="text-[42px] md:text-[48px] font-black leading-[1.1] tracking-tight text-on-surface mb-3 text-center md:text-left">
@@ -93,8 +96,10 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
             href={ctaHref}
             className="block md:inline-block w-full md:w-fit text-center text-on-primary font-bold py-4 px-8 rounded-full text-body-md"
             style={{
-              background: "linear-gradient(180deg, #f06020 0%, #d94f08 100%)",
-              boxShadow: "0 6px 16px rgba(234,88,12,0.38)",
+              background:
+                "linear-gradient(180deg, var(--color-primary) 0%, color-mix(in srgb, var(--color-primary) 80%, black) 100%)",
+              boxShadow:
+                "0 6px 16px color-mix(in srgb, var(--color-primary) 38%, transparent)",
             }}
           >
             Explorar comercios →
@@ -113,7 +118,10 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
           href="/sumate-comercio"
           className="bg-surface-container-lowest rounded-2xl p-4 md:p-5 shadow-card block"
         >
-          <div className="size-10 rounded-full bg-[#fff1ec] flex items-center justify-center mb-3">
+          <div
+            className="size-10 rounded-full flex items-center justify-center mb-3"
+            style={{ background: "var(--marketing-peach-soft)" }}
+          >
             <Store className="size-5 text-primary" />
           </div>
           <p className="text-body-md font-bold text-on-surface">
@@ -126,7 +134,7 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
           href="/sumate-rider"
           className="bg-surface-container-lowest rounded-2xl p-4 md:p-5 shadow-card block"
         >
-          <div className="size-10 rounded-full bg-[#e0f4ff] flex items-center justify-center mb-3">
+          <div className="size-10 rounded-full bg-tertiary-container flex items-center justify-center mb-3">
             <Bike className="size-5 text-tertiary" />
           </div>
           <p className="text-body-md font-bold text-on-surface">
@@ -264,38 +272,33 @@ function HowItWorks() {
       n: "01",
       title: "Elegí tu comercio",
       desc: "Buscá entre los locales que ya conocés y otros nuevos para descubrir.",
-      emoji: "🛍️",
+      Icon: ShoppingBag,
     },
     {
       n: "02",
       title: "Armá tu pedido",
       desc: "Sumá productos al carrito y pagá con tarjeta o en efectivo.",
-      emoji: "💳",
+      Icon: Wallet,
     },
     {
       n: "03",
       title: "Recibilo en tu casa",
       desc: "Un rider local te lo lleva en 30 minutos. Seguís el pedido en vivo.",
-      emoji: "🛵",
+      Icon: Bike,
     },
   ];
   return (
     <section id="como-funciona" className="py-20 bg-primary-container/12 border-y border-primary-container/30">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <Reveal>
-          <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
-            Cómo funciona
-          </p>
-        </Reveal>
-        <Reveal delay={60}>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-16">
             Pedir es facilísimo.
           </h2>
         </Reveal>
-        <div className="grid md:grid-cols-3 gap-6 md:gap-10 relative">
+        <div className="grid md:grid-cols-3 gap-10 md:gap-8 relative">
           <div
             aria-hidden
-            className="hidden md:block absolute top-12 left-[16.6%] right-[16.6%] h-px"
+            className="hidden md:block absolute top-6 left-[16.6%] right-[16.6%] h-px"
             style={{
               backgroundImage:
                 "linear-gradient(to right, var(--color-outline-variant) 50%, transparent 50%)",
@@ -304,11 +307,13 @@ function HowItWorks() {
           />
           {steps.map((s, i) => (
             <Reveal key={s.n} delay={i * 120}>
-              <div className="relative bg-surface-container-lowest rounded-3xl p-8 shadow-card border border-outline-variant/30 text-center md:text-left">
-                <div className="absolute -top-5 left-1/2 md:left-8 -translate-x-1/2 md:translate-x-0 size-12 bg-primary text-on-primary rounded-full flex items-center justify-center text-body-md font-black">
-                  {s.n}
+              <div className="text-center md:text-left">
+                <div className="flex items-center justify-center md:justify-start gap-3 mb-4">
+                  <span className="text-label-lg font-black text-primary">
+                    {s.n}
+                  </span>
+                  <s.Icon className="size-6 text-primary" />
                 </div>
-                <div className="text-5xl mb-3 mt-2">{s.emoji}</div>
                 <h3 className="text-headline-md font-bold mb-2">{s.title}</h3>
                 <p className="text-body-md text-on-surface-variant">{s.desc}</p>
               </div>
@@ -337,9 +342,9 @@ function ForBusinesses() {
       <div className="max-w-7xl mx-auto px-4 md:px-8 grid md:grid-cols-2 gap-12 items-center">
         <Reveal>
           <div>
-            <p className="text-label-md font-bold uppercase tracking-wider text-primary mb-3">
+            <span className="inline-block bg-primary/10 text-primary text-label-md font-bold px-3 py-1 rounded-full mb-3">
               Para comercios
-            </p>
+            </span>
             <h2 className="text-headline-lg md:text-headline-xl font-bold mb-4 leading-tight">
               Vendé más,{" "}
               <span className="text-primary">sin pagar de más.</span>
@@ -422,7 +427,10 @@ function DashboardMockup() {
       </div>
       {/* Floating notification */}
       <div className="absolute -top-4 -right-4 bg-on-surface text-on-primary px-4 py-3 rounded-2xl shadow-floating max-w-[200px] -rotate-3">
-        <p className="text-label-md opacity-70">🔔 Nuevo pedido</p>
+        <p className="text-label-md opacity-70 flex items-center gap-1.5">
+          <Bell className="size-3.5" />
+          Nuevo pedido
+        </p>
         <p className="text-body-sm font-bold">+$2.400 para vos</p>
       </div>
     </div>
@@ -437,9 +445,9 @@ function ForRiders() {
       <div className="max-w-7xl mx-auto px-4 md:px-8 grid md:grid-cols-2 gap-12 items-center">
         <Reveal className="md:order-2">
           <div>
-            <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
+            <span className="inline-block bg-tertiary/10 text-tertiary text-label-md font-bold px-3 py-1 rounded-full mb-3">
               Para repartidores
-            </p>
+            </span>
             <h2 className="text-headline-lg md:text-headline-xl font-bold mb-4 leading-tight">
               Trabajá cuando quieras,{" "}
               <span className="text-tertiary">en tu propio barrio.</span>
@@ -532,7 +540,10 @@ function RiderMockup() {
         </div>
       </div>
       <div className="absolute -bottom-4 -left-4 bg-on-surface text-on-primary px-4 py-3 rounded-2xl shadow-floating rotate-3">
-        <p className="text-label-md opacity-70">🛵 Entrega completada</p>
+        <p className="text-label-md opacity-70 flex items-center gap-1.5">
+          <Bike className="size-3.5" />
+          Entrega completada
+        </p>
         <p className="text-body-sm font-bold">+$1.800 cobrados</p>
       </div>
     </div>
@@ -547,9 +558,6 @@ function Coverage({ cityNames }: { cityNames: string[] }) {
       <div className="max-w-7xl mx-auto px-4 md:px-8 grid md:grid-cols-2 gap-12 items-center">
         <Reveal>
           <div>
-            <p className="text-label-md font-bold uppercase tracking-wider text-primary mb-3">
-              Cobertura
-            </p>
             <h2 className="text-headline-lg md:text-headline-xl font-bold mb-4 leading-tight">
               Ya estamos en {joinNatural(cityNames)}.{" "}
               <span className="text-primary">Pronto, más ciudades.</span>
@@ -560,10 +568,15 @@ function Coverage({ cityNames }: { cityNames: string[] }) {
               avisamos cuando lleguemos.
             </p>
             <form className="flex flex-col sm:flex-row gap-2 max-w-md">
+              <label htmlFor="coverage-email" className="sr-only">
+                Tu email
+              </label>
               <input
+                id="coverage-email"
+                name="email"
                 type="email"
                 placeholder="tu@email.com"
-                className="flex-1 bg-surface-container-lowest border border-outline-variant/60 focus:border-primary focus:outline-none rounded-full px-5 py-3 text-body-md"
+                className="flex-1 bg-surface-container-lowest border border-outline-variant/60 focus:border-primary rounded-full px-5 py-3 text-body-md"
               />
               <button
                 type="submit"
@@ -624,11 +637,6 @@ function FAQSection() {
     >
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
-          <p className="text-label-md font-bold uppercase tracking-wider text-primary text-center mb-2">
-            Ayuda
-          </p>
-        </Reveal>
-        <Reveal delay={60}>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-12">
             Preguntas que nos hacen siempre
           </h2>

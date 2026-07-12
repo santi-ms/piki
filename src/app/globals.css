@@ -46,6 +46,12 @@
   --color-tertiary-container: #DBEAFE;
   --color-on-tertiary-container: #002966;
 
+  /* Tintes suaves solo para superficies de marketing (landing) — más
+     pálidos que --color-primary-container a propósito, para las
+     tarjetas del hero y afines. No usar en UI de producto. */
+  --marketing-peach: #FFE9E2;
+  --marketing-peach-soft: #FFF1EC;
+
   /* Feedback */
   --color-error: #CC2222;
   --color-on-error: #ffffff;
