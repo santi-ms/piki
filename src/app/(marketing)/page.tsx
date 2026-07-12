@@ -51,11 +51,11 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
   const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
 
   return (
-    <section className="relative mx-auto w-full max-w-md md:max-w-3xl flex flex-col justify-between md:justify-center md:gap-8 px-5 pt-8 pb-8 md:py-16 min-h-[calc(100dvh-3.5rem)]">
+    <section className="relative mx-auto w-full max-w-md md:max-w-lg flex flex-col justify-between md:justify-center md:gap-10 px-5 pt-8 pb-8 md:py-16 min-h-[calc(100dvh-3.5rem)]">
       {/* Glow naranja arriba */}
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
         <div
-          className="absolute -top-8 left-1/2 -translate-x-1/2 w-[380px] h-[380px] md:w-[720px] md:h-[720px] rounded-full blur-3xl"
+          className="absolute -top-8 left-1/2 -translate-x-1/2 w-[380px] h-[380px] md:w-[520px] md:h-[520px] rounded-full blur-3xl"
           style={{
             background:
               "radial-gradient(circle, rgba(234,88,12,0.13) 0%, transparent 70%)",
@@ -65,31 +65,31 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
 
       {/* Logo */}
       <div className="text-center">
-        <p className="text-[30px] md:text-[38px] font-black text-primary leading-none tracking-tight">
+        <p className="text-[30px] font-black text-primary leading-none tracking-tight">
           piki
         </p>
-        <p className="text-label-md md:text-body-md text-on-surface-variant mt-1">
+        <p className="text-label-md text-on-surface-variant mt-1">
           {joinNatural(cityNames)} · Misiones
         </p>
       </div>
 
       {/* Hero card */}
       <div
-        className="w-full rounded-3xl p-6 md:p-12"
+        className="w-full rounded-3xl p-6"
         style={{
           background: "#ffe9e2",
           boxShadow: "0 8px 24px rgba(234,88,12,0.15)",
         }}
       >
-        <h1 className="text-[42px] md:text-[56px] font-black leading-[1.1] tracking-tight text-on-surface mb-3 md:mb-5 text-center">
+        <h1 className="text-[42px] font-black leading-[1.1] tracking-tight text-on-surface mb-3 text-center">
           <SplitText text={"¿Qué pedimos\nhoy?"} />
         </h1>
-        <p className="text-body-md md:text-body-lg text-on-surface-variant mb-5 md:mb-8 text-center text-balance">
+        <p className="text-body-md text-on-surface-variant mb-5 text-center text-balance">
           Comida, farmacia, súper y más en 30 min
         </p>
         <Link
           href={ctaHref}
-          className="block w-full md:max-w-sm md:mx-auto text-center text-on-primary font-bold py-4 rounded-full text-body-md"
+          className="block w-full text-center text-on-primary font-bold py-4 rounded-full text-body-md"
           style={{
             background: "linear-gradient(180deg, #f06020 0%, #d94f08 100%)",
             boxShadow: "0 6px 16px rgba(234,88,12,0.38)",
@@ -100,15 +100,15 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
       </div>
 
       {/* Tiles */}
-      <div className="w-full grid grid-cols-2 gap-3 md:gap-5">
+      <div className="w-full grid grid-cols-2 gap-3">
         <Link
           href="/sumate-comercio"
-          className="bg-surface-container-lowest rounded-2xl p-4 md:p-6 shadow-card block"
+          className="bg-surface-container-lowest rounded-2xl p-4 shadow-card block"
         >
-          <div className="size-10 md:size-12 rounded-full bg-[#fff1ec] flex items-center justify-center mb-3">
-            <Store className="size-5 md:size-6 text-primary" />
+          <div className="size-10 rounded-full bg-[#fff1ec] flex items-center justify-center mb-3">
+            <Store className="size-5 text-primary" />
           </div>
-          <p className="text-body-md md:text-body-lg font-bold text-on-surface">
+          <p className="text-body-md font-bold text-on-surface">
             Comercios{" "}
             <span className="text-primary">→</span>
           </p>
@@ -116,12 +116,12 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
         </Link>
         <Link
           href="/sumate-rider"
-          className="bg-surface-container-lowest rounded-2xl p-4 md:p-6 shadow-card block"
+          className="bg-surface-container-lowest rounded-2xl p-4 shadow-card block"
         >
-          <div className="size-10 md:size-12 rounded-full bg-[#e0f4ff] flex items-center justify-center mb-3">
-            <Bike className="size-5 md:size-6 text-tertiary" />
+          <div className="size-10 rounded-full bg-[#e0f4ff] flex items-center justify-center mb-3">
+            <Bike className="size-5 text-tertiary" />
           </div>
-          <p className="text-body-md md:text-body-lg font-bold text-on-surface">
+          <p className="text-body-md font-bold text-on-surface">
             Repartidores{" "}
             <span className="text-tertiary">→</span>
           </p>
