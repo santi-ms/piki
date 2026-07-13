@@ -1,5 +1,30 @@
 import type { NextConfig } from "next";
 
+// Armada a partir de un inventario exhaustivo de cada origen externo que el
+// código realmente carga (grep de "https://" en src/): Google Identity
+// Services (login), Cloudflare Turnstile (anti-bot), Meta Pixel, tiles de
+// OpenStreetMap + iconos de Leaflet vía unpkg, avatares de Google, imágenes
+// de Unsplash y Supabase (API + Realtime vía wss). Mercado Pago NO necesita
+// entrar acá: el checkout redirige con `window.location.href`, una
+// navegación de página completa que la CSP no restringe.
+// 'unsafe-inline' en script/style-src es necesario por los <script
+// type="application/ld+json"> de layout.tsx, el bootstrap de Next.js/React,
+// y los `style={{ animationDelay }}` inline que se usan en toda la UI —
+// migrar a nonces sería un cambio más grande, no algo para meter a ciegas
+// junto con el resto de esta auditoría.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://connect.facebook.net https://va.vercel-scripts.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://*.supabase.co https://unpkg.com https://www.facebook.com https://tile.openstreetmap.org",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://challenges.cloudflare.com https://accounts.google.com https://vitals.vercel-insights.com",
+  "frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -34,13 +59,6 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Headers de seguridad de bajo riesgo (no rompen nada existente).
-        // Ojo: NO agregamos Content-Security-Policy acá — con Mercado Pago,
-        // Google OAuth, Meta Pixel, Vercel Analytics, Supabase y los tiles
-        // de Leaflet como orígenes legítimos, una CSP mal armada puede
-        // romper el checkout en producción sin que se note en dev. Arma esa
-        // CSP con acceso a un entorno donde se pueda probar el flujo de pago
-        // real antes de activarla.
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
@@ -50,6 +68,14 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(self), geolocation=(self), microphone=()",
           },
+          // Report-Only: no bloquea nada todavía, solo loguea violaciones en
+          // la consola del navegador. Usá la app unos días (login con
+          // Google, checkout, chat, mapa de tracking) y fijate si aparece
+          // algún "Content-Security-Policy" warning en devtools. Si no
+          // aparece nada, renombrá el header de abajo a
+          // "Content-Security-Policy" (sin "-Report-Only") para que empiece
+          // a bloquear de verdad.
+          { key: "Content-Security-Policy-Report-Only", value: CSP },
         ],
       },
     ];
