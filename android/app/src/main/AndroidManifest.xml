@@ -27,8 +27,10 @@
                  de recuperar contraseña y los redirects de vuelta de Mercado
                  Pago funcionen bien en la app instalada. autoVerify requiere
                  que /.well-known/assetlinks.json tenga la huella SHA-256 real
-                 del certificado de firma (hoy es un placeholder, ver
-                 public/.well-known/assetlinks.json). -->
+                 del certificado de firma — hoy tiene la del upload keystore
+                 (piki-keystore.jks); cuando subas el primer .aab a Play
+                 Console con Play App Signing, actualizá con la huella de
+                 "app signing key" que Google te va a mostrar ahí. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
