@@ -6,7 +6,7 @@ import {
   getBusinessOrders,
 } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
-import { ChevronRight, ShoppingBag, Wallet } from "@/components/icons";
+import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
@@ -29,8 +29,14 @@ export default async function AdminDashboard(props: {
     return (
       <div className="px-4 md:px-8 py-10 max-w-xl mx-auto space-y-5">
         <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
-          <div className="size-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary text-2xl">
-            {isPending ? "⏳" : isRejected ? "✕" : "⏸"}
+          <div className="size-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
+            {isPending ? (
+              <Clock className="size-7" />
+            ) : isRejected ? (
+              <X className="size-7" />
+            ) : (
+              <Ban className="size-7" />
+            )}
           </div>
           <h1 className="text-headline-lg font-bold mb-2">
             {isPending && "Tu comercio está en revisión"}

@@ -33,6 +33,25 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=3600" },
         ],
       },
+      {
+        // Headers de seguridad de bajo riesgo (no rompen nada existente).
+        // Ojo: NO agregamos Content-Security-Policy acá — con Mercado Pago,
+        // Google OAuth, Meta Pixel, Vercel Analytics, Supabase y los tiles
+        // de Leaflet como orígenes legítimos, una CSP mal armada puede
+        // romper el checkout en producción sin que se note en dev. Arma esa
+        // CSP con acceso a un entorno donde se pueda probar el flujo de pago
+        // real antes de activarla.
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), geolocation=(self), microphone=()",
+          },
+        ],
+      },
     ];
   },
 };

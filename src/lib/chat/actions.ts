@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { notifyChatMessage } from "@/lib/push/notifications";
+import { rateLimit } from "@/lib/rate-limit";
 
 // Inserts a chat message and fires a push to the recipient. Returns the new
 // message id on success so the client UI can confirm.
@@ -18,6 +19,13 @@ export async function sendChatMessageAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Tenés que iniciar sesión." };
+
+  // 30 mensajes por usuario cada 5 minutos — de sobra para una conversación
+  // real, frena spam/flood del chat.
+  const rl = await rateLimit("chat-message", 30, 300, user.id);
+  if (!rl.ok) {
+    return { error: "Estás mandando mensajes muy rápido. Esperá un momento." };
+  }
 
   const { data, error } = await supabase
     .from("chat_messages")

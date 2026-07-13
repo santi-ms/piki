@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { notifyBusinessOwnerNewOrder } from "@/lib/push/notifications";
 import { emailCustomerOrderEvent } from "@/lib/email/order-events";
+import { rateLimit } from "@/lib/rate-limit";
 
 export type CheckoutItem = { product_id: string; quantity: number };
 
@@ -44,6 +45,14 @@ export async function checkoutAction(
   if (!input.items.length) return { error: "Tu carrito está vacío." };
   if (!input.addressId && !input.newAddress) {
     return { error: "Elegí una dirección de entrega." };
+  }
+
+  // 8 pedidos por usuario cada 5 minutos. Un cliente real nunca dispara
+  // tantos checkouts seguidos; frena scripts que prueban cupones/stock a
+  // fuerza bruta creando pedidos.
+  const rl = await rateLimit("checkout", 8, 300, user.id);
+  if (!rl.ok) {
+    return { error: "Estás creando pedidos muy rápido. Esperá un momento." };
   }
 
   const { data, error } = await supabase.rpc("create_order", {
@@ -89,4 +98,32 @@ export async function checkoutAction(
   }
 
   redirect(`/pedidos/${data}?nuevo=1`);
+}
+
+// Valida un cupón del lado del server (antes se llamaba validate_coupon
+// directo desde el cliente, sin límite de intentos — dejaba probar códigos
+// a fuerza bruta). Misma RPC, ahora detrás de rate limiting.
+export async function validateCouponAction(
+  code: string,
+  subtotal: number,
+): Promise<{ data: unknown } | { error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión." };
+
+  // 15 intentos por usuario cada 5 minutos — alcanza para typos legítimos,
+  // frena la enumeración de códigos.
+  const rl = await rateLimit("validate-coupon", 15, 300, user.id);
+  if (!rl.ok) {
+    return { error: "Probaste muchos cupones seguidos. Esperá un momento." };
+  }
+
+  const { data, error } = await supabase.rpc("validate_coupon", {
+    p_code: code,
+    p_subtotal: subtotal,
+  });
+  if (error) return { error: error.message };
+  return { data };
 }
