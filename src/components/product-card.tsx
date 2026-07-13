@@ -82,23 +82,23 @@ export function ProductCard({
                 })
               }
               aria-label={`Agregar ${product.name} al carrito`}
-              className="absolute bottom-1.5 right-1.5 size-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md animate-pop-in"
+              className="absolute bottom-1 right-1 size-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md animate-pop-in"
             >
-              <Plus className="size-4" />
+              <Plus className="size-5" />
             </button>
           )}
         </div>
 
         {/* Counter +/- debajo de la imagen cuando YA está en carrito */}
         {isOpen && inCart && (
-          <div className="flex items-center gap-1.5 animate-counter-enter">
+          <div className="flex items-center gap-1 animate-counter-enter">
             <button
               type="button"
               onClick={() => dec(product.id)}
               aria-label="Quitar uno"
-              className="size-7 rounded-full bg-surface-container text-primary flex items-center justify-center border border-outline-variant"
+              className="size-11 rounded-full bg-surface-container text-primary flex items-center justify-center border border-outline-variant"
             >
-              <Minus className="size-3.5" />
+              <Minus className="size-4" />
             </button>
             <span
               key={inCart.quantity}
@@ -110,9 +110,9 @@ export function ProductCard({
               type="button"
               onClick={() => inc(product.id)}
               aria-label="Agregar uno"
-              className="size-7 rounded-full bg-primary text-on-primary flex items-center justify-center"
+              className="size-11 rounded-full bg-primary text-on-primary flex items-center justify-center"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-4" />
             </button>
           </div>
         )}

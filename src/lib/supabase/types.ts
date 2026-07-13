@@ -374,6 +374,7 @@ export type Database = {
           id: string
           is_pre_launch: boolean
           name: string
+          service_radius_km: number
           slug: string
         }
         Insert: {
@@ -384,6 +385,7 @@ export type Database = {
           id?: string
           is_pre_launch?: boolean
           name: string
+          service_radius_km?: number
           slug: string
         }
         Update: {
@@ -394,6 +396,7 @@ export type Database = {
           id?: string
           is_pre_launch?: boolean
           name?: string
+          service_radius_km?: number
           slug?: string
         }
         Relationships: []
@@ -922,6 +925,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          deletion_requested_at: string | null
           early_access: boolean
           full_name: string
           id: string
@@ -932,6 +936,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          deletion_requested_at?: string | null
           early_access?: boolean
           full_name: string
           id: string
@@ -942,6 +947,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          deletion_requested_at?: string | null
           early_access?: boolean
           full_name?: string
           id?: string

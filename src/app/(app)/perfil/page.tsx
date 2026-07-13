@@ -1,8 +1,10 @@
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { logoutAction } from "@/app/(auth)/actions";
 import { PushToggle } from "@/components/push-toggle";
+import { DeleteAccountButton } from "./delete-account-button";
 import {
   LogOut,
   User,
@@ -49,7 +51,7 @@ export default async function PerfilPage() {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, phone, avatar_url")
+    .select("full_name, phone, avatar_url, deletion_requested_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -65,13 +67,14 @@ export default async function PerfilPage() {
         <div className="h-24 bg-gradient-to-br from-primary to-primary/70 relative" />
         {/* Avatar */}
         <div className="px-5 pb-5 -mt-10 relative">
-          <div className="size-20 rounded-full bg-primary-container border-4 border-surface-container-lowest flex items-center justify-center shadow-md mb-3">
+          <div className="relative size-20 rounded-full bg-primary-container border-4 border-surface-container-lowest flex items-center justify-center shadow-md mb-3 overflow-hidden">
             {profile?.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={profile.avatar_url}
                 alt={name}
-                className="size-full rounded-full object-cover"
+                fill
+                sizes="80px"
+                className="rounded-full object-cover"
               />
             ) : (
               <span className="text-headline-lg font-black text-primary">
@@ -182,6 +185,11 @@ export default async function PerfilPage() {
           Cerrar sesión
         </button>
       </form>
+
+      {/* ── Eliminar cuenta ── */}
+      <div className="mt-2 animate-fade-up" style={{ animationDelay: "320ms" }}>
+        <DeleteAccountButton requestedAt={profile?.deletion_requested_at ?? null} />
+      </div>
     </div>
   );
 }

@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
-import { checkoutAction } from "@/app/(app)/carrito/actions";
+import { checkoutAction, validateCouponAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
-import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag } from "@/components/icons";
+import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag, Wallet } from "@/components/icons";
 import { toast } from "sonner";
 import { cityBounds, cityNominatimViewbox } from "@/lib/geo";
 
@@ -161,16 +161,12 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
     if (!code) return;
     setCouponLoading(true);
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.rpc("validate_coupon", {
-        p_code: code,
-        p_subtotal: subtotal,
-      });
-      if (error) {
-        toast.error(error.message);
+      const result = await validateCouponAction(code, subtotal);
+      if ("error" in result) {
+        toast.error(result.error);
         return;
       }
-      const payload = data as CouponValidationResult | null;
+      const payload = result.data as CouponValidationResult | null;
       if (!payload || !payload.ok) {
         toast.error(payload?.error ?? "Cupón inválido.");
         return;
@@ -805,7 +801,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
       <Section title="Pago" delay={200}>
         <div className="flex items-center gap-3 p-3 rounded-xl border border-primary bg-primary-container/10">
           <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-            <span className="text-body-md">💳</span>
+            <Wallet className="size-4 text-primary" />
           </div>
           <div>
             <p className="text-body-md font-semibold">Mercado Pago</p>
@@ -899,11 +895,14 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
             </span>
           </div>
           {paymentMethod === "mercadopago" && quote.status === "ok" && (
-            <p className="text-label-md text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2">
-              💳 Pagás <strong>{formatARS(subtotal + serviceFee - (appliedCoupon?.discount ?? 0))}</strong> ahora por MP.
-              {!appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
-                <> El envío se cobra aparte.</>
-              )}
+            <p className="text-label-md text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2 flex items-start gap-1.5">
+              <Wallet className="size-3.5 text-primary shrink-0 mt-0.5" />
+              <span>
+                Pagás <strong>{formatARS(subtotal + serviceFee - (appliedCoupon?.discount ?? 0))}</strong> ahora por MP.
+                {!appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
+                  <> El envío se cobra aparte.</>
+                )}
+              </span>
             </p>
           )}
           <div className="flex justify-between pt-2 border-t border-outline-variant/40 mt-1 text-body-md font-bold">
@@ -948,7 +947,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
       {/* Aviso split de pago */}
       {quote.status === "ok" && !appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
         <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3 animate-fade-up">
-          <span className="text-xl shrink-0 mt-0.5">🛵</span>
+          <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
           <div>
             <p className="text-body-sm font-semibold text-on-surface">
               El envío se paga al rider cuando llega

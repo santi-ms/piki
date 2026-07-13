@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bike, Clock, MapPin, Wallet } from "@/components/icons";
+import { Bike, Clock, MapPin, Wallet, X, Ban } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
 import {
   getMyRider,
@@ -25,8 +25,14 @@ export default async function RiderHome() {
     return (
       <div className="px-4 py-10 max-w-md mx-auto space-y-5">
         <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
-          <div className="size-16 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4 text-primary text-2xl">
-            {isPending ? "⏳" : isRejected ? "✕" : "⏸"}
+          <div className="size-16 mx-auto rounded-full bg-primary-container/30 flex items-center justify-center mb-4 text-primary">
+            {isPending ? (
+              <Clock className="size-7" />
+            ) : isRejected ? (
+              <X className="size-7" />
+            ) : (
+              <Ban className="size-7" />
+            )}
           </div>
           <h1 className="text-headline-lg font-bold mb-2">
             {isPending && "Estamos revisando tu solicitud"}

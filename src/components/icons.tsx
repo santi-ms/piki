@@ -47,6 +47,7 @@ import {
   MessageCircle,
   Shirt,
   Camera,
+  Ban,
 } from "lucide-react";
 
 export {
@@ -98,6 +99,7 @@ export {
   MessageCircle,
   Shirt,
   Camera,
+  Ban,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {

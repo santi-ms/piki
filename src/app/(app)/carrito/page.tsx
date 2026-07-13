@@ -159,14 +159,14 @@ export default function CartPage() {
               </div>
 
               {/* Counter */}
-              <div className="flex items-center gap-1.5 bg-surface-container rounded-full p-1 shrink-0">
+              <div className="flex items-center gap-1 bg-surface-container rounded-full p-0.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => dec(item.productId)}
                   aria-label="Quitar uno"
-                  className="size-8 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center border border-outline-variant/60"
+                  className="size-11 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center border border-outline-variant/60"
                 >
-                  <Minus className="size-3.5" />
+                  <Minus className="size-4" />
                 </button>
                 <span
                   key={item.quantity}
@@ -178,9 +178,9 @@ export default function CartPage() {
                   type="button"
                   onClick={() => inc(item.productId)}
                   aria-label="Agregar uno"
-                  className="size-8 rounded-full bg-primary text-on-primary flex items-center justify-center"
+                  className="size-11 rounded-full bg-primary text-on-primary flex items-center justify-center"
                 >
-                  <Plus className="size-3.5" />
+                  <Plus className="size-4" />
                 </button>
               </div>
 
@@ -189,7 +189,7 @@ export default function CartPage() {
                 type="button"
                 onClick={() => remove(item.productId)}
                 aria-label={`Quitar ${item.name}`}
-                className="size-8 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container flex items-center justify-center shrink-0 transition-colors"
+                className="size-11 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container flex items-center justify-center shrink-0 transition-colors"
               >
                 <Trash2 className="size-4" />
               </button>
