@@ -175,7 +175,10 @@ export default function PrivacidadPage() {
         <strong>No vendemos tus datos.</strong> Nunca. A nadie.
       </p>
 
-      <h2 className="text-headline-md font-bold mt-10 mb-3">
+      <h2
+        id="eliminar-cuenta"
+        className="text-headline-md font-bold mt-10 mb-3"
+      >
         5. Tus derechos (ARCO)
       </h2>
       <p>
