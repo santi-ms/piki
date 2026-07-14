@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2 } from "@/components/icons";
 
@@ -64,6 +65,17 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFallback, setShowFallback] = useState(false);
+  // Google bloquea su SDK de Identity Services dentro de WebViews embebidos
+  // (como el que usa la app nativa vía Capacitor) por seguridad anti-phishing
+  // — falla con "disallowed_useragent" y nunca inicializa window.google.
+  // No hay forma de sortear eso desde JS: hay que ocultar el botón y dejar
+  // el login por email/contraseña como única vía dentro de la app nativa.
+  // Arranca en false (igual que en el server, que no tiene Capacitor) para
+  // no generar un mismatch de hidratación, y se corrige apenas monta.
+  const [isNative, setIsNative] = useState(false);
+  useEffect(() => {
+    setIsNative(Capacitor.isNativePlatform());
+  }, []);
   const fallbackRef = useRef<HTMLDivElement>(null);
   const nonceRef = useRef<{ raw: string; hashed: string } | null>(null);
   const initialisedRef = useRef(false);
@@ -169,6 +181,8 @@ export function GoogleAuthButton({ next }: { next?: string }) {
     });
   }, [showFallback]);
 
+  if (isNative) return null;
+
   if (!CLIENT_ID) {
     return (
       <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
@@ -206,6 +220,11 @@ export function GoogleAuthButton({ next }: { next?: string }) {
           {error}
         </p>
       )}
+      <div className="flex items-center gap-3 my-5 text-label-md text-on-surface-variant">
+        <span className="flex-1 h-px bg-outline-variant/60" />
+        <span>o con tu email</span>
+        <span className="flex-1 h-px bg-outline-variant/60" />
+      </div>
     </>
   );
 }
