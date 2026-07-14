@@ -95,10 +95,9 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   nextRef.current = next;
 
   // Intercambia un ID token de Google por una sesión de Supabase. El nonce
-  // es opcional: el flujo web lo genera y lo verifica (protección extra
-  // contra replay en el prompt del navegador); el flujo nativo no lo expone
-  // (Credential Manager no lo soporta), así que Supabase simplemente omite
-  // esa verificación puntual — sigue validando firma/issuer/audience igual.
+  // es opcional a nivel de tipo porque Supabase no lo exige, pero tanto el
+  // flujo web como el nativo lo generan y lo pasan siempre (protección
+  // contra replay).
   const signInWithGoogleToken = useCallback(
     async (token: string, nonce?: string) => {
       setError(null);
@@ -136,9 +135,14 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   const handleNativeSignIn = useCallback(async () => {
     setError(null);
     try {
+      // Sin scopes: pedirlos activa el flujo de autorización OAuth del
+      // plugin, que exige modificar MainActivity nativamente. No hace
+      // falta acá — email/nombre/foto ya vienen en el ID token.
+      const raw = crypto.randomUUID();
+      const hashed = await sha256(raw);
       const res = await SocialLogin.login({
         provider: "google",
-        options: { scopes: ["email", "profile"] },
+        options: { nonce: hashed },
       });
       const idToken =
         res.provider === "google" && res.result?.responseType === "online"
@@ -148,7 +152,7 @@ export function GoogleAuthButton({ next }: { next?: string }) {
         setError("No pudimos obtener tu cuenta de Google. Probá de nuevo.");
         return;
       }
-      await signInWithGoogleToken(idToken);
+      await signInWithGoogleToken(idToken, raw);
     } catch (err) {
       console.error("[google-auth] SocialLogin.login falló:", err);
       setError("No pudimos iniciar sesión con Google. Probá de nuevo.");
