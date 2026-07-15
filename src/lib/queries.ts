@@ -84,6 +84,12 @@ export async function getBusinesses(opts: {
     categoryId = cat.id;
   }
 
+  // Sin ciudad elegida todavía (primera visita, sin cookie) no mostramos
+  // nada — mezclar comercios de Oberá y El Dorado sin que el usuario haya
+  // elegido dónde está sería mostrarle zonas equivocadas. El CityPickerModal
+  // se encarga de pedirle que elija.
+  if (opts.citySlug === null) return [];
+
   let cityId: string | undefined;
   if (opts.citySlug) {
     const { data: city } = await supabase
