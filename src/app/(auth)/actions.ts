@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rate-limit";
-import { verifyTurnstile } from "@/lib/turnstile";
 
 function safeNext(raw: string | null | undefined, fallback: string): string {
   if (!raw) return fallback;
@@ -23,13 +22,6 @@ export async function loginAction(_prev: unknown, formData: FormData) {
 
   if (!email || !password) {
     return { error: "Ingresá tu email y contraseña." };
-  }
-
-  const turnstileToken = String(formData.get("cf-turnstile-response") ?? "");
-  if (!(await verifyTurnstile(turnstileToken))) {
-    return {
-      error: "Verificación de seguridad fallida. Recargá la página y reintentá.",
-    };
   }
 
   // 10 intentos por IP+email cada 5 minutos. Bloquea brute force.
@@ -92,13 +84,6 @@ export async function requestPasswordResetAction(
 ) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "Ingresá tu email." };
-
-  const turnstileToken = String(formData.get("cf-turnstile-response") ?? "");
-  if (!(await verifyTurnstile(turnstileToken))) {
-    return {
-      error: "Verificación de seguridad fallida. Recargá la página y reintentá.",
-    };
-  }
 
   // 3 emails por IP+email cada 10 minutos. Evita spamear la casilla con
   // recovery emails (Resend nos cobraría y queman reputación).
@@ -171,13 +156,6 @@ export async function signupAction(_prev: unknown, formData: FormData) {
   }
   if ((role === "business" || role === "rider") && !phone) {
     return { error: "Ingresá un teléfono de contacto." };
-  }
-
-  const turnstileToken = String(formData.get("cf-turnstile-response") ?? "");
-  if (!(await verifyTurnstile(turnstileToken))) {
-    return {
-      error: "Verificación de seguridad fallida. Recargá la página y reintentá.",
-    };
   }
 
   // 5 registros por IP cada 10 minutos. Frena bots que prueban a mansalva.
