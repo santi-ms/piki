@@ -19,17 +19,23 @@ export async function getMyRider() {
 
 export async function getAvailablePickups(cityId?: string | null) {
   const supabase = await createClient();
+  // Scheduled orders only become claimable within 2h of scheduled_for —
+  // otherwise a rider could grab a next-day order the moment the comercio
+  // accepts it, days before it's actually ready. Mirrors the same window
+  // enforced server-side in rider_claim_order.
+  const claimableFrom = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
   let query = supabase
     .from("orders")
     .select(
       `id, order_number, status, total, distance_km, delivery_fee,
-       created_at, ready_at, delivery_address_snapshot,
+       created_at, ready_at, is_scheduled, scheduled_for, delivery_address_snapshot,
        business:businesses!inner ( name, slug, street, number, city, phone, city_id )`,
     )
     // 'preparing' is now claimable too — the rider goes to the comercio
     // while the food is being made (parallel flow).
     .in("status", ["preparing", "ready_for_pickup", "awaiting_rider"])
     .is("rider_id", null)
+    .or(`is_scheduled.eq.false,scheduled_for.lte.${claimableFrom}`)
     .order("created_at", { ascending: true });
 
   // Si el rider tiene ciudad asignada, solo mostramos pedidos de comercios
