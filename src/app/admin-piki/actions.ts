@@ -215,6 +215,25 @@ export async function updateBusinessDniAction(businessId: string, dniUrl: string
 }
 
 
+// El admin resuelve a mano (desde el dashboard de MP) un reembolso que
+// falló automáticamente, y lo marca acá para sacarlo de la lista de
+// pendientes en /admin-piki/reembolsos.
+export async function resolveRefundFailureAction(orderId: string) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("orders")
+    .update({
+      payment_status: "refunded",
+      refund_failed_at: null,
+      refund_failure_reason: null,
+    })
+    .eq("id", orderId);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/reembolsos");
+  return { ok: true } as const;
+}
+
 export async function deleteBusinessAction(businessId: string) {
   await assertAdmin();
   const supabase = getAdminClient();
