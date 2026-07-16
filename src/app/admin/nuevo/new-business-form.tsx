@@ -50,8 +50,13 @@ export function NewBusinessForm({
 
   const [name, setName] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
+  // Sin default alfabético/arbitrario: si no hay una ciudad activa real (el
+  // owner nunca pasó por el home a elegirla, caso típico al entrar directo
+  // a /sumate-comercio), el select arranca vacío y obliga a elegir. Las dos
+  // ciudades suman comercios en paralelo — un fallback silencioso a
+  // cualquiera de las dos deja comercios mal asignados sin que nadie lo note.
   const [citySlug, setCitySlug] = useState(
-    cities.find((c) => c.slug === defaultCitySlug)?.slug ?? cities[0]?.slug ?? "obera",
+    cities.find((c) => c.slug === defaultCitySlug)?.slug ?? "",
   );
   const [phone, setPhone] = useState(initialPhone ?? "");
   const [cuit, setCuit] = useState("");
@@ -169,6 +174,7 @@ export function NewBusinessForm({
     if (s === 1) {
       if (!name.trim()) return "Completá el nombre del comercio.";
       if (!categorySlug) return "Elegí una categoría.";
+      if (!citySlug) return "Elegí tu ciudad.";
       if (!phone.trim()) return "Ingresá el teléfono de contacto.";
     }
     if (s === 2) {
@@ -207,8 +213,8 @@ export function NewBusinessForm({
 
   const submit = () => {
     setError(null);
-    if (!name.trim() || !phone.trim() || !categorySlug || !street.trim()) {
-      setError("Completá nombre, teléfono, categoría y dirección.");
+    if (!name.trim() || !phone.trim() || !categorySlug || !citySlug || !street.trim()) {
+      setError("Completá nombre, teléfono, categoría, ciudad y dirección.");
       return;
     }
     const cuitDigits = cuit.replace(/\D/g, "");
@@ -297,6 +303,9 @@ export function NewBusinessForm({
                 onChange={(e) => setCitySlug(e.target.value)}
                 className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
               >
+                <option value="" disabled>
+                  Elegí una…
+                </option>
                 {cities.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name}
