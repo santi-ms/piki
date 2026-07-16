@@ -17,6 +17,7 @@ import {
   Home,
   Camera,
   MapPin,
+  AlertCircle,
 } from "@/components/icons";
 import { logoutAction } from "@/app/(auth)/actions";
 
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { href: "/admin-piki/metricas", label: "Métricas", icon: TrendingUp, exact: false },
   { href: "/admin-piki/liquidacion", label: "Liquidación", icon: Wallet, exact: false },
   { href: "/admin-piki/pedidos", label: "Pedidos", icon: ListOrdered, exact: false },
+  { href: "/admin-piki/reembolsos", label: "Reembolsos", icon: AlertCircle, exact: false },
   { href: "/admin-piki/portadas", label: "Portadas", icon: Camera, exact: false },
   { href: "/admin-piki/ciudades", label: "Ciudades", icon: MapPin, exact: false },
   { href: "/admin-piki/cupones", label: "Cupones", icon: Sparkles, exact: false },
