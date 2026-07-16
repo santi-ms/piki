@@ -5,6 +5,7 @@ import {
   getBusinessTodayStats,
   getBusinessOrders,
 } from "@/lib/owner-queries";
+import { getPreLaunchMode } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
@@ -110,15 +111,14 @@ export default async function AdminDashboard(props: {
 
   const supabase = await createClient();
   const adminClient = getAdminClient();
-  const [stats, activeOrders, settingRow, mpRow, productCountRow, hoursCountRow] =
+  const cityRef = Array.isArray(business.city_ref)
+    ? business.city_ref[0]
+    : business.city_ref;
+  const [stats, activeOrders, preLaunch, mpRow, productCountRow, hoursCountRow] =
     await Promise.all([
       getBusinessTodayStats(business.id),
       getBusinessOrders(business.id, "active"),
-      adminClient
-        .from("platform_settings")
-        .select("value")
-        .eq("key", "pre_launch_mode")
-        .maybeSingle(),
+      getPreLaunchMode(cityRef?.slug ?? null),
       adminClient
         .from("businesses")
         .select("mp_user_id")
@@ -133,7 +133,6 @@ export default async function AdminDashboard(props: {
         .select("id", { count: "exact", head: true })
         .eq("business_id", business.id),
     ]);
-  const preLaunch = settingRow.data?.value === true;
   const hasMp = Boolean(
     (mpRow.data as { mp_user_id?: number | null } | null)?.mp_user_id,
   );

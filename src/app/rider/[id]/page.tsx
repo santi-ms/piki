@@ -150,50 +150,64 @@ export default async function RiderOrderDetail(props: {
           <MapPin className="size-5 text-secondary" />
           Entregar en
         </h2>
-        <p className="text-body-md font-semibold">{addr.label}</p>
-        <p className="text-body-sm text-on-surface-variant">
-          {addr.street} {addr.number ?? ""}
-          {addr.apartment ? `, dto ${addr.apartment}` : ""}
-          {addr.neighborhood ? ` · ${addr.neighborhood}` : ""}
-        </p>
-        {addr.reference ? (
-          <p className="text-label-md text-on-surface-variant mt-1">
-            {addr.reference}
+        {/* Antes de tomar el pedido, solo mostramos el barrio — dirección
+            exacta, referencia, nombre y teléfono del cliente quedan
+            ocultos hasta que el rider lo reclama (mismo criterio que la
+            lista de pedidos disponibles). */}
+        {isMine ? (
+          <>
+            <p className="text-body-md font-semibold">{addr.label}</p>
+            <p className="text-body-sm text-on-surface-variant">
+              {addr.street} {addr.number ?? ""}
+              {addr.apartment ? `, dto ${addr.apartment}` : ""}
+              {addr.neighborhood ? ` · ${addr.neighborhood}` : ""}
+            </p>
+            {addr.reference ? (
+              <p className="text-label-md text-on-surface-variant mt-1">
+                {addr.reference}
+              </p>
+            ) : null}
+            {order.customer?.full_name ? (
+              <p className="text-body-sm mt-2">
+                <span className="text-on-surface-variant">Cliente:</span>{" "}
+                <span className="font-semibold">{order.customer.full_name}</span>
+              </p>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {/* Privacy: teléfono visible solo mientras el pedido está activo
+                  (no después de delivered o cancelled). Evita usar el contacto
+                  del cliente fuera de contexto del pedido. */}
+              {order.customer?.phone &&
+              order.status !== "delivered" &&
+              order.status !== "cancelled" ? (
+                <a
+                  href={`tel:${order.customer.phone}`}
+                  className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-3 py-1.5 rounded-full text-body-sm"
+                >
+                  <Phone className="size-4" />
+                  Llamar
+                </a>
+              ) : null}
+              {addressHref ? (
+                <a
+                  href={addressHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-body-sm"
+                >
+                  <Navigation className="size-4" />
+                  Cómo llegar
+                </a>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <p className="text-body-sm text-on-surface-variant">
+            {addr.neighborhood
+              ? addr.neighborhood
+              : "Zona disponible al tomar el pedido"}
           </p>
-        ) : null}
-        {order.customer?.full_name ? (
-          <p className="text-body-sm mt-2">
-            <span className="text-on-surface-variant">Cliente:</span>{" "}
-            <span className="font-semibold">{order.customer.full_name}</span>
-          </p>
-        ) : null}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {/* Privacy: teléfono visible solo mientras el pedido está activo
-              (no después de delivered o cancelled). Evita usar el contacto
-              del cliente fuera de contexto del pedido. */}
-          {order.customer?.phone &&
-          order.status !== "delivered" &&
-          order.status !== "cancelled" ? (
-            <a
-              href={`tel:${order.customer.phone}`}
-              className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-3 py-1.5 rounded-full text-body-sm"
-            >
-              <Phone className="size-4" />
-              Llamar
-            </a>
-          ) : null}
-          {addressHref ? (
-            <a
-              href={addressHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-body-sm"
-            >
-              <Navigation className="size-4" />
-              Cómo llegar
-            </a>
-          ) : null}
-        </div>
+        )}
       </section>
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
