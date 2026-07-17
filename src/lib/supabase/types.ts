@@ -145,6 +145,7 @@ export type Database = {
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
+          settles_via_platform: boolean
           slug: string
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
@@ -183,6 +184,7 @@ export type Database = {
           rating_avg?: number | null
           rating_count?: number
           return_policy?: string | null
+          settles_via_platform?: boolean
           slug: string
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
@@ -221,6 +223,7 @@ export type Database = {
           rating_avg?: number | null
           rating_count?: number
           return_policy?: string | null
+          settles_via_platform?: boolean
           slug?: string
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
@@ -1514,6 +1517,7 @@ export type Database = {
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
+          settles_via_platform: boolean
           slug: string
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
@@ -1590,6 +1594,7 @@ export type Database = {
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
+          settles_via_platform: boolean
           slug: string
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
@@ -2288,6 +2293,7 @@ export type Database = {
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
+              settles_via_platform: boolean
               slug: string
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
@@ -2347,6 +2353,7 @@ export type Database = {
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
+              settles_via_platform: boolean
               slug: string
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
@@ -2407,6 +2414,7 @@ export type Database = {
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
+              settles_via_platform: boolean
               slug: string
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
