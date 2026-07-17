@@ -58,6 +58,7 @@ export default async function AdminOrderDetail(props: {
           slug={slug}
           orderId={order.id}
           createdAt={order.created_at}
+          paymentStatus={order.payment_status as string}
         />
       ) : null}
 

@@ -26,14 +26,19 @@ export function getBusinessMPClient(accessToken: string) {
   return new MercadoPagoConfig({ accessToken });
 }
 
-// URL de autorización OAuth que el comercio debe visitar
-export function getOAuthUrl(businessId: string): string {
+// URL de autorización OAuth que el comercio debe visitar. `state` viaja
+// ida y vuelta a través de MP sin modificar — le metemos un nonce además
+// del businessId para que el callback pueda confirmar que la respuesta
+// corresponde al flujo que este mismo navegador inició (ver oauth/url y
+// oauth/callback: el nonce también se guarda en una cookie httpOnly y se
+// compara ahí, cerrando un login-CSRF de OAuth).
+export function getOAuthUrl(state: string): string {
   const params = new URLSearchParams({
     client_id: APP_ID,
     response_type: "code",
     platform_id: "mp",
     redirect_uri: MP_OAUTH_REDIRECT_URI,
-    state: businessId,
+    state,
   });
   return `https://auth.mercadopago.com.ar/authorization?${params}`;
 }

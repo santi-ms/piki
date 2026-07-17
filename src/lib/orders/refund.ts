@@ -10,24 +10,39 @@ type CancelledOrder = {
   mercadopago_payment_id: string | null;
 };
 
+async function markRefundFailed(
+  admin: ReturnType<typeof getAdminClient>,
+  orderId: string,
+  reason: string,
+): Promise<void> {
+  await admin
+    .from("orders")
+    .update({ refund_failed_at: new Date().toISOString(), refund_failure_reason: reason })
+    .eq("id", orderId);
+}
+
 // Un pedido pagado con Mercado Pago que pasa a cancelled/rejected_by_business
 // tiene que devolverle la plata al cliente — si no, el comercio (o el
 // cliente cancelando su propio pedido) se queda con un pago ya cobrado sin
 // entregar nada a cambio. No relanza: la cancelación del pedido ya se aplicó
-// antes de llamar acá, así que un fallo del reembolso queda logueado para
-// seguimiento manual en vez de revertir la cancelación.
+// antes de llamar acá. Un fallo del reembolso se marca en refund_failed_at/
+// refund_failure_reason para que aparezca en /admin-piki/reembolsos y quede
+// visible para seguimiento manual, en vez de perderse solo en los logs.
 export async function refundOrderIfPaid(order: CancelledOrder): Promise<void> {
   if (order.payment_method !== "mercadopago" || order.payment_status !== "paid") {
     return;
   }
+
+  const admin = getAdminClient();
+
   if (!order.mercadopago_payment_id) {
-    console.error(
-      `[refundOrderIfPaid] Pedido ${order.id} marcado paid sin mercadopago_payment_id — no se puede reembolsar automáticamente.`,
-    );
+    const reason =
+      "Pedido marcado paid sin mercadopago_payment_id — no se puede reembolsar automáticamente.";
+    console.error(`[refundOrderIfPaid] Pedido ${order.id}: ${reason}`);
+    await markRefundFailed(admin, order.id, reason);
     return;
   }
 
-  const admin = getAdminClient();
   const { data: business, error: bizError } = await admin
     .from("businesses")
     .select("mp_access_token, settles_via_platform")
@@ -35,10 +50,9 @@ export async function refundOrderIfPaid(order: CancelledOrder): Promise<void> {
     .single();
 
   if (bizError || !business) {
-    console.error(
-      `[refundOrderIfPaid] No se pudo obtener el comercio para reembolsar el pedido ${order.id}:`,
-      bizError?.message,
-    );
+    const reason = `No se pudo obtener el comercio: ${bizError?.message ?? "comercio no encontrado"}`;
+    console.error(`[refundOrderIfPaid] Pedido ${order.id}: ${reason}`);
+    await markRefundFailed(admin, order.id, reason);
     return;
   }
 
@@ -46,9 +60,10 @@ export async function refundOrderIfPaid(order: CancelledOrder): Promise<void> {
   // si es un comercio `settles_via_platform` sin cuenta MP propia — el
   // reembolso tiene que salir de la misma cuenta que cobró.
   if (!business.mp_access_token && !business.settles_via_platform) {
-    console.error(
-      `[refundOrderIfPaid] El comercio del pedido ${order.id} no tiene access_token MP ni settles_via_platform — no se puede reembolsar automáticamente.`,
-    );
+    const reason =
+      "El comercio no tiene access_token MP ni settles_via_platform — no se puede reembolsar automáticamente.";
+    console.error(`[refundOrderIfPaid] Pedido ${order.id}: ${reason}`);
+    await markRefundFailed(admin, order.id, reason);
     return;
   }
   const collectorAccessToken = business.mp_access_token ?? getPlatformAccessToken();
@@ -56,16 +71,21 @@ export async function refundOrderIfPaid(order: CancelledOrder): Promise<void> {
   try {
     await refundMPPayment(order.mercadopago_payment_id, collectorAccessToken);
   } catch (err) {
-    console.error(
-      `[refundOrderIfPaid] Falló el reembolso MP del pedido ${order.id} (payment ${order.mercadopago_payment_id}):`,
-      err,
-    );
+    const reason = `Falló el reembolso MP (payment ${order.mercadopago_payment_id}): ${
+      err instanceof Error ? err.message : String(err)
+    }`;
+    console.error(`[refundOrderIfPaid] Pedido ${order.id}: ${reason}`);
+    await markRefundFailed(admin, order.id, reason);
     return;
   }
 
   const { error: updateError } = await admin
     .from("orders")
-    .update({ payment_status: "refunded" })
+    .update({
+      payment_status: "refunded",
+      refund_failed_at: null,
+      refund_failure_reason: null,
+    })
     .eq("id", order.id)
     .eq("payment_status", "paid");
   if (updateError) {

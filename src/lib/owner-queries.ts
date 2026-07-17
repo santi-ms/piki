@@ -30,7 +30,8 @@ export async function getMyBusinessBySlug(slug: string) {
        commission_rate_bonus_until,
        min_order_amount, avg_prep_time_minutes, rating_avg, rating_count,
        delivery_radius_km, return_policy,
-       category:categories ( slug, name )`,
+       category:categories ( slug, name ),
+       city_ref:cities ( slug )`,
     )
     .eq("owner_id", user.id)
     .eq("slug", slug)
