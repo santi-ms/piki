@@ -1,6 +1,6 @@
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { refundMPPayment } from "@/lib/mercadopago";
+import { refundMPPayment, getPlatformAccessToken } from "@/lib/mercadopago";
 
 type CancelledOrder = {
   id: string;
@@ -30,20 +30,31 @@ export async function refundOrderIfPaid(order: CancelledOrder): Promise<void> {
   const admin = getAdminClient();
   const { data: business, error: bizError } = await admin
     .from("businesses")
-    .select("mp_access_token")
+    .select("mp_access_token, settles_via_platform")
     .eq("id", order.business_id)
     .single();
 
-  if (bizError || !business?.mp_access_token) {
+  if (bizError || !business) {
     console.error(
-      `[refundOrderIfPaid] No se pudo obtener el access_token MP del comercio para reembolsar el pedido ${order.id}:`,
+      `[refundOrderIfPaid] No se pudo obtener el comercio para reembolsar el pedido ${order.id}:`,
       bizError?.message,
     );
     return;
   }
 
+  // El collector original fue el token del comercio, o el de la plataforma
+  // si es un comercio `settles_via_platform` sin cuenta MP propia — el
+  // reembolso tiene que salir de la misma cuenta que cobró.
+  if (!business.mp_access_token && !business.settles_via_platform) {
+    console.error(
+      `[refundOrderIfPaid] El comercio del pedido ${order.id} no tiene access_token MP ni settles_via_platform — no se puede reembolsar automáticamente.`,
+    );
+    return;
+  }
+  const collectorAccessToken = business.mp_access_token ?? getPlatformAccessToken();
+
   try {
-    await refundMPPayment(order.mercadopago_payment_id, business.mp_access_token);
+    await refundMPPayment(order.mercadopago_payment_id, collectorAccessToken);
   } catch (err) {
     console.error(
       `[refundOrderIfPaid] Falló el reembolso MP del pedido ${order.id} (payment ${order.mercadopago_payment_id}):`,

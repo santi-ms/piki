@@ -7,9 +7,10 @@ import { toast } from "sonner";
 type Props = {
   businessId: string;
   mpUserId: number | null;
+  settlesViaPlatform?: boolean;
 };
 
-export function MPConnect({ businessId, mpUserId }: Props) {
+export function MPConnect({ businessId, mpUserId, settlesViaPlatform }: Props) {
   const searchParams = useSearchParams();
 
   // Mostrar toast según el resultado del OAuth
@@ -43,6 +44,27 @@ export function MPConnect({ businessId, mpUserId }: Props) {
             className="ml-auto text-label-md text-primary font-semibold"
           >
             Reconectar
+          </a>
+        </div>
+      ) : settlesViaPlatform ? (
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-full bg-primary-container/40 flex items-center justify-center text-primary text-lg">
+              ℹ
+            </div>
+            <div>
+              <p className="text-body-md font-semibold">Piki cobra por vos, por ahora</p>
+              <p className="text-label-md text-on-surface-variant">
+                Mientras no conectés tu propia cuenta, Piki recibe el pago y te
+                liquida el resto aparte.
+              </p>
+            </div>
+          </div>
+          <a
+            href={`/api/mp/oauth/url?businessId=${businessId}`}
+            className="inline-flex items-center gap-2 bg-[#009EE3] text-white font-bold px-5 py-3 rounded-full text-body-sm"
+          >
+            Conectar mi propia cuenta
           </a>
         </div>
       ) : (
