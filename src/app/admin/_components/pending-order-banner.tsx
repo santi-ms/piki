@@ -23,11 +23,17 @@ export function PendingOrderBanner({
   slug,
   orderId,
   createdAt,
+  paymentStatus,
 }: {
   slug: string;
   orderId: string;
   createdAt: string;
+  // Los pedidos ya pagados (Mercado Pago) están excluidos del auto-cancel
+  // por pg_cron (ver migración 38) para no retener plata del cliente en
+  // silencio — mostrarles el countdown de cancelación es engañoso.
+  paymentStatus: string;
 }) {
+  const autoCancels = paymentStatus !== "paid";
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [showReject, setShowReject] = useState(false);
@@ -46,8 +52,8 @@ export function PendingOrderBanner({
   }, []);
 
   const remaining = now === 0 ? AUTO_CANCEL_MINUTES * 60_000 : deadline - now;
-  const urgent = remaining < URGENT_THRESHOLD_SECONDS * 1000 && remaining > 0;
-  const expired = now !== 0 && remaining <= 0;
+  const urgent = autoCancels && remaining < URGENT_THRESHOLD_SECONDS * 1000 && remaining > 0;
+  const expired = autoCancels && now !== 0 && remaining <= 0;
 
   const wrapperCls = expired
     ? "bg-error text-on-error"
@@ -89,7 +95,7 @@ export function PendingOrderBanner({
             <p className="text-headline-md font-bold leading-tight">
               Este pedido se va a cancelar en breve
             </p>
-          ) : (
+          ) : autoCancels ? (
             <>
               <p className="text-headline-md font-bold leading-tight">
                 Tenés un pedido nuevo
@@ -100,6 +106,15 @@ export function PendingOrderBanner({
                   {format(remaining)}
                 </span>
                 {urgent ? " · ¡apurate!" : ""}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-headline-md font-bold leading-tight">
+                Tenés un pedido nuevo
+              </p>
+              <p className="text-body-md leading-tight mt-1">
+                Ya está pagado — confirmalo cuanto antes.
               </p>
             </>
           )}

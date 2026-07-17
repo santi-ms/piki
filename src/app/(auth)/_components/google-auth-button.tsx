@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
+import { SocialLogin } from "@capgo/capacitor-social-login";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2 } from "@/components/icons";
 
@@ -64,6 +66,27 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFallback, setShowFallback] = useState(false);
+  // Google bloquea su SDK de Identity Services (el <Script> de más abajo)
+  // dentro de WebViews embebidos como el que usa la app nativa vía Capacitor
+  // — por seguridad anti-phishing, falla con "disallowed_useragent" y nunca
+  // inicializa window.google. Por eso en nativo se usa un flujo totalmente
+  // distinto: el plugin @capgo/capacitor-social-login, que dispara el picker
+  // de cuentas de Google a nivel del sistema operativo (Credential Manager),
+  // no un script web. Arranca en false (igual que en el server, que no tiene
+  // Capacitor) para no generar un mismatch de hidratación, y se corrige
+  // apenas monta.
+  const [isNative, setIsNative] = useState(false);
+  const [nativeReady, setNativeReady] = useState(false);
+  useEffect(() => {
+    const native = Capacitor.isNativePlatform();
+    setIsNative(native);
+    if (!native || !CLIENT_ID) return;
+    SocialLogin.initialize({ google: { webClientId: CLIENT_ID } })
+      .then(() => setNativeReady(true))
+      .catch((err) => {
+        console.error("[google-auth] SocialLogin.initialize falló:", err);
+      });
+  }, []);
   const fallbackRef = useRef<HTMLDivElement>(null);
   const nonceRef = useRef<{ raw: string; hashed: string } | null>(null);
   const initialisedRef = useRef(false);
@@ -71,9 +94,12 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   const nextRef = useRef(next);
   nextRef.current = next;
 
-  const handleCredential = useCallback(
-    async (credential: string) => {
-      if (!nonceRef.current) return;
+  // Intercambia un ID token de Google por una sesión de Supabase. El nonce
+  // es opcional a nivel de tipo porque Supabase no lo exige, pero tanto el
+  // flujo web como el nativo lo generan y lo pasan siempre (protección
+  // contra replay).
+  const signInWithGoogleToken = useCallback(
+    async (token: string, nonce?: string) => {
       setError(null);
       setPending(true);
       try {
@@ -81,8 +107,8 @@ export function GoogleAuthButton({ next }: { next?: string }) {
         const { data, error: signInError } =
           await supabase.auth.signInWithIdToken({
             provider: "google",
-            token: credential,
-            nonce: nonceRef.current.raw,
+            token,
+            nonce,
           });
         if (signInError) {
           setError(signInError.message);
@@ -97,6 +123,41 @@ export function GoogleAuthButton({ next }: { next?: string }) {
     },
     [router],
   );
+
+  const handleCredential = useCallback(
+    (credential: string) => {
+      if (!nonceRef.current) return;
+      signInWithGoogleToken(credential, nonceRef.current.raw);
+    },
+    [signInWithGoogleToken],
+  );
+
+  const handleNativeSignIn = useCallback(async () => {
+    setError(null);
+    try {
+      // Sin scopes: pedirlos activa el flujo de autorización OAuth del
+      // plugin, que exige modificar MainActivity nativamente. No hace
+      // falta acá — email/nombre/foto ya vienen en el ID token.
+      const raw = crypto.randomUUID();
+      const hashed = await sha256(raw);
+      const res = await SocialLogin.login({
+        provider: "google",
+        options: { nonce: hashed },
+      });
+      const idToken =
+        res.provider === "google" && res.result?.responseType === "online"
+          ? res.result.idToken
+          : undefined;
+      if (!idToken) {
+        setError("No pudimos obtener tu cuenta de Google. Probá de nuevo.");
+        return;
+      }
+      await signInWithGoogleToken(idToken, raw);
+    } catch (err) {
+      console.error("[google-auth] SocialLogin.login falló:", err);
+      setError("No pudimos iniciar sesión con Google. Probá de nuevo.");
+    }
+  }, [signInWithGoogleToken]);
 
   useEffect(() => {
     if (
@@ -169,6 +230,36 @@ export function GoogleAuthButton({ next }: { next?: string }) {
     });
   }, [showFallback]);
 
+  if (isNative) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={handleNativeSignIn}
+          disabled={!nativeReady || pending}
+          className="w-full bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container-low text-on-surface font-semibold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70 transition-colors"
+        >
+          {pending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <GoogleIcon className="size-5" />
+          )}
+          Continuar con Google
+        </button>
+        {error && (
+          <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-2">
+            {error}
+          </p>
+        )}
+        <div className="flex items-center gap-3 my-5 text-label-md text-on-surface-variant">
+          <span className="flex-1 h-px bg-outline-variant/60" />
+          <span>o con tu email</span>
+          <span className="flex-1 h-px bg-outline-variant/60" />
+        </div>
+      </>
+    );
+  }
+
   if (!CLIENT_ID) {
     return (
       <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
@@ -206,6 +297,11 @@ export function GoogleAuthButton({ next }: { next?: string }) {
           {error}
         </p>
       )}
+      <div className="flex items-center gap-3 my-5 text-label-md text-on-surface-variant">
+        <span className="flex-1 h-px bg-outline-variant/60" />
+        <span>o con tu email</span>
+        <span className="flex-1 h-px bg-outline-variant/60" />
+      </div>
     </>
   );
 }

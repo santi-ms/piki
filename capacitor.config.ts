@@ -22,6 +22,18 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 0,
     },
+    SocialLogin: {
+      // Solo Google: Facebook/Twitter/Apple no se usan, se excluyen para no
+      // sumar peso ni dependencias nativas de más. El webClientId real se
+      // pasa en runtime (google-auth-button.tsx) desde
+      // NEXT_PUBLIC_GOOGLE_CLIENT_ID — mismo client ID que ya usa la web.
+      providers: {
+        google: true,
+        facebook: false,
+        apple: false,
+        twitter: false,
+      },
+    },
   },
   android: {
     // Allows the WebView to load mixed content in dev; production HTTPS only.

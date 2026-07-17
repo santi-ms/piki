@@ -150,11 +150,17 @@ export function OwnerActions({
         )}
         {(status === "awaiting_rider" ||
           status === "picked_up" ||
-          status === "in_transit") && (
-          <Btn primary onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")} pending={pending}>
-            Marcar entregado
-          </Btn>
-        )}
+          status === "in_transit") &&
+          (riderAssigned ? (
+            <p className="text-body-sm text-on-surface-variant">
+              El rider ya tiene el pedido en camino — él lo marca como
+              entregado al llegar.
+            </p>
+          ) : (
+            <Btn primary onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")} pending={pending}>
+              Marcar entregado
+            </Btn>
+          ))}
       </div>
 
       {error && (

@@ -1,7 +1,16 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { exchangeOAuthCode } from "@/lib/mercadopago";
+import { MP_OAUTH_STATE_COOKIE } from "../url/route";
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 
 // MP redirige acá después de que el comercio autoriza la conexión.
 // Intercambiamos el código por el access_token y lo guardamos en businesses.
@@ -9,13 +18,25 @@ export async function GET(req: NextRequest) {
   const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL!;
   const { searchParams } = req.nextUrl;
   const code = searchParams.get("code");
-  const businessId = searchParams.get("state"); // lo mandamos nosotros en la URL de auth
+  const state = searchParams.get("state"); // "<businessId>.<nonce>", ver oauth/url
   const mpError = searchParams.get("error");
 
-  if (mpError || !code || !businessId) {
+  if (mpError || !code || !state) {
     return NextResponse.redirect(
       `${SITE_URL}/admin?mp=error&reason=${mpError ?? "missing_params"}`,
     );
+  }
+
+  const [businessId, nonce] = state.split(".");
+  const cookieNonce = req.cookies.get(MP_OAUTH_STATE_COOKIE)?.value;
+  // Sin el nonce (o si no coincide con el que guardamos al iniciar el flujo
+  // desde este mismo navegador), rechazamos — esto es lo que impide un
+  // login-CSRF donde alguien arma este link con SU propio `code` de MP y el
+  // businessId de otra persona como `state`.
+  if (!businessId || !nonce || !cookieNonce || !safeEqual(nonce, cookieNonce)) {
+    const res = NextResponse.redirect(`${SITE_URL}/admin?mp=error&reason=invalid_state`);
+    res.cookies.delete(MP_OAUTH_STATE_COOKIE);
+    return res;
   }
 
   // Verificar que el usuario autenticado es el dueño del comercio
@@ -60,9 +81,11 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    return NextResponse.redirect(
+    const res = NextResponse.redirect(
       `${SITE_URL}/admin/${business.slug}/configuracion?mp=ok`,
     );
+    res.cookies.delete(MP_OAUTH_STATE_COOKIE);
+    return res;
   } catch (err) {
     console.error("[MP OAuth callback]", err);
     return NextResponse.redirect(

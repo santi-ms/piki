@@ -136,16 +136,7 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
         {tab.subtitle}
       </p>
 
-      {tipo === "cliente" && (
-        <>
-          <GoogleAuthButton />
-          <div className="flex items-center gap-3 my-5 text-label-md text-on-surface-variant">
-            <span className="flex-1 h-px bg-outline-variant/60" />
-            <span>o con tu email</span>
-            <span className="flex-1 h-px bg-outline-variant/60" />
-          </div>
-        </>
-      )}
+      {tipo === "cliente" && <GoogleAuthButton />}
 
       <form action={action} className="space-y-4">
         {/* role discriminator */}

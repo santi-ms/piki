@@ -150,35 +150,44 @@ export async function createBusinessAction(data: {
     return { error: bizError.message };
   }
 
-  // 3. Activar inmediatamente el comercio recién creado.
-  //    admin_set_business_status detecta que commission_rate_bonus_until era NULL
-  //    y lo setea a now() + 3 meses, aplicando la tarifa bonificada del 8%.
+  // 3. Asignar ciudad al comercio ANTES de activarlo. Un comercio activo sin
+  //    ciudad se escapa del filtro por zona en el home y en el matching de
+  //    pedidos a riders — por eso nunca debe quedar activo sin city_id.
   const warnings: string[] = [];
   if (bizId) {
-    const { error: activateError } = await supabase.rpc("admin_set_business_status", {
-      p_id: bizId as string,
-      p_status: "active",
-    });
-    if (activateError) {
-      warnings.push(`no se pudo activar el comercio (${activateError.message})`);
-    }
-
-    // 4. Asignar ciudad al comercio.
     const { data: city } = await supabase
       .from("cities")
       .select("id")
       .eq("slug", data.citySlug)
       .maybeSingle();
-    if (city) {
+
+    if (!city) {
+      warnings.push(
+        `no se encontró la ciudad "${data.citySlug}" — el comercio quedó sin activar, asignale la ciudad manualmente y activalo desde su ficha`,
+      );
+    } else {
       const { error: cityError } = await supabase
         .from("businesses")
         .update({ city_id: city.id })
         .eq("id", bizId as string);
+
       if (cityError) {
-        warnings.push(`no se pudo asignar la ciudad (${cityError.message})`);
+        warnings.push(
+          `no se pudo asignar la ciudad (${cityError.message}) — el comercio quedó sin activar`,
+        );
+      } else {
+        // 4. Activar el comercio recién creado, ya con ciudad asignada.
+        //    admin_set_business_status detecta que commission_rate_bonus_until
+        //    era NULL y lo setea a now() + 3 meses, aplicando la tarifa
+        //    bonificada del 8%.
+        const { error: activateError } = await supabase.rpc("admin_set_business_status", {
+          p_id: bizId as string,
+          p_status: "active",
+        });
+        if (activateError) {
+          warnings.push(`no se pudo activar el comercio (${activateError.message})`);
+        }
       }
-    } else {
-      warnings.push(`no se encontró la ciudad "${data.citySlug}"`);
     }
   }
 
@@ -205,6 +214,25 @@ export async function updateBusinessDniAction(businessId: string, dniUrl: string
   return { ok: true } as const;
 }
 
+
+// El admin resuelve a mano (desde el dashboard de MP) un reembolso que
+// falló automáticamente, y lo marca acá para sacarlo de la lista de
+// pendientes en /admin-piki/reembolsos.
+export async function resolveRefundFailureAction(orderId: string) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("orders")
+    .update({
+      payment_status: "refunded",
+      refund_failed_at: null,
+      refund_failure_reason: null,
+    })
+    .eq("id", orderId);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/reembolsos");
+  return { ok: true } as const;
+}
 
 export async function deleteBusinessAction(businessId: string) {
   await assertAdmin();

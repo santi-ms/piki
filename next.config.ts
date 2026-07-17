@@ -2,11 +2,11 @@ import type { NextConfig } from "next";
 
 // Armada a partir de un inventario exhaustivo de cada origen externo que el
 // código realmente carga (grep de "https://" en src/): Google Identity
-// Services (login), Cloudflare Turnstile (anti-bot), Meta Pixel, tiles de
-// OpenStreetMap + iconos de Leaflet vía unpkg, avatares de Google, imágenes
-// de Unsplash y Supabase (API + Realtime vía wss). Mercado Pago NO necesita
-// entrar acá: el checkout redirige con `window.location.href`, una
-// navegación de página completa que la CSP no restringe.
+// Services (login), Meta Pixel, tiles de OpenStreetMap + iconos de Leaflet
+// vía unpkg, avatares de Google, imágenes de Unsplash y Supabase (API +
+// Realtime vía wss). Mercado Pago NO necesita entrar acá: el checkout
+// redirige con `window.location.href`, una navegación de página completa
+// que la CSP no restringe.
 // 'unsafe-inline' en script/style-src es necesario por los <script
 // type="application/ld+json"> de layout.tsx, el bootstrap de Next.js/React,
 // y los `style={{ animationDelay }}` inline que se usan en toda la UI —
@@ -14,12 +14,12 @@ import type { NextConfig } from "next";
 // junto con el resto de esta auditoría.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://connect.facebook.net https://va.vercel-scripts.com",
+  "script-src 'self' 'unsafe-inline' https://accounts.google.com https://connect.facebook.net https://va.vercel-scripts.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://*.supabase.co https://unpkg.com https://www.facebook.com https://tile.openstreetmap.org",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://challenges.cloudflare.com https://accounts.google.com https://vitals.vercel-insights.com",
-  "frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://accounts.google.com https://vitals.vercel-insights.com",
+  "frame-src 'self' https://accounts.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
