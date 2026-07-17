@@ -145,6 +145,7 @@ export type Database = {
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
+          settles_via_platform: boolean
           slug: string
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
@@ -183,6 +184,7 @@ export type Database = {
           rating_avg?: number | null
           rating_count?: number
           return_policy?: string | null
+          settles_via_platform?: boolean
           slug: string
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
@@ -221,6 +223,7 @@ export type Database = {
           rating_avg?: number | null
           rating_count?: number
           return_policy?: string | null
+          settles_via_platform?: boolean
           slug?: string
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
@@ -650,6 +653,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -686,6 +691,8 @@ export type Database = {
           payment_status?: Database["public"]["Enums"]["payment_status"]
           picked_up_at?: string | null
           ready_at?: string | null
+          refund_failed_at?: string | null
+          refund_failure_reason?: string | null
           rejection_reason?: string | null
           rider_arrived_at_business_at?: string | null
           rider_id?: string | null
@@ -722,6 +729,8 @@ export type Database = {
           payment_status?: Database["public"]["Enums"]["payment_status"]
           picked_up_at?: string | null
           ready_at?: string | null
+          refund_failed_at?: string | null
+          refund_failure_reason?: string | null
           rejection_reason?: string | null
           rider_arrived_at_business_at?: string | null
           rider_id?: string | null
@@ -1508,6 +1517,7 @@ export type Database = {
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
+          settles_via_platform: boolean
           slug: string
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
@@ -1584,6 +1594,7 @@ export type Database = {
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
+          settles_via_platform: boolean
           slug: string
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
@@ -1697,6 +1708,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -1742,6 +1755,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -1787,6 +1802,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -1832,6 +1849,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -1877,6 +1896,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -1922,6 +1943,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -1998,6 +2021,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2268,6 +2293,7 @@ export type Database = {
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
+              settles_via_platform: boolean
               slug: string
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
@@ -2327,6 +2353,7 @@ export type Database = {
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
+              settles_via_platform: boolean
               slug: string
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
@@ -2387,6 +2414,7 @@ export type Database = {
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
+              settles_via_platform: boolean
               slug: string
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
@@ -2502,6 +2530,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2547,6 +2577,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2593,6 +2625,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2638,6 +2672,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2683,6 +2719,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2728,6 +2766,8 @@ export type Database = {
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null

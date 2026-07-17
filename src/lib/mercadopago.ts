@@ -14,6 +14,13 @@ export function getPlatformClient() {
   return new MercadoPagoConfig({ accessToken: ACCESS_TOKEN });
 }
 
+// Access token de la cuenta de Piki. Se usa como collector para comercios
+// marcados `settles_via_platform` (excepción puntual: comercios sin cuenta
+// MP propia a los que Piki les cobra y liquida por afuera del sistema).
+export function getPlatformAccessToken(): string {
+  return ACCESS_TOKEN;
+}
+
 // Cliente de un comercio específico (para Marketplace)
 export function getBusinessMPClient(accessToken: string) {
   return new MercadoPagoConfig({ accessToken });
@@ -63,9 +70,15 @@ export type PreferenceInput = {
   items: Array<{ name: string; quantity: number; unit_price: number }>;
   marketplaceFee: number; // comisión de Piki en ARS
   businessAccessToken: string;
+  // true para comercios `settles_via_platform`: el collector es la propia
+  // cuenta de Piki, no hay split — Piki cobra el 100% y liquida el resto
+  // al comercio por afuera de MP. `marketplace_fee` no aplica en ese caso
+  // (el collector y el marketplace app son la misma cuenta).
+  isPlatformCollector?: boolean;
 };
 
-// Crea una preferencia de pago MP usando el token del comercio
+// Crea una preferencia de pago MP usando el token del comercio (o el de la
+// plataforma para comercios `settles_via_platform`).
 // marketplace_fee = comisión de Piki → va automáticamente a la cuenta de Piki
 export async function createMPPreference(input: PreferenceInput): Promise<{
   id: string;
@@ -78,8 +91,12 @@ export async function createMPPreference(input: PreferenceInput): Promise<{
   const result = await preferenceApi.create({
     body: {
       external_reference: input.orderId,
-      marketplace: APP_ID,
-      marketplace_fee: Math.round(input.marketplaceFee), // en ARS, entero
+      ...(input.isPlatformCollector
+        ? {}
+        : {
+            marketplace: APP_ID,
+            marketplace_fee: Math.round(input.marketplaceFee), // en ARS, entero
+          }),
       items: input.items.map((i, idx) => ({
         id: String(idx + 1),
         title: i.name,
