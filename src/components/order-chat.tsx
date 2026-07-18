@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { sendChatMessageAction } from "@/lib/chat/actions";
 import { Loader2, Send } from "@/components/icons";
+import { formatTimeAR } from "@/lib/utils";
 
 type Message = {
   id: string;
@@ -193,7 +194,7 @@ export function OrderChat({
                       mine ? "text-on-primary/70" : "text-on-surface-variant"
                     }`}
                   >
-                    {new Date(m.created_at).toLocaleTimeString("es-AR", {
+                    {formatTimeAR(m.created_at, {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}

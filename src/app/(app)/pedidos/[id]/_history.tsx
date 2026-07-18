@@ -1,4 +1,5 @@
 import { Clock } from "@/components/icons";
+import { formatDateTimeAR } from "@/lib/utils";
 
 type Props = {
   createdAt: string;
@@ -13,7 +14,7 @@ type Props = {
 
 const fmt = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString("es-AR", {
+    ? formatDateTimeAR(iso, {
         dateStyle: "short",
         timeStyle: "short",
       })

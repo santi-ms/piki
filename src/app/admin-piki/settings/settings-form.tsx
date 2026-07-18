@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { Json } from "@/lib/supabase/types";
 import { updatePlatformSettingAction } from "./actions";
+import { formatDateTimeAR } from "@/lib/utils";
 
 type Kind = "number" | "string" | "json";
 
@@ -81,7 +82,7 @@ export function SettingsForm({
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-body-md font-semibold">{settingKey}</p>
         <span className="text-label-md text-on-surface-variant">
-          {new Date(updatedAt).toLocaleString("es-AR", {
+          {formatDateTimeAR(updatedAt, {
             dateStyle: "short",
             timeStyle: "short",
           })}

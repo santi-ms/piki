@@ -11,7 +11,7 @@ import {
 } from "@/components/icons";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
 // OrderTrackingMap is a client component; it imports Leaflet dynamically
 // inside a useEffect so SSR is safe. Importing directly here is fine and
@@ -151,7 +151,7 @@ export default async function OrderDetailPage(props: {
           <div>
             <p className="text-label-md text-on-surface-variant">Pedido programado</p>
             <p className="text-body-md font-bold">
-              {new Date(order.scheduled_for).toLocaleString("es-AR", {
+              {formatDateTimeAR(order.scheduled_for, {
                 dateStyle: "full",
                 timeStyle: "short",
               })}
@@ -291,7 +291,7 @@ export default async function OrderDetailPage(props: {
         <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1.5">
           <Clock className="size-3.5" />
           Realizado el{" "}
-          {new Date(order.created_at).toLocaleString("es-AR", {
+          {formatDateTimeAR(order.created_at, {
             dateStyle: "short",
             timeStyle: "short",
           })}

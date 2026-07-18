@@ -7,6 +7,7 @@ import { BonusForm } from "./bonus-form";
 import { DniUpload } from "./dni-upload";
 import { ApprovalRow } from "../../approval-row";
 import { DeleteBusinessButton } from "./delete-business-button";
+import { formatDateAR, formatDateTimeAR } from "@/lib/utils";
 
 export default async function AdminPikiBusinessDetail(props: {
   params: Promise<{ id: string }>;
@@ -95,7 +96,7 @@ export default async function AdminPikiBusinessDetail(props: {
             label="Registrado"
             value={
               b.created_at
-                ? new Date(b.created_at).toLocaleString("es-AR", {
+                ? formatDateTimeAR(b.created_at, {
                     dateStyle: "short",
                     timeStyle: "short",
                   })
@@ -155,13 +156,13 @@ export default async function AdminPikiBusinessDetail(props: {
         </div>
         <p className="text-body-sm text-on-surface-variant">
           {bonusActive && bonusUntil
-            ? `La bonificación del 8% vence el ${bonusUntil.toLocaleDateString("es-AR", {
+            ? `La bonificación del 8% vence el ${formatDateAR(bonusUntil, {
                 day: "2-digit",
                 month: "2-digit",
                 year: "numeric",
               })}. Después pasa a ${standardRate}%.`
             : bonusUntil
-              ? `Bonificación finalizada el ${bonusUntil.toLocaleDateString("es-AR", {
+              ? `Bonificación finalizada el ${formatDateAR(bonusUntil, {
                   day: "2-digit",
                   month: "2-digit",
                   year: "numeric",

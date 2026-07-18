@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Trash2 } from "@/components/icons";
 import { requestAccountDeletionAction } from "./actions";
+import { formatDateAR } from "@/lib/utils";
 
 export function DeleteAccountButton({
   requestedAt,
@@ -18,7 +19,7 @@ export function DeleteAccountButton({
     return (
       <p className="text-body-sm text-on-surface-variant bg-surface-container rounded-2xl px-4 py-3.5 text-center">
         Solicitaste eliminar tu cuenta el{" "}
-        {new Date(requested).toLocaleDateString("es-AR")}. Te contactamos para
+        {formatDateAR(requested)}. Te contactamos para
         completar el proceso.
       </p>
     );
