@@ -150,6 +150,7 @@ export type Database = {
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
+          temporarily_closed: boolean
           updated_at: string
         }
         Insert: {
@@ -189,6 +190,7 @@ export type Database = {
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
           street: string
+          temporarily_closed?: boolean
           updated_at?: string
         }
         Update: {
@@ -228,6 +230,7 @@ export type Database = {
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
           street?: string
+          temporarily_closed?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -1522,6 +1525,7 @@ export type Database = {
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
+          temporarily_closed: boolean
           updated_at: string
         }
         SetofOptions: {
@@ -1599,6 +1603,7 @@ export type Database = {
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
+          temporarily_closed: boolean
           updated_at: string
         }
         SetofOptions: {
@@ -2193,6 +2198,10 @@ export type Database = {
       }
       gettransactionid: { Args: never; Returns: unknown }
       is_admin: { Args: never; Returns: boolean }
+      is_within_business_hours: {
+        Args: { p_business_id: string }
+        Returns: boolean
+      }
       longtransactionsenabled: { Args: never; Returns: boolean }
       my_role: {
         Args: never
@@ -2248,6 +2257,7 @@ export type Database = {
         }
         Returns: Json
       }
+      recompute_businesses_open_state: { Args: never; Returns: number }
       register_as_business:
         | {
             Args: {
@@ -2298,6 +2308,7 @@ export type Database = {
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
+              temporarily_closed: boolean
               updated_at: string
             }
             SetofOptions: {
@@ -2358,6 +2369,7 @@ export type Database = {
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
+              temporarily_closed: boolean
               updated_at: string
             }
             SetofOptions: {
@@ -2419,6 +2431,7 @@ export type Database = {
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
+              temporarily_closed: boolean
               updated_at: string
             }
             SetofOptions: {
@@ -2501,6 +2514,7 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      reset_temporarily_closed: { Args: never; Returns: number }
       rider_arrived_at_business: {
         Args: { p_order_id: string }
         Returns: {
