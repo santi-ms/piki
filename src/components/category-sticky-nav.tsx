@@ -64,6 +64,13 @@ export function CategoryStickyNav({ categories }: { categories: Cat[] }) {
               key={c.id}
               href={`#cat-${c.id}`}
               data-active={active}
+              onClick={() => {
+                // Las categorías son <details> colapsables — el navegador no
+                // siempre las abre solo al navegar al ancla, así que lo
+                // forzamos para que el tap siempre muestre los productos.
+                const el = document.getElementById(`cat-${c.id}`);
+                if (el instanceof HTMLDetailsElement) el.open = true;
+              }}
               className={`shrink-0 px-4 py-1.5 rounded-full text-label-md font-semibold transition-colors duration-150 ${
                 active
                   ? "bg-primary text-on-primary"
