@@ -6,6 +6,7 @@ import { Search, Store } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
 import { categoryIcons } from "@/components/icons";
 import { SorteoBanner } from "@/components/sorteo-banner";
+import { WelcomeCouponBanner } from "@/components/welcome-coupon-banner";
 import { searchByProductServerAction } from "@/components/business-search-action";
 import { cn } from "@/lib/utils";
 
@@ -33,11 +34,13 @@ export function HomeClient({
   categories,
   favoriteIds,
   preLaunch = false,
+  showWelcomeCoupon = false,
 }: {
   businesses: Business[];
   categories: Category[];
   favoriteIds?: string[];
   preLaunch?: boolean;
+  showWelcomeCoupon?: boolean;
 }) {
   const favSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
   const [q, setQ] = useState("");
@@ -115,7 +118,8 @@ export function HomeClient({
         </div>
       </div>
 
-      {/* Sorteo banner (solo si no hay búsqueda activa) */}
+      {/* Cupón de bienvenida + sorteo (solo si no hay búsqueda activa) */}
+      {showingAll && showWelcomeCoupon && <WelcomeCouponBanner />}
       {showingAll && <SorteoBanner />}
 
       {/* Categorías — chips horizontales */}
