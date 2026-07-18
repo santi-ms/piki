@@ -569,7 +569,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
 
   return (
     <>
-    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-32">
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-44 md:pb-32">
       <div className="flex items-center gap-3 mb-5 animate-fade-up">
         <Link
           href="/carrito"
@@ -1002,7 +1002,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
     </div>
 
     {/* ── CTA fijo abajo ── */}
-    <div className="fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+    <div className="fixed bottom-20 md:bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:pb-3">
       <div className="max-w-2xl mx-auto">
         <button
           type="button"
