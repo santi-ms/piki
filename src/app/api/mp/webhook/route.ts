@@ -10,14 +10,19 @@ const WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;
 
 /**
  * Verifica la firma HMAC-SHA256 que MP incluye en el header x-signature.
- * Docs: https://www.mercadopago.com.ar/developers/es/docs/your-integrations/notifications/webhooks
+ * Docs: https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/payment-notifications
  *
  * Formato: x-signature: ts=<timestamp>,v1=<hmac_hex>
- * Template: id:<notificationId>;request-date-created:<ts>;data.id:<dataId>
+ * Template: id:<data.id en minúsculas>;request-id:<header x-request-id>;ts:<ts>;
+ *
+ * La versión anterior de este manifest usaba campos que no existen en la
+ * spec real de MP (`request-date-created`, `data.id` sin el request-id) —
+ * ninguna clave secreta iba a producir jamás un HMAC coincidente, así que
+ * todas las notificaciones se rechazaban con 401 sin importar qué secret
+ * estuviera configurado.
  */
 function verifyMPSignature(
   req: NextRequest,
-  notificationId: string | number,
   dataId: string,
 ): boolean {
   if (!WEBHOOK_SECRET) {
@@ -37,6 +42,11 @@ function verifyMPSignature(
     console.error("[MP webhook] Header x-signature ausente");
     return false;
   }
+  const requestId = req.headers.get("x-request-id");
+  if (!requestId) {
+    console.error("[MP webhook] Header x-request-id ausente");
+    return false;
+  }
 
   // Parsear "ts=1234,v1=abcd..." → { ts: "1234", v1: "abcd..." }
   const parts: Record<string, string> = {};
@@ -50,7 +60,7 @@ function verifyMPSignature(
     return false;
   }
 
-  const manifest = `id:${notificationId};request-date-created:${ts};data.id:${dataId}`;
+  const manifest = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${ts};`;
   const computed = createHmac("sha256", WEBHOOK_SECRET)
     .update(manifest)
     .digest("hex");
@@ -74,14 +84,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    const notificationId = body.id ?? "";
     const paymentId = String(body.data?.id ?? body.id ?? "");
     if (!paymentId) {
       return NextResponse.json({ error: "sin payment id" }, { status: 400 });
     }
 
     // ── 1. Verificar firma ────────────────────────────────────────────────────
-    if (!verifyMPSignature(req, notificationId, paymentId)) {
+    if (!verifyMPSignature(req, paymentId)) {
       return NextResponse.json({ error: "firma inválida" }, { status: 401 });
     }
 
