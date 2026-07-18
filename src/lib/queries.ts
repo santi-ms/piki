@@ -67,6 +67,35 @@ export async function getCategories() {
   return data;
 }
 
+// Código del cupón de bienvenida (ver migración 47) — un uso por usuario.
+const WELCOME_COUPON_CODE = "BIENVENIDA2500";
+
+// Si mostrar o no la card de "tenés un cupón de bienvenida" en el home.
+// Sin usuario logueado se muestra igual (es un incentivo para registrarse).
+// Con usuario logueado, se oculta si ya lo usó en un pedido anterior.
+export async function hasAvailableWelcomeCoupon(): Promise<boolean> {
+  const user = await getCurrentUser();
+  if (!user) return true;
+
+  const supabase = await createClient();
+  const { data: coupon } = await supabase
+    .from("coupons")
+    .select("id")
+    .eq("code", WELCOME_COUPON_CODE)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!coupon) return false;
+
+  const { data: usage } = await supabase
+    .from("coupon_usages")
+    .select("id")
+    .eq("coupon_id", coupon.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  return !usage;
+}
+
 export async function getBusinesses(opts: {
   categorySlug?: string;
   citySlug?: string | null;
