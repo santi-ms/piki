@@ -98,30 +98,74 @@ export function OrderChat({
     };
   }, [orderId, providedConversationId, mode]);
 
-  // Realtime: subscribe to new messages in this conversation.
+  // Realtime: subscribe to new messages in this conversation. Reconnects on
+  // drop (backgrounded tab, network blip) instead of dying silently — see
+  // OrdersWatcher for the same pattern. On reconnect/refocus we also
+  // re-fetch history, since a plain resubscribe wouldn't backfill whatever
+  // arrived while the channel was down.
   useEffect(() => {
     if (!conversationId) return;
     const supabase = createClient();
-    const channel = supabase
-      .channel(`chat:${conversationId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "chat_messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        (payload) => {
-          const msg = payload.new as Message;
-          setMessages((curr) =>
-            curr.some((m) => m.id === msg.id) ? curr : [...curr, msg],
-          );
-        },
-      )
-      .subscribe();
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+
+    const refetch = async () => {
+      const { data: msgs, error } = await supabase
+        .from("chat_messages")
+        .select("id, conversation_id, sender_id, content, is_read, created_at")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true });
+      if (cancelled || error || !msgs) return;
+      setMessages((curr) => {
+        const byId = new Map<string, Message>(curr.map((m) => [m.id, m]));
+        for (const m of msgs as Message[]) byId.set(m.id, m);
+        return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+      });
+    };
+
+    const connect = () => {
+      if (cancelled) return;
+      channel = supabase
+        .channel(`chat:${conversationId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "chat_messages",
+            filter: `conversation_id=eq.${conversationId}`,
+          },
+          (payload) => {
+            const msg = payload.new as Message;
+            setMessages((curr) =>
+              curr.some((m) => m.id === msg.id) ? curr : [...curr, msg],
+            );
+          },
+        )
+        .subscribe((status) => {
+          if (cancelled) return;
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            if (channel) supabase.removeChannel(channel);
+            retryTimer = setTimeout(() => {
+              connect();
+              refetch();
+            }, 3000);
+          }
+        });
+    };
+    connect();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refetch();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [conversationId]);
 
