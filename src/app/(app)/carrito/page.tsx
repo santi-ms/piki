@@ -244,7 +244,7 @@ export default function CartPage() {
       </div>
 
       {/* ── CTA fijo abajo ── */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="fixed bottom-20 md:bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:pb-3">
         <div className="max-w-2xl mx-auto">
           <Link
             href="/checkout"

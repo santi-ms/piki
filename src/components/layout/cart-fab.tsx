@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ShoppingCart } from "@/components/icons";
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 
 export function CartFab() {
+  const pathname = usePathname();
   const itemCount = useCart((s) =>
     s.items.reduce((acc, i) => acc + i.quantity, 0),
   );
   const subtotal = useCart((s) =>
     s.items.reduce((acc, i) => acc + i.quantity * i.price, 0),
   );
+
+  // Ya estamos viendo/cerrando el carrito acá — mostrar el FAB encima es
+  // redundante (y en /carrito tapaba al botón real "Ir al checkout").
+  if (pathname === "/carrito" || pathname.startsWith("/checkout")) return null;
 
   if (itemCount === 0) return null;
 
