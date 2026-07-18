@@ -18,11 +18,11 @@ import { OrderChat } from "@/components/order-chat";
 // avoids the next 16 restriction on dynamic({ ssr: false }) in RSCs.
 import { OrderTrackingMap } from "@/components/order-tracking-map";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
+import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import {
   CustomerCancelMenu,
   MpPaymentBanner,
   NewOrderBanner,
-  OrderRealtimeWatcher,
   RatingSection,
   RepeatOrderButton,
   TrackingHero,
@@ -94,7 +94,7 @@ export default async function OrderDetailPage(props: {
         <CustomerCancelMenu orderId={order.id} status={order.status as string} />
       </div>
 
-      <OrderRealtimeWatcher orderId={order.id} status={order.status as string} />
+      <OrdersWatcher channel={`order:${order.id}`} filter={`id=eq.${order.id}`} />
 
       <NewOrderBanner
         show={Boolean(nuevo)}
