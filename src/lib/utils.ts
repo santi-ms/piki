@@ -14,6 +14,16 @@ export function formatARS(value: number): string {
   }).format(value);
 }
 
+// Cargo de servicio de pagos con Mercado Pago (cubre el costo real de MP,
+// va íntegro a Piki). orders.total NO lo incluye (es solo subtotal + envío
+// − descuento) — cualquier pantalla que muestre "Total" de un pedido pago
+// con MP tiene que sumarlo acá para reflejar lo que realmente se cobró.
+export const MP_SERVICE_FEE_RATE = 0.04;
+
+export function mpServiceFee(subtotal: number): number {
+  return Math.round(subtotal * MP_SERVICE_FEE_RATE);
+}
+
 // Piki solo opera en Argentina (UTC-3, sin horario de verano) — hay que fijar
 // esta timeZone explícitamente porque los Server Components renderizan en el
 // runtime de Vercel (UTC), no en la del navegador del usuario. Sin esto, toda

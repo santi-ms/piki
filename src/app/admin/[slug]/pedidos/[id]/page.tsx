@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Bike } from "@/components/icons";
 import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
-import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { OwnerActions } from "../../../_components/owner-actions";
 import { PendingOrderBanner } from "../../../_components/pending-order-banner";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
@@ -177,10 +177,21 @@ export default async function AdminOrderDetail(props: {
             }`}
             value={formatARS(Number(order.delivery_fee))}
           />
+          {order.payment_method === "mercadopago" && (
+            <Row
+              label="Cargo de servicio (4%)"
+              value={formatARS(mpServiceFee(Number(order.subtotal)))}
+            />
+          )}
           <Row
             label="Total"
             bold
-            value={formatARS(Number(order.total))}
+            value={formatARS(
+              Number(order.total) +
+                (order.payment_method === "mercadopago"
+                  ? mpServiceFee(Number(order.subtotal))
+                  : 0),
+            )}
           />
           <p className="text-label-md text-on-surface-variant pt-1">
             Pago:{" "}
