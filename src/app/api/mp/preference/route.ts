@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { createMPPreference } from "@/lib/mercadopago";
+import { createMPPreference, getPlatformAccessToken } from "@/lib/mercadopago";
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       .select(
         `id, order_number, subtotal, total, commission_amount, discount,
          business:businesses!orders_business_id_fkey (
-           id, name, mp_access_token
+           id, name, mp_access_token, settles_via_platform
          ),
          items:order_items ( product_name, quantity, unit_price )`,
       )
@@ -50,9 +50,22 @@ export async function POST(req: NextRequest) {
       id: string;
       name: string;
       mp_access_token: string | null;
+      settles_via_platform: boolean;
     } | null;
 
-    if (!business?.mp_access_token) {
+    if (!business) {
+      return NextResponse.json(
+        { error: "Este comercio todavía no tiene Mercado Pago conectado" },
+        { status: 400 },
+      );
+    }
+
+    // Excepción puntual: comercios `settles_via_platform` no tienen cuenta MP
+    // propia — Piki cobra en su propia cuenta y liquida el resto por afuera.
+    const isPlatformCollector = !business.mp_access_token && business.settles_via_platform;
+    const collectorAccessToken = business.mp_access_token ?? getPlatformAccessToken();
+
+    if (!business.mp_access_token && !business.settles_via_platform) {
       return NextResponse.json(
         { error: "Este comercio todavía no tiene Mercado Pago conectado" },
         { status: 400 },
@@ -105,7 +118,8 @@ export async function POST(req: NextRequest) {
       orderId: order.id,
       items,
       marketplaceFee,
-      businessAccessToken: business.mp_access_token,
+      businessAccessToken: collectorAccessToken,
+      isPlatformCollector,
     });
 
     // Guardar el ID de preferencia en el pedido (best-effort; no bloquea el checkout)
@@ -118,7 +132,7 @@ export async function POST(req: NextRequest) {
     }
 
     // En modo prueba usar sandbox_init_point, en producción init_point
-    const isTest = business.mp_access_token.startsWith("TEST-");
+    const isTest = collectorAccessToken.startsWith("TEST-");
     const checkoutUrl = isTest
       ? preference.sandbox_init_point
       : preference.init_point;

@@ -22,7 +22,7 @@ export default async function SettingsPage(props: {
       .eq("business_id", business.id),
     admin
       .from("businesses")
-      .select("mp_user_id")
+      .select("mp_user_id, settles_via_platform")
       .eq("id", business.id)
       .maybeSingle(),
   ]);
@@ -38,6 +38,9 @@ export default async function SettingsPage(props: {
       <MPConnect
         businessId={business.id}
         mpUserId={(mpData as { mp_user_id?: number | null } | null)?.mp_user_id ?? null}
+        settlesViaPlatform={
+          (mpData as { settles_via_platform?: boolean } | null)?.settles_via_platform ?? false
+        }
       />
       <SettingsForm
         slug={slug}
