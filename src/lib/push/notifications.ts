@@ -110,12 +110,18 @@ export async function notifyCustomerPrepExtended(
 }
 
 // Notify the business owner that a new order is waiting for them to accept.
+// Sends both the push notification and a WhatsApp nudge (via an n8n
+// webhook) in parallel — the comercio only has 10 minutes to accept before
+// the order auto-cancels, and push alone depends on them having granted
+// browser notification permission, which not everyone does.
 export async function notifyBusinessOwnerNewOrder(orderId: string) {
   try {
     const admin = getAdminClient();
     const { data, error } = await admin
       .from("orders")
-      .select("order_number, total, business:businesses(slug, owner_id)")
+      .select(
+        "order_number, total, business:businesses(slug, owner_id, name, phone)",
+      )
       .eq("id", orderId)
       .maybeSingle();
     if (error || !data) return;
@@ -123,15 +129,63 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
       ? data.business[0]
       : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
-    await sendPushToUser(biz.owner_id, {
-      title: `Nuevo pedido #${data.order_number}`,
-      body: `Total ${formatARS(Number(data.total))} — confirmá para empezar.`,
-      url: `/admin/${biz.slug}/pedidos/${orderId}`,
-      tag: `new-order:${orderId}`,
-      requireInteraction: true,
-    });
+    const adminUrl = `/admin/${biz.slug}/pedidos/${orderId}`;
+    await Promise.allSettled([
+      sendPushToUser(biz.owner_id, {
+        title: `Nuevo pedido #${data.order_number}`,
+        body: `Total ${formatARS(Number(data.total))} — confirmá para empezar.`,
+        url: adminUrl,
+        tag: `new-order:${orderId}`,
+        requireInteraction: true,
+      }),
+      notifyBusinessOwnerNewOrderWhatsApp(biz.phone, {
+        businessName: biz.name,
+        orderNumber: Number(data.order_number),
+        total: Number(data.total),
+        adminUrl,
+      }),
+    ]);
   } catch (err) {
     console.error("notifyBusinessOwnerNewOrder failed", err);
+  }
+}
+
+// Best-effort ping to the n8n workflow that sends the actual WhatsApp
+// message via WAHA. No-op if the env var isn't set (dev/local) or the
+// business has no phone on file. Bounded to 5s so a slow/unreachable n8n
+// host never meaningfully delays the checkout/webhook response that calls
+// notifyBusinessOwnerNewOrder.
+async function notifyBusinessOwnerNewOrderWhatsApp(
+  businessPhone: string | null | undefined,
+  input: { businessName: string; orderNumber: number; total: number; adminUrl: string },
+): Promise<void> {
+  const webhookUrl = process.env.N8N_NEW_ORDER_WEBHOOK_URL;
+  if (!webhookUrl || !businessPhone) return;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    await fetch(webhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(process.env.N8N_WEBHOOK_SECRET
+          ? { "x-piki-webhook-secret": process.env.N8N_WEBHOOK_SECRET }
+          : {}),
+      },
+      body: JSON.stringify({
+        business_phone: businessPhone,
+        business_name: input.businessName,
+        order_number: input.orderNumber,
+        total: input.total,
+        admin_url: `${siteUrl}${input.adminUrl}`,
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    console.error("notifyBusinessOwnerNewOrderWhatsApp failed", err);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
