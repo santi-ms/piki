@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   Bike,
@@ -40,6 +40,10 @@ export default async function OrderDetailPage(props: {
     getMyOrderRating(id),
     getCurrentUser(),
   ]);
+  // Sin sesión (p. ej. el refresh token vencido justo al volver de MP), la
+  // consulta de "mi pedido" nunca va a encontrar nada — no es que el pedido
+  // no exista, es que no sabemos quién sos. Mandamos a login en vez de 404.
+  if (!me) redirect(`/iniciar-sesion?next=/pedidos/${id}${pago ? `?pago=${pago}` : ""}`);
   if (!order) notFound();
 
   const addr = (order.delivery_address_snapshot ?? {}) as Record<
