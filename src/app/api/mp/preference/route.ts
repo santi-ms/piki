@@ -92,13 +92,19 @@ export async function POST(req: NextRequest) {
         : []),
     ];
 
-    // marketplace_fee = comisión Piki + cargo de servicio (ambos van a Piki).
+    // marketplace_fee = comisión Piki + cargo de servicio, menos el
+    // descuento de cupón — el cupón lo absorbe Piki, no el comercio: el
+    // comercio tiene que cobrar lo mismo que si no hubiera cupón
+    // (subtotal − comisión). Como MP no permite un marketplace_fee
+    // negativo, si el cupón es mayor a lo que Piki cobra en ese pedido
+    // (comisión + cargo de servicio) el remanente sí recae sobre el
+    // comercio — caso raro, solo en pedidos muy chicos.
     // El envío lo cobra el rider directamente al cliente.
-    // El comercio recibe: subtotal − comisión Piki.
+    const marketplaceFee = Math.max(0, commissionAmount + serviceFee - discount);
     const preference = await createMPPreference({
       orderId: order.id,
       items,
-      marketplaceFee: commissionAmount + serviceFee,
+      marketplaceFee,
       businessAccessToken: business.mp_access_token,
     });
 
