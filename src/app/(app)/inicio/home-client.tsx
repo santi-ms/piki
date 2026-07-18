@@ -24,7 +24,15 @@ type Business = {
   avg_prep_time_minutes?: number | null;
   min_order_amount?: number | null;
   is_open_now?: boolean | null;
+  mp_user_id?: number | null;
+  settles_via_platform?: boolean | null;
 };
+
+// Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
+// cobrar todavía — se muestra "Próximamente" igual que un comercio en una
+// ciudad sin lanzar, aunque tenga el toggle "Abierto" prendido.
+const canReceivePayments = (b: Business) =>
+  Boolean(b.mp_user_id) || Boolean(b.settles_via_platform);
 
 type SortKey = "rating" | "fastest" | "name";
 
@@ -78,7 +86,7 @@ export function HomeClient({
       });
     }
 
-    if (onlyOpen) list = list.filter((b) => b.is_open_now);
+    if (onlyOpen) list = list.filter((b) => b.is_open_now && canReceivePayments(b));
 
     list = [...list].sort((a, b) => {
       if (sort === "rating") {
@@ -212,7 +220,7 @@ export function HomeClient({
                 prepTimeMin={b.avg_prep_time_minutes}
                 minOrderAmount={b.min_order_amount}
                 isOpen={Boolean(b.is_open_now)}
-                preLaunch={preLaunch}
+                preLaunch={preLaunch || !canReceivePayments(b)}
                 businessId={favoriteIds !== undefined ? b.id : undefined}
                 isFavorite={favSet.has(b.id)}
                 listIndex={i}
