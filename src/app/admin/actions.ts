@@ -112,6 +112,12 @@ export async function extendPrepTimeAction(
   return { ok: true };
 }
 
+// is_open_now se recalcula solo cada minuto a partir del horario cargado
+// (business_hours) vía pg_cron. Este toggle ya no es el control principal:
+// cerrar acá es una excepción puntual ("cerré antes de lo previsto", vale
+// para lo que queda del día de hoy); abrir solo tiene efecto real si el
+// horario configurado lo permite ahora mismo — si el comercio nunca cargó
+// horarios, se mantiene 100% manual como siempre.
 export async function toggleOpenAction(slug: string, businessId: string, open: boolean) {
   const supabase = await createClient();
   const {
@@ -119,12 +125,27 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
   } = await supabase.auth.getUser();
   if (!user) return { error: "No autenticado." };
 
-  // Defense in depth: validamos ownership server-side aunque la RLS de
-  // businesses_owner_update ya lo aplica. Si en el futuro alguien afloja
-  // la RLS, este check sigue protegiendo.
+  if (!open) {
+    const { error } = await supabase
+      .from("businesses")
+      .update({ temporarily_closed: true, is_open_now: false })
+      .eq("id", businessId)
+      .eq("owner_id", user.id);
+    if (error) return { error: error.message };
+    revalidatePath(`/admin/${slug}`);
+    return { ok: true } as const;
+  }
+
+  const { data: within, error: withinError } = await supabase.rpc(
+    "is_within_business_hours",
+    { p_business_id: businessId },
+  );
+  if (withinError) return { error: withinError.message };
+  const effectiveOpen = within === null ? true : within;
+
   const { error } = await supabase
     .from("businesses")
-    .update({ is_open_now: open })
+    .update({ temporarily_closed: false, is_open_now: effectiveOpen })
     .eq("id", businessId)
     .eq("owner_id", user.id);
   if (error) return { error: error.message };
