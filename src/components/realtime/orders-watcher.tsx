@@ -18,28 +18,55 @@ export function OrdersWatcher({
   useEffect(() => {
     const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let ch: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
     const requestRefresh = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         router.refresh();
       }, 300);
     };
-    const ch = supabase
-      .channel(channel)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "orders",
-          ...(filter ? { filter } : {}),
-        },
-        requestRefresh,
-      )
-      .subscribe();
+    // El canal puede caerse (pestaña en segundo plano, blip de red, token
+    // de sesión que se refresca a mitad de camino) sin que nada lo avise —
+    // sin este manejo, quedaba muerto para siempre y no llegaban más
+    // updates hasta recargar el navegador a mano.
+    const connect = () => {
+      if (cancelled) return;
+      ch = supabase
+        .channel(channel)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "orders",
+            ...(filter ? { filter } : {}),
+          },
+          requestRefresh,
+        )
+        .subscribe((status) => {
+          if (cancelled) return;
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            if (ch) supabase.removeChannel(ch);
+            retryTimer = setTimeout(connect, 3000);
+          }
+        });
+    };
+    connect();
+    // Los navegadores pueden pausar timers/websockets de pestañas en
+    // segundo plano; al volver a foco pedimos un refresh igual, por si se
+    // perdió algún evento sin que el canal llegara a marcar error.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") requestRefresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
       if (timer) clearTimeout(timer);
-      supabase.removeChannel(ch);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (ch) supabase.removeChannel(ch);
     };
   }, [channel, filter, router]);
   return null;
