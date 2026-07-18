@@ -49,6 +49,12 @@ type CouponValidationResult = {
 // customer; the actual delivery fee is computed server-side.
 const AVG_RIDER_SPEED_KMH = 25;
 
+// Cupón de bienvenida: se intenta aplicar solo, sin que el cliente tenga
+// que buscar ningún código. max_uses_per_user=1 en el cupón (ver migración
+// 47) hace que solo prenda en el primer pedido de cada usuario — en los
+// siguientes, validate_coupon lo rechaza en silencio y no mostramos nada.
+const WELCOME_COUPON_CODE = "BIENVENIDA2500";
+
 type SavedAddress = {
   id: string;
   label: string;
@@ -185,6 +191,35 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
   };
 
   const removeCoupon = () => setAppliedCoupon(null);
+
+  // Intenta aplicar el cupón de bienvenida una sola vez, apenas conocemos el
+  // subtotal — sin tocar couponInput ni mostrar loading, para que no compita
+  // visualmente con un cupón que el cliente esté por cargar a mano. Si
+  // falla (ya lo usó antes, no está activo, etc.) no mostramos ningún error;
+  // es silencioso a propósito.
+  const welcomeTriedRef = useRef(false);
+  useEffect(() => {
+    if (welcomeTriedRef.current) return;
+    if (!hydrated || subtotal <= 0 || appliedCoupon) return;
+    welcomeTriedRef.current = true;
+    (async () => {
+      try {
+        const result = await validateCouponAction(WELCOME_COUPON_CODE, subtotal);
+        if ("error" in result) return;
+        const payload = result.data as CouponValidationResult | null;
+        if (!payload?.ok) return;
+        setAppliedCoupon({
+          code: payload.code ?? WELCOME_COUPON_CODE,
+          discount: Number(payload.discount ?? 0),
+          free_delivery: Boolean(payload.free_delivery),
+          description: payload.description ?? null,
+        });
+        toast.success("🎉 Te aplicamos tu cupón de bienvenida");
+      } catch {
+        // silencioso — no molestar con un error por un cupón automático
+      }
+    })();
+  }, [hydrated, subtotal, appliedCoupon]);
 
   // Geocode the typed address through Nominatim (OpenStreetMap) so the customer
   // doesn't have to tap 'Usar mi ubicación' to give us coords. Runs only on the
