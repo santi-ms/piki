@@ -11,7 +11,7 @@ import {
 } from "@/components/icons";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
-import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
@@ -253,7 +253,7 @@ export default async function OrderDetailPage(props: {
                   Cargo de servicio (4%)
                 </span>
               }
-              value={formatARS(Math.round(Number(order.subtotal) * 0.04))}
+              value={formatARS(mpServiceFee(Number(order.subtotal)))}
             />
           )}
           <Row
@@ -275,7 +275,7 @@ export default async function OrderDetailPage(props: {
                 {formatARS(
                   Number(order.total) +
                     (order.payment_method === "mercadopago"
-                      ? Math.round(Number(order.subtotal) * 0.04)
+                      ? mpServiceFee(Number(order.subtotal))
                       : 0),
                 )}
               </span>
