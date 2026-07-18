@@ -26,6 +26,7 @@ type Business = {
   is_open_now?: boolean | null;
   mp_user_id?: number | null;
   settles_via_platform?: boolean | null;
+  sort_order?: number | null;
 };
 
 // Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
@@ -94,6 +95,11 @@ export function HomeClient({
       // es una mala primera experiencia.
       const payDiff = Number(canReceivePayments(b)) - Number(canReceivePayments(a));
       if (payDiff !== 0) return payDiff;
+      // Orden manual (menor primero) antes de aplicar rating/rapidez/nombre.
+      // Sin sort_order asignado queda al final del grupo.
+      const soA = a.sort_order ?? Infinity;
+      const soB = b.sort_order ?? Infinity;
+      if (soA !== soB) return soA - soB;
       if (sort === "rating") {
         const diff = Number(b.rating_avg ?? -1) - Number(a.rating_avg ?? -1);
         if (diff !== 0) return diff;
