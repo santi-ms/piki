@@ -37,7 +37,7 @@ export default async function FavoritosPage() {
       `created_at,
        business:businesses!favorites_business_id_fkey(
          id, slug, name, cover_url, logo_url, is_open_now, rating_avg, rating_count,
-         avg_prep_time_minutes, min_order_amount,
+         avg_prep_time_minutes, min_order_amount, mp_user_id, settles_via_platform,
          category:categories(name)
        )`,
     )
@@ -106,7 +106,7 @@ export default async function FavoritosPage() {
                 prepTimeMin={b.avg_prep_time_minutes}
                 minOrderAmount={b.min_order_amount}
                 isOpen={b.is_open_now ?? true}
-                preLaunch={preLaunch}
+                preLaunch={preLaunch || !(b.mp_user_id || b.settles_via_platform)}
                 businessId={b.id}
                 isFavorite={true}
               />
