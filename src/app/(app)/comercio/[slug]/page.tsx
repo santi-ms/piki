@@ -69,6 +69,10 @@ export default async function BusinessPage(props: {
   ]);
   const { categories, products } = menu;
   const isFavorite = Boolean(favRes.data);
+  // Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
+  // cobrar todavía — se lo trata igual que un comercio en pre-lanzamiento.
+  const comingSoon =
+    preLaunch || !(business.mp_user_id || business.settles_via_platform);
   const businessLite = { id: business.id, name: business.name, slug: business.slug };
   const businessCategorySlug = Array.isArray(business.category)
     ? business.category[0]?.slug
@@ -170,16 +174,16 @@ export default async function BusinessPage(props: {
             </div>
             <span
               className={`shrink-0 px-3 py-1.5 rounded-full text-label-md font-bold ${
-                business.is_open_now && !preLaunch
+                business.is_open_now && !comingSoon
                   ? "bg-success/15 text-success"
-                  : preLaunch
+                  : comingSoon
                     ? "bg-primary/15 text-primary"
                     : "bg-error-container text-on-error-container"
               }`}
             >
-              {business.is_open_now && !preLaunch
+              {business.is_open_now && !comingSoon
                 ? "Abierto"
-                : preLaunch
+                : comingSoon
                   ? "Próximamente"
                   : "Cerrado"}
             </span>
@@ -246,7 +250,7 @@ export default async function BusinessPage(props: {
                           product={p}
                           business={businessLite}
                           categorySlug={businessCategorySlug}
-                          isOpen={(business.is_open_now ?? false) && !preLaunch}
+                          isOpen={(business.is_open_now ?? false) && !comingSoon}
                         />
                       </div>
                     ))}
@@ -271,7 +275,7 @@ export default async function BusinessPage(props: {
                         product={p}
                         business={businessLite}
                         categorySlug={businessCategorySlug}
-                        isOpen={business.is_open_now ?? false}
+                        isOpen={(business.is_open_now ?? false) && !comingSoon}
                       />
                     </div>
                   ))}
