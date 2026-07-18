@@ -94,7 +94,7 @@ export default async function AdminOrdersPage(props: {
                       </span>
                     </p>
                     <div className="flex flex-col items-end gap-1">
-                      <StatusBadge status={o.status as string} />
+                      <StatusBadge status={o.status as string} hasRider={Boolean(o.rider_id)} />
                       {o.is_scheduled && o.scheduled_for ? (
                         <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
                           Programado ·{" "}
@@ -216,14 +216,21 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "Cancelado",
   rejected_by_business: "Rechazado",
 };
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status, hasRider }: { status: string; hasRider?: boolean }) {
+  // rider_claim_order asigna el rider sin sacar el pedido de
+  // "awaiting_rider" — sin esto el badge sigue diciendo "Buscando rider"
+  // aunque ya haya uno yendo a retirarlo.
+  const label =
+    status === "awaiting_rider" && hasRider
+      ? "Rider en camino a retirar"
+      : (STATUS_LABEL[status] ?? status);
   return (
     <span
       className={`shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full ${
         STATUS_BADGE[status] ?? "bg-surface-container-high"
       }`}
     >
-      {STATUS_LABEL[status] ?? status}
+      {label}
     </span>
   );
 }
