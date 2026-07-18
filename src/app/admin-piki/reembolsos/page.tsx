@@ -1,5 +1,5 @@
 import { getAdminClient } from "@/lib/supabase/admin";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import { LifeBuoy } from "@/components/icons";
 import { ResolveRefundButton } from "./resolve-refund-button";
@@ -109,7 +109,7 @@ export default async function RefundFailuresPage() {
                     <Td>
                       <span className="text-label-md text-on-surface-variant">
                         {o.refund_failed_at
-                          ? new Date(o.refund_failed_at).toLocaleString("es-AR", {
+                          ? formatDateTimeAR(o.refund_failed_at, {
                               dateStyle: "short",
                               timeStyle: "short",
                             })

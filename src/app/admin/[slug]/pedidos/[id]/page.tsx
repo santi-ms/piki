@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "@/components/icons";
 import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { OwnerActions } from "../../../_components/owner-actions";
 import { PendingOrderBanner } from "../../../_components/pending-order-banner";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
@@ -45,7 +45,7 @@ export default async function AdminOrderDetail(props: {
             Pedido #{order.order_number}
           </h1>
           <p className="text-body-sm text-on-surface-variant">
-            {new Date(order.created_at).toLocaleString("es-AR", {
+            {formatDateTimeAR(order.created_at, {
               dateStyle: "short",
               timeStyle: "short",
             })}
@@ -79,7 +79,7 @@ export default async function AdminOrderDetail(props: {
           </p>
           <p className="text-body-md font-bold text-on-surface">
             Entrega para el{" "}
-            {new Date(order.scheduled_for).toLocaleString("es-AR", {
+            {formatDateTimeAR(order.scheduled_for, {
               dateStyle: "full",
               timeStyle: "short",
             })}

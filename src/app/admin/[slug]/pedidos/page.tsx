@@ -6,7 +6,7 @@ import {
   getBusinessOrdersPaged,
   ORDERS_PAGE_SIZE,
 } from "@/lib/owner-queries";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { EmptyState } from "@/components/empty-state";
 import { ChevronLeft, ChevronRight, Receipt } from "@/components/icons";
@@ -98,7 +98,7 @@ export default async function AdminOrdersPage(props: {
                       {o.is_scheduled && o.scheduled_for ? (
                         <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
                           Programado ·{" "}
-                          {new Date(o.scheduled_for).toLocaleString("es-AR", {
+                          {formatDateTimeAR(o.scheduled_for, {
                             dateStyle: "short",
                             timeStyle: "short",
                           })}
@@ -109,7 +109,7 @@ export default async function AdminOrdersPage(props: {
                   <p className="text-body-sm text-on-surface-variant flex flex-wrap items-center gap-x-2">
                     <span>
                       {o.items?.length ?? 0} producto(s) ·{" "}
-                      {new Date(o.created_at).toLocaleString("es-AR", {
+                      {formatDateTimeAR(o.created_at, {
                         dateStyle: "short",
                         timeStyle: "short",
                       })}
