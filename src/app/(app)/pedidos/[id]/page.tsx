@@ -13,10 +13,6 @@ import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
-// OrderTrackingMap is a client component; it imports Leaflet dynamically
-// inside a useEffect so SSR is safe. Importing directly here is fine and
-// avoids the next 16 restriction on dynamic({ ssr: false }) in RSCs.
-import { OrderTrackingMap } from "@/components/order-tracking-map";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import {
@@ -113,8 +109,6 @@ export default async function OrderDetailPage(props: {
         riderName={riderName}
         businessName={business?.name ?? null}
       />
-
-      <OrderTrackingMap orderId={order.id} status={order.status as string} />
 
       <RiderCard
         order={order}

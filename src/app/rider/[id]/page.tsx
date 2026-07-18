@@ -12,10 +12,7 @@ import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
 import { createClient } from "@/lib/supabase/server";
 import { formatARS } from "@/lib/utils";
 import { RiderActions } from "../_components/rider-actions";
-import { RiderLocationBroadcaster } from "../_components/rider-location-broadcaster";
-import { GpsStatusIndicator } from "../_components/gps-status-indicator";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
-import { OrderTrackingMap } from "@/components/order-tracking-map";
 
 type MapData = {
   business: { name: string; lat: number; lng: number };
@@ -74,13 +71,6 @@ export default async function RiderOrderDetail(props: {
             <h1 className="text-headline-lg font-bold">
               Pedido #{order.order_number}
             </h1>
-            {isMine && (
-              <GpsStatusIndicator
-                active={
-                  order.status === "picked_up" || order.status === "in_transit"
-                }
-              />
-            )}
           </div>
           <p className="text-body-sm text-on-surface-variant">
             Ganás{" "}
@@ -95,21 +85,12 @@ export default async function RiderOrderDetail(props: {
       </div>
 
       {isMine && (
-        <>
-          <RiderActions
-            orderId={order.id}
-            status={order.status as string}
-            arrivedAt={order.rider_arrived_at_business_at ?? null}
-          />
-          <RiderLocationBroadcaster status={order.status as string} />
-        </>
+        <RiderActions
+          orderId={order.id}
+          status={order.status as string}
+          arrivedAt={order.rider_arrived_at_business_at ?? null}
+        />
       )}
-
-      <OrderTrackingMap
-        orderId={order.id}
-        status={order.status as string}
-        mode="rider"
-      />
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
         <h2 className="text-headline-md font-semibold mb-2 flex items-center gap-2">
