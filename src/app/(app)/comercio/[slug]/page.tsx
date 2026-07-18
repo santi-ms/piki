@@ -226,23 +226,32 @@ export default async function BusinessPage(props: {
             </p>
           )}
 
-          <div className="space-y-8 pt-4">
+          <div className="space-y-3 pt-4">
             {grouped.map((cat, catIdx) =>
               cat.items.length === 0 ? null : (
-                <section key={cat.id} id={`cat-${cat.id}`}>
-                  <h2
-                    className="text-headline-md font-black text-on-surface mb-1 animate-fade-up"
-                    style={{ animationDelay: `${catIdx * 60}ms` }}
-                  >
-                    {cat.name}
-                  </h2>
+                <details
+                  key={cat.id}
+                  id={`cat-${cat.id}`}
+                  open={catIdx === 0}
+                  className="group animate-fade-up"
+                  style={{ animationDelay: `${catIdx * 60}ms` }}
+                >
+                  <summary className="flex items-center justify-between gap-2 cursor-pointer list-none py-2 select-none">
+                    <h2 className="text-headline-md font-black text-on-surface">
+                      {cat.name}
+                      <span className="ml-2 text-body-sm font-semibold text-on-surface-variant">
+                        ({cat.items.length})
+                      </span>
+                    </h2>
+                    <ChevronDown className="size-5 text-on-surface-variant shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                  </summary>
                   <div className="divide-y divide-outline-variant/40">
                     {cat.items.map((p, pIdx) => (
                       <div
                         key={p.id}
                         className="animate-fade-up"
                         style={{
-                          animationDelay: `${catIdx * 60 + pIdx * 50 + 80}ms`,
+                          animationDelay: `${pIdx * 50 + 80}ms`,
                           opacity: 0,
                         }}
                       >
@@ -255,15 +264,21 @@ export default async function BusinessPage(props: {
                       </div>
                     ))}
                   </div>
-                </section>
+                </details>
               ),
             )}
 
             {orphan.length > 0 && (
-              <section>
-                <h2 className="text-headline-md font-black text-on-surface mb-1 animate-fade-up">
-                  Otros productos
-                </h2>
+              <details open={grouped.every((c) => c.items.length === 0)} className="group">
+                <summary className="flex items-center justify-between gap-2 cursor-pointer list-none py-2 select-none">
+                  <h2 className="text-headline-md font-black text-on-surface">
+                    Otros productos
+                    <span className="ml-2 text-body-sm font-semibold text-on-surface-variant">
+                      ({orphan.length})
+                    </span>
+                  </h2>
+                  <ChevronDown className="size-5 text-on-surface-variant shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                </summary>
                 <div className="divide-y divide-outline-variant/40">
                   {orphan.map((p, pIdx) => (
                     <div
@@ -280,7 +295,7 @@ export default async function BusinessPage(props: {
                     </div>
                   ))}
                 </div>
-              </section>
+              </details>
             )}
           </div>
         </div>
