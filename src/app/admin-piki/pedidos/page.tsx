@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 
 type Scope = "hoy" | "semana" | "todos";
 
@@ -223,7 +223,7 @@ export default async function AdminPikiOrdersPage(props: {
                       </Td>
                       <Td>
                         <span className="text-label-md text-on-surface-variant">
-                          {new Date(o.created_at).toLocaleString("es-AR", {
+                          {formatDateTimeAR(o.created_at, {
                             dateStyle: "short",
                             timeStyle: "short",
                           })}

@@ -5,7 +5,7 @@ import {
   getMyBusinessBySlug,
   getBusinessEarnings,
 } from "@/lib/owner-queries";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateAR, formatDateTimeAR } from "@/lib/utils";
 
 export default async function BusinessIncomePage(props: {
   params: Promise<{ slug: string }>;
@@ -43,7 +43,7 @@ export default async function BusinessIncomePage(props: {
           <>
             <p className="text-body-md font-bold mb-1">
               Comisión bonificada del 8% hasta el{" "}
-              {bonusUntil.toLocaleDateString("es-AR", {
+              {formatDateAR(bonusUntil, {
                 day: "2-digit",
                 month: "2-digit",
                 year: "numeric",
@@ -62,14 +62,11 @@ export default async function BusinessIncomePage(props: {
             </p>
             <p className="text-body-sm text-on-surface-variant">
               {bonusUntil
-                ? `Tu bonificación del 8% finalizó el ${bonusUntil.toLocaleDateString(
-                    "es-AR",
-                    {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                    },
-                  )}.`
+                ? `Tu bonificación del 8% finalizó el ${formatDateAR(bonusUntil, {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  })}.`
                 : "Se aplicará una bonificación del 8% durante los primeros 3 meses desde la activación."}
             </p>
           </>
@@ -149,7 +146,7 @@ export default async function BusinessIncomePage(props: {
                     </td>
                     <td className="py-2 pr-3 text-on-surface-variant whitespace-nowrap">
                       {o.delivered_at
-                        ? new Date(o.delivered_at).toLocaleString("es-AR", {
+                        ? formatDateTimeAR(o.delivered_at, {
                             dateStyle: "short",
                             timeStyle: "short",
                           })

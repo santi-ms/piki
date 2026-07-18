@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ListOrdered, ChevronRight } from "@/components/icons";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyOrders } from "@/lib/queries";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { RepeatOrderButton } from "./[id]/_client";
 
@@ -216,7 +216,7 @@ function OrderCard({
             #{o.order_number}
             {itemsLabel ? ` · ${itemsLabel}` : ""}
             {" · "}
-            {new Date(o.created_at).toLocaleString("es-AR", {
+            {formatDateTimeAR(o.created_at, {
               dateStyle: "short",
               timeStyle: "short",
             })}

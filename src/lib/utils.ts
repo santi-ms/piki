@@ -14,6 +14,33 @@ export function formatARS(value: number): string {
   }).format(value);
 }
 
+// Piki solo opera en Argentina (UTC-3, sin horario de verano) — hay que fijar
+// esta timeZone explícitamente porque los Server Components renderizan en el
+// runtime de Vercel (UTC), no en la del navegador del usuario. Sin esto, toda
+// hora mostrada server-side aparece corrida 3 horas.
+const AR_TZ = "America/Argentina/Buenos_Aires";
+
+export function formatDateTimeAR(
+  date: string | number | Date,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  return new Date(date).toLocaleString("es-AR", { timeZone: AR_TZ, ...options });
+}
+
+export function formatDateAR(
+  date: string | number | Date,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  return new Date(date).toLocaleDateString("es-AR", { timeZone: AR_TZ, ...options });
+}
+
+export function formatTimeAR(
+  date: string | number | Date,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  return new Date(date).toLocaleTimeString("es-AR", { timeZone: AR_TZ, ...options });
+}
+
 /**
  * Haversine distance in km between two lat/lng points,
  * multiplied by a road-correction factor (1.3) since Oberá streets are not straight.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { ArrowLeft } from "@/components/icons";
 import { DepositForm } from "./deposit-form";
 
@@ -125,7 +125,7 @@ export default async function RiderLiquidacionDetail(props: {
                     {formatARS(Number(d.amount))}
                   </p>
                   <p className="text-label-md text-on-surface-variant">
-                    {new Date(d.paid_at).toLocaleString("es-AR", {
+                    {formatDateTimeAR(d.paid_at, {
                       dateStyle: "short",
                       timeStyle: "short",
                     })}
@@ -172,7 +172,7 @@ export default async function RiderLiquidacionDetail(props: {
                       <td className="py-2 pr-3 font-semibold">#{o.order_number}</td>
                       <td className="py-2 pr-3 whitespace-nowrap text-on-surface-variant">
                         {o.delivered_at
-                          ? new Date(o.delivered_at).toLocaleString("es-AR", {
+                          ? formatDateTimeAR(o.delivered_at, {
                               dateStyle: "short",
                               timeStyle: "short",
                             })

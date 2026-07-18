@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateAR } from "@/lib/utils";
 
 const TYPE_LABEL: Record<string, string> = {
   percentage: "Porcentaje",
@@ -81,7 +81,7 @@ export default async function CuponesPage() {
                   {c.valid_until && (
                     <span>
                       Vence{" "}
-                      {new Date(c.valid_until).toLocaleDateString("es-AR", {
+                      {formatDateAR(c.valid_until, {
                         dateStyle: "short",
                       })}
                     </span>

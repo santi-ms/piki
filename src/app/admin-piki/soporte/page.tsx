@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { EmptyState } from "@/components/empty-state";
 import { LifeBuoy, ChevronRight } from "@/components/icons";
+import { formatDateTimeAR } from "@/lib/utils";
 
 export const metadata = { title: "Soporte · Admin Piki" };
 
@@ -151,7 +152,7 @@ export default async function AdminSupportListPage() {
                   <div className="flex flex-col items-end shrink-0">
                     <span className="text-label-md text-on-surface-variant">
                       {when
-                        ? new Date(when).toLocaleString("es-AR", {
+                        ? formatDateTimeAR(when, {
                             day: "2-digit",
                             month: "2-digit",
                             hour: "2-digit",

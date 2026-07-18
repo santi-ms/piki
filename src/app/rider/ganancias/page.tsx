@@ -7,7 +7,7 @@ import {
   getMyRiderEarnings,
   getMyRiderBalance,
 } from "@/lib/rider-queries";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 
 export default async function RiderEarningsPage() {
   const { user, role } = await getCurrentUserWithRole();
@@ -84,7 +84,7 @@ export default async function RiderEarningsPage() {
                     {formatARS(d.amount)}
                   </p>
                   <p className="text-label-md text-on-surface-variant">
-                    {new Date(d.paid_at).toLocaleString("es-AR", {
+                    {formatDateTimeAR(d.paid_at, {
                       dateStyle: "short",
                       timeStyle: "short",
                     })}
@@ -141,7 +141,7 @@ export default async function RiderEarningsPage() {
                   </Link>
                   <p className="text-label-md text-on-surface-variant">
                     {d.delivered_at
-                      ? new Date(d.delivered_at).toLocaleString("es-AR", {
+                      ? formatDateTimeAR(d.delivered_at, {
                           dateStyle: "short",
                           timeStyle: "short",
                         })

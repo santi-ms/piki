@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-store";
-import { formatARS } from "@/lib/utils";
+import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { checkoutAction, validateCouponAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
@@ -961,7 +961,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
           <p className="text-label-md text-on-surface-variant mt-3 flex items-center gap-1.5">
             <Clock className="size-3.5 text-primary" />
             Programado para{" "}
-            {new Date(scheduledLocal).toLocaleString("es-AR", {
+            {formatDateTimeAR(scheduledLocal, {
               dateStyle: "short",
               timeStyle: "short",
             })}
