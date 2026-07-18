@@ -351,12 +351,12 @@ const VEHICLE_LABEL: Record<string, string> = {
   a_pie: "A pie",
 };
 
-const RIDER_VISIBLE_STATUSES = new Set([
-  "awaiting_rider",
-  "picked_up",
-  "in_transit",
-  "delivered",
-]);
+// Ventana en la que mostramos el placeholder "Buscando un rider" si todavía
+// no hay ninguno asignado. rider_claim_order NO cambia order.status al
+// asignar — un rider puede estar asignado desde "preparing" en adelante —
+// así que la tarjeta con los datos reales del rider se muestra apenas
+// `rider` está presente, sin importar el status.
+const RIDER_SEARCHING_STATUSES = new Set(["ready_for_pickup", "awaiting_rider"]);
 
 function RiderCard({
   order,
@@ -365,8 +365,8 @@ function RiderCard({
   order: OrderWithRider;
   chatHref?: string;
 }) {
-  if (!RIDER_VISIBLE_STATUSES.has(order.status)) return null;
   const rider = Array.isArray(order.rider) ? order.rider[0] : order.rider;
+  if (!rider && !RIDER_SEARCHING_STATUSES.has(order.status)) return null;
   if (!rider) {
     return (
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 flex items-center gap-3">
