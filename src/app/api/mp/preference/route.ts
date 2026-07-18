@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createMPPreference, getPlatformAccessToken } from "@/lib/mercadopago";
+import { mpServiceFee } from "@/lib/utils";
 
 export async function POST(req: NextRequest) {
   try {
@@ -76,10 +77,9 @@ export async function POST(req: NextRequest) {
     const commissionAmount = Number(order.commission_amount ?? 0);
     const discount = Number(order.discount ?? 0);
 
-    // Cargo de servicio: 4% del subtotal para cubrir la comisión de MP.
-    // Va íntegro a Piki (se suma al marketplace_fee).
-    const SERVICE_FEE_RATE = 0.04;
-    const serviceFee = Math.round(subtotal * SERVICE_FEE_RATE);
+    // Cargo de servicio: cubre el costo real de MP. Va íntegro a Piki (se
+    // suma al marketplace_fee).
+    const serviceFee = mpServiceFee(subtotal);
 
     const items = [
       ...(

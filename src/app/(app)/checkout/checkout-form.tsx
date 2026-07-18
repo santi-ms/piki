@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-store";
-import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { checkoutAction, validateCouponAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
@@ -153,8 +153,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
 
-  const SERVICE_FEE_RATE = 0.04;
-  const serviceFee = paymentMethod === "mercadopago" ? Math.round(subtotal * SERVICE_FEE_RATE) : 0;
+  const serviceFee = paymentMethod === "mercadopago" ? mpServiceFee(subtotal) : 0;
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
