@@ -1174,6 +1174,7 @@ export type Database = {
           dni_front_url: string | null
           id: string
           last_location_update: string | null
+          last_seen_at: string | null
           license_url: string | null
           rating_avg: number | null
           rating_count: number
@@ -1195,6 +1196,7 @@ export type Database = {
           dni_front_url?: string | null
           id?: string
           last_location_update?: string | null
+          last_seen_at?: string | null
           license_url?: string | null
           rating_avg?: number | null
           rating_count?: number
@@ -1216,6 +1218,7 @@ export type Database = {
           dni_front_url?: string | null
           id?: string
           last_location_update?: string | null
+          last_seen_at?: string | null
           license_url?: string | null
           rating_avg?: number | null
           rating_count?: number
@@ -1628,6 +1631,7 @@ export type Database = {
           dni_front_url: string | null
           id: string
           last_location_update: string | null
+          last_seen_at: string | null
           license_url: string | null
           rating_avg: number | null
           rating_count: number
@@ -2203,6 +2207,7 @@ export type Database = {
         Returns: boolean
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
+      mark_stale_riders_offline: { Args: never; Returns: number }
       my_role: {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
@@ -2458,6 +2463,7 @@ export type Database = {
               dni_front_url: string | null
               id: string
               last_location_update: string | null
+              last_seen_at: string | null
               license_url: string | null
               rating_avg: number | null
               rating_count: number
@@ -2496,6 +2502,7 @@ export type Database = {
               dni_front_url: string | null
               id: string
               last_location_update: string | null
+              last_seen_at: string | null
               license_url: string | null
               rating_avg: number | null
               rating_count: number
@@ -2814,6 +2821,7 @@ export type Database = {
           dni_front_url: string | null
           id: string
           last_location_update: string | null
+          last_seen_at: string | null
           license_url: string | null
           rating_avg: number | null
           rating_count: number
