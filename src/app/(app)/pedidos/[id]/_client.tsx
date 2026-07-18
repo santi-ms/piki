@@ -18,38 +18,6 @@ import { useCart, type CartItem } from "@/lib/cart-store";
 
 const CANCELABLE = new Set(["pending_payment", "pending_business"]);
 
-export function OrderRealtimeWatcher({
-  orderId,
-}: {
-  orderId: string;
-  // kept for backwards-compat with callers; no longer used.
-  status?: string;
-}) {
-  const router = useRouter();
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`order:${orderId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "orders",
-          filter: `id=eq.${orderId}`,
-        },
-        // Refresh on any update — status change, rider assignment, prep
-        // extension, etc. The server component re-fetches and re-renders.
-        () => router.refresh(),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [orderId, router]);
-  return null;
-}
-
 export function CustomerCancelMenu({
   orderId,
   status,
