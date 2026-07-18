@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { Bike, ChevronLeft } from "@/components/icons";
+import { RiderPresenceHeartbeat } from "./_components/presence-heartbeat";
 
 export default async function RiderLayout({
   children,
@@ -13,6 +14,7 @@ export default async function RiderLayout({
 
   return (
     <div className="min-h-dvh bg-background flex flex-col">
+      <RiderPresenceHeartbeat />
       <header className="sticky top-0 z-30 bg-surface-container-low border-b border-outline-variant/40 px-4 md:px-8 py-3 flex items-center justify-between">
         <Link
           href="/"

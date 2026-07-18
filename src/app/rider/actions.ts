@@ -106,6 +106,24 @@ export async function setAvailabilityAction(availability: Availability) {
   return { ok: true } as const;
 }
 
+// Heartbeat: mientras el rider tiene la app abierta, esto se llama cada
+// cierto tiempo desde el cliente para dejar constancia de que sigue
+// presente. Si deja de llegar (cerró la app, se quedó sin batería, perdió
+// señal), un cron lo pasa a "offline" solo — ver mark_stale_riders_offline.
+// No revalida ni devuelve nada: falla en silencio a propósito, un
+// heartbeat perdido no debe mostrarle un error al rider.
+export async function touchRiderPresenceAction() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase
+    .from("riders")
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq("user_id", user.id);
+}
+
 export async function claimOrderAction(orderId: string) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("rider_claim_order", {
