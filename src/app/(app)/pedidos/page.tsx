@@ -162,11 +162,17 @@ function OrderCard({
   idx: number;
   highlight?: boolean;
 }) {
-  const badge = STATUS_BADGE[o.status] ?? {
+  const badge = { ...(STATUS_BADGE[o.status] ?? {
     label: o.status,
     cls: "bg-surface-container-high text-on-surface-variant",
     dot: "bg-outline",
-  };
+  }) };
+  // rider_claim_order asigna el rider sin sacar el pedido de
+  // "awaiting_rider" — sin esto el badge sigue diciendo "Buscando rider"
+  // aunque ya haya uno yendo a retirarlo.
+  if (o.status === "awaiting_rider" && o.rider_id) {
+    badge.label = "Rider en camino a retirar";
+  }
   const business = Array.isArray(o.business) ? o.business[0] : o.business;
   const isTerminal = o.status === "delivered" || o.status === "cancelled";
   const itemsLabel = o.items && o.items.length > 0

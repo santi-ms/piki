@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MapPin } from "@/components/icons";
+import { ArrowLeft, MapPin, Bike } from "@/components/icons";
 import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
@@ -25,6 +25,19 @@ export default async function AdminOrderDetail(props: {
     string,
     string | number | null
   >;
+
+  const riderRel = Array.isArray(order.rider) ? order.rider[0] : order.rider;
+  const riderUser = riderRel
+    ? Array.isArray(riderRel.user)
+      ? riderRel.user[0]
+      : riderRel.user
+    : null;
+  const VEHICLE_LABEL: Record<string, string> = {
+    moto: "Moto",
+    auto: "Auto",
+    bicicleta: "Bicicleta",
+    a_pie: "A pie",
+  };
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-3xl mx-auto">
@@ -93,6 +106,33 @@ export default async function AdminOrderDetail(props: {
           meId={me.id}
           counterpartName={order.customer?.full_name ?? "el cliente"}
         />
+      ) : null}
+
+      {riderRel ? (
+        <section className="bg-tertiary-container/20 border border-tertiary/30 rounded-2xl p-5 mb-4 flex items-center gap-3">
+          <div className="size-11 rounded-full bg-tertiary-container/40 flex items-center justify-center shrink-0">
+            <Bike className="size-5 text-on-tertiary-container" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-label-md text-on-surface-variant">
+              Rider asignado — verificá su identidad antes de entregar
+            </p>
+            <p className="text-body-md font-bold text-on-surface">
+              {riderUser?.full_name ?? "Rider"}
+              {riderUser?.phone ? ` · ${riderUser.phone}` : ""}
+            </p>
+            {riderRel.vehicle_type || riderRel.vehicle_plate ? (
+              <p className="text-body-sm text-on-surface-variant">
+                {[
+                  riderRel.vehicle_type ? VEHICLE_LABEL[riderRel.vehicle_type] ?? riderRel.vehicle_type : null,
+                  riderRel.vehicle_plate,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            ) : null}
+          </div>
+        </section>
       ) : null}
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">

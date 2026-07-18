@@ -304,6 +304,10 @@ export function TrackingHero({
     headline = businessName
       ? `${businessName} está preparando lo tuyo`
       : "Preparando tu pedido";
+    // Un rider puede tomar el pedido mientras todavía se está preparando
+    // (flujo paralelo) — rider_claim_order no cambia el status, así que hay
+    // que chequear riderName acá para no decir "buscando" cuando ya hay uno.
+    sub = firstName ? `${firstName} ya está yendo a buscarlo.` : null;
     if (now) {
       const start = acceptedAt
         ? new Date(acceptedAt).getTime()
@@ -313,8 +317,15 @@ export function TrackingHero({
       eta = `Llega en aprox. ${formatMins(remaining)}`;
     }
   } else if (status === "ready_for_pickup" || status === "awaiting_rider") {
-    headline = "Buscando un rider para vos";
-    sub = "Normalmente conseguimos rider en 2 a 5 minutos.";
+    // Mismo motivo: "awaiting_rider" no significa "sin rider todavía" una
+    // vez que rider_claim_order corrió — significa "esperando que lo retire".
+    if (firstName) {
+      headline = `${firstName} está yendo a buscar tu pedido`;
+      sub = "Ya te avisamos apenas lo retire del comercio.";
+    } else {
+      headline = "Buscando un rider para vos";
+      sub = "Normalmente conseguimos rider en 2 a 5 minutos.";
+    }
   } else if (status === "picked_up") {
     headline = firstName
       ? `${firstName} ya tiene tu pedido`

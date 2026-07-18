@@ -293,7 +293,7 @@ export default async function AdminDashboard(props: {
                         · {o.customer?.full_name ?? "Cliente"}
                       </span>
                     </p>
-                    <StatusBadge status={o.status as string} />
+                    <StatusBadge status={o.status as string} hasRider={Boolean(o.rider_id)} />
                   </div>
                   <p className="text-body-sm text-on-surface-variant">
                     {o.items?.length ?? 0} producto(s) · {minsAgo(o.created_at)}
@@ -443,14 +443,18 @@ const STATUS_LABEL: Record<string, string> = {
   rejected_by_business: "Rechazado",
 };
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status, hasRider }: { status: string; hasRider?: boolean }) {
+  const label =
+    status === "awaiting_rider" && hasRider
+      ? "Rider en camino a retirar"
+      : (STATUS_LABEL[status] ?? status);
   return (
     <span
       className={`shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full ${
         STATUS_BADGE[status] ?? "bg-surface-container-high"
       }`}
     >
-      {STATUS_LABEL[status] ?? status}
+      {label}
     </span>
   );
 }
