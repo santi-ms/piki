@@ -89,6 +89,11 @@ export function HomeClient({
     if (onlyOpen) list = list.filter((b) => b.is_open_now && canReceivePayments(b));
 
     list = [...list].sort((a, b) => {
+      // Los que pueden cobrar van siempre primero, sin importar el orden
+      // elegido — un comercio "Próximamente" mezclado entre los pedibles
+      // es una mala primera experiencia.
+      const payDiff = Number(canReceivePayments(b)) - Number(canReceivePayments(a));
+      if (payDiff !== 0) return payDiff;
       if (sort === "rating") {
         const diff = Number(b.rating_avg ?? -1) - Number(a.rating_avg ?? -1);
         if (diff !== 0) return diff;
