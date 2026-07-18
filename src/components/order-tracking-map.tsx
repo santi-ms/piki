@@ -72,36 +72,62 @@ export function OrderTrackingMap({
     };
   }, [orderId, visible]);
 
-  // Realtime: when the assigned rider's row updates, refresh just the rider pin.
+  // Realtime: when the assigned rider's row updates, refresh just the rider
+  // pin. Reconnects on drop instead of dying silently (see OrdersWatcher for
+  // the same pattern) — otherwise a dropped channel leaves the pin frozen
+  // for the rest of the tracking session.
   useEffect(() => {
     if (!data?.rider_id) return;
+    const riderId = data.rider_id;
     const supabase = createClient();
-    const channel = supabase
-      .channel(`rider-loc:${data.rider_id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "riders",
-          filter: `id=eq.${data.rider_id}`,
-        },
-        () => {
-          // The realtime payload doesn't carry the geography column nicely,
-          // so re-fetch the rider's coords via the RPC (it's cheap and stays
-          // RLS-correct).
-          supabase
-            .rpc("get_order_map_data", { p_order_id: orderId })
-            .then(({ data: d }) => {
-              if (d) {
-                setData((prev) => (prev ? { ...prev, rider: (d as MapData).rider } : prev));
-              }
-            });
-        },
-      )
-      .subscribe();
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+
+    // The realtime payload doesn't carry the geography column nicely, so
+    // re-fetch the rider's coords via the RPC (it's cheap and stays
+    // RLS-correct) instead of reading the update payload directly.
+    const refetchRiderPos = () => {
+      supabase
+        .rpc("get_order_map_data", { p_order_id: orderId })
+        .then(({ data: d }) => {
+          if (cancelled || !d) return;
+          setData((prev) => (prev ? { ...prev, rider: (d as MapData).rider } : prev));
+        });
+    };
+
+    const connect = () => {
+      if (cancelled) return;
+      channel = supabase
+        .channel(`rider-loc:${riderId}`)
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "riders", filter: `id=eq.${riderId}` },
+          refetchRiderPos,
+        )
+        .subscribe((status) => {
+          if (cancelled) return;
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            if (channel) supabase.removeChannel(channel);
+            retryTimer = setTimeout(() => {
+              connect();
+              refetchRiderPos();
+            }, 3000);
+          }
+        });
+    };
+    connect();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refetchRiderPos();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [data?.rider_id, orderId]);
 
