@@ -205,6 +205,20 @@ export async function getMyAddresses() {
   return data ?? [];
 }
 
+// Para precargar el campo de teléfono en el checkout — muchos clientes lo
+// dejan en blanco al registrarse y un rider necesita poder contactarlos.
+export async function getMyPhone(): Promise<string | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("phone")
+    .eq("id", user.id)
+    .maybeSingle();
+  return data?.phone ?? null;
+}
+
 // IDs de los comercios que el usuario marcó como favoritos. Liviano: solo
 // trae la columna business_id para poder pintar el corazón en las cards.
 export async function getMyFavoriteBusinessIds(): Promise<Set<string>> {
