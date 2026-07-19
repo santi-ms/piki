@@ -1,7 +1,7 @@
 import "server-only";
 import webpush from "web-push";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { sendFcmToUser as _sendFcmToUser, sendFcmToUsers as _sendFcmToUsers } from "./fcm";
+import { sendFcmToUser as _sendFcmToUser } from "./fcm";
 
 export type PushPayload = {
   title: string;
@@ -47,8 +47,16 @@ export async function sendPushToUser(
       code: error.code,
       hint: error.hint,
     });
-    return { sent: 0, expired: 0, failed: 0 };
   }
+
+  // FCM (app nativa Android) es independiente de las subscripciones de
+  // web-push — antes este método cortaba acá si el usuario no tenía
+  // ninguna, salteando el envío por FCM para cuentas que solo usan la app
+  // nativa (que nunca tienen fila en push_subscriptions).
+  _sendFcmToUser(userId, payload).catch((err) =>
+    console.error("[push] FCM side-channel failed", err),
+  );
+
   if (!subs || subs.length === 0) return { sent: 0, expired: 0, failed: 0 };
 
   const body = JSON.stringify(payload);
@@ -97,12 +105,6 @@ export async function sendPushToUser(
       .in("id", liveIds);
   }
 
-  // Also send via FCM (Capacitor Android app). Runs in parallel and never
-  // blocks the web-push result — FCM is best-effort on top of web-push.
-  _sendFcmToUser(userId, payload).catch((err) =>
-    console.error("[push] FCM side-channel failed", err),
-  );
-
   return { sent, expired: expiredIds.length, failed };
 }
 
@@ -120,10 +122,6 @@ export async function sendPushToUsers(
       totals.expired += r.expired;
       totals.failed += r.failed;
     }),
-  );
-  // FCM for all users in parallel — separate from web-push result.
-  _sendFcmToUsers(userIds, payload).catch((err) =>
-    console.error("[push] FCM broadcast failed", err),
   );
   return totals;
 }

@@ -132,21 +132,3 @@ export async function sendFcmToUser(
   }
   return totals;
 }
-
-/** Convenience: same payload to many users (e.g. all active riders). */
-export async function sendFcmToUsers(
-  userIds: string[],
-  payload: FcmPayload,
-): Promise<{ sent: number; expired: number; failed: number }> {
-  if (userIds.length === 0) return { sent: 0, expired: 0, failed: 0 };
-  const totals = { sent: 0, expired: 0, failed: 0 };
-  await Promise.all(
-    userIds.map(async (id) => {
-      const r = await sendFcmToUser(id, payload);
-      totals.sent += r.sent;
-      totals.expired += r.expired;
-      totals.failed += r.failed;
-    }),
-  );
-  return totals;
-}
