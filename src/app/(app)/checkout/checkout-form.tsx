@@ -557,8 +557,16 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
+  // Si el geocode nunca resolvió (o falló) y el cliente nunca arrastró el
+  // pin ni usó "Usar mi ubicación", coords se queda pegado en el centro de
+  // la ciudad — eso silenciosamente guardaba direcciones nuevas ahí,
+  // pagando de menos el envío real (o directamente mandando al rider a un
+  // punto que no es la casa del cliente). Bloqueamos el submit hasta que
+  // haya una ubicación real.
   const newAddressValid =
-    addressMode === "new" ? na.street.trim().length > 0 : true;
+    addressMode === "new"
+      ? na.street.trim().length > 0 && !usingDefaultCoords
+      : true;
   const quoteReady = quote.status === "ok";
   // El rider necesita poder contactar al cliente si no encuentra la
   // dirección — muchas cuentas nunca cargaron teléfono al registrarse.
@@ -1030,8 +1038,12 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
             if (!canSubmit) {
               if (!phoneValid) {
                 toast.error("Ingresá un teléfono de contacto para continuar.");
-              } else if (addressMode === "new" && !newAddressValid) {
+              } else if (addressMode === "new" && !na.street.trim()) {
                 toast.error("Ingresá tu dirección para continuar.");
+              } else if (addressMode === "new" && usingDefaultCoords) {
+                toast.error(
+                  "Marcá tu ubicación en el mapa (arrastrá el pin o tocá \"Usar mi ubicación\").",
+                );
               } else if (quote.status === "idle" || quote.status === "loading") {
                 toast.error("Calculando el costo de envío, un momento…");
               } else if (quote.status === "error") {
@@ -1051,9 +1063,11 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
           ) : !canSubmit ? (
             !phoneValid
               ? "Ingresá tu teléfono"
-              : quote.status === "loading"
-                ? "Calculando envío…"
-                : "Ingresá tu dirección"
+              : addressMode === "new" && usingDefaultCoords
+                ? "Marcá tu ubicación en el mapa"
+                : quote.status === "loading"
+                  ? "Calculando envío…"
+                  : "Ingresá tu dirección"
           ) : (
             "Confirmar pedido"
           )}
