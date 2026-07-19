@@ -175,15 +175,16 @@ export default async function AdminPikiOrdersPage(props: {
                       ? rider.user[0]
                       : rider.user
                     : null;
+                  const orderHref = `/admin-piki/pedidos/${o.id}`;
                   return (
                     <tr
                       key={o.id}
                       className="border-b border-outline-variant/20 last:border-0 hover:bg-surface-container-low"
                     >
                       <Td>
-                        <span className="font-semibold">
+                        <Link href={orderHref} className="font-semibold hover:underline">
                           #{o.order_number}
-                        </span>
+                        </Link>
                       </Td>
                       <Td>
                         {business?.slug ? (
@@ -197,37 +198,53 @@ export default async function AdminPikiOrdersPage(props: {
                           business?.name ?? "—"
                         )}
                       </Td>
-                      <Td>{customer?.full_name ?? "—"}</Td>
-                      <Td>{riderUser?.full_name ?? "—"}</Td>
                       <Td>
-                        <span
-                          className={`text-label-md font-semibold px-2 py-0.5 rounded-full ${
-                            STATUS_BADGE[o.status] ??
-                            "bg-surface-container-high"
-                          }`}
-                        >
-                          {STATUS_LABEL[o.status] ?? o.status}
-                        </span>
+                        <Link href={orderHref} className="block hover:underline">
+                          {customer?.full_name ?? "—"}
+                        </Link>
+                      </Td>
+                      <Td>
+                        <Link href={orderHref} className="block hover:underline">
+                          {riderUser?.full_name ?? "—"}
+                        </Link>
+                      </Td>
+                      <Td>
+                        <Link href={orderHref}>
+                          <span
+                            className={`text-label-md font-semibold px-2 py-0.5 rounded-full ${
+                              STATUS_BADGE[o.status] ??
+                              "bg-surface-container-high"
+                            }`}
+                          >
+                            {STATUS_LABEL[o.status] ?? o.status}
+                          </span>
+                        </Link>
                       </Td>
                       <Td className="text-right font-semibold">
-                        {formatARS(Number(o.total))}
+                        <Link href={orderHref} className="block hover:underline">
+                          {formatARS(Number(o.total))}
+                        </Link>
                       </Td>
                       <Td>
-                        <span className="text-label-md">
-                          {PAYMENT_LABEL[o.payment_method] ?? o.payment_method}
-                        </span>
-                        <span className="text-label-md text-on-surface-variant">
-                          {" "}
-                          · {o.payment_status}
-                        </span>
+                        <Link href={orderHref} className="block hover:underline">
+                          <span className="text-label-md">
+                            {PAYMENT_LABEL[o.payment_method] ?? o.payment_method}
+                          </span>
+                          <span className="text-label-md text-on-surface-variant">
+                            {" "}
+                            · {o.payment_status}
+                          </span>
+                        </Link>
                       </Td>
                       <Td>
-                        <span className="text-label-md text-on-surface-variant">
-                          {formatDateTimeAR(o.created_at, {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          })}
-                        </span>
+                        <Link href={orderHref} className="block hover:underline">
+                          <span className="text-label-md text-on-surface-variant">
+                            {formatDateTimeAR(o.created_at, {
+                              dateStyle: "short",
+                              timeStyle: "short",
+                            })}
+                          </span>
+                        </Link>
                       </Td>
                     </tr>
                   );
