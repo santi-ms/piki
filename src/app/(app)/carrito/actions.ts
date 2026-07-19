@@ -25,6 +25,7 @@ export type CheckoutInput = {
   businessId: string;
   items: CheckoutItem[];
   paymentMethod: "cash" | "mercadopago";
+  phone: string;
   cashChangeFor?: number;
   customerNotes?: string;
   addressId?: string;
@@ -45,6 +46,17 @@ export async function checkoutAction(
   if (!input.items.length) return { error: "Tu carrito está vacío." };
   if (!input.addressId && !input.newAddress) {
     return { error: "Elegí una dirección de entrega." };
+  }
+  const phone = input.phone.trim();
+  if (phone.length < 6) {
+    return { error: "Ingresá un teléfono de contacto válido." };
+  }
+  // Guardamos el teléfono en el perfil (best-effort) para que el próximo
+  // checkout ya venga precargado — no bloquea el pedido si falla.
+  try {
+    await supabase.from("profiles").update({ phone }).eq("id", user.id);
+  } catch (err) {
+    console.error("[checkout] Error guardando teléfono en el perfil:", err);
   }
 
   // 8 pedidos por usuario cada 5 minutos. Un cliente real nunca dispara
