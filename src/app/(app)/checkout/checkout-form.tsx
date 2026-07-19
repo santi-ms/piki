@@ -71,9 +71,10 @@ type Props = {
   defaultLat: number;
   defaultLng: number;
   cityName: string;
+  initialPhone: string;
 };
 
-export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Props) {
+export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, initialPhone }: Props) {
   const router = useRouter();
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -108,6 +109,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
     addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? "",
   );
   const paymentMethod = "mercadopago" as const;
+  const [phone, setPhone] = useState(initialPhone);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -489,6 +491,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
           quantity: i.quantity,
         })),
         paymentMethod,
+        phone: phone.trim(),
         cashChangeFor: undefined,
         customerNotes: notes || undefined,
         addressId: addressMode === "saved" ? savedId : undefined,
@@ -557,7 +560,10 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
   const newAddressValid =
     addressMode === "new" ? na.street.trim().length > 0 : true;
   const quoteReady = quote.status === "ok";
-  const canSubmit = !pending && newAddressValid && quoteReady;
+  // El rider necesita poder contactar al cliente si no encuentra la
+  // dirección — muchas cuentas nunca cargaron teléfono al registrarse.
+  const phoneValid = phone.trim().length >= 6;
+  const canSubmit = !pending && newAddressValid && phoneValid && quoteReady;
 
   const etaMinutes =
     quote.status === "ok"
@@ -589,6 +595,20 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
           </Link>
         </div>
       </div>
+
+      <Section title="Teléfono de contacto" delay={40}>
+        <input
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="Ej: 3755123456"
+          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2.5 text-body-md"
+        />
+        <p className="text-label-md text-on-surface-variant mt-1.5">
+          Por si el rider necesita contactarte para encontrar tu dirección.
+        </p>
+      </Section>
 
       <Section title="Dirección de entrega" delay={60}>
         {addresses.length > 0 && (
@@ -1008,7 +1028,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
           disabled={pending}
           onClick={() => {
             if (!canSubmit) {
-              if (addressMode === "new" && !newAddressValid) {
+              if (!phoneValid) {
+                toast.error("Ingresá un teléfono de contacto para continuar.");
+              } else if (addressMode === "new" && !newAddressValid) {
                 toast.error("Ingresá tu dirección para continuar.");
               } else if (quote.status === "idle" || quote.status === "loading") {
                 toast.error("Calculando el costo de envío, un momento…");
@@ -1027,9 +1049,11 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName }: Pr
               Confirmando…
             </>
           ) : !canSubmit ? (
-            quote.status === "loading"
-              ? "Calculando envío…"
-              : "Ingresá tu dirección"
+            !phoneValid
+              ? "Ingresá tu teléfono"
+              : quote.status === "loading"
+                ? "Calculando envío…"
+                : "Ingresá tu dirección"
           ) : (
             "Confirmar pedido"
           )}
