@@ -6,10 +6,10 @@ import { toast } from "sonner";
 import { AlertCircle, Check, Loader2, X } from "@/components/icons";
 import { acceptOrderAction, rejectOrderAction } from "../actions";
 
-// Pedidos pending_business get auto-cancelled by pg_cron after 10 minutes
-// (see migration 20). Mirror that window here so the comercio can see how
+// Pedidos pending_business get auto-cancelled by pg_cron after 15 minutes
+// (see migration 55). Mirror that window here so the comercio can see how
 // much time is left to accept before the system cancels on their behalf.
-const AUTO_CANCEL_MINUTES = 10;
+const AUTO_CANCEL_MINUTES = 15;
 const URGENT_THRESHOLD_SECONDS = 120;
 
 function format(ms: number): string {

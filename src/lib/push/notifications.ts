@@ -111,7 +111,7 @@ export async function notifyCustomerPrepExtended(
 
 // Notify the business owner that a new order is waiting for them to accept.
 // Sends both the push notification and a WhatsApp nudge (via an n8n
-// webhook) in parallel — the comercio only has 10 minutes to accept before
+// webhook) in parallel — the comercio only has 15 minutes to accept before
 // the order auto-cancels, and push alone depends on them having granted
 // browser notification permission, which not everyone does.
 export async function notifyBusinessOwnerNewOrder(orderId: string) {
