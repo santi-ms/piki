@@ -18,7 +18,10 @@ export function formatARS(value: number): string {
 // va íntegro a Piki). orders.total NO lo incluye (es solo subtotal + envío
 // − descuento) — cualquier pantalla que muestre "Total" de un pedido pago
 // con MP tiene que sumarlo acá para reflejar lo que realmente se cobró.
-export const MP_SERVICE_FEE_RATE = 0.04;
+// Ajustado al costo real observado en la cuenta de Mercado Pago (~7.61%
+// de comisión + IVA), con un margen para no perder plata si algún pago
+// puntual (cuotas, tipo de tarjeta) cobra un poco más.
+export const MP_SERVICE_FEE_RATE = 0.08;
 
 export function mpServiceFee(subtotal: number): number {
   return Math.round(subtotal * MP_SERVICE_FEE_RATE);
