@@ -133,9 +133,14 @@ export default async function AdminDashboard(props: {
         .select("id", { count: "exact", head: true })
         .eq("business_id", business.id),
     ]);
-  const hasMp = Boolean(
-    (mpRow.data as { mp_user_id?: number | null } | null)?.mp_user_id,
-  );
+  // Comercios que liquidan a través de la cuenta de Piki (settles_via_platform)
+  // no necesitan conectar su propio Mercado Pago — Piki cobra por ellos y les
+  // paga aparte. Sin este chequeo, cualquier comercio en ese modo (ej. San
+  // Telmo, igual que Pizza x Metro) veía el cartel de "no podés cobrar
+  // pedidos" aunque estuviera funcionando normalmente.
+  const hasMp =
+    business.settles_via_platform ||
+    Boolean((mpRow.data as { mp_user_id?: number | null } | null)?.mp_user_id);
   const hasCover = Boolean(business.cover_url);
   const hasProducts = (productCountRow.count ?? 0) > 0;
   const hasHours = (hoursCountRow.count ?? 0) > 0;
