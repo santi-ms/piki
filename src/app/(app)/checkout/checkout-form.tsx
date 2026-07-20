@@ -25,7 +25,7 @@ const LocationPicker = dynamic(
 type DeliveryQuote =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ok"; distance_km: number; delivery_fee: number }
+  | { status: "ok"; distance_km: number; delivery_fee: number; free_delivery: boolean }
   | { status: "error"; error: string };
 
 type AppliedCoupon = {
@@ -381,6 +381,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
                 error?: string;
                 distance_km?: number;
                 delivery_fee?: number;
+                free_delivery?: boolean;
               }
             | null;
           if (!payload) {
@@ -398,6 +399,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
             status: "ok",
             distance_km: Number(payload.distance_km ?? 0),
             delivery_fee: Number(payload.delivery_fee ?? 0),
+            free_delivery: Boolean(payload.free_delivery),
           });
         });
     }, 250); // small debounce so typing coords doesn't spam the RPC
@@ -948,8 +950,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
             </span>
             <span className="font-semibold">
               {quote.status === "ok"
-                ? appliedCoupon?.free_delivery
-                  ? formatARS(0)
+                ? appliedCoupon?.free_delivery || quote.free_delivery
+                  ? "Gratis 🎉"
                   : formatARS(quote.delivery_fee)
                 : quote.status === "loading"
                   ? "calculando…"
@@ -1005,6 +1007,21 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
           </p>
         )}
       </div>
+
+      {/* Aviso promo envío gratis (a cargo de Piki, no de un cupón) */}
+      {quote.status === "ok" && quote.free_delivery && !appliedCoupon?.free_delivery && (
+        <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3 animate-fade-up">
+          <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
+          <div>
+            <p className="text-body-sm font-semibold text-on-surface">
+              🎉 Hoy el envío es gratis
+            </p>
+            <p className="text-body-sm text-on-surface-variant mt-0.5">
+              Es una promo de Piki — no le tenés que pagar nada al rider por el envío.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Aviso split de pago */}
       {quote.status === "ok" && !appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (

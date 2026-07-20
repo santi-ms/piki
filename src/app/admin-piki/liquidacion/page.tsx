@@ -7,9 +7,17 @@ import { EmptyState } from "@/components/empty-state";
 export default async function LiquidacionPage() {
   const supabase = getAdminClient();
 
+  // Arranque del día de hoy en hora Argentina, en UTC, para filtrar
+  // delivered_at (guardado en UTC) correctamente.
+  const nowAR = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" }),
+  );
+  const startOfTodayAR = new Date(nowAR.getFullYear(), nowAR.getMonth(), nowAR.getDate());
+  const startOfTodayUTC = new Date(startOfTodayAR.getTime() + 3 * 60 * 60 * 1000);
+
   // Riders con sus saldos y nombres
-  const [balancesRes, ridersRes, settingsRes, businessesRes] = await Promise.all(
-    [
+  const [balancesRes, ridersRes, settingsRes, businessesRes, freeDeliveryRes] =
+    await Promise.all([
       supabase.from("rider_balances").select("rider_id, commission_owed, deposited, balance"),
       supabase
         .from("riders")
@@ -28,13 +36,51 @@ export default async function LiquidacionPage() {
           "business_id, business_name, slug, total_settled_lifetime, total_settled_month, total_settled_today, delivered_count_lifetime",
         )
         .order("total_settled_month", { ascending: false }),
-    ],
-  );
+      supabase
+        .from("orders")
+        .select(
+          "rider_id, delivery_fee, rider_payout_delivery_fee, rider:riders!orders_rider_id_fkey(user_id, profile:profiles!riders_user_id_fkey(full_name))",
+        )
+        .eq("status", "delivered")
+        .not("rider_id", "is", null)
+        .gte("delivered_at", startOfTodayUTC.toISOString()),
+    ]);
 
   const balances = balancesRes.data ?? [];
   const riders = ridersRes.data ?? [];
   const threshold = Number(settingsRes.data?.value ?? 10000);
   const businesses = businessesRes.data ?? [];
+
+  // Pedidos de hoy donde Piki cubrió el envío (rider_payout_delivery_fee >
+  // delivery_fee) — lo que hay que transferirle a cada rider por su cuenta,
+  // ya que normalmente ese monto se lo cobra en efectivo/transferencia
+  // directo al cliente.
+  const freeDeliveryByRider = new Map<
+    string,
+    { name: string; owed: number; count: number }
+  >();
+  for (const o of freeDeliveryRes.data ?? []) {
+    const diff = Number(o.rider_payout_delivery_fee ?? 0) - Number(o.delivery_fee ?? 0);
+    if (diff <= 0 || !o.rider_id) continue;
+    const riderRow = Array.isArray(o.rider) ? o.rider[0] : o.rider;
+    const profile = riderRow
+      ? Array.isArray(riderRow.profile)
+        ? riderRow.profile[0]
+        : riderRow.profile
+      : null;
+    const cur = freeDeliveryByRider.get(o.rider_id) ?? {
+      name: profile?.full_name ?? "Sin nombre",
+      owed: 0,
+      count: 0,
+    };
+    cur.owed += diff;
+    cur.count += 1;
+    freeDeliveryByRider.set(o.rider_id, cur);
+  }
+  const freeDeliveryRows = Array.from(freeDeliveryByRider.values()).sort(
+    (a, b) => b.owed - a.owed,
+  );
+  const freeDeliveryTotal = freeDeliveryRows.reduce((sum, r) => sum + r.owed, 0);
 
   // Combino riders con sus balances. Filtro los que tienen actividad (deuda o
   // depósitos) — los nuevos sin movimientos no son interesantes acá.
@@ -91,6 +137,35 @@ export default async function LiquidacionPage() {
           {formatARS(threshold)}.
         </p>
       </section>
+
+      {freeDeliveryRows.length > 0 && (
+        <section className="bg-tertiary-container/30 rounded-2xl p-5 shadow-card">
+          <p className="text-label-md text-on-tertiary-container uppercase tracking-wide mb-1">
+            Vos le debés a los riders — envío gratis de hoy
+          </p>
+          <p className="text-headline-lg font-bold text-on-tertiary-container">
+            {formatARS(freeDeliveryTotal)}
+          </p>
+          <p className="text-body-sm text-on-tertiary-container/80 mt-2 mb-3">
+            El cliente no pagó el envío de estos pedidos (promo a cargo de
+            Piki) — el rider igual entregó y cobra lo mismo de siempre. Se lo
+            tenés que transferir vos aparte.
+          </p>
+          <ul className="divide-y divide-outline-variant/40">
+            {freeDeliveryRows.map((r) => (
+              <li key={r.name} className="py-2 flex items-center justify-between gap-3">
+                <span className="text-body-md font-semibold">{r.name}</span>
+                <span className="text-body-sm text-on-tertiary-container/80">
+                  {r.count} {r.count === 1 ? "envío" : "envíos"} ·{" "}
+                  <span className="font-bold text-on-tertiary-container">
+                    {formatARS(r.owed)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <header className="flex items-baseline justify-between mb-3">
