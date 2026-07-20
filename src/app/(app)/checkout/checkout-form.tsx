@@ -108,7 +108,10 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
   const [savedId, setSavedId] = useState<string>(
     addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? "",
   );
-  const paymentMethod = "mercadopago" as const;
+  const [paymentMethod, setPaymentMethod] = useState<"mercadopago" | "cash">(
+    "mercadopago",
+  );
+  const [cashChangeFor, setCashChangeFor] = useState("");
   const [phone, setPhone] = useState(initialPhone);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -494,7 +497,10 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
         })),
         paymentMethod,
         phone: phone.trim(),
-        cashChangeFor: undefined,
+        cashChangeFor:
+          paymentMethod === "cash" && cashChangeFor.trim()
+            ? Number(cashChangeFor)
+            : undefined,
         customerNotes: notes || undefined,
         addressId: addressMode === "saved" ? savedId : undefined,
         scheduledFor,
@@ -863,16 +869,65 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
       </Section>
 
       <Section title="Pago" delay={200}>
-        <div className="flex items-center gap-3 p-3 rounded-xl border border-primary bg-primary-container/10">
-          <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-            <Wallet className="size-4 text-primary" />
-          </div>
-          <div>
-            <p className="text-body-md font-semibold">Mercado Pago</p>
-            <p className="text-body-sm text-on-surface-variant">
-              Tarjeta, débito o saldo MP. Te redirigimos a Mercado Pago para completar el pago.
-            </p>
-          </div>
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setPaymentMethod("mercadopago")}
+            className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${
+              paymentMethod === "mercadopago"
+                ? "border-primary bg-primary-container/10"
+                : "border-outline-variant/60 bg-surface-container-low"
+            }`}
+          >
+            <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Wallet className="size-4 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-body-md font-semibold">Mercado Pago</p>
+              <p className="text-body-sm text-on-surface-variant">
+                Tarjeta, débito o saldo MP. Te redirigimos a Mercado Pago para completar el pago.
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPaymentMethod("cash")}
+            className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${
+              paymentMethod === "cash"
+                ? "border-primary bg-primary-container/10"
+                : "border-outline-variant/60 bg-surface-container-low"
+            }`}
+          >
+            <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Wallet className="size-4 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-body-md font-semibold">Efectivo</p>
+              <p className="text-body-sm text-on-surface-variant">
+                Le pagás al repartidor cuando te entrega el pedido.
+              </p>
+            </div>
+          </button>
+
+          {paymentMethod === "cash" && (
+            <div className="pt-1">
+              <label className="block text-body-sm text-on-surface-variant mb-1">
+                ¿Necesitás cambio? (opcional)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                value={cashChangeFor}
+                onChange={(e) => setCashChangeFor(e.target.value)}
+                placeholder="Ej: pago con 50000"
+                className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md"
+              />
+              <p className="text-label-md text-on-surface-variant mt-1">
+                Poné con cuánto vas a pagar para que el repartidor lleve el cambio justo.
+              </p>
+            </div>
+          )}
         </div>
       </Section>
 
@@ -969,6 +1024,15 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
               </span>
             </p>
           )}
+          {paymentMethod === "cash" && quote.status === "ok" && (
+            <p className="text-label-md text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2 flex items-start gap-1.5">
+              <Wallet className="size-3.5 text-primary shrink-0 mt-0.5" />
+              <span>
+                Pagás todo en efectivo al repartidor cuando te entrega —
+                incluido el envío. Tené el monto listo.
+              </span>
+            </p>
+          )}
           <div className="flex justify-between pt-2 border-t border-outline-variant/40 mt-1 text-body-md font-bold">
             <span>Total</span>
             <span className="text-primary text-headline-md">
@@ -1023,8 +1087,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
         </div>
       )}
 
-      {/* Aviso split de pago */}
-      {quote.status === "ok" && !appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
+      {/* Aviso split de pago (solo MP: en efectivo se paga todo junto al rider) */}
+      {paymentMethod === "mercadopago" && quote.status === "ok" && !appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
         <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3 animate-fade-up">
           <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
           <div>
