@@ -75,7 +75,7 @@ export default async function RiderOrderDetail(props: {
           <p className="text-body-sm text-on-surface-variant">
             Ganás{" "}
             <span className="text-primary font-bold">
-              {formatARS(Number(order.delivery_fee))}
+              {formatARS(Number(order.rider_payout_delivery_fee))}
             </span>
             {order.distance_km
               ? ` · ${Number(order.distance_km).toFixed(1)} km`
@@ -83,6 +83,13 @@ export default async function RiderOrderDetail(props: {
           </p>
         </div>
       </div>
+
+      {Number(order.delivery_fee) < Number(order.rider_payout_delivery_fee) && (
+        <div className="mb-6 bg-tertiary-container/40 text-on-tertiary-container rounded-2xl px-4 py-3 text-body-sm">
+          🎁 Envío gratis para el cliente hoy — <strong>no le cobres el envío</strong>,
+          Piki te lo paga a vos aparte.
+        </div>
+      )}
 
       {isMine && (
         <RiderActions
