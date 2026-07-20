@@ -661,6 +661,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -699,6 +700,7 @@ export type Database = {
           rejection_reason?: string | null
           rider_arrived_at_business_at?: string | null
           rider_id?: string | null
+          rider_payout_delivery_fee?: number
           scheduled_for?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -737,6 +739,7 @@ export type Database = {
           rejection_reason?: string | null
           rider_arrived_at_business_at?: string | null
           rider_id?: string | null
+          rider_payout_delivery_fee?: number
           scheduled_for?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
@@ -1722,6 +1725,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -1769,6 +1773,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -1816,6 +1821,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -1863,6 +1869,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -1910,6 +1917,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -1957,6 +1965,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -2035,6 +2044,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -2202,6 +2212,7 @@ export type Database = {
       }
       gettransactionid: { Args: never; Returns: unknown }
       is_admin: { Args: never; Returns: boolean }
+      is_free_delivery_promo_active: { Args: never; Returns: boolean }
       is_within_business_hours: {
         Args: { p_business_id: string }
         Returns: boolean
@@ -2556,6 +2567,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -2603,6 +2615,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -2651,6 +2664,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -2698,6 +2712,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -2745,6 +2760,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
@@ -2792,6 +2808,7 @@ export type Database = {
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
+          rider_payout_delivery_fee: number
           scheduled_for: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
