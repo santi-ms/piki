@@ -16,6 +16,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: ar.piki.app
       vars:
+        BUNDLE_ID: "ar.piki.app"
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
       node: 20
@@ -32,7 +33,16 @@ workflows:
         script: npm ci
       - name: Sincronizar plataforma iOS (Capacitor)
         script: npx cap sync ios
-      - name: Configurar firma automática
+      - name: Preparar keychain para firmar
+        script: keychain initialize
+      - name: Buscar (o crear si no existe) el perfil de distribución
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Agregar el certificado de firma al keychain
+        script: keychain add-certificates
+      - name: Configurar firma automática en el proyecto Xcode
         script: xcode-project use-profiles
       - name: Compilar .ipa firmado
         script: |
