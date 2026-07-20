@@ -22,7 +22,6 @@ workflows:
         - default
       vars:
         BUNDLE_ID: "ar.piki.app"
-        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
       node: 22
       xcode: latest
@@ -59,7 +58,7 @@ workflows:
       - name: Compilar .ipa firmado
         script: |
           xcode-project build-ipa \
-            --workspace "$XCODE_WORKSPACE" \
+            --workspace "$CM_BUILD_DIR/ios/App/App.xcworkspace" \
             --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa

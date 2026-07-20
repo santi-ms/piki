@@ -635,6 +635,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -674,6 +675,7 @@ export type Database = {
           business_payout: number
           cancelled_at?: string | null
           cash_change_for?: number | null
+          cash_service_fee?: number
           commission_amount: number
           coupon_id?: string | null
           created_at?: string
@@ -713,6 +715,7 @@ export type Database = {
           business_payout?: number
           cancelled_at?: string | null
           cash_change_for?: number | null
+          cash_service_fee?: number
           commission_amount?: number
           coupon_id?: string | null
           created_at?: string
@@ -1699,6 +1702,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -1747,6 +1751,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -1795,6 +1800,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -1843,6 +1849,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -1891,6 +1898,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -1939,6 +1947,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -2018,6 +2027,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -2541,6 +2551,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -2589,6 +2600,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -2638,6 +2650,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -2686,6 +2699,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -2734,6 +2748,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
@@ -2782,6 +2797,7 @@ export type Database = {
           business_payout: number
           cancelled_at: string | null
           cash_change_for: number | null
+          cash_service_fee: number
           commission_amount: number
           coupon_id: string | null
           created_at: string
