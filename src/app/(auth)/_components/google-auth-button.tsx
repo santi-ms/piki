@@ -350,7 +350,8 @@ async function resolveTarget(
     .eq("id", userId)
     .maybeSingle();
   const role = data?.role as string | undefined;
-  if (role === "business" || role === "admin") return "/admin";
+  if (role === "admin") return "/admin-piki";
+  if (role === "business") return "/admin";
   if (role === "rider") return "/rider";
   return "/inicio";
 }

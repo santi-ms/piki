@@ -145,7 +145,17 @@ export default async function PerfilPage() {
       </Link>
 
       {/* ── Roles especiales ── */}
-      {(role === "business" || role === "admin") && (
+      {role === "admin" && (
+        <Link
+          href="/admin-piki"
+          className="w-full flex items-center justify-center gap-2 bg-primary text-on-primary font-bold py-3.5 rounded-2xl mb-3 shadow-floating animate-fade-up"
+          style={{ animationDelay: "220ms" }}
+        >
+          <Store className="size-4" />
+          Panel de Piki
+        </Link>
+      )}
+      {role === "business" && (
         <Link
           href="/admin"
           className="w-full flex items-center justify-center gap-2 bg-primary text-on-primary font-bold py-3.5 rounded-2xl mb-3 shadow-floating animate-fade-up"

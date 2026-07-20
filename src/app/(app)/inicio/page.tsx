@@ -25,8 +25,10 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const { user, role } = await getCurrentUserWithRole();
 
-  // Comercios y riders tienen su propio panel — no deberían ver el home de clientes.
-  if (user && (role === "business" || role === "admin")) redirect("/admin");
+  // Comercios, admins de plataforma y riders tienen su propio panel — no
+  // deberían ver el home de clientes.
+  if (user && role === "admin") redirect("/admin-piki");
+  if (user && role === "business") redirect("/admin");
   if (user && role === "rider") redirect("/rider");
 
   const citySlug = await getActiveCitySlug();
