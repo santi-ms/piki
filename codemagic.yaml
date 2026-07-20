@@ -12,9 +12,12 @@ workflows:
       # tenga que manejar certificados a mano.
       app_store_connect: piki_asc
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: ar.piki.app
+      # No usamos el bloque "ios_signing" (mecanismo de firma automático de
+      # Codemagic) — corre ANTES que cualquier script nuestro y, si no
+      # encuentra un perfil ya existente, falla ahí mismo sin llegar a
+      # ejecutar nada ("No matching profiles found", sin ningún log de
+      # pasos). Firmamos a mano más abajo con keychain + fetch-signing-files
+      # --create + use-profiles, que si sabe crear el perfil si no existe.
       vars:
         BUNDLE_ID: "ar.piki.app"
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
