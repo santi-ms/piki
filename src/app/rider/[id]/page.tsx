@@ -7,6 +7,7 @@ import {
   Clock,
   Navigation,
   Phone,
+  Wallet,
 } from "@/components/icons";
 import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
 import { createClient } from "@/lib/supabase/server";
@@ -226,14 +227,39 @@ export default async function RiderOrderDetail(props: {
               ? ` (cambio para ${formatARS(Number(order.cash_change_for))})`
               : ""}
           </p>
-          {order.payment_method === "cash" && Number(order.cash_service_fee ?? 0) > 0 && (
-            <p className="text-label-md text-on-surface-variant mt-1">
-              Incluye {formatARS(Number(order.cash_service_fee))} de cargo por pago
-              en efectivo — es tuyo, por volver a dejar la plata al comercio.
-            </p>
-          )}
         </div>
       </section>
+
+      {order.payment_method === "cash" && (
+        <section className="bg-tertiary-container/30 rounded-2xl p-5 shadow-card mt-4">
+          <h2 className="text-headline-md font-semibold mb-2 flex items-center gap-2">
+            <Wallet className="size-5 text-tertiary" />
+            Cómo funciona el efectivo
+          </h2>
+          <ol className="space-y-1.5 text-body-sm text-on-surface list-decimal pl-5">
+            <li>
+              Le cobrás <strong>{formatARS(Number(order.total))}</strong> en
+              efectivo al cliente cuando le entregás.
+            </li>
+            <li>
+              Volvés al comercio y le dejás{" "}
+              <strong>{formatARS(Number(order.business_payout))}</strong> (su
+              parte del pedido).
+            </li>
+          </ol>
+          {Number(order.cash_service_fee ?? 0) > 0 && (
+            <p className="text-body-sm text-on-surface mt-2">
+              De lo que cobrás, {formatARS(Number(order.cash_service_fee))} son
+              tuyos como cargo por efectivo — es por el viaje de vuelta a dejar
+              la plata al comercio.
+            </p>
+          )}
+          <p className="text-label-md text-on-surface-variant mt-2">
+            Tu ganancia total y la comisión que le tenés que depositar a Piki
+            quedan en &quot;Mis ganancias&quot;.
+          </p>
+        </section>
+      )}
     </div>
   );
 }

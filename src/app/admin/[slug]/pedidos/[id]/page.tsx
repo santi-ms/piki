@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MapPin, Bike } from "@/components/icons";
+import { ArrowLeft, MapPin, Bike, Wallet } from "@/components/icons";
 import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
@@ -199,6 +199,16 @@ export default async function AdminOrderDetail(props: {
               : ""}
           </p>
         </div>
+        {order.payment_method === "cash" && (
+          <div className="mt-3 bg-tertiary-container/30 rounded-xl px-4 py-3 flex items-start gap-2">
+            <Wallet className="size-4 text-tertiary shrink-0 mt-0.5" />
+            <p className="text-body-sm text-on-surface">
+              El repartidor cobra en efectivo al cliente y te trae{" "}
+              <strong>{formatARS(Number(order.business_payout))}</strong> (tu
+              parte) cuando pasa por el local.
+            </p>
+          </div>
+        )}
       </section>
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
