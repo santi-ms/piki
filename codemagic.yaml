@@ -42,10 +42,15 @@ workflows:
         script: keychain initialize
       - name: Buscar (o crear si no existe) el perfil de distribución
         script: |
+          # CERTIFICATE_PRIVATE_KEY está en base64 en la env var (el campo de
+          # texto de Codemagic no conserva bien los saltos de línea de un PEM
+          # multilínea pegado directo) — la decodificamos a un archivo temporal
+          # y se lo pasamos a fetch-signing-files vía --certificate-key-file.
+          echo "$CERTIFICATE_PRIVATE_KEY" | base64 --decode > /tmp/certificate_key.pem
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create \
-            --certificate-key "$CERTIFICATE_PRIVATE_KEY"
+            --certificate-key-file /tmp/certificate_key.pem
       - name: Agregar el certificado de firma al keychain
         script: keychain add-certificates
       - name: Configurar firma automática en el proyecto Xcode
