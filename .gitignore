@@ -50,3 +50,10 @@ next-env.d.ts
 android/.idea/
 android/.gradle/
 android/local.properties
+
+# iOS Xcode user/build files
+ios/App/Pods/
+ios/App/build/
+ios/**/xcuserdata/
+ios/**/*.xcuserstate
+ios/DerivedData/
