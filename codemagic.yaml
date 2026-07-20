@@ -18,6 +18,8 @@ workflows:
       # ejecutar nada ("No matching profiles found", sin ningún log de
       # pasos). Firmamos a mano más abajo con keychain + fetch-signing-files
       # --create + use-profiles, que si sabe crear el perfil si no existe.
+      groups:
+        - default
       vars:
         BUNDLE_ID: "ar.piki.app"
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
