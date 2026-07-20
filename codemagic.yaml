@@ -1,0 +1,48 @@
+workflows:
+  ios-release:
+    name: Piki iOS Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      # Nombre de la integración "App Store Connect API" que armás en
+      # Codemagic (Teams > Integrations > Apple Developer Portal). Ahí
+      # pegás la API key que generás vos en App Store Connect > Users and
+      # Access > Integrations > App Store Connect API — Codemagic la usa
+      # para firmar automáticamente y subir a TestFlight sin que nadie
+      # tenga que manejar certificados a mano.
+      app_store_connect: piki_asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: ar.piki.app
+      vars:
+        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
+        XCODE_SCHEME: "App"
+      node: 20
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Instalar dependencias de npm
+        script: npm ci
+      - name: Sincronizar plataforma iOS (Capacitor)
+        script: npx cap sync ios
+      - name: Configurar firma automática
+        script: xcode-project use-profiles
+      - name: Compilar .ipa firmado
+        script: |
+          xcode-project build-ipa \
+            --workspace "$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
