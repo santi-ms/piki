@@ -75,7 +75,10 @@ export default async function RiderOrderDetail(props: {
           <p className="text-body-sm text-on-surface-variant">
             Ganás{" "}
             <span className="text-primary font-bold">
-              {formatARS(Number(order.rider_payout_delivery_fee))}
+              {formatARS(
+                Number(order.rider_payout_delivery_fee) +
+                  Number(order.cash_service_fee ?? 0),
+              )}
             </span>
             {order.distance_km
               ? ` · ${Number(order.distance_km).toFixed(1)} km`
@@ -223,6 +226,12 @@ export default async function RiderOrderDetail(props: {
               ? ` (cambio para ${formatARS(Number(order.cash_change_for))})`
               : ""}
           </p>
+          {order.payment_method === "cash" && Number(order.cash_service_fee ?? 0) > 0 && (
+            <p className="text-label-md text-on-surface-variant mt-1">
+              Incluye {formatARS(Number(order.cash_service_fee))} de cargo por pago
+              en efectivo — es tuyo, por volver a dejar la plata al comercio.
+            </p>
+          )}
         </div>
       </section>
     </div>
