@@ -45,12 +45,13 @@ workflows:
           # CERTIFICATE_PRIVATE_KEY está en base64 en la env var (el campo de
           # texto de Codemagic no conserva bien los saltos de línea de un PEM
           # multilínea pegado directo) — la decodificamos a un archivo temporal
-          # y se lo pasamos a fetch-signing-files vía --certificate-key-file.
+          # y se lo pasamos a fetch-signing-files con la referencia "@file:"
+          # (no existe un --certificate-key-file separado en esta CLI).
           echo "$CERTIFICATE_PRIVATE_KEY" | base64 --decode > /tmp/certificate_key.pem
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create \
-            --certificate-key-file /tmp/certificate_key.pem
+            --certificate-key "@file:/tmp/certificate_key.pem"
       - name: Agregar el certificado de firma al keychain
         script: keychain add-certificates
       - name: Configurar firma automática en el proyecto Xcode
