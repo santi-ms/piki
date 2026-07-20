@@ -138,10 +138,10 @@ export default async function RiderOrderDetail(props: {
           <MapPin className="size-5 text-secondary" />
           Entregar en
         </h2>
-        {/* Antes de tomar el pedido, solo mostramos el barrio — dirección
-            exacta, referencia, nombre y teléfono del cliente quedan
-            ocultos hasta que el rider lo reclama (mismo criterio que la
-            lista de pedidos disponibles). */}
+        {/* La dirección exacta ya se muestra antes de tomar el pedido (a
+            pedido de los riders, para poder juzgar si les conviene antes de
+            reclamarlo) — referencia, nombre y teléfono del cliente siguen
+            ocultos hasta que el rider lo reclama. */}
         {isMine ? (
           <>
             <p className="text-body-md font-semibold">{addr.label}</p>
@@ -191,9 +191,11 @@ export default async function RiderOrderDetail(props: {
           </>
         ) : (
           <p className="text-body-sm text-on-surface-variant">
-            {addr.neighborhood
-              ? addr.neighborhood
-              : "Zona disponible al tomar el pedido"}
+            {addr.street
+              ? `${addr.street} ${addr.number ?? ""}${addr.neighborhood ? ` · ${addr.neighborhood}` : ""}`
+              : addr.neighborhood
+                ? addr.neighborhood
+                : "Dirección disponible al tomar el pedido"}
           </p>
         )}
       </section>
