@@ -158,7 +158,11 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
 
-  const serviceFee = paymentMethod === "mercadopago" ? mpServiceFee(subtotal) : 0;
+  // Cargo de servicio (8% del subtotal), en ambos métodos. En MP cubre la
+  // comisión de Mercado Pago (va a Piki); en efectivo compensa al repartidor
+  // por volver a dejar la plata al comercio (va al rider). Mismo monto para
+  // el cliente en los dos casos.
+  const serviceFee = mpServiceFee(subtotal);
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(

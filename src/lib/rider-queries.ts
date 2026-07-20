@@ -28,6 +28,7 @@ export async function getAvailablePickups(cityId?: string | null) {
     .from("orders")
     .select(
       `id, order_number, status, total, distance_km, delivery_fee:rider_payout_delivery_fee,
+       cash_service_fee, payment_method,
        created_at, ready_at, is_scheduled, scheduled_for, delivery_address_snapshot,
        business:businesses!inner ( name, slug, street, number, city, phone, city_id )`,
     )
@@ -53,7 +54,7 @@ export async function getMyActiveDeliveries(riderId: string) {
     .from("orders")
     .select(
       `id, order_number, status, total, distance_km, delivery_fee, rider_payout_delivery_fee,
-       picked_up_at, created_at,
+       cash_service_fee, payment_method, picked_up_at, created_at,
        business:businesses ( name, slug, street, number )`,
     )
     .eq("rider_id", riderId)
@@ -101,7 +102,7 @@ export async function getMyRiderEarnings(
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, delivery_fee:rider_payout_delivery_fee, distance_km, delivered_at,
+      `id, order_number, delivery_fee:rider_payout_delivery_fee, cash_service_fee, distance_km, delivered_at,
        business:businesses ( name )`,
     )
     .eq("rider_id", riderId)
@@ -129,7 +130,9 @@ export async function getMyRiderEarnings(
   const byDayMap = new Map<string, { total: number; count: number }>();
 
   for (const o of rows) {
-    const fee = Number(o.delivery_fee ?? 0);
+    // La ganancia del rider por pedido = envío (payout real) + cargo de
+    // servicio en efectivo (0 en pedidos con MP).
+    const fee = Number(o.delivery_fee ?? 0) + Number(o.cash_service_fee ?? 0);
     total += fee;
     if (!o.delivered_at) continue;
     const d = new Date(o.delivered_at);
@@ -158,7 +161,7 @@ export async function getMyRiderEarnings(
       id: o.id,
       order_number: o.order_number,
       delivered_at: o.delivered_at,
-      delivery_fee: Number(o.delivery_fee ?? 0),
+      delivery_fee: Number(o.delivery_fee ?? 0) + Number(o.cash_service_fee ?? 0),
       distance_km: o.distance_km !== null ? Number(o.distance_km) : null,
       business_name: biz?.name ?? null,
     };
@@ -223,7 +226,7 @@ export async function getRiderOrder(orderId: string) {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, status, total, delivery_fee, rider_payout_delivery_fee, distance_km,
+      `id, order_number, status, total, delivery_fee, rider_payout_delivery_fee, cash_service_fee, distance_km,
        payment_method, payment_status, customer_notes, cash_change_for,
        created_at, ready_at, picked_up_at, delivered_at,
        rider_arrived_at_business_at,

@@ -85,8 +85,12 @@ export default async function AdminPikiOrderDetail(props: {
     string,
     string | number | null
   >;
-  const serviceFee =
-    o.payment_method === "mercadopago" ? mpServiceFee(Number(o.subtotal)) : 0;
+  // Cargo de servicio (8% del subtotal) — en MP va a Piki, en efectivo al
+  // rider. orders.total ya incluye el de efectivo; el de MP se suma al mostrar.
+  const serviceFee = mpServiceFee(Number(o.subtotal));
+  const displayTotal =
+    Number(o.total) +
+    (o.payment_method === "mercadopago" ? serviceFee : 0);
 
   return (
     <div className="space-y-6">
@@ -238,13 +242,9 @@ export default async function AdminPikiOrderDetail(props: {
             value={formatARS(Number(o.delivery_fee))}
           />
           {serviceFee > 0 && (
-            <Row label="Cargo de servicio (4%)" value={formatARS(serviceFee)} />
+            <Row label="Cargo de servicio" value={formatARS(serviceFee)} />
           )}
-          <Row
-            label="Total"
-            bold
-            value={formatARS(Number(o.total) + serviceFee)}
-          />
+          <Row label="Total" bold value={formatARS(displayTotal)} />
         </div>
       </section>
 

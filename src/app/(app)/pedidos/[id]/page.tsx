@@ -246,16 +246,14 @@ export default async function OrderDetailPage(props: {
               }
             />
           )}
-          {order.payment_method === "mercadopago" && (
-            <Row
-              label={
-                <span className="text-on-surface-variant">
-                  Cargo de servicio (4%)
-                </span>
-              }
-              value={formatARS(mpServiceFee(Number(order.subtotal)))}
-            />
-          )}
+          <Row
+            label={
+              <span className="text-on-surface-variant">
+                Cargo de servicio
+              </span>
+            }
+            value={formatARS(mpServiceFee(Number(order.subtotal)))}
+          />
           <Row
             label={
               <span className="flex items-center gap-1.5">
