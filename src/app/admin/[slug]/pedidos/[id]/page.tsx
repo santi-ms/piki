@@ -177,12 +177,10 @@ export default async function AdminOrderDetail(props: {
             }`}
             value={formatARS(Number(order.delivery_fee))}
           />
-          {order.payment_method === "mercadopago" && (
-            <Row
-              label="Cargo de servicio (4%)"
-              value={formatARS(mpServiceFee(Number(order.subtotal)))}
-            />
-          )}
+          <Row
+            label="Cargo de servicio"
+            value={formatARS(mpServiceFee(Number(order.subtotal)))}
+          />
           <Row
             label="Total"
             bold

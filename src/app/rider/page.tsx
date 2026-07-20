@@ -156,7 +156,7 @@ export default async function RiderHome() {
                     {o.business?.name} · {o.business?.street} {o.business?.number ?? ""}
                   </p>
                   <p className="text-body-md font-bold text-primary mt-1">
-                    +{formatARS(Number(o.rider_payout_delivery_fee))}
+                    +{formatARS(Number(o.rider_payout_delivery_fee) + Number(o.cash_service_fee ?? 0))}
                   </p>
                 </Link>
               </li>
@@ -192,7 +192,7 @@ export default async function RiderHome() {
                       Pedido #{o.order_number}
                     </p>
                     <span className="text-headline-md font-bold text-primary">
-                      +{formatARS(Number(o.delivery_fee))}
+                      +{formatARS(Number(o.delivery_fee) + Number(o.cash_service_fee ?? 0))}
                     </span>
                   </div>
                   <div className="space-y-1 text-body-sm">
