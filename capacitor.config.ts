@@ -15,6 +15,15 @@ const config: CapacitorConfig = {
     androidScheme: "https",
   },
   plugins: {
+    // Desactivados: estos plugins interceptan fetch/XHR para manejarlos con
+    // código nativo, usando su propio cajón de cookies en vez del del
+    // WebView. Eso hacía que la cookie de sesión de Supabase (@supabase/ssr)
+    // quedara solo en memoria y se perdiera cada vez que se mataba el
+    // proceso de la app — cualquier cuenta tenía que volver a iniciar sesión
+    // en cada apertura. Sin esto, fetch/XHR usan el WebView normal, que sí
+    // persiste cookies en disco igual que un navegador.
+    CapacitorHttp: { enabled: false },
+    CapacitorCookies: { enabled: false },
     PushNotifications: {
       // Show banner + play sound + update badge when app is in foreground.
       presentationOptions: ["badge", "sound", "alert"],
