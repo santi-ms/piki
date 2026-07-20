@@ -22,7 +22,7 @@ workflows:
         BUNDLE_ID: "ar.piki.app"
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
-      node: 20
+      node: 22
       xcode: latest
     triggering:
       events:
