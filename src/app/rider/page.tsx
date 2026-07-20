@@ -212,12 +212,11 @@ export default async function RiderHome() {
                         <span className="font-semibold">Entregar en</span>
                         <br />
                         <span className="text-on-surface-variant">
-                          {/* Hasta que el rider claimea, solo mostramos el
-                              barrio/zona. Calle/número aparecen recién al
-                              tomar el pedido. Privacidad del cliente. */}
-                          {addr.neighborhood
-                            ? `${addr.neighborhood}`
-                            : "Zona disponible al tomar el pedido"}
+                          {addr.street
+                            ? `${addr.street} ${addr.number ?? ""}${addr.neighborhood ? ` · ${addr.neighborhood}` : ""}`
+                            : addr.neighborhood
+                              ? `${addr.neighborhood}`
+                              : "Dirección disponible al tomar el pedido"}
                         </span>
                       </span>
                     </p>
