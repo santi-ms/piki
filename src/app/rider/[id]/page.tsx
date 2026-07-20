@@ -75,7 +75,7 @@ export default async function RiderOrderDetail(props: {
           <p className="text-body-sm text-on-surface-variant">
             Ganás{" "}
             <span className="text-primary font-bold">
-              {formatARS(Number(order.delivery_fee))}
+              {formatARS(Number(order.rider_payout_delivery_fee))}
             </span>
             {order.distance_km
               ? ` · ${Number(order.distance_km).toFixed(1)} km`
@@ -83,6 +83,13 @@ export default async function RiderOrderDetail(props: {
           </p>
         </div>
       </div>
+
+      {Number(order.delivery_fee) < Number(order.rider_payout_delivery_fee) && (
+        <div className="mb-6 bg-tertiary-container/40 text-on-tertiary-container rounded-2xl px-4 py-3 text-body-sm">
+          🎁 Envío gratis para el cliente hoy — <strong>no le cobres el envío</strong>,
+          Piki te lo paga a vos aparte.
+        </div>
+      )}
 
       {isMine && (
         <RiderActions
@@ -131,10 +138,10 @@ export default async function RiderOrderDetail(props: {
           <MapPin className="size-5 text-secondary" />
           Entregar en
         </h2>
-        {/* Antes de tomar el pedido, solo mostramos el barrio — dirección
-            exacta, referencia, nombre y teléfono del cliente quedan
-            ocultos hasta que el rider lo reclama (mismo criterio que la
-            lista de pedidos disponibles). */}
+        {/* La dirección exacta ya se muestra antes de tomar el pedido (a
+            pedido de los riders, para poder juzgar si les conviene antes de
+            reclamarlo) — referencia, nombre y teléfono del cliente siguen
+            ocultos hasta que el rider lo reclama. */}
         {isMine ? (
           <>
             <p className="text-body-md font-semibold">{addr.label}</p>
@@ -184,9 +191,11 @@ export default async function RiderOrderDetail(props: {
           </>
         ) : (
           <p className="text-body-sm text-on-surface-variant">
-            {addr.neighborhood
-              ? addr.neighborhood
-              : "Zona disponible al tomar el pedido"}
+            {addr.street
+              ? `${addr.street} ${addr.number ?? ""}${addr.neighborhood ? ` · ${addr.neighborhood}` : ""}`
+              : addr.neighborhood
+                ? addr.neighborhood
+                : "Dirección disponible al tomar el pedido"}
           </p>
         )}
       </section>

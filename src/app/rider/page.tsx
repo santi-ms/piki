@@ -156,7 +156,7 @@ export default async function RiderHome() {
                     {o.business?.name} · {o.business?.street} {o.business?.number ?? ""}
                   </p>
                   <p className="text-body-md font-bold text-primary mt-1">
-                    +{formatARS(Number(o.delivery_fee))}
+                    +{formatARS(Number(o.rider_payout_delivery_fee))}
                   </p>
                 </Link>
               </li>
@@ -212,12 +212,11 @@ export default async function RiderHome() {
                         <span className="font-semibold">Entregar en</span>
                         <br />
                         <span className="text-on-surface-variant">
-                          {/* Hasta que el rider claimea, solo mostramos el
-                              barrio/zona. Calle/número aparecen recién al
-                              tomar el pedido. Privacidad del cliente. */}
-                          {addr.neighborhood
-                            ? `${addr.neighborhood}`
-                            : "Zona disponible al tomar el pedido"}
+                          {addr.street
+                            ? `${addr.street} ${addr.number ?? ""}${addr.neighborhood ? ` · ${addr.neighborhood}` : ""}`
+                            : addr.neighborhood
+                              ? `${addr.neighborhood}`
+                              : "Dirección disponible al tomar el pedido"}
                         </span>
                       </span>
                     </p>

@@ -27,7 +27,7 @@ export async function getAvailablePickups(cityId?: string | null) {
   let query = supabase
     .from("orders")
     .select(
-      `id, order_number, status, total, distance_km, delivery_fee,
+      `id, order_number, status, total, distance_km, delivery_fee:rider_payout_delivery_fee,
        created_at, ready_at, is_scheduled, scheduled_for, delivery_address_snapshot,
        business:businesses!inner ( name, slug, street, number, city, phone, city_id )`,
     )
@@ -52,7 +52,7 @@ export async function getMyActiveDeliveries(riderId: string) {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, status, total, distance_km, delivery_fee,
+      `id, order_number, status, total, distance_km, delivery_fee, rider_payout_delivery_fee,
        picked_up_at, created_at,
        business:businesses ( name, slug, street, number )`,
     )
@@ -101,7 +101,7 @@ export async function getMyRiderEarnings(
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, delivery_fee, distance_km, delivered_at,
+      `id, order_number, delivery_fee:rider_payout_delivery_fee, distance_km, delivered_at,
        business:businesses ( name )`,
     )
     .eq("rider_id", riderId)
@@ -223,7 +223,7 @@ export async function getRiderOrder(orderId: string) {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, status, total, delivery_fee, distance_km,
+      `id, order_number, status, total, delivery_fee, rider_payout_delivery_fee, distance_km,
        payment_method, payment_status, customer_notes, cash_change_for,
        created_at, ready_at, picked_up_at, delivered_at,
        rider_arrived_at_business_at,
