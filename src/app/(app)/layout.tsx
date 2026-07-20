@@ -19,7 +19,8 @@ export default async function AppLayout({
     getActiveCitySlug(),
     getCities(),
   ]);
-  const isOwner = role === "business" || role === "admin";
+  const isOwner = role === "business";
+  const isAdmin = role === "admin";
   const isRider = role === "rider";
   const cityName = cities.find((c) => c.slug === citySlug)?.name;
 
@@ -32,7 +33,7 @@ export default async function AppLayout({
       {role === "customer" && (
         <WelcomeScreen userName={user?.user_metadata?.full_name as string | undefined ?? null} />
       )}
-      <SideDrawer isOwner={isOwner} isRider={isRider} cityName={cityName} />
+      <SideDrawer isOwner={isOwner} isAdmin={isAdmin} isRider={isRider} cityName={cityName} />
       <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
         <div className="flex-1">{children}</div>
         <AppFooter />

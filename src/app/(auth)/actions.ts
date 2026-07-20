@@ -61,7 +61,8 @@ export async function loginAction(_prev: unknown, formData: FormData) {
         .maybeSingle();
       role = prof?.role ?? undefined;
     }
-    if (role === "business" || role === "admin") target = "/admin";
+    if (role === "admin") target = "/admin-piki";
+    else if (role === "business") target = "/admin";
     else if (role === "rider") target = "/rider";
     else target = "/inicio";
   }

@@ -14,10 +14,12 @@ const items = [
 
 export function SideDrawer({
   isOwner = false,
+  isAdmin = false,
   isRider = false,
   cityName,
 }: {
   isOwner?: boolean;
+  isAdmin?: boolean;
   isRider?: boolean;
   cityName?: string;
 }) {
@@ -52,6 +54,17 @@ export function SideDrawer({
           );
         })}
       </ul>
+      {isAdmin && (
+        <div className="px-2 mt-2 mb-1">
+          <Link
+            href="/admin-piki"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-body-md font-semibold bg-primary text-on-primary hover:opacity-95"
+          >
+            <Store className="size-5" />
+            Panel de Piki
+          </Link>
+        </div>
+      )}
       {isOwner && (
         <div className="px-2 mt-2 mb-1">
           <Link
