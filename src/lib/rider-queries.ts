@@ -226,7 +226,8 @@ export async function getRiderOrder(orderId: string) {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, status, total, delivery_fee, rider_payout_delivery_fee, cash_service_fee, distance_km,
+      `id, order_number, status, total, delivery_fee, rider_payout_delivery_fee, cash_service_fee,
+       business_payout, distance_km,
        payment_method, payment_status, customer_notes, cash_change_for,
        created_at, ready_at, picked_up_at, delivered_at,
        rider_arrived_at_business_at,
