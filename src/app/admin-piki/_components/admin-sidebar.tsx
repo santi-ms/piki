@@ -19,7 +19,7 @@ import {
   MapPin,
   AlertCircle,
 } from "@/components/icons";
-import { logoutAction } from "@/app/(auth)/actions";
+import { LogoutForm } from "@/components/logout-form";
 
 const NAV_ITEMS = [
   { href: "/admin-piki", label: "Inicio", icon: Home, exact: true },
@@ -136,7 +136,7 @@ export function AdminSidebar() {
             ← Volver a la app
           </Link>
         )}
-        <form action={logoutAction}>
+        <LogoutForm>
           <button
             type="submit"
             title={collapsed ? "Cerrar sesión" : undefined}
@@ -150,7 +150,7 @@ export function AdminSidebar() {
             <LogOut className="size-5 shrink-0" />
             {!collapsed && <span>Cerrar sesión</span>}
           </button>
-        </form>
+        </LogoutForm>
       </div>
     </div>
   );
