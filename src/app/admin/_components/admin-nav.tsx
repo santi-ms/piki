@@ -12,7 +12,7 @@ import {
   Wallet,
   LogOut,
 } from "@/components/icons";
-import { logoutAction } from "@/app/(auth)/actions";
+import { LogoutForm } from "@/components/logout-form";
 import { cn } from "@/lib/utils";
 
 type Business = { id: string; slug: string; name: string };
@@ -45,7 +45,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
             Panel del comercio
           </span>
           {/* Logout — solo visible en mobile en la barra superior */}
-          <form action={logoutAction} className="md:hidden shrink-0">
+          <LogoutForm className="md:hidden shrink-0">
             <button
               type="submit"
               aria-label="Cerrar sesión"
@@ -53,7 +53,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
             >
               <LogOut className="size-4" />
             </button>
-          </form>
+          </LogoutForm>
         </div>
 
         {businesses.length > 0 && (
@@ -117,7 +117,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
               />
             </ul>
             <div className="border-t border-outline-variant/40 py-3 mt-3">
-              <form action={logoutAction}>
+              <LogoutForm>
                 <button
                   type="submit"
                   className="flex items-center gap-2 px-3 py-2 rounded-lg text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface w-full transition-colors"
@@ -125,7 +125,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
                   <LogOut className="size-4" />
                   Cerrar sesión
                 </button>
-              </form>
+              </LogoutForm>
             </div>
           </div>
         )}

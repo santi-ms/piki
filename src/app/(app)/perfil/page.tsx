@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
-import { logoutAction } from "@/app/(auth)/actions";
+import { LogoutForm } from "@/components/logout-form";
 import { PushToggle } from "@/components/push-toggle";
 import { DeleteAccountButton } from "./delete-account-button";
 import {
@@ -186,7 +186,7 @@ export default async function PerfilPage() {
       )}
 
       {/* ── Cerrar sesión ── */}
-      <form action={logoutAction} className="animate-fade-up" style={{ animationDelay: "280ms" }}>
+      <LogoutForm className="animate-fade-up" style={{ animationDelay: "280ms" }}>
         <button
           type="submit"
           className="w-full flex items-center justify-center gap-2 bg-error-container text-on-error-container font-semibold py-3.5 rounded-2xl"
@@ -194,7 +194,7 @@ export default async function PerfilPage() {
           <LogOut className="size-4" />
           Cerrar sesión
         </button>
-      </form>
+      </LogoutForm>
 
       {/* ── Eliminar cuenta ── */}
       <div className="mt-2 animate-fade-up" style={{ animationDelay: "320ms" }}>

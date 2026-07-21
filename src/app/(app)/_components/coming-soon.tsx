@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { logoutAction } from "@/app/(auth)/actions";
+import { LogoutForm } from "@/components/logout-form";
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -92,14 +92,14 @@ export function ComingSoon({
         </div>
 
         {/* Logout */}
-        <form action={logoutAction} className="mt-5">
+        <LogoutForm className="mt-5">
           <button
             type="submit"
             className="text-label-md text-on-surface-variant/50 underline underline-offset-2"
           >
             Cerrar sesión
           </button>
-        </form>
+        </LogoutForm>
       </div>
     </div>
   );
