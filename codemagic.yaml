@@ -59,14 +59,14 @@ workflows:
         script: |
           # Apple exige que cada subida tenga un número de build mayor al
           # anterior ("The bundle version must be higher than the previously
-          # uploaded version"). CM_BUILD_NUMBER es el índice de build propio
-          # de Codemagic (el mismo "Index" que se ve en cada build) — siempre
-          # aumenta solo en cada corrida, así que lo usamos directo en vez de
-          # consultarle a Apple cuál fue el último (get-latest-build-number
-          # fallaba en silencio y nunca incrementaba nada).
-          echo "Número de build: $CM_BUILD_NUMBER"
+          # uploaded version"). Usamos el timestamp actual (siempre creciente,
+          # no depende de ninguna variable específica de Codemagic ni de
+          # consultarle a Apple cuál fue el último — los dos intentos
+          # anteriores fallaron por eso).
+          NEXT_BUILD_NUMBER=$(date +%s)
+          echo "Número de build: $NEXT_BUILD_NUMBER"
           cd "$CM_BUILD_DIR/ios/App"
-          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $CM_BUILD_NUMBER;/g" App.xcodeproj/project.pbxproj
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT_BUILD_NUMBER;/g" App.xcodeproj/project.pbxproj
       - name: Compilar .ipa firmado
         script: |
           # No hay .xcworkspace: el proyecto usa Swift Package Manager (no
