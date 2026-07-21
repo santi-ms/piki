@@ -17,8 +17,9 @@ export default async function AdminPikiLayout({
       {/* Inicia FCM push en la app Android (no-op en navegador) */}
       <CapacitorPushInit />
       <AdminSidebar />
-      {/* pt-14 en mobile para compensar la barra superior fija */}
-      <div className="flex-1 min-w-0 pt-14 md:pt-0">
+      {/* En mobile compensa la barra superior fija (14 + safe-area-inset-top,
+          ver admin-sidebar.tsx) para que el contenido no arranque tapado. */}
+      <div className="flex-1 min-w-0 pt-[calc(3.5rem+env(safe-area-inset-top))] md:pt-0">
         <main className="p-4 md:p-8 max-w-5xl mx-auto">{children}</main>
       </div>
     </div>
