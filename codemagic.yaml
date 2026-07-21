@@ -55,6 +55,17 @@ workflows:
         script: keychain add-certificates
       - name: Configurar firma automática en el proyecto Xcode
         script: xcode-project use-profiles
+      - name: Incrementar el número de build
+        script: |
+          # Apple exige que cada subida tenga un número de build mayor al
+          # anterior ("The bundle version must be higher than the previously
+          # uploaded version") — lo calculamos solo en vez de bumpearlo a
+          # mano en cada push, tomando el último ya subido + 1.
+          LATEST_BUILD_NUMBER=$(app-store-connect get-latest-build-number "$BUNDLE_ID" || echo 0)
+          NEXT_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
+          echo "Número de build: $NEXT_BUILD_NUMBER"
+          cd "$CM_BUILD_DIR/ios/App"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT_BUILD_NUMBER;/g" App.xcodeproj/project.pbxproj
       - name: Compilar .ipa firmado
         script: |
           # No hay .xcworkspace: el proyecto usa Swift Package Manager (no
