@@ -158,17 +158,27 @@ export function AdminSidebar() {
   return (
     <>
       {/* ── MOBILE: barra superior fija ── */}
-      <div className="md:hidden fixed top-0 inset-x-0 z-30 h-14 bg-[#1c1c1c] text-white flex items-center justify-between px-4">
-        <Link href="/admin-piki" className="text-body-md font-black">
-          Piki Admin
-        </Link>
-        <button
-          onClick={() => setMobileOpen(true)}
-          className="text-white/70 hover:text-white"
-          aria-label="Abrir menú"
-        >
-          <HamburgerIcon />
-        </button>
+      {/* El div de afuera cubre hasta el borde real de la pantalla (para que
+          el fondo oscuro tape el notch/isla dinámica) y empuja el contenido
+          hacia abajo con safe-area-inset-top — sin esto, en iPhones con
+          notch el botón de hamburguesa queda debajo del reloj/batería del
+          sistema, imposible de tocar. */}
+      <div
+        className="md:hidden fixed top-0 inset-x-0 z-30 bg-[#1c1c1c]"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
+        <div className="h-14 text-white flex items-center justify-between px-4">
+          <Link href="/admin-piki" className="text-body-md font-black">
+            Piki Admin
+          </Link>
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="text-white/70 hover:text-white"
+            aria-label="Abrir menú"
+          >
+            <HamburgerIcon />
+          </button>
+        </div>
       </div>
 
       {/* ── MOBILE: overlay de fondo ── */}
