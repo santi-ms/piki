@@ -39,7 +39,7 @@ export default async function LiquidacionPage() {
       supabase
         .from("orders")
         .select(
-          "rider_id, delivery_fee, rider_payout_delivery_fee, rider:riders!orders_rider_id_fkey(user_id, profile:profiles!riders_user_id_fkey(full_name))",
+          "rider_id, delivery_fee, rider_payout_delivery_fee, discount, payment_method, rider:riders!orders_rider_id_fkey(user_id, profile:profiles!riders_user_id_fkey(full_name))",
         )
         .eq("status", "delivered")
         .not("rider_id", "is", null)
@@ -51,36 +51,44 @@ export default async function LiquidacionPage() {
   const threshold = Number(settingsRes.data?.value ?? 10000);
   const businesses = businessesRes.data ?? [];
 
-  // Pedidos de hoy donde Piki cubrió el envío (rider_payout_delivery_fee >
-  // delivery_fee) — lo que hay que transferirle a cada rider por su cuenta,
-  // ya que normalmente ese monto se lo cobra en efectivo/transferencia
-  // directo al cliente.
-  const freeDeliveryByRider = new Map<
+  // Pedidos de hoy donde Piki le debe plata al rider, por dos motivos:
+  //  1. Envío gratis: Piki cubrió el envío (rider_payout_delivery_fee >
+  //     delivery_fee), que normalmente el cliente le paga directo al rider.
+  //  2. Descuento en efectivo: el cliente usó un cupón y pagó de menos, pero
+  //     el rider igual le deja al comercio su parte completa — Piki le
+  //     reintegra el descuento para que no ponga plata de su bolsillo.
+  const owedByRider = new Map<
     string,
-    { name: string; owed: number; count: number }
+    { name: string; freeDelivery: number; discount: number; count: number }
   >();
   for (const o of freeDeliveryRes.data ?? []) {
-    const diff = Number(o.rider_payout_delivery_fee ?? 0) - Number(o.delivery_fee ?? 0);
-    if (diff <= 0 || !o.rider_id) continue;
+    if (!o.rider_id) continue;
+    const freeDeliveryDiff =
+      Number(o.rider_payout_delivery_fee ?? 0) - Number(o.delivery_fee ?? 0);
+    const discountReimbursement =
+      o.payment_method === "cash" ? Number(o.discount ?? 0) : 0;
+    if (freeDeliveryDiff <= 0 && discountReimbursement <= 0) continue;
     const riderRow = Array.isArray(o.rider) ? o.rider[0] : o.rider;
     const profile = riderRow
       ? Array.isArray(riderRow.profile)
         ? riderRow.profile[0]
         : riderRow.profile
       : null;
-    const cur = freeDeliveryByRider.get(o.rider_id) ?? {
+    const cur = owedByRider.get(o.rider_id) ?? {
       name: profile?.full_name ?? "Sin nombre",
-      owed: 0,
+      freeDelivery: 0,
+      discount: 0,
       count: 0,
     };
-    cur.owed += diff;
+    cur.freeDelivery += Math.max(0, freeDeliveryDiff);
+    cur.discount += discountReimbursement;
     cur.count += 1;
-    freeDeliveryByRider.set(o.rider_id, cur);
+    owedByRider.set(o.rider_id, cur);
   }
-  const freeDeliveryRows = Array.from(freeDeliveryByRider.values()).sort(
-    (a, b) => b.owed - a.owed,
-  );
-  const freeDeliveryTotal = freeDeliveryRows.reduce((sum, r) => sum + r.owed, 0);
+  const owedRows = Array.from(owedByRider.values())
+    .map((r) => ({ ...r, owed: r.freeDelivery + r.discount }))
+    .sort((a, b) => b.owed - a.owed);
+  const owedTotal = owedRows.reduce((sum, r) => sum + r.owed, 0);
 
   // Combino riders con sus balances. Filtro los que tienen actividad (deuda o
   // depósitos) — los nuevos sin movimientos no son interesantes acá.
@@ -138,28 +146,33 @@ export default async function LiquidacionPage() {
         </p>
       </section>
 
-      {freeDeliveryRows.length > 0 && (
+      {owedRows.length > 0 && (
         <section className="bg-tertiary-container/30 rounded-2xl p-5 shadow-card">
           <p className="text-label-md text-on-tertiary-container uppercase tracking-wide mb-1">
-            Vos le debés a los riders — envío gratis de hoy
+            Vos le debés a los riders — hoy
           </p>
           <p className="text-headline-lg font-bold text-on-tertiary-container">
-            {formatARS(freeDeliveryTotal)}
+            {formatARS(owedTotal)}
           </p>
           <p className="text-body-sm text-on-tertiary-container/80 mt-2 mb-3">
-            El cliente no pagó el envío de estos pedidos (promo a cargo de
-            Piki) — el rider igual entregó y cobra lo mismo de siempre. Se lo
-            tenés que transferir vos aparte.
+            Reintegros que tenés que transferirle a cada rider por tu cuenta:
+            envío gratis (el cliente no lo pagó pero el rider igual cobra) y
+            cupones en efectivo (el cliente pagó de menos pero el rider dejó al
+            comercio su parte completa).
           </p>
           <ul className="divide-y divide-outline-variant/40">
-            {freeDeliveryRows.map((r) => (
+            {owedRows.map((r) => (
               <li key={r.name} className="py-2 flex items-center justify-between gap-3">
-                <span className="text-body-md font-semibold">{r.name}</span>
-                <span className="text-body-sm text-on-tertiary-container/80">
-                  {r.count} {r.count === 1 ? "envío" : "envíos"} ·{" "}
-                  <span className="font-bold text-on-tertiary-container">
-                    {formatARS(r.owed)}
+                <div className="min-w-0">
+                  <span className="text-body-md font-semibold block">{r.name}</span>
+                  <span className="text-label-md text-on-tertiary-container/70">
+                    {r.freeDelivery > 0 ? `Envío ${formatARS(r.freeDelivery)}` : ""}
+                    {r.freeDelivery > 0 && r.discount > 0 ? " · " : ""}
+                    {r.discount > 0 ? `Cupones ${formatARS(r.discount)}` : ""}
                   </span>
+                </div>
+                <span className="font-bold text-on-tertiary-container shrink-0">
+                  {formatARS(r.owed)}
                 </span>
               </li>
             ))}

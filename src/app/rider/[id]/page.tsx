@@ -254,6 +254,16 @@ export default async function RiderOrderDetail(props: {
               la plata al comercio.
             </p>
           )}
+          {Number(order.discount ?? 0) > 0 && (
+            <p className="text-body-sm text-on-surface mt-2 bg-surface-container-lowest rounded-lg px-3 py-2">
+              ⚠️ El cliente usó un cupón de{" "}
+              <strong>{formatARS(Number(order.discount))}</strong>, por eso cobrás
+              menos. Igual dejale al comercio su parte completa
+              ({formatARS(Number(order.business_payout))}) — Piki te reintegra los{" "}
+              {formatARS(Number(order.discount))} aparte para que no pongas plata
+              de tu bolsillo.
+            </p>
+          )}
           <p className="text-label-md text-on-surface-variant mt-2">
             Tu ganancia total y la comisión que le tenés que depositar a Piki
             quedan en &quot;Mis ganancias&quot;.
