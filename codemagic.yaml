@@ -57,8 +57,10 @@ workflows:
         script: xcode-project use-profiles
       - name: Compilar .ipa firmado
         script: |
+          # No hay .xcworkspace: el proyecto usa Swift Package Manager (no
+          # CocoaPods), así que se compila directo desde el .xcodeproj.
           xcode-project build-ipa \
-            --workspace "$CM_BUILD_DIR/ios/App/App.xcworkspace" \
+            --project "$CM_BUILD_DIR/ios/App/App.xcodeproj" \
             --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
