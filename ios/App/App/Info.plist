@@ -47,5 +47,18 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<!-- Requerido por el SDK nativo de Google Sign-In (GIDSignIn): cuando
+	     redirige de vuelta a la app después de elegir la cuenta, iOS usa este
+	     esquema de URL (el Client ID de iOS invertido) para saber qué app
+	     abrir. Sin esto, "Continuar con Google" no vuelve nunca a Piki. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.689446746301-do1699gamep9nn6obfnmfoesqlecglbm</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

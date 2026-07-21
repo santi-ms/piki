@@ -59,6 +59,11 @@ declare global {
 }
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+// Client ID de tipo "iOS" (bundle ID ar.piki.app) — distinto del de Android.
+// El plugin lo necesita para iOS porque ahí usa el SDK nativo de Google
+// Sign-In (GIDSignIn), que valida contra un cliente atado al bundle ID, no
+// a un SHA-1 de firma como Android.
+const IOS_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
 export function GoogleAuthButton({ next }: { next?: string }) {
   const router = useRouter();
@@ -81,7 +86,20 @@ export function GoogleAuthButton({ next }: { next?: string }) {
     const native = Capacitor.isNativePlatform();
     setIsNative(native);
     if (!native || !CLIENT_ID) return;
-    SocialLogin.initialize({ google: { webClientId: CLIENT_ID } })
+    // iOS usa el SDK nativo de Google (GIDSignIn) con su propio Client ID
+    // atado al bundle ID — Android sigue usando Credential Manager con el
+    // webClientId de siempre.
+    const isIOS = Capacitor.getPlatform() === "ios";
+    if (isIOS && !IOS_CLIENT_ID) {
+      console.error(
+        "[google-auth] Falta NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID para iOS.",
+      );
+      return;
+    }
+    const googleConfig = isIOS
+      ? { iOSClientId: IOS_CLIENT_ID!, iOSServerClientId: CLIENT_ID }
+      : { webClientId: CLIENT_ID };
+    SocialLogin.initialize({ google: googleConfig })
       .then(() => setNativeReady(true))
       .catch((err) => {
         console.error("[google-auth] SocialLogin.initialize falló:", err);
