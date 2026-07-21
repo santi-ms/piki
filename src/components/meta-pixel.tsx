@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
+import { Capacitor } from "@capacitor/core";
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
@@ -26,7 +27,12 @@ function PixelRouter() {
 }
 
 export function MetaPixel() {
-  if (!PIXEL_ID) return null;
+  // Apple exige el permiso de App Tracking Transparency (popup del sistema)
+  // antes de usar herramientas de tracking publicitario como el Pixel de
+  // Meta — no lo pedimos, así que lo desactivamos en la app nativa para no
+  // arriesgar un rechazo en la revisión de la App Store. La web sigue
+  // cargándolo normal.
+  if (!PIXEL_ID || Capacitor.isNativePlatform()) return null;
 
   return (
     <>
