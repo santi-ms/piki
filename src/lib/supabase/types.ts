@@ -631,6 +631,8 @@ export type Database = {
       orders: {
         Row: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -647,6 +649,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -671,6 +676,8 @@ export type Database = {
         }
         Insert: {
           accepted_at?: string | null
+          business_coupon_reimbursed_at?: string | null
+          business_coupon_reimbursement?: number
           business_id: string
           business_payout: number
           cancelled_at?: string | null
@@ -687,6 +694,9 @@ export type Database = {
           delivery_fee: number
           discount?: number
           distance_km?: number | null
+          external_delivery?: boolean
+          external_delivery_cost?: number | null
+          external_delivery_note?: string | null
           extra_prep_minutes?: number
           id?: string
           is_scheduled?: boolean
@@ -711,6 +721,8 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          business_coupon_reimbursed_at?: string | null
+          business_coupon_reimbursement?: number
           business_id?: string
           business_payout?: number
           cancelled_at?: string | null
@@ -727,6 +739,9 @@ export type Database = {
           delivery_fee?: number
           discount?: number
           distance_km?: number | null
+          external_delivery?: boolean
+          external_delivery_cost?: number | null
+          external_delivery_note?: string | null
           extra_prep_minutes?: number
           id?: string
           is_scheduled?: boolean
@@ -1698,6 +1713,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -1714,6 +1731,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -1747,6 +1767,8 @@ export type Database = {
         Args: { p_extra_minutes: number; p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -1763,6 +1785,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -1796,6 +1821,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -1812,6 +1839,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -1845,6 +1875,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -1861,6 +1893,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -1894,6 +1929,8 @@ export type Database = {
         Args: { p_order_id: string; p_reason?: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -1910,6 +1947,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -1943,6 +1983,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -1959,6 +2001,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2023,6 +2068,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -2039,6 +2086,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2547,6 +2597,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -2563,6 +2615,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2596,6 +2651,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -2612,6 +2669,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2646,6 +2706,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -2662,6 +2724,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2695,6 +2760,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -2711,6 +2778,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2744,6 +2814,8 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -2760,6 +2832,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2793,6 +2868,8 @@ export type Database = {
         Args: { p_order_id: string; p_reason?: string }
         Returns: {
           accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
           business_id: string
           business_payout: number
           cancelled_at: string | null
@@ -2809,6 +2886,9 @@ export type Database = {
           delivery_fee: number
           discount: number
           distance_km: number | null
+          external_delivery: boolean
+          external_delivery_cost: number | null
+          external_delivery_note: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean

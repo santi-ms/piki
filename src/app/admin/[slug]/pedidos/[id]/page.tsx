@@ -72,6 +72,8 @@ export default async function AdminOrderDetail(props: {
           orderId={order.id}
           createdAt={order.created_at}
           paymentStatus={order.payment_status as string}
+          isScheduled={Boolean(order.is_scheduled)}
+          scheduledFor={order.scheduled_for ?? null}
         />
       ) : null}
 
@@ -181,6 +183,12 @@ export default async function AdminOrderDetail(props: {
             label="Cargo de servicio"
             value={formatARS(mpServiceFee(Number(order.subtotal)))}
           />
+          {Number(order.discount) > 0 ? (
+            <Row
+              label="Descuento (cupón)"
+              value={`- ${formatARS(Number(order.discount))}`}
+            />
+          ) : null}
           <Row
             label="Total"
             bold

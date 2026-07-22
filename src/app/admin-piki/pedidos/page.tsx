@@ -71,7 +71,7 @@ export default async function AdminPikiOrdersPage(props: {
   let query = admin
     .from("orders")
     .select(
-      "id, order_number, status, total, payment_method, payment_status, created_at, business_id, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
+      "id, order_number, status, total, payment_method, payment_status, created_at, business_id, external_delivery, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
     )
     .order("created_at", { ascending: false });
 
@@ -205,7 +205,14 @@ export default async function AdminPikiOrdersPage(props: {
                       </Td>
                       <Td>
                         <Link href={orderHref} className="block hover:underline">
-                          {riderUser?.full_name ?? "—"}
+                          {riderUser?.full_name ??
+                            (o.external_delivery ? (
+                              <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
+                                Externo
+                              </span>
+                            ) : (
+                              "—"
+                            ))}
                         </Link>
                       </Td>
                       <Td>

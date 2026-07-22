@@ -3,6 +3,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS } from "@/lib/utils";
 import { ArrowLeft, Bike, Store } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
+import { MarkCouponReimbursedButton } from "./mark-coupon-reimbursed-button";
 
 export default async function LiquidacionPage() {
   const supabase = getAdminClient();
@@ -16,7 +17,7 @@ export default async function LiquidacionPage() {
   const startOfTodayUTC = new Date(startOfTodayAR.getTime() + 3 * 60 * 60 * 1000);
 
   // Riders con sus saldos y nombres
-  const [balancesRes, ridersRes, settingsRes, businessesRes, freeDeliveryRes] =
+  const [balancesRes, ridersRes, settingsRes, businessesRes, freeDeliveryRes, bizReimbRes] =
     await Promise.all([
       supabase.from("rider_balances").select("rider_id, commission_owed, deposited, balance"),
       supabase
@@ -44,6 +45,19 @@ export default async function LiquidacionPage() {
         .eq("status", "delivered")
         .not("rider_id", "is", null)
         .gte("delivered_at", startOfTodayUTC.toISOString()),
+      // Reintegros de cupón pendientes hacia los comercios (pedidos MP split
+      // donde el cupón superó la comisión de Piki). Solo entregados y sin
+      // marcar como pagados. Sin tope de fecha: es una deuda que se arrastra
+      // hasta que la transferís.
+      supabase
+        .from("orders")
+        .select(
+          "business_id, order_number, business_coupon_reimbursement, delivered_at, business:businesses!orders_business_id_fkey(name, slug)",
+        )
+        .eq("status", "delivered")
+        .gt("business_coupon_reimbursement", 0)
+        .is("business_coupon_reimbursed_at", null)
+        .order("delivered_at", { ascending: true }),
     ]);
 
   const balances = balancesRes.data ?? [];
@@ -89,6 +103,29 @@ export default async function LiquidacionPage() {
     .map((r) => ({ ...r, owed: r.freeDelivery + r.discount }))
     .sort((a, b) => b.owed - a.owed);
   const owedTotal = owedRows.reduce((sum, r) => sum + r.owed, 0);
+
+  // Reintegros de cupón pendientes agrupados por comercio.
+  const bizReimbByBusiness = new Map<
+    string,
+    { name: string; slug: string; amount: number; count: number }
+  >();
+  for (const o of bizReimbRes.data ?? []) {
+    if (!o.business_id) continue;
+    const biz = Array.isArray(o.business) ? o.business[0] : o.business;
+    const cur = bizReimbByBusiness.get(o.business_id) ?? {
+      name: biz?.name ?? "Sin nombre",
+      slug: biz?.slug ?? "",
+      amount: 0,
+      count: 0,
+    };
+    cur.amount += Number(o.business_coupon_reimbursement ?? 0);
+    cur.count += 1;
+    bizReimbByBusiness.set(o.business_id, cur);
+  }
+  const bizReimbRows = Array.from(bizReimbByBusiness.entries())
+    .map(([businessId, r]) => ({ businessId, ...r }))
+    .sort((a, b) => b.amount - a.amount);
+  const bizReimbTotal = bizReimbRows.reduce((sum, r) => sum + r.amount, 0);
 
   // Combino riders con sus balances. Filtro los que tienen actividad (deuda o
   // depósitos) — los nuevos sin movimientos no son interesantes acá.
@@ -174,6 +211,43 @@ export default async function LiquidacionPage() {
                 <span className="font-bold text-on-tertiary-container shrink-0">
                   {formatARS(r.owed)}
                 </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {bizReimbRows.length > 0 && (
+        <section className="bg-primary-container/20 rounded-2xl p-5 shadow-card">
+          <p className="text-label-md text-on-primary-container uppercase tracking-wide mb-1">
+            Vos le debés a los comercios — cupón de bienvenida
+          </p>
+          <p className="text-headline-lg font-bold text-on-primary-container">
+            {formatARS(bizReimbTotal)}
+          </p>
+          <p className="text-body-sm text-on-primary-container/80 mt-2 mb-3">
+            En pedidos con Mercado Pago donde el cupón de bienvenida superó la
+            comisión de Piki, el comercio cobró de menos. Transferile esta
+            diferencia y marcala como pagada.
+          </p>
+          <ul className="divide-y divide-outline-variant/40">
+            {bizReimbRows.map((r) => (
+              <li
+                key={r.businessId}
+                className="py-2 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <span className="text-body-md font-semibold block">{r.name}</span>
+                  <span className="text-label-md text-on-primary-container/70">
+                    {r.count} {r.count === 1 ? "pedido" : "pedidos"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="font-bold text-on-primary-container">
+                    {formatARS(r.amount)}
+                  </span>
+                  <MarkCouponReimbursedButton businessId={r.businessId} />
+                </div>
               </li>
             ))}
           </ul>

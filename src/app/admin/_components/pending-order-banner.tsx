@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertCircle, Check, Loader2, X } from "@/components/icons";
 import { acceptOrderAction, rejectOrderAction } from "../actions";
+import { formatDateTimeAR } from "@/lib/utils";
 
 // Pedidos pending_business get auto-cancelled by pg_cron after 15 minutes
 // (see migration 55). Mirror that window here so the comercio can see how
@@ -24,16 +25,24 @@ export function PendingOrderBanner({
   orderId,
   createdAt,
   paymentStatus,
+  isScheduled = false,
+  scheduledFor = null,
 }: {
   slug: string;
   orderId: string;
   createdAt: string;
   // Los pedidos ya pagados (Mercado Pago) están excluidos del auto-cancel
-  // por pg_cron (ver migración 38) para no retener plata del cliente en
+  // por pg_cron (ver migración 60) para no retener plata del cliente en
   // silencio — mostrarles el countdown de cancelación es engañoso.
   paymentStatus: string;
+  // Los pedidos programados quedan en pending_business hasta scheduled_for y
+  // se cancelan recién ahí (no a los 15 min de created_at), así que el
+  // countdown de 15 min no aplica y mostrarlo asusta al comercio sin motivo.
+  isScheduled?: boolean;
+  scheduledFor?: string | null;
 }) {
-  const autoCancels = paymentStatus !== "paid";
+  // Solo corre el countdown de 15 min para pedidos no pagados y no programados.
+  const autoCancels = paymentStatus !== "paid" && !isScheduled;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [showReject, setShowReject] = useState(false);
@@ -106,6 +115,20 @@ export function PendingOrderBanner({
                   {format(remaining)}
                 </span>
                 {urgent ? " · ¡apurate!" : ""}
+              </p>
+            </>
+          ) : isScheduled ? (
+            <>
+              <p className="text-headline-md font-bold leading-tight">
+                Pedido programado
+              </p>
+              <p className="text-body-md leading-tight mt-1">
+                {scheduledFor
+                  ? `Para ${formatDateTimeAR(scheduledFor, {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })} — confirmalo cuando puedas.`
+                  : "Confirmalo cuando puedas."}
               </p>
             </>
           ) : (

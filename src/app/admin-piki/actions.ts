@@ -234,6 +234,47 @@ export async function resolveRefundFailureAction(orderId: string) {
   return { ok: true } as const;
 }
 
+// El admin transfirió el reintegro del cupón a un comercio y lo marca como
+// pagado — sella business_coupon_reimbursed_at en todos los pedidos
+// entregados y pendientes de ese comercio, sacándolos de la lista en
+// /admin-piki/liquidacion.
+export async function markCouponReimbursedAction(businessId: string) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("orders")
+    .update({ business_coupon_reimbursed_at: new Date().toISOString() })
+    .eq("business_id", businessId)
+    .eq("status", "delivered")
+    .gt("business_coupon_reimbursement", 0)
+    .is("business_coupon_reimbursed_at", null);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/liquidacion");
+  return { ok: true } as const;
+}
+
+// Marca (o desmarca) un pedido como entregado por un servicio externo
+// (rider tercerizado), con nota y costo opcionales.
+export async function setExternalDeliveryAction(
+  orderId: string,
+  data: { external: boolean; note?: string; cost?: number | null },
+) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("orders")
+    .update({
+      external_delivery: data.external,
+      external_delivery_note: data.external ? (data.note?.trim() || null) : null,
+      external_delivery_cost: data.external ? (data.cost ?? null) : null,
+    })
+    .eq("id", orderId);
+  if (error) return { error: error.message };
+  revalidatePath(`/admin-piki/pedidos/${orderId}`);
+  revalidatePath("/admin-piki/pedidos");
+  return { ok: true } as const;
+}
+
 export async function deleteBusinessAction(businessId: string) {
   await assertAdmin();
   const supabase = getAdminClient();
