@@ -323,23 +323,31 @@ export async function notifyRidersNewPickup(orderId: string) {
     if (biz?.city_id) ridersQuery = ridersQuery.eq("city_id", biz.city_id);
     const ridersRes = await ridersQuery;
     if (ridersRes.error) return;
-    if (!ridersRes.data || ridersRes.data.length === 0) {
-      // No hay riders online para este pedido. En vez de cortar en silencio,
-      // avisamos a los admins de Piki para que coordinen una entrega externa
-      // (y la marquen con el toggle de entrega externa en el panel).
-      await notifyAdminsNoRider(orderId, {
-        orderNumber: Number(orderRes.data.order_number),
-        businessName: biz?.name ?? "Un comercio",
-      });
-      return;
-    }
+    const onlineRiders = ridersRes.data?.length ?? 0;
 
     const fee = Number(orderRes.data.delivery_fee);
     const km = orderRes.data.distance_km
       ? Number(orderRes.data.distance_km).toFixed(1)
       : null;
+
+    // Avisamos al admin de TODOS los pedidos que entran al pool (haya o no
+    // riders online) por Telegram, para tener visibilidad total. El mensaje
+    // aclara si hay que coordinar una entrega externa. El push al admin queda
+    // reservado para el caso crítico sin riders (dentro de notifyAdminOrder).
+    await notifyAdminOrder(orderId, {
+      orderNumber: Number(orderRes.data.order_number),
+      businessName: biz?.name ?? "Un comercio",
+      onlineRiders,
+      deliveryFee: fee,
+      km,
+    });
+
+    // Sin riders online no hay a quién pushearle el pickup; ya avisamos al
+    // admin arriba para que coordine una entrega externa.
+    if (onlineRiders === 0) return;
+
     await sendPushToUsers(
-      ridersRes.data.map((r) => r.user_id),
+      (ridersRes.data ?? []).map((r) => r.user_id),
       {
         title: `Nuevo pedido disponible`,
         body: `${biz?.name ?? "Un comercio"}${km ? ` · ${km} km` : ""} — ganás ${formatARS(fee)}`,
@@ -353,43 +361,60 @@ export async function notifyRidersNewPickup(orderId: string) {
   }
 }
 
-// Avisar a los admins de Piki que un pedido entró al pool sin riders online,
-// para que coordinen una entrega externa y la marquen con el toggle de entrega
-// externa en el panel. Best-effort; el push depende de que el admin tenga
-// permiso de notificaciones. Igual el pedido aparece en vivo en /admin-piki/
-// pedidos (realtime).
-async function notifyAdminsNoRider(
+// Avisar al admin de Piki de un pedido que entró al pool de riders, para tener
+// visibilidad de todos los pedidos. Telegram siempre (canal principal,
+// instantáneo, no depende de permisos del navegador); el mensaje aclara si hay
+// que coordinar una entrega externa (0 riders online) o si ya se les avisó a
+// los riders. El push al admin se manda SOLO en el caso crítico sin riders,
+// para no saturar. Best-effort; igual el pedido aparece en vivo en
+// /admin-piki/pedidos (realtime).
+async function notifyAdminOrder(
   orderId: string,
-  input: { orderNumber: number; businessName: string },
+  input: {
+    orderNumber: number;
+    businessName: string;
+    onlineRiders: number;
+    deliveryFee: number;
+    km: string | null;
+  },
 ) {
-  const admin = getAdminClient();
-  const { data: admins } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("role", "admin");
-  const adminIds = (admins ?? []).map((a) => a.id);
-
-  // Telegram como canal principal (instantáneo y confiable) + push como
-  // respaldo. Van en paralelo y ninguno traba al otro. El Telegram no depende
-  // de que el admin tenga permiso de notificaciones en el navegador.
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
   const orderUrl = `${siteUrl}/admin-piki/pedidos/${orderId}`;
-  await Promise.allSettled([
-    sendTelegramToAdmin(
-      `🛵 <b>Pedido #${input.orderNumber} sin rider</b>\n` +
-        `${escapeHtml(input.businessName)} no tiene repartidores online.\n` +
-        `Coordiná una entrega externa 👉 <a href="${orderUrl}">ver pedido</a>`,
-    ),
-    adminIds.length > 0
-      ? sendPushToUsers(adminIds, {
+  const noRider = input.onlineRiders === 0;
+  const bizLine = `${escapeHtml(input.businessName)}${input.km ? ` · ${input.km} km` : ""} · envío ${formatARS(input.deliveryFee)}`;
+
+  const text = noRider
+    ? `⚠️ <b>Pedido #${input.orderNumber} sin rider</b>\n` +
+      `${bizLine}\n` +
+      `No hay repartidores online — coordiná una entrega externa 👉 <a href="${orderUrl}">ver pedido</a>`
+    : `🛵 <b>Pedido #${input.orderNumber} listo para entregar</b>\n` +
+      `${bizLine}\n` +
+      `${input.onlineRiders} rider(s) online, ya se les avisó 👉 <a href="${orderUrl}">ver pedido</a>`;
+
+  const tasks: Promise<unknown>[] = [sendTelegramToAdmin(text)];
+
+  // Push al admin sólo cuando no hay riders (caso crítico que requiere acción).
+  if (noRider) {
+    const admin = getAdminClient();
+    const { data: admins } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("role", "admin");
+    const adminIds = (admins ?? []).map((a) => a.id);
+    if (adminIds.length > 0) {
+      tasks.push(
+        sendPushToUsers(adminIds, {
           title: `Pedido #${input.orderNumber} sin rider`,
           body: `${input.businessName} no tiene repartidores online. Coordiná una entrega externa.`,
           url: `/admin-piki/pedidos/${orderId}`,
           tag: `no-rider:${orderId}`,
           requireInteraction: true,
-        })
-      : Promise.resolve(),
-  ]);
+        }),
+      );
+    }
+  }
+
+  await Promise.allSettled(tasks);
 }
 
 // Escape mínimo para el parse_mode HTML de Telegram (nombres de comercio con
