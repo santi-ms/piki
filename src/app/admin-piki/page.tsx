@@ -278,6 +278,12 @@ function DocPreview({ label, url }: { label: string; url: string }) {
             alt={label}
             fill
             sizes="200px"
+            // URL firmada de Supabase (privada, con ?token=...). En esta
+            // versión de Next el optimizador rechaza con 400 cualquier
+            // remotePattern que reciba query string, así que la imagen queda
+            // en blanco. Servimos el original directo (el doc recomienda
+            // unoptimized justo para imágenes con auth).
+            unoptimized
             className="object-cover group-hover:opacity-90 transition-opacity"
           />
         </div>
