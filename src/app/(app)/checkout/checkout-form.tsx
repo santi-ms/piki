@@ -64,6 +64,9 @@ type SavedAddress = {
   neighborhood: string | null;
   reference: string | null;
   is_default: boolean;
+  // Direcciones viejas guardadas con el pin en el centro (sin ubicación real).
+  // create_order las rechaza; las frenamos acá antes de confirmar.
+  at_center?: boolean;
 };
 
 type Props = {
@@ -579,11 +582,20 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
     addressMode === "new"
       ? na.street.trim().length > 0 && !usingDefaultCoords
       : true;
+  // Dirección guardada elegida que quedó con el pin en el centro: create_order
+  // la va a rechazar, así que la frenamos acá y le decimos al cliente cómo
+  // arreglarla, en vez de dejarlo confirmar y comerse el error.
+  const selectedSaved =
+    addressMode === "saved"
+      ? addresses.find((a) => a.id === savedId) ?? null
+      : null;
+  const savedAtCenter = Boolean(selectedSaved?.at_center);
   const quoteReady = quote.status === "ok";
   // El rider necesita poder contactar al cliente si no encuentra la
   // dirección — muchas cuentas nunca cargaron teléfono al registrarse.
   const phoneValid = phone.trim().length >= 6;
-  const canSubmit = !pending && newAddressValid && phoneValid && quoteReady;
+  const canSubmit =
+    !pending && newAddressValid && !savedAtCenter && phoneValid && quoteReady;
 
   const etaMinutes =
     quote.status === "ok"
@@ -683,6 +695,16 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
                     {a.reference && (
                       <p className="text-label-md text-on-surface-variant mt-1">
                         {a.reference}
+                      </p>
+                    )}
+                    {a.at_center && (
+                      <p className="text-label-md text-on-error-container bg-error-container/60 rounded-lg px-2 py-1 mt-1.5">
+                        ⚠️ Sin ubicación marcada. No podés pedir a esta dirección
+                        — editala en{" "}
+                        <Link href="/perfil/direcciones" className="underline font-semibold">
+                          Mis direcciones
+                        </Link>{" "}
+                        (borrala y agregala marcando el punto).
                       </p>
                     )}
                   </div>
@@ -1123,6 +1145,10 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
             if (!canSubmit) {
               if (!phoneValid) {
                 toast.error("Ingresá un teléfono de contacto para continuar.");
+              } else if (savedAtCenter) {
+                toast.error(
+                  "Esa dirección no tiene ubicación marcada. Editala en Mis direcciones antes de pedir.",
+                );
               } else if (addressMode === "new" && !na.street.trim()) {
                 toast.error("Ingresá tu dirección para continuar.");
               } else if (addressMode === "new" && usingDefaultCoords) {
@@ -1148,11 +1174,13 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
           ) : !canSubmit ? (
             !phoneValid
               ? "Ingresá tu teléfono"
-              : addressMode === "new" && usingDefaultCoords
-                ? "Marcá tu ubicación en el mapa"
-                : quote.status === "loading"
-                  ? "Calculando envío…"
-                  : "Ingresá tu dirección"
+              : savedAtCenter
+                ? "Elegí otra dirección"
+                : addressMode === "new" && usingDefaultCoords
+                  ? "Marcá tu ubicación en el mapa"
+                  : quote.status === "loading"
+                    ? "Calculando envío…"
+                    : "Ingresá tu dirección"
           ) : (
             "Confirmar pedido"
           )}

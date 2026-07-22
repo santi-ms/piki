@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { toast } from "sonner";
-import { MapPin, Star, Trash2 } from "@/components/icons";
+import { MapPin, Star, Trash2, AlertCircle } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
 import {
   deleteAddressAction,
@@ -18,6 +18,7 @@ type Address = {
   neighborhood: string | null;
   reference: string | null;
   is_default: boolean;
+  at_center?: boolean;
 };
 
 export function AddressList({ addresses }: { addresses: Address[] }) {
@@ -63,6 +64,16 @@ export function AddressList({ addresses }: { addresses: Address[] }) {
                 <p className="text-label-md text-on-surface-variant italic">
                   Ref: {a.reference}
                 </p>
+              )}
+              {a.at_center && (
+                <div className="mt-2 flex items-start gap-2 bg-error-container/60 rounded-lg px-3 py-2">
+                  <AlertCircle className="size-4 text-on-error-container shrink-0 mt-0.5" />
+                  <p className="text-label-md text-on-error-container">
+                    Esta dirección no tiene la ubicación marcada en el mapa, así
+                    que no vas a poder usarla para pedir. Eliminala y agregala de
+                    nuevo marcando el punto exacto.
+                  </p>
+                </div>
               )}
             </div>
             <div className="flex flex-col items-end gap-1">

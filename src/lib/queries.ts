@@ -193,14 +193,11 @@ export async function getMyAddresses() {
   const user = await getCurrentUser();
   if (!user) return [];
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("addresses")
-    .select(
-      "id, label, street, number, apartment, neighborhood, reference, is_default",
-    )
-    .eq("user_id", user.id)
-    .order("is_default", { ascending: false })
-    .order("created_at", { ascending: true });
+  // Vía RPC (no select directo) para traer el flag at_center: marca las
+  // direcciones cuyo pin quedó en el centro (sin ubicación real), mismo
+  // criterio que el guard de create_order. Lo usan "Mis direcciones" (aviso)
+  // y el checkout (frenar antes de confirmar).
+  const { data, error } = await supabase.rpc("my_addresses");
   if (error) throw error;
   return data ?? [];
 }
