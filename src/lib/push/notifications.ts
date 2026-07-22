@@ -321,8 +321,17 @@ export async function notifyRidersNewPickup(orderId: string) {
       .eq("availability", "online");
     if (biz?.city_id) ridersQuery = ridersQuery.eq("city_id", biz.city_id);
     const ridersRes = await ridersQuery;
-    if (ridersRes.error || !ridersRes.data || ridersRes.data.length === 0)
+    if (ridersRes.error) return;
+    if (!ridersRes.data || ridersRes.data.length === 0) {
+      // No hay riders online para este pedido. En vez de cortar en silencio,
+      // avisamos a los admins de Piki para que coordinen una entrega externa
+      // (y la marquen con el toggle de entrega externa en el panel).
+      await notifyAdminsNoRider(orderId, {
+        orderNumber: Number(orderRes.data.order_number),
+        businessName: biz?.name ?? "Un comercio",
+      });
       return;
+    }
 
     const fee = Number(orderRes.data.delivery_fee);
     const km = orderRes.data.distance_km
@@ -341,6 +350,31 @@ export async function notifyRidersNewPickup(orderId: string) {
   } catch (err) {
     console.error("notifyRidersNewPickup failed", err);
   }
+}
+
+// Avisar a los admins de Piki que un pedido entró al pool sin riders online,
+// para que coordinen una entrega externa y la marquen con el toggle de entrega
+// externa en el panel. Best-effort; el push depende de que el admin tenga
+// permiso de notificaciones. Igual el pedido aparece en vivo en /admin-piki/
+// pedidos (realtime).
+async function notifyAdminsNoRider(
+  orderId: string,
+  input: { orderNumber: number; businessName: string },
+) {
+  const admin = getAdminClient();
+  const { data: admins } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("role", "admin");
+  const adminIds = (admins ?? []).map((a) => a.id);
+  if (adminIds.length === 0) return;
+  await sendPushToUsers(adminIds, {
+    title: `Pedido #${input.orderNumber} sin rider`,
+    body: `${input.businessName} no tiene repartidores online. Coordiná una entrega externa.`,
+    url: `/admin-piki/pedidos/${orderId}`,
+    tag: `no-rider:${orderId}`,
+    requireInteraction: true,
+  });
 }
 
 function formatARS(n: number): string {
