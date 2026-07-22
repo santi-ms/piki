@@ -19,6 +19,7 @@ export function OrdersWatcher({
     const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
     let ch: ReturnType<typeof supabase.channel> | null = null;
     let cancelled = false;
     const requestRefresh = () => {
@@ -61,11 +62,20 @@ export function OrdersWatcher({
       if (document.visibilityState === "visible") requestRefresh();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // Red de seguridad: si el canal se muere en silencio (sin emitir error) con
+    // la pestaña siempre en primer plano —caso típico de un comercio con el
+    // panel abierto todo el día— nada lo despertaría. Un refresh periódico
+    // garantiza que un pedido nuevo aparezca en <45s aunque el realtime falle.
+    // Solo con la pestaña visible, para no re-fetchear en segundo plano.
+    pollTimer = setInterval(() => {
+      if (document.visibilityState === "visible") requestRefresh();
+    }, 45000);
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisible);
       if (timer) clearTimeout(timer);
       if (retryTimer) clearTimeout(retryTimer);
+      if (pollTimer) clearInterval(pollTimer);
       if (ch) supabase.removeChannel(ch);
     };
   }, [channel, filter, router]);
