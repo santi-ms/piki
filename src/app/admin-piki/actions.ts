@@ -10,6 +10,8 @@ import {
   riderApprovedEmail,
   riderRejectedEmail,
 } from "@/lib/email/templates";
+import { notifyCustomer, notifyRidersNewPickup } from "@/lib/push/notifications";
+import { refundOrderIfPaid } from "@/lib/orders/refund";
 import type { Database } from "@/lib/supabase/types";
 
 type BizStatus = Database["public"]["Enums"]["business_status"];
@@ -326,4 +328,89 @@ export async function setRiderStatusAction(id: string, status: RiderStatus) {
 
   revalidatePath("/admin-piki");
   return { ok: true } as const;
+}
+
+// ── Gestión de pedidos por el comercio, desde el panel admin ──────────────
+// Piki (admin) a veces tiene que aceptar/gestionar un pedido por un comercio
+// que no está mirando su panel. Los RPCs business_* no chequean dueño (sólo
+// estado) y como admin (service role) tenemos permiso, así que reusamos los
+// mismos que usa el comercio y replicamos sus notificaciones. Se revalida el
+// panel admin en vez del panel del comercio.
+type OrderActionResult = { ok: true } | { error: string };
+
+async function adminOrderRpc(
+  fn:
+    | "business_accept_order"
+    | "business_reject_order"
+    | "business_mark_ready"
+    | "business_mark_delivered",
+  orderId: string,
+  extra?: Record<string, unknown>,
+): Promise<OrderActionResult> {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { data: order, error } = await supabase.rpc(
+    fn,
+    { p_order_id: orderId, ...(extra ?? {}) } as never,
+  );
+  if (error) return { error: error.message };
+  if (fn === "business_reject_order" && order) {
+    try {
+      await refundOrderIfPaid(order as never);
+    } catch (err) {
+      console.error("[adminRejectOrder] refund:", err);
+    }
+  }
+  revalidatePath("/admin-piki/pedidos");
+  revalidatePath(`/admin-piki/pedidos/${orderId}`);
+  return { ok: true };
+}
+
+export async function adminAcceptOrderAction(
+  orderId: string,
+): Promise<OrderActionResult> {
+  const r = await adminOrderRpc("business_accept_order", orderId);
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "accepted"); }
+    catch (err) { console.error("[adminAccept] notifyCustomer:", err); }
+    try { await notifyRidersNewPickup(orderId); }
+    catch (err) { console.error("[adminAccept] notifyRiders:", err); }
+  }
+  return r;
+}
+
+export async function adminRejectOrderAction(
+  orderId: string,
+  reason?: string,
+): Promise<OrderActionResult> {
+  const r = await adminOrderRpc("business_reject_order", orderId, {
+    p_reason: reason ?? null,
+  });
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "rejected"); }
+    catch (err) { console.error("[adminReject] notifyCustomer:", err); }
+  }
+  return r;
+}
+
+export async function adminMarkReadyAction(
+  orderId: string,
+): Promise<OrderActionResult> {
+  const r = await adminOrderRpc("business_mark_ready", orderId);
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "ready"); }
+    catch (err) { console.error("[adminMarkReady] notifyCustomer:", err); }
+  }
+  return r;
+}
+
+export async function adminMarkDeliveredAction(
+  orderId: string,
+): Promise<OrderActionResult> {
+  const r = await adminOrderRpc("business_mark_delivered", orderId);
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "delivered"); }
+    catch (err) { console.error("[adminMarkDelivered] notifyCustomer:", err); }
+  }
+  return r;
 }
