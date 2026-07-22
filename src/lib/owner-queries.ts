@@ -178,7 +178,7 @@ export async function getBusinessOrderById(
       `id, order_number, status, payment_method, payment_status,
        subtotal, delivery_fee, total, business_payout, distance_km, created_at,
        accepted_at, ready_at, delivered_at, cancelled_at,
-       is_scheduled, scheduled_for, rider_id,
+       is_scheduled, scheduled_for, rider_id, discount,
        customer_notes, cash_change_for, rejection_reason,
        delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),

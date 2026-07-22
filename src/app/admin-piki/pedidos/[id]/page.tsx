@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
+import { ExternalDeliveryToggle } from "./external-delivery-toggle";
 
 const STATUS_LABEL: Record<string, string> = {
   pending_payment: "Pago pendiente",
@@ -62,6 +63,7 @@ export default async function AdminPikiOrderDetail(props: {
        customer_notes, cash_change_for, delivery_address_snapshot,
        mercadopago_payment_id, mp_preference_id,
        refund_failed_at, refund_failure_reason,
+       external_delivery, external_delivery_note, external_delivery_cost,
        customer:profiles!orders_customer_id_fkey(id, full_name, phone),
        business:businesses(id, name, slug, phone),
        rider:riders(id, vehicle_type, vehicle_plate, rating_avg,
@@ -191,11 +193,25 @@ export default async function AdminPikiOrderDetail(props: {
                   .join(" · ")}
               </p>
             </>
+          ) : o.external_delivery ? (
+            <p className="text-body-sm text-on-surface-variant">
+              Sin rider de la app — entrega tercerizada.
+            </p>
           ) : (
             <p className="text-body-sm text-on-surface-variant">
               Todavía no se asignó ningún rider.
             </p>
           )}
+          <ExternalDeliveryToggle
+            orderId={o.id}
+            initialExternal={Boolean(o.external_delivery)}
+            initialNote={o.external_delivery_note ?? null}
+            initialCost={
+              o.external_delivery_cost != null
+                ? Number(o.external_delivery_cost)
+                : null
+            }
+          />
         </section>
 
         {/* Pago */}
