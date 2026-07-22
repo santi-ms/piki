@@ -27,6 +27,16 @@ const CSP = [
 
 const nextConfig: NextConfig = {
   images: {
+    // Servimos las imágenes directo desde su origen (CDN de Supabase, que ya
+    // las cachea con cacheControl) en vez de pasarlas por el optimizador de
+    // Vercel. Ese optimizador tiene una cuota mensual de imágenes-fuente; al
+    // superarla devuelve 402 (Payment Required) y CUALQUIER imagen nueva sale
+    // rota — portadas, logos y fotos de productos de comercios recién sumados.
+    // Con un marketplace que agrega imágenes nuevas todo el tiempo, la cuota se
+    // agota siempre, así que la arquitectura correcta es no depender de él.
+    // Contrapartida: no hay resize/webp automático, por eso conviene comprimir
+    // en el cliente al subir (ver ImageUploader).
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
