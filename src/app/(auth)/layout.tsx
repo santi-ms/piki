@@ -8,7 +8,7 @@ export default function AuthLayout({
   return (
     <div className="min-h-dvh flex flex-col bg-background">
       {/* Header naranja igual al app */}
-      <header className="bg-primary px-5 py-4">
+      <header className="bg-primary px-5 pb-4 pt-safe-4">
         <Link
           href="/"
           className="text-headline-lg text-on-primary font-black tracking-tight"

@@ -114,7 +114,7 @@ export default async function BusinessPage(props: {
         {/* Back button */}
         <Link
           href="/inicio"
-          className="absolute top-4 left-4 size-10 rounded-full bg-black/40 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white shadow-lg hover:bg-black/60 transition-colors"
+          className="absolute top-safe-4 left-4 size-10 rounded-full bg-black/40 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white shadow-lg hover:bg-black/60 transition-colors"
           aria-label="Volver"
         >
           <ArrowLeft className="size-5" />
@@ -122,7 +122,7 @@ export default async function BusinessPage(props: {
 
         {/* Favorite */}
         {user && (
-          <div className="absolute top-4 right-4">
+          <div className="absolute top-safe-4 right-4">
             <FavoriteButton businessId={business.id} initial={isFavorite} />
           </div>
         )}

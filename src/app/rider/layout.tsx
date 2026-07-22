@@ -18,7 +18,7 @@ export default async function RiderLayout({
       {/* Inicia FCM push en la app Android (no-op en navegador) */}
       <CapacitorPushInit />
       <RiderPresenceHeartbeat />
-      <header className="sticky top-0 z-30 bg-surface-container-low border-b border-outline-variant/40 px-4 md:px-8 py-3 flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-surface-container-low border-b border-outline-variant/40 px-4 md:px-8 pb-3 pt-safe-3 flex items-center justify-between">
         <Link
           href="/"
           className="flex items-center gap-1 text-primary font-black"

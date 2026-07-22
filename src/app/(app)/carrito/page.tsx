@@ -35,7 +35,7 @@ export default function CartPage() {
   /* ── Skeleton mientras hidrata ── */
   if (!hydrated) {
     return (
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-32">
+      <div className="max-w-2xl mx-auto px-4 pt-safe-6 pb-32">
         <div className="flex items-center gap-3 mb-6">
           <div className="size-10 rounded-full bg-surface-container-high animate-shimmer" />
           <div className="h-6 w-32 rounded-lg bg-surface-container-high animate-shimmer" />
@@ -84,7 +84,7 @@ export default function CartPage() {
   return (
     <>
       {/* Contenido scrolleable */}
-      <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-40">
+      <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-40">
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-5 animate-fade-up">

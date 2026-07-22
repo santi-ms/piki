@@ -59,7 +59,7 @@ export default async function PerfilPage() {
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
 
   return (
-    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-10">
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
 
       {/* ── Avatar card ── */}
       <div className="animate-slide-up bg-surface-container-lowest rounded-3xl shadow-card overflow-hidden mb-4">

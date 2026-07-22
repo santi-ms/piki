@@ -427,7 +427,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
 
   if (!hydrated) {
     return (
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-28 space-y-4">
+      <div className="max-w-2xl mx-auto px-4 pt-safe-6 pb-28 space-y-4">
         <div className="flex items-center gap-3 mb-6">
           <div className="size-10 rounded-full bg-surface-container-high animate-shimmer shrink-0" />
           <div className="h-6 w-44 rounded-lg bg-surface-container-high animate-shimmer" />
@@ -594,7 +594,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
 
   return (
     <>
-    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-44 md:pb-32">
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-44 md:pb-32">
       <div className="flex items-center gap-3 mb-5 animate-fade-up">
         <Link
           href="/carrito"
