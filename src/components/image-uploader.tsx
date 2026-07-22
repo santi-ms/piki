@@ -6,6 +6,51 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2, X } from "@/components/icons";
 
+// Redimensiona y comprime en el cliente antes de subir. Ya no usamos el
+// optimizador de Vercel (se agotaba su cuota y devolvía 402), así que las
+// imágenes se sirven tal cual desde el CDN de Supabase — conviene que salgan
+// livianas de acá. Exportamos a WebP (buena compresión + preserva la
+// transparencia de los logos). Si el navegador no puede decodificarla o el
+// resultado no pesa menos, subimos el original sin romper nada.
+async function compressImage(file: File): Promise<File> {
+  // GIF (posible animación) y SVG (vectorial) se dejan intactos.
+  if (
+    !file.type.startsWith("image/") ||
+    file.type === "image/gif" ||
+    file.type === "image/svg+xml"
+  ) {
+    return file;
+  }
+  const MAX_DIM = 1600;
+  const QUALITY = 0.82;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    return file;
+  }
+  try {
+    const scale = Math.min(1, MAX_DIM / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((res) =>
+      canvas.toBlob(res, "image/webp", QUALITY),
+    );
+    // Si no logramos comprimir o el resultado no es más liviano, original.
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
+    return new File([blob], name, { type: "image/webp" });
+  } finally {
+    bitmap.close?.();
+  }
+}
+
 async function toJpegIfHeic(file: File): Promise<File> {
   const isHeic =
     file.type === "image/heic" ||
@@ -60,6 +105,8 @@ export function ImageUploader({
     try {
       // Convierte HEIC/HEIF (iPhone) a JPEG automáticamente antes de subir.
       file = await toJpegIfHeic(file);
+      // Redimensiona + comprime para no subir (ni servir) imágenes pesadas.
+      file = await compressImage(file);
       const supabase = createClient();
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
       const path = `${folder}/${crypto.randomUUID()}.${ext}`;
