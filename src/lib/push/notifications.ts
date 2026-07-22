@@ -1,6 +1,7 @@
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser, sendPushToUsers } from "./server";
+import { sendTelegramToAdmin } from "@/lib/telegram/notify";
 
 type OrderEvent =
   | "accepted"
@@ -367,14 +368,34 @@ async function notifyAdminsNoRider(
     .select("id")
     .eq("role", "admin");
   const adminIds = (admins ?? []).map((a) => a.id);
-  if (adminIds.length === 0) return;
-  await sendPushToUsers(adminIds, {
-    title: `Pedido #${input.orderNumber} sin rider`,
-    body: `${input.businessName} no tiene repartidores online. Coordiná una entrega externa.`,
-    url: `/admin-piki/pedidos/${orderId}`,
-    tag: `no-rider:${orderId}`,
-    requireInteraction: true,
-  });
+
+  // Telegram como canal principal (instantáneo y confiable) + push como
+  // respaldo. Van en paralelo y ninguno traba al otro. El Telegram no depende
+  // de que el admin tenga permiso de notificaciones en el navegador.
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
+  const orderUrl = `${siteUrl}/admin-piki/pedidos/${orderId}`;
+  await Promise.allSettled([
+    sendTelegramToAdmin(
+      `🛵 <b>Pedido #${input.orderNumber} sin rider</b>\n` +
+        `${escapeHtml(input.businessName)} no tiene repartidores online.\n` +
+        `Coordiná una entrega externa 👉 <a href="${orderUrl}">ver pedido</a>`,
+    ),
+    adminIds.length > 0
+      ? sendPushToUsers(adminIds, {
+          title: `Pedido #${input.orderNumber} sin rider`,
+          body: `${input.businessName} no tiene repartidores online. Coordiná una entrega externa.`,
+          url: `/admin-piki/pedidos/${orderId}`,
+          tag: `no-rider:${orderId}`,
+          requireInteraction: true,
+        })
+      : Promise.resolve(),
+  ]);
+}
+
+// Escape mínimo para el parse_mode HTML de Telegram (nombres de comercio con
+// &, <, > romperían el markup).
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function formatARS(n: number): string {
