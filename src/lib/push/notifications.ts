@@ -121,7 +121,11 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
     const { data, error } = await admin
       .from("orders")
       .select(
-        "order_number, total, payment_method, business:businesses(slug, owner_id, name, phone)",
+        `order_number, total, subtotal, delivery_fee, payment_method,
+         cash_change_for, customer_notes, delivery_address_snapshot,
+         customer:profiles!orders_customer_id_fkey(full_name, phone),
+         business:businesses(slug, owner_id, name, phone, street, number, neighborhood, city),
+         items:order_items(product_name, quantity, subtotal)`,
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -130,10 +134,14 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
       ? data.business[0]
       : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
+    const customer = Array.isArray(data.customer)
+      ? data.customer[0]
+      : data.customer;
     const adminUrl = `/admin/${biz.slug}/pedidos/${orderId}`;
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
     const pikiAdminUrl = `${siteUrl}/admin-piki/pedidos/${orderId}`;
     const pago = data.payment_method === "cash" ? "Efectivo" : "Mercado Pago";
+
     await Promise.allSettled([
       sendPushToUser(biz.owner_id, {
         title: `Nuevo pedido #${data.order_number}`,
@@ -148,12 +156,38 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
         total: Number(data.total),
         adminUrl,
       }),
-      // Aviso al admin de Piki apenas entra el pedido, para poder aceptarlo por
-      // el comercio si no está mirando su panel. Telegram (instantáneo).
+      // Aviso al admin de Piki apenas entra el pedido, con TODO el detalle
+      // (comercio + su tel/dirección, cliente + su tel/dirección, items y
+      // montos) para poder gestionarlo sin abrir el panel. Telegram.
       sendTelegramToAdmin(
-        `🛎️ <b>Nuevo pedido #${data.order_number}</b>\n` +
-          `${escapeHtml(biz.name)} · ${formatARS(Number(data.total))} · ${pago}\n` +
-          `👉 <a href="${pikiAdminUrl}">ver pedido</a>`,
+        buildNewOrderTelegram({
+          orderNumber: Number(data.order_number),
+          pago,
+          cashChangeFor:
+            data.cash_change_for != null ? Number(data.cash_change_for) : null,
+          subtotal: Number(data.subtotal),
+          deliveryFee: Number(data.delivery_fee),
+          total: Number(data.total),
+          customerNotes: data.customer_notes ?? null,
+          customerName: customer?.full_name ?? "Cliente",
+          customerPhone: customer?.phone ?? null,
+          deliveryAddress: (data.delivery_address_snapshot ?? {}) as Record<
+            string,
+            unknown
+          >,
+          businessName: biz.name,
+          businessPhone: biz.phone ?? null,
+          businessStreet: biz.street ?? null,
+          businessNumber: biz.number ?? null,
+          businessNeighborhood: biz.neighborhood ?? null,
+          businessCity: biz.city ?? null,
+          items: (data.items ?? []) as Array<{
+            product_name: string;
+            quantity: number;
+            subtotal: number;
+          }>,
+          orderUrl: pikiAdminUrl,
+        }),
       ),
     ]);
   } catch (err) {
@@ -415,6 +449,81 @@ async function notifyAdminNoRider(
 // &, <, > romperían el markup).
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Arma el mensaje de Telegram del pedido nuevo con todo el detalle: comercio
+// (nombre + tel + dirección), cliente (nombre + tel + dirección de entrega),
+// items y montos. parse_mode HTML.
+function buildNewOrderTelegram(o: {
+  orderNumber: number;
+  pago: string;
+  cashChangeFor: number | null;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  customerNotes: string | null;
+  customerName: string;
+  customerPhone: string | null;
+  deliveryAddress: Record<string, unknown>;
+  businessName: string;
+  businessPhone: string | null;
+  businessStreet: string | null;
+  businessNumber: string | null;
+  businessNeighborhood: string | null;
+  businessCity: string | null;
+  items: Array<{ product_name: string; quantity: number; subtotal: number }>;
+  orderUrl: string;
+}): string {
+  const a = o.deliveryAddress;
+  const str = (v: unknown) => (v == null ? "" : String(v));
+
+  const deliveryLine = [
+    [str(a.street), str(a.number)].filter(Boolean).join(" "),
+    a.apartment ? `dto ${str(a.apartment)}` : "",
+    str(a.neighborhood),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const deliveryRef = a.reference
+    ? `\n   ↳ ${escapeHtml(str(a.reference))}`
+    : "";
+
+  const bizAddr = [
+    [str(o.businessStreet), str(o.businessNumber)].filter(Boolean).join(" "),
+    str(o.businessNeighborhood),
+    str(o.businessCity),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const itemsList = o.items.length
+    ? o.items
+        .map(
+          (it) =>
+            ` • ${it.quantity}× ${escapeHtml(it.product_name)} — ${formatARS(Number(it.subtotal))}`,
+        )
+        .join("\n")
+    : " • (sin items)";
+
+  const cambio = o.cashChangeFor
+    ? ` · cambio para ${formatARS(o.cashChangeFor)}`
+    : "";
+
+  return (
+    `🛎️ <b>Nuevo pedido #${o.orderNumber}</b>\n\n` +
+    `🏪 <b>${escapeHtml(o.businessName)}</b>\n` +
+    `   📞 ${escapeHtml(o.businessPhone ?? "—")}` +
+    (bizAddr ? `\n   📍 ${escapeHtml(bizAddr)}` : "") +
+    `\n\n` +
+    `👤 <b>${escapeHtml(o.customerName)}</b>\n` +
+    `   📞 ${escapeHtml(o.customerPhone ?? "sin teléfono")}\n` +
+    `   📍 ${escapeHtml(deliveryLine || "—")}${deliveryRef}\n\n` +
+    `🛒 <b>Pedido</b>\n${itemsList}\n` +
+    (o.customerNotes ? `📝 ${escapeHtml(o.customerNotes)}\n` : "") +
+    `\n💵 Subtotal ${formatARS(o.subtotal)} · Envío ${formatARS(o.deliveryFee)}\n` +
+    `💰 <b>Total ${formatARS(o.total)}</b> · ${o.pago}${cambio}\n\n` +
+    `👉 <a href="${o.orderUrl}">ver / gestionar pedido</a>`
+  );
 }
 
 function formatARS(n: number): string {
