@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 type Scope = "hoy" | "semana" | "todos";
 
@@ -95,6 +96,10 @@ export default async function AdminPikiOrdersPage(props: {
 
   return (
     <div className="space-y-6">
+      {/* Sin filtro: como admin la policy orders_admin_all deja ver todos los
+          pedidos, así que nos suscribimos a cualquier cambio en orders y
+          refrescamos la lista en vivo cuando entra un pedido nuevo. */}
+      <OrdersWatcher channel="admin-piki-orders" />
       <header className="flex items-baseline justify-between">
         <h1 className="text-headline-lg font-bold">Pedidos</h1>
         <Link
