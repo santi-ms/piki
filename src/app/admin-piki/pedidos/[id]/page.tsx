@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { ExternalDeliveryToggle } from "./external-delivery-toggle";
+import { AdminOrderActions } from "./admin-order-actions";
 
 const STATUS_LABEL: Record<string, string> = {
   pending_payment: "Pago pendiente",
@@ -123,6 +124,12 @@ export default async function AdminPikiOrderDetail(props: {
       >
         {STATUS_LABEL[o.status] ?? o.status}
       </span>
+
+      <AdminOrderActions
+        orderId={o.id}
+        status={o.status as string}
+        hasRider={Boolean(rider)}
+      />
 
       {o.rejection_reason ? (
         <p className="text-body-sm bg-error-container text-on-error-container rounded-2xl p-4">
