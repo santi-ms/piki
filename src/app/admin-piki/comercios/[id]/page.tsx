@@ -128,6 +128,10 @@ export default async function AdminPikiBusinessDetail(props: {
                 alt="DNI del responsable"
                 fill
                 sizes="400px"
+                // URL firmada de Supabase (con ?token=...): el optimizador de
+                // esta versión de Next rechaza query strings con 400, dejando
+                // la imagen en blanco. Servimos el original directo.
+                unoptimized
                 className="object-cover group-hover:opacity-90 transition-opacity"
               />
             </div>
