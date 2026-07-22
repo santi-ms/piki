@@ -2918,6 +2918,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      my_addresses: {
+        Args: never
+        Returns: {
+          id: string
+          label: string
+          number: string | null
+          apartment: string | null
+          neighborhood: string | null
+          reference: string | null
+          street: string
+          is_default: boolean
+          at_center: boolean
+        }[]
+      }
       search_businesses_by_product: {
         Args: { p_query: string }
         Returns: string[]
