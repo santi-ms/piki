@@ -110,7 +110,7 @@ export default async function PedidosPage() {
   const past = orders.filter((o) => TERMINAL.has(o.status));
 
   return (
-    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-10">
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
       <OrdersWatcher
         channel={`my-orders:${user.id}`}
         filter={`customer_id=eq.${user.id}`}

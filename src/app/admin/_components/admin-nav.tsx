@@ -27,7 +27,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
   return (
     <>
       {/* ── Desktop sidebar ── */}
-      <nav className="md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 bg-surface-container-low border-b md:border-b-0 md:border-r border-outline-variant/60 flex md:flex-col items-stretch z-30">
+      <nav className="md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 bg-surface-container-low border-b md:border-b-0 md:border-r border-outline-variant/60 flex md:flex-col items-stretch z-30 pt-safe md:pt-0">
         <div className="px-5 py-4 flex md:flex-col md:items-start gap-4 md:gap-3 items-center justify-between flex-1 md:flex-none">
           <Link
             href="/inicio"
@@ -133,7 +133,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
 
       {/* ── Mobile bottom tab bar (only when inside a specific business) ── */}
       {current && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-low border-t border-outline-variant/60 flex">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-low border-t border-outline-variant/60 flex pb-safe">
           <MobileTab
             href={`/admin/${current.slug}`}
             active={pathname === `/admin/${current.slug}`}

@@ -11,7 +11,7 @@ export function MarketingHeader() {
   const isHome = pathname === "/";
 
   return (
-    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-outline-variant/40">
+    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-outline-variant/40 pt-safe">
       <div className="max-w-7xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between">
         {isHome ? (
           <span aria-hidden />

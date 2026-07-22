@@ -12,7 +12,7 @@ export function TopBar({ address, cityName }: TopBarProps) {
   const displayAddress = address ?? "¿Dónde entregamos?";
 
   return (
-    <header className="sticky top-0 z-30 bg-primary">
+    <header className="sticky top-0 z-30 bg-primary pt-safe">
       <div className="flex items-center gap-3 px-4 md:px-12 py-3">
         <div className="flex-1 min-w-0 flex flex-col items-start">
           <CityBadge cityName={cityName} />

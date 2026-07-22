@@ -52,7 +52,7 @@ export function CategoryStickyNav({ categories }: { categories: Cat[] }) {
   if (categories.length < 2) return null;
 
   return (
-    <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-outline-variant/30 -mx-4 md:-mx-8">
+    <div className="sticky top-safe z-20 bg-background/95 backdrop-blur-sm border-b border-outline-variant/30 -mx-4 md:-mx-8">
       <div
         ref={scrollRef}
         className="flex gap-2 overflow-x-auto no-scrollbar px-4 md:px-8 py-2.5"

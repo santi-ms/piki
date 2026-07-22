@@ -137,6 +137,30 @@ html { scroll-behavior: smooth; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* Safe areas (notch / isla dinámica / home indicator del iPhone).
+   viewportFit:"cover" (layout.tsx) hace que el WebView de la app nativa se
+   extienda por debajo de esas zonas — sin estas utilidades, el contenido de
+   las barras superiores queda tapado por el reloj/isla y sus botones no se
+   pueden tocar, y las barras inferiores quedan bajo el home indicator.
+   El `max()` mantiene un padding mínimo también en navegadores de escritorio
+   donde env(safe-area-*) es 0. */
+/* `.pt-safe`/`.pb-safe` = solo el safe-area (para contenedores cuyo hijo ya
+   tiene el padding real). Las variantes numeradas SUMAN un padding base al
+   safe-area (base + env) — usarlas en elementos que aportan su propio
+   padding, junto con `pb-N` para el lado opuesto (nunca junto a `py-N`, que
+   generaría un conflicto de clases). */
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe-3 { padding-top: calc(0.75rem + env(safe-area-inset-top)); }
+.pt-safe-4 { padding-top: calc(1rem + env(safe-area-inset-top)); }
+.pt-safe-5 { padding-top: calc(1.25rem + env(safe-area-inset-top)); }
+.pt-safe-6 { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
+/* Para posicionar (sticky/absolute) por debajo del safe-area superior:
+   `.top-safe` fija un elemento sticky justo debajo de la isla; `.top-safe-4`
+   suma 1rem para botones flotantes sobre un hero a pantalla completa. */
+.top-safe { top: env(safe-area-inset-top); }
+.top-safe-4 { top: calc(1rem + env(safe-area-inset-top)); }
+
 /* Tailwind v4 preflight applies `img { max-width: 100%; height: auto; }`
    which collapses Leaflet's tile + marker images to 0×0 and leaves the
    map looking blank. Restore Leaflet's intrinsic sizing inside its
