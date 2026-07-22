@@ -26,6 +26,17 @@ export async function addAddressAction(_prev: unknown, formData: FormData) {
 
   if (!street) return { error: "Ingresá la calle." };
 
+  // Backstop: si las coordenadas quedaron en el centro exacto de la ciudad, el
+  // cliente no marcó una ubicación real (el form ya lo bloquea, esto cubre un
+  // submit directo). Sin esto, el pedido se cotiza y se entrega en el centro.
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    (Math.abs(lat - center.lat) < 0.0001 && Math.abs(lng - center.lng) < 0.0001)
+  ) {
+    return { error: "Marcá la ubicación de la dirección en el mapa antes de guardar." };
+  }
+
   if (is_default) {
     const { error: clearError } = await supabase
       .from("addresses")
