@@ -169,11 +169,11 @@ export default async function RiderOrderDetail(props: {
               {/* Privacy: teléfono visible solo mientras el pedido está activo
                   (no después de delivered o cancelled). Evita usar el contacto
                   del cliente fuera de contexto del pedido. */}
-              {order.customer?.phone &&
+              {(order.customer_phone ?? order.customer?.phone) &&
               order.status !== "delivered" &&
               order.status !== "cancelled" ? (
                 <a
-                  href={`tel:${order.customer.phone}`}
+                  href={`tel:${order.customer_phone ?? order.customer?.phone}`}
                   className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-3 py-1.5 rounded-full text-body-sm"
                 >
                   <Phone className="size-4" />

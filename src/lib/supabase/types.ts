@@ -643,6 +643,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -688,6 +689,7 @@ export type Database = {
           created_at?: string
           customer_id: string
           customer_notes?: string | null
+          customer_phone?: string | null
           delivered_at?: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -733,6 +735,7 @@ export type Database = {
           created_at?: string
           customer_id?: string
           customer_notes?: string | null
+          customer_phone?: string | null
           delivered_at?: string | null
           delivery_address_id?: string
           delivery_address_snapshot?: Json
@@ -1725,6 +1728,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -1779,6 +1783,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -1833,6 +1838,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -1887,6 +1893,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -1941,6 +1948,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -1995,6 +2003,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -2080,6 +2089,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -2609,6 +2619,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -2663,6 +2674,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -2718,6 +2730,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -2772,6 +2785,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -2826,6 +2840,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
@@ -2880,6 +2895,7 @@ export type Database = {
           created_at: string
           customer_id: string
           customer_notes: string | null
+          customer_phone: string | null
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json

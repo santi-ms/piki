@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { notifyBusinessOwnerNewOrder } from "@/lib/push/notifications";
 import { emailCustomerOrderEvent } from "@/lib/email/order-events";
 import { rateLimit } from "@/lib/rate-limit";
@@ -81,6 +82,21 @@ export async function checkoutAction(
 
   if (error) {
     return { error: error.message ?? "No pudimos crear el pedido." };
+  }
+
+  // Guardamos el teléfono EN el pedido (snapshot), no solo en el perfil: así
+  // queda asociado a este pedido aunque el perfil esté vacío o el cliente lo
+  // cambie después. Vía admin client porque el cliente no puede editar orders
+  // (RLS); auth.uid() nulo del service role saltea el guard de workflow.
+  const newOrderId = data as unknown as string;
+  if (newOrderId) {
+    const { error: phoneErr } = await getAdminClient()
+      .from("orders")
+      .update({ customer_phone: phone })
+      .eq("id", newOrderId);
+    if (phoneErr) {
+      console.error("[checkout] Error guardando teléfono en el pedido:", phoneErr.message);
+    }
   }
 
   // Cash orders go straight to pending_business — the comercio needs to know

@@ -142,9 +142,9 @@ export default async function AdminOrderDetail(props: {
         <p className="text-body-md font-semibold">
           {order.customer?.full_name ?? "Cliente"}
         </p>
-        {order.customer?.phone ? (
+        {order.customer_phone ?? order.customer?.phone ? (
           <p className="text-body-sm text-on-surface-variant">
-            {order.customer.phone}
+            {order.customer_phone ?? order.customer?.phone}
           </p>
         ) : null}
       </section>
