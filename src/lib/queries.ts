@@ -68,7 +68,7 @@ export async function getCategories() {
 }
 
 // Código del cupón de bienvenida (ver migración 47) — un uso por usuario.
-const WELCOME_COUPON_CODE = "BIENVENIDA2500";
+const WELCOME_COUPON_CODE = "Piki2500";
 
 // Si mostrar o no la card de "tenés un cupón de bienvenida" en el home.
 // Sin usuario logueado se muestra igual (es un incentivo para registrarse).
