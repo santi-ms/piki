@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2 } from "@/components/icons";
+import { Loader2, Plus, X } from "@/components/icons";
 import { updateBusinessHoursAction, type HourRow } from "./actions";
 
 const DAY_NAMES: Record<number, string> = {
@@ -23,6 +23,17 @@ function trimSeconds(t: string | null | undefined): string {
   return t.length > 5 ? t.slice(0, 5) : t;
 }
 
+// Estado por día en el form: hasta dos franjas (mañana + noche con siesta).
+type DayForm = {
+  day_of_week: number;
+  is_closed: boolean;
+  o1: string;
+  c1: string;
+  hasSecond: boolean;
+  o2: string;
+  c2: string;
+};
+
 export function HoursForm({
   slug,
   businessId,
@@ -40,43 +51,81 @@ export function HoursForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  const byDay = new Map(initial.map((r) => [r.day_of_week, r]));
-  const [rows, setRows] = useState<HourRow[]>(() =>
+  const [days, setDays] = useState<DayForm[]>(() =>
     DAY_ORDER.map((d) => {
-      const existing = byDay.get(d);
+      const dayRows = initial.filter((r) => r.day_of_week === d);
+      const windows = dayRows
+        .filter((r) => !r.is_closed)
+        .map((r) => ({
+          o: trimSeconds(r.opens_at) || "09:00",
+          c: trimSeconds(r.closes_at) || "23:00",
+        }))
+        .sort((a, b) => a.o.localeCompare(b.o));
+      // Día con filas pero sin ninguna franja abierta = cerrado.
+      const isClosed = dayRows.length > 0 && windows.length === 0;
       return {
         day_of_week: d,
-        is_closed: existing?.is_closed ?? false,
-        opens_at: trimSeconds(existing?.opens_at) || "09:00",
-        closes_at: trimSeconds(existing?.closes_at) || "23:00",
+        is_closed: isClosed,
+        o1: windows[0]?.o ?? "09:00",
+        c1: windows[0]?.c ?? "23:00",
+        hasSecond: windows.length >= 2,
+        o2: windows[1]?.o ?? "19:00",
+        c2: windows[1]?.c ?? "23:00",
       };
     }),
   );
 
-  const update = (idx: number, patch: Partial<HourRow>) => {
-    setRows((cur) =>
-      cur.map((r, i) => (i === idx ? { ...r, ...patch } : r)),
-    );
+  const update = (idx: number, patch: Partial<DayForm>) => {
+    setDays((cur) => cur.map((d, i) => (i === idx ? { ...d, ...patch } : d)));
   };
 
   const copyToAll = (idx: number) => {
-    const src = rows[idx];
-    setRows((cur) =>
-      cur.map((r) => ({
-        ...r,
+    const src = days[idx];
+    setDays((cur) =>
+      cur.map((d) => ({
+        ...d,
         is_closed: src.is_closed,
-        opens_at: src.opens_at,
-        closes_at: src.closes_at,
+        o1: src.o1,
+        c1: src.c1,
+        hasSecond: src.hasSecond,
+        o2: src.o2,
+        c2: src.c2,
       })),
     );
   };
 
   const submit = () => {
+    // Aplano a filas planas (una por franja); días cerrados = fila marcador.
+    const rows: HourRow[] = [];
+    for (const d of days) {
+      if (d.is_closed) {
+        rows.push({
+          day_of_week: d.day_of_week,
+          is_closed: true,
+          opens_at: d.o1 || "09:00",
+          closes_at: d.c1 || "23:00",
+        });
+      } else {
+        rows.push({
+          day_of_week: d.day_of_week,
+          is_closed: false,
+          opens_at: d.o1,
+          closes_at: d.c1,
+        });
+        if (d.hasSecond) {
+          rows.push({
+            day_of_week: d.day_of_week,
+            is_closed: false,
+            opens_at: d.o2,
+            closes_at: d.c2,
+          });
+        }
+      }
+    }
     startTransition(async () => {
       const r = await updateBusinessHoursAction(slug, businessId, rows);
-      if ("error" in r) {
-        toast.error(r.error);
-      } else {
+      if ("error" in r) toast.error(r.error);
+      else {
         toast.success("Horarios guardados");
         router.refresh();
       }
@@ -85,62 +134,77 @@ export function HoursForm({
 
   return (
     <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
-      <div className="flex items-center justify-between mb-3">
-        <div>
-          <h2 className="text-headline-md font-bold">Horarios de atención</h2>
-          <p className="text-body-sm text-on-surface-variant">
-            Cuándo está abierto tu comercio. Sirve de referencia para los
-            clientes; el toggle &ldquo;Abierto / Cerrado&rdquo; del panel
-            sigue mandando para cortar pedidos al toque.
-          </p>
-        </div>
+      <div className="mb-3">
+        <h2 className="text-headline-md font-bold">Horarios de atención</h2>
+        <p className="text-body-sm text-on-surface-variant">
+          Cuándo abre tu comercio. El sistema lo abre y cierra solo según esto.
+          ¿Cerrás al mediodía? Agregá una segunda franja (ej. 10:30–13:00 y
+          19:00–23:59). El toggle &ldquo;Abierto / Cerrado&rdquo; del panel sirve
+          para cerrar antes de tiempo un día puntual.
+        </p>
       </div>
 
-      <div className="space-y-2">
-        {rows.map((r, idx) => (
-          <div
-            key={r.day_of_week}
-            className="grid grid-cols-[6.5rem_auto_1fr_auto] sm:grid-cols-[7rem_auto_1fr_auto] items-center gap-2 py-2 border-b border-outline-variant/30 last:border-b-0"
-          >
-            <span className="text-body-md font-semibold">
-              {DAY_NAMES[r.day_of_week]}
-            </span>
-            <label className="flex items-center gap-1 text-label-md">
-              <input
-                type="checkbox"
-                checked={r.is_closed}
-                onChange={(e) =>
-                  update(idx, { is_closed: e.target.checked })
-                }
-                className="accent-primary"
-              />
-              Cerrado
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="time"
-                value={r.opens_at}
-                disabled={r.is_closed}
-                onChange={(e) => update(idx, { opens_at: e.target.value })}
-                className="bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-lg px-2 py-1 text-body-sm disabled:opacity-50"
-              />
-              <span className="text-on-surface-variant">→</span>
-              <input
-                type="time"
-                value={r.closes_at}
-                disabled={r.is_closed}
-                onChange={(e) => update(idx, { closes_at: e.target.value })}
-                className="bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-lg px-2 py-1 text-body-sm disabled:opacity-50"
-              />
+      <div className="divide-y divide-outline-variant/30">
+        {days.map((d, idx) => (
+          <div key={d.day_of_week} className="py-3">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-body-md font-semibold">
+                {DAY_NAMES[d.day_of_week]}
+              </span>
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-1 text-label-md">
+                  <input
+                    type="checkbox"
+                    checked={d.is_closed}
+                    onChange={(e) => update(idx, { is_closed: e.target.checked })}
+                    className="accent-primary"
+                  />
+                  Cerrado
+                </label>
+                <button
+                  type="button"
+                  onClick={() => copyToAll(idx)}
+                  className="text-label-md font-semibold text-primary hover:underline"
+                  title="Aplicar este día a todos"
+                >
+                  Copiar a todos
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => copyToAll(idx)}
-              className="text-label-md font-semibold text-primary hover:underline"
-              title="Aplicar este horario a todos los días"
-            >
-              Copiar a todos
-            </button>
+
+            {!d.is_closed && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <TimeInput value={d.o1} onChange={(v) => update(idx, { o1: v })} />
+                  <span className="text-on-surface-variant">→</span>
+                  <TimeInput value={d.c1} onChange={(v) => update(idx, { c1: v })} />
+                  {!d.hasSecond && (
+                    <button
+                      type="button"
+                      onClick={() => update(idx, { hasSecond: true })}
+                      className="ml-1 inline-flex items-center gap-1 text-label-md font-semibold text-primary"
+                    >
+                      <Plus className="size-3.5" /> Agregar franja
+                    </button>
+                  )}
+                </div>
+                {d.hasSecond && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <TimeInput value={d.o2} onChange={(v) => update(idx, { o2: v })} />
+                    <span className="text-on-surface-variant">→</span>
+                    <TimeInput value={d.c2} onChange={(v) => update(idx, { c2: v })} />
+                    <button
+                      type="button"
+                      onClick={() => update(idx, { hasSecond: false })}
+                      aria-label="Quitar franja"
+                      className="ml-1 inline-flex items-center gap-1 text-label-md font-semibold text-error"
+                    >
+                      <X className="size-3.5" /> Quitar
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -155,5 +219,22 @@ export function HoursForm({
         Guardar horarios
       </button>
     </div>
+  );
+}
+
+function TimeInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <input
+      type="time"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-lg px-2 py-1 text-body-sm"
+    />
   );
 }
