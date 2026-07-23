@@ -18,21 +18,20 @@ export async function updateBusinessHoursAction(
   if (rows.length === 0) return { error: "Sin horarios para guardar." };
 
   const supabase = await createClient();
-  const payload = rows.map((r) => ({
-    business_id: businessId,
-    day_of_week: r.day_of_week,
-    opens_at: r.opens_at,
-    closes_at: r.closes_at,
-    is_closed: r.is_closed,
-  }));
 
-  // Upsert en una sola llamada (atómica) usando el unique index
-  // business_hours_business_day_unique (business_id, day_of_week).
-  // Reemplaza el patrón DELETE + INSERT que dejaba el comercio sin horarios
-  // si la red se cortaba entre las dos operaciones.
-  const { error } = await supabase
-    .from("business_hours")
-    .upsert(payload, { onConflict: "business_id,day_of_week" });
+  // Reemplazo atómico vía RPC (delete + insert en una transacción). Soporta
+  // varias franjas por día (horario partido con siesta) — el viejo upsert por
+  // (business_id, day_of_week) sólo permitía una franja. La RPC valida que el
+  // que llama sea dueño del comercio (o admin).
+  const { error } = await supabase.rpc("set_business_hours", {
+    p_business_id: businessId,
+    p_rows: rows.map((r) => ({
+      day_of_week: r.day_of_week,
+      opens_at: r.opens_at,
+      closes_at: r.closes_at,
+      is_closed: r.is_closed,
+    })),
+  });
   if (error) return { error: error.message };
 
   revalidatePath(`/admin/${slug}/configuracion`);

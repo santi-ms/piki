@@ -2952,6 +2952,10 @@ export type Database = {
         Args: { p_query: string }
         Returns: string[]
       }
+      set_business_hours: {
+        Args: { p_business_id: string; p_rows: Json }
+        Returns: undefined
+      }
       set_rider_availability: {
         Args: { p_avail: Database["public"]["Enums"]["rider_availability"] }
         Returns: {
