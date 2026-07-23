@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { getAdminCityId } from "@/lib/admin-city";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 type Scope = "hoy" | "semana" | "todos";
@@ -69,12 +70,27 @@ export default async function AdminPikiOrdersPage(props: {
   const status = sp.status ?? null;
 
   const admin = getAdminClient();
+
+  // Filtro de ciudad global: los pedidos no tienen city_id, así que
+  // filtramos por los comercios de esa ciudad. Lista vacía = ninguno.
+  const cityId = await getAdminCityId();
+  let cityBizIds: string[] | null = null;
+  if (cityId) {
+    const { data: bizRows } = await admin
+      .from("businesses")
+      .select("id")
+      .eq("city_id", cityId);
+    cityBizIds = (bizRows ?? []).map((b) => b.id);
+  }
+
   let query = admin
     .from("orders")
     .select(
       "id, order_number, status, total, payment_method, payment_status, created_at, business_id, external_delivery, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
     )
     .order("created_at", { ascending: false });
+
+  if (cityBizIds) query = query.in("business_id", cityBizIds);
 
   if (scope === "hoy") {
     query = query.gte("created_at", startOfTodayAR().toISOString());

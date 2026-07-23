@@ -1,7 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { ADMIN_CITY_COOKIE } from "@/lib/admin-city";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { sendEmail } from "@/lib/email/send";
 import {
@@ -20,6 +22,20 @@ type RiderStatus = Database["public"]["Enums"]["rider_status"];
 async function assertAdmin() {
   const { user, role } = await getCurrentUserWithRole();
   if (!user || role !== "admin") throw new Error("No autorizado");
+}
+
+// Filtro de ciudad global del panel: guarda la elección en una cookie que
+// leen todas las páginas del admin. "todas" (o vacío) = sin filtro.
+export async function setAdminCityAction(slug: string) {
+  await assertAdmin();
+  const jar = await cookies();
+  jar.set(ADMIN_CITY_COOKIE, slug || "todas", {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+  revalidatePath("/admin-piki", "layout");
+  return { ok: true } as const;
 }
 
 export async function setBusinessStatusAction(id: string, status: BizStatus) {
