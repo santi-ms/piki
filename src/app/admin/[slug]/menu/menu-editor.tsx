@@ -448,6 +448,8 @@ function ProductModal({
   const [categoryId, setCategoryId] = useState<string | "">(
     (defaultCategoryId ?? product?.product_category_id ?? "") as string,
   );
+  const priceValue = parseArsPrice(price);
+  const priceValid = Number.isFinite(priceValue) && priceValue > 0;
 
   return (
     <div
@@ -455,7 +457,7 @@ function ProductModal({
       onClick={onClose}
     >
       <div
-        className="bg-surface-container-lowest w-full max-w-md rounded-2xl p-5 shadow-floating"
+        className="bg-surface-container-lowest w-full max-w-md rounded-2xl p-5 shadow-floating max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -485,12 +487,26 @@ function ProductModal({
           <div className="grid grid-cols-2 gap-3">
             <Field label="Precio (ARS)">
               <input
-                type="number"
-                inputMode="decimal"
+                type="text"
+                inputMode="numeric"
                 value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                // Aceptamos solo dígitos y separadores; el parseo entiende el
+                // formato argentino ("1.500" = mil quinientos). Antes era un
+                // type=number que rompía con el punto de miles.
+                onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, ""))}
+                placeholder="Ej: 1500"
                 className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
               />
+              {price.trim() !== "" &&
+                (priceValid ? (
+                  <p className="text-label-md text-success mt-1">
+                    = {formatARS(priceValue)}
+                  </p>
+                ) : (
+                  <p className="text-label-md text-error mt-1">
+                    Ingresá un precio válido
+                  </p>
+                ))}
             </Field>
             <Field label="Categoría">
               <select
@@ -526,12 +542,12 @@ function ProductModal({
           </button>
           <button
             type="button"
-            disabled={pending || !name.trim() || !price}
+            disabled={pending || !name.trim() || !priceValid}
             onClick={() =>
               onSave({
                 name,
                 description,
-                price: Number(price),
+                price: priceValue,
                 image_url: imageUrl,
                 product_category_id: categoryId || null,
               })
@@ -554,4 +570,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <div className="mt-1">{children}</div>
     </label>
   );
+}
+
+// Parseo de precio tolerante al formato argentino: el punto es separador de
+// miles (se descarta) y la coma es decimal. Así "1.500" = 1500, "1.500,50" =
+// 1500.5 y "1500" = 1500. Devuelve NaN si no hay un número válido.
+function parseArsPrice(raw: string): number {
+  const cleaned = raw.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "");
+  if (cleaned === "" || cleaned === ".") return NaN;
+  return Number(cleaned);
 }
