@@ -3,6 +3,8 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS } from "@/lib/utils";
 import { ArrowLeft, Bike, Store } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
+import { getAdminCityId, getAdminCityBusinessIds } from "@/lib/admin-city";
+import { AdminCityBadge } from "../_components/admin-city-badge";
 import { MarkCouponReimbursedButton } from "./mark-coupon-reimbursed-button";
 
 export default async function LiquidacionPage() {
@@ -16,16 +18,47 @@ export default async function LiquidacionPage() {
   const startOfTodayAR = new Date(nowAR.getFullYear(), nowAR.getMonth(), nowAR.getDate());
   const startOfTodayUTC = new Date(startOfTodayAR.getTime() + 3 * 60 * 60 * 1000);
 
-  // Riders con sus saldos y nombres
+  // Filtro de ciudad global: riders por city_id; pedidos y facturación por sus
+  // comercios (los pedidos no tienen city_id). null = todas las ciudades.
+  const cityId = await getAdminCityId();
+  const cityBizIds = await getAdminCityBusinessIds();
+
+  let ridersQ = supabase
+    .from("riders")
+    .select(
+      "id, user_id, dni, vehicle_type, status, profile:profiles!riders_user_id_fkey(full_name)",
+    )
+    .neq("status", "rejected");
+  if (cityId) ridersQ = ridersQ.eq("city_id", cityId);
+
+  let freeDeliveryQ = supabase
+    .from("orders")
+    .select(
+      "rider_id, delivery_fee, rider_payout_delivery_fee, discount, payment_method, rider:riders!orders_rider_id_fkey(user_id, profile:profiles!riders_user_id_fkey(full_name))",
+    )
+    .eq("status", "delivered")
+    .not("rider_id", "is", null)
+    .gte("delivered_at", startOfTodayUTC.toISOString());
+  if (cityBizIds) freeDeliveryQ = freeDeliveryQ.in("business_id", cityBizIds);
+
+  // Reintegros de cupón pendientes hacia los comercios (pedidos MP split donde
+  // el cupón superó la comisión de Piki). Solo entregados y sin marcar como
+  // pagados. Sin tope de fecha: es una deuda que se arrastra hasta transferirla.
+  let bizReimbQ = supabase
+    .from("orders")
+    .select(
+      "business_id, order_number, business_coupon_reimbursement, delivered_at, business:businesses!orders_business_id_fkey(name, slug)",
+    )
+    .eq("status", "delivered")
+    .gt("business_coupon_reimbursement", 0)
+    .is("business_coupon_reimbursed_at", null)
+    .order("delivered_at", { ascending: true });
+  if (cityBizIds) bizReimbQ = bizReimbQ.in("business_id", cityBizIds);
+
   const [balancesRes, ridersRes, settingsRes, businessesRes, freeDeliveryRes, bizReimbRes] =
     await Promise.all([
       supabase.from("rider_balances").select("rider_id, commission_owed, deposited, balance"),
-      supabase
-        .from("riders")
-        .select(
-          "id, user_id, dni, vehicle_type, status, profile:profiles!riders_user_id_fkey(full_name)",
-        )
-        .neq("status", "rejected"),
+      ridersQ,
       supabase
         .from("platform_settings")
         .select("value")
@@ -37,33 +70,18 @@ export default async function LiquidacionPage() {
           "business_id, business_name, slug, total_settled_lifetime, total_settled_month, total_settled_today, delivered_count_lifetime",
         )
         .order("total_settled_month", { ascending: false }),
-      supabase
-        .from("orders")
-        .select(
-          "rider_id, delivery_fee, rider_payout_delivery_fee, discount, payment_method, rider:riders!orders_rider_id_fkey(user_id, profile:profiles!riders_user_id_fkey(full_name))",
-        )
-        .eq("status", "delivered")
-        .not("rider_id", "is", null)
-        .gte("delivered_at", startOfTodayUTC.toISOString()),
-      // Reintegros de cupón pendientes hacia los comercios (pedidos MP split
-      // donde el cupón superó la comisión de Piki). Solo entregados y sin
-      // marcar como pagados. Sin tope de fecha: es una deuda que se arrastra
-      // hasta que la transferís.
-      supabase
-        .from("orders")
-        .select(
-          "business_id, order_number, business_coupon_reimbursement, delivered_at, business:businesses!orders_business_id_fkey(name, slug)",
-        )
-        .eq("status", "delivered")
-        .gt("business_coupon_reimbursement", 0)
-        .is("business_coupon_reimbursed_at", null)
-        .order("delivered_at", { ascending: true }),
+      freeDeliveryQ,
+      bizReimbQ,
     ]);
 
   const balances = balancesRes.data ?? [];
   const riders = ridersRes.data ?? [];
   const threshold = Number(settingsRes.data?.value ?? 10000);
-  const businesses = businessesRes.data ?? [];
+  // La vista de facturación no tiene city_id; la acotamos a los comercios de la
+  // ciudad elegida (null = todas).
+  const businesses = (businessesRes.data ?? []).filter(
+    (b) => !cityBizIds || (b.business_id != null && cityBizIds.includes(b.business_id)),
+  );
 
   // Pedidos de hoy donde Piki le debe plata al rider, por dos motivos:
   //  1. Envío gratis: Piki cubrió el envío (rider_payout_delivery_fee >
@@ -163,7 +181,10 @@ export default async function LiquidacionPage() {
           <ArrowLeft className="size-5" />
         </Link>
         <div>
-          <h1 className="text-headline-lg font-bold">Liquidación</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-headline-lg font-bold">Liquidación</h1>
+            <AdminCityBadge />
+          </div>
           <p className="text-body-sm text-on-surface-variant">
             Saldos de riders y resumen por comercio.
           </p>

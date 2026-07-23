@@ -5,7 +5,9 @@ import { ApprovalRow } from "./approval-row";
 import { EmptyState } from "@/components/empty-state";
 import { Store, Bike } from "@/components/icons";
 import { signDocumentUrl } from "@/lib/storage/sign";
+import { getCities } from "@/lib/queries";
 import { getAdminCityId } from "@/lib/admin-city";
+import { AdminCityBadge } from "./_components/admin-city-badge";
 
 export default async function AdminPikiHome() {
   const supabase = getAdminClient();
@@ -53,6 +55,31 @@ export default async function AdminPikiHome() {
     ridersActiveQ.order("created_at", { ascending: false }),
   ]);
 
+  // Resumen por ciudad: siempre muestra TODAS las ciudades (para comparar el
+  // pulso de cada una de un vistazo), sin importar el filtro global.
+  const [cities, allBizRes, allRidersRes] = await Promise.all([
+    getCities(),
+    supabase.from("businesses").select("city_id, status"),
+    supabase.from("riders").select("city_id, status, availability"),
+  ]);
+  const allBiz = allBizRes.data ?? [];
+  const allRiders = allRidersRes.data ?? [];
+  const citySummary = cities.map((c) => {
+    const biz = allBiz.filter((b) => b.city_id === c.id);
+    const rid = allRiders.filter((r) => r.city_id === c.id);
+    return {
+      name: c.name,
+      isPreLaunch: c.is_pre_launch,
+      bizActive: biz.filter((b) => b.status === "active").length,
+      bizPending: biz.filter((b) => b.status === "pending_approval").length,
+      ridersActive: rid.filter((r) => r.status === "active").length,
+      ridersOnline: rid.filter(
+        (r) => r.status === "active" && r.availability === "online",
+      ).length,
+      ridersPending: rid.filter((r) => r.status === "pending_approval").length,
+    };
+  });
+
   // Bucket documents es privado. Convertimos las URLs guardadas (en
   // formato public/...) a signed URLs server-side. Solo el admin las ve.
   const signedBizDni = await Promise.all(
@@ -71,11 +98,54 @@ export default async function AdminPikiHome() {
 
   return (
     <div className="space-y-10">
+      {/* Resumen por ciudad — pulso de las 3 ciudades de un vistazo */}
+      <section>
+        <h2 className="text-headline-md font-bold mb-3">Resumen por ciudad</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {citySummary.map((c) => (
+            <div
+              key={c.name}
+              className="bg-surface-container-lowest rounded-2xl p-4 shadow-card"
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-body-md font-bold truncate">{c.name}</p>
+                {c.isPreLaunch && (
+                  <span className="shrink-0 text-label-sm font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
+                    Próximamente
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-y-1.5 text-body-sm">
+                <span className="text-on-surface-variant">Comercios</span>
+                <span className="text-right font-semibold">
+                  {c.bizActive}
+                  {c.bizPending > 0 ? ` · ${c.bizPending} pend.` : ""}
+                </span>
+                <span className="text-on-surface-variant">Riders</span>
+                <span className="text-right font-semibold">
+                  {c.ridersActive}
+                  {c.ridersPending > 0 ? ` · ${c.ridersPending} pend.` : ""}
+                </span>
+                <span className="text-on-surface-variant">Riders online</span>
+                <span
+                  className={`text-right font-semibold ${
+                    c.ridersOnline > 0 ? "text-success" : "text-on-surface-variant"
+                  }`}
+                >
+                  {c.ridersOnline}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section>
         <header className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-          <h1 className="text-headline-lg font-bold">
-            Comercios pendientes
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-headline-lg font-bold">Comercios pendientes</h1>
+            <AdminCityBadge />
+          </div>
           <div className="flex items-center gap-3">
             <span className="text-label-md text-on-surface-variant">
               {bizPending.data?.length ?? 0} pendientes

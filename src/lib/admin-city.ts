@@ -25,3 +25,16 @@ export async function getAdminCityId(): Promise<string | null> {
     .maybeSingle();
   return data?.id ?? null;
 }
+
+// IDs de los comercios de la ciudad elegida (null = todas → sin filtrar). Los
+// pedidos no tienen city_id, así que se filtran por sus comercios. Devuelve []
+// si la ciudad no tiene comercios (→ el .in() no matchea ninguno, correcto).
+export async function getAdminCityBusinessIds(): Promise<string[] | null> {
+  const cityId = await getAdminCityId();
+  if (!cityId) return null;
+  const { data } = await getAdminClient()
+    .from("businesses")
+    .select("id")
+    .eq("city_id", cityId);
+  return (data ?? []).map((b) => b.id);
+}

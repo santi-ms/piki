@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/types";
 import { formatARS } from "@/lib/utils";
+import { getAdminCityId, getAdminCityBusinessIds } from "@/lib/admin-city";
+import { AdminCityBadge } from "../_components/admin-city-badge";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 
@@ -62,43 +64,54 @@ export default async function MetricasPage() {
   const todayStart = startOfTodayAR();
   const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
 
+  // Filtro de ciudad global. Los pedidos se filtran por sus comercios; los
+  // comercios y riders por city_id. null = todas las ciudades.
+  const cityId = await getAdminCityId();
+  const cityBizIds = await getAdminCityBusinessIds();
+
+  const orderCols =
+    "status, total, commission_amount, business_payout, distance_km, delivered_at, cancelled_at";
+
+  let todayQ = admin.from("orders").select(orderCols).gte("created_at", todayStart.toISOString());
+  let weekQ = admin.from("orders").select(orderCols).gte("created_at", weekStart.toISOString());
+  let bizActiveQ = admin
+    .from("businesses")
+    .select("id", { count: "exact", head: true })
+    .eq("is_open_now", true)
+    .eq("status", "active");
+  let ridersOnlineQ = admin
+    .from("riders")
+    .select("id", { count: "exact", head: true })
+    .eq("availability", "online")
+    .eq("status", "active");
+  let ordersActiveQ = admin
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .in("status", ACTIVE_ORDER_STATUSES);
+
+  if (cityBizIds) {
+    todayQ = todayQ.in("business_id", cityBizIds);
+    weekQ = weekQ.in("business_id", cityBizIds);
+    ordersActiveQ = ordersActiveQ.in("business_id", cityBizIds);
+  }
+  if (cityId) {
+    bizActiveQ = bizActiveQ.eq("city_id", cityId);
+    ridersOnlineQ = ridersOnlineQ.eq("city_id", cityId);
+  }
+
   const [todayOrders, weekOrders, bizActive, ridersOnline, ordersActive] =
-    await Promise.all([
-      admin
-        .from("orders")
-        .select(
-          "status, total, commission_amount, business_payout, distance_km, delivered_at, cancelled_at",
-        )
-        .gte("created_at", todayStart.toISOString()),
-      admin
-        .from("orders")
-        .select(
-          "status, total, commission_amount, business_payout, distance_km, delivered_at, cancelled_at",
-        )
-        .gte("created_at", weekStart.toISOString()),
-      admin
-        .from("businesses")
-        .select("id", { count: "exact", head: true })
-        .eq("is_open_now", true)
-        .eq("status", "active"),
-      admin
-        .from("riders")
-        .select("id", { count: "exact", head: true })
-        .eq("availability", "online")
-        .eq("status", "active"),
-      admin
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .in("status", ACTIVE_ORDER_STATUSES),
-    ]);
+    await Promise.all([todayQ, weekQ, bizActiveQ, ridersOnlineQ, ordersActiveQ]);
 
   const today = aggregate((todayOrders.data ?? []) as OrderRow[]);
   const week = aggregate((weekOrders.data ?? []) as OrderRow[]);
 
   return (
     <div className="space-y-10">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-headline-lg font-bold">Métricas</h1>
+      <header className="flex items-baseline justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <h1 className="text-headline-lg font-bold">Métricas</h1>
+          <AdminCityBadge />
+        </div>
         <Link
           href="/admin-piki"
           className="text-body-sm text-on-surface-variant hover:text-on-surface"

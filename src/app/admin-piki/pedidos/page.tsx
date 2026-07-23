@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
-import { getAdminCityId } from "@/lib/admin-city";
+import { getAdminCityBusinessIds } from "@/lib/admin-city";
+import { AdminCityBadge } from "../_components/admin-city-badge";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 type Scope = "hoy" | "semana" | "todos";
@@ -72,16 +73,8 @@ export default async function AdminPikiOrdersPage(props: {
   const admin = getAdminClient();
 
   // Filtro de ciudad global: los pedidos no tienen city_id, así que
-  // filtramos por los comercios de esa ciudad. Lista vacía = ninguno.
-  const cityId = await getAdminCityId();
-  let cityBizIds: string[] | null = null;
-  if (cityId) {
-    const { data: bizRows } = await admin
-      .from("businesses")
-      .select("id")
-      .eq("city_id", cityId);
-    cityBizIds = (bizRows ?? []).map((b) => b.id);
-  }
+  // filtramos por los comercios de esa ciudad (null = todas).
+  const cityBizIds = await getAdminCityBusinessIds();
 
   let query = admin
     .from("orders")
@@ -116,8 +109,11 @@ export default async function AdminPikiOrdersPage(props: {
           pedidos, así que nos suscribimos a cualquier cambio en orders y
           refrescamos la lista en vivo cuando entra un pedido nuevo. */}
       <OrdersWatcher channel="admin-piki-orders" />
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-headline-lg font-bold">Pedidos</h1>
+      <header className="flex items-baseline justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <h1 className="text-headline-lg font-bold">Pedidos</h1>
+          <AdminCityBadge />
+        </div>
         <Link
           href="/admin-piki"
           className="text-body-sm text-on-surface-variant hover:text-on-surface"
