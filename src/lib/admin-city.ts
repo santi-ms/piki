@@ -1,0 +1,27 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { getAdminClient } from "@/lib/supabase/admin";
+
+// Filtro de ciudad global del panel admin. Se guarda en una cookie propia
+// (distinta de la del cliente, piki_city) para no mezclar "en qué ciudad
+// compro" con "qué ciudad estoy administrando". null = todas las ciudades.
+export const ADMIN_CITY_COOKIE = "piki_admin_city";
+
+export async function getAdminCitySlug(): Promise<string | null> {
+  const jar = await cookies();
+  const v = jar.get(ADMIN_CITY_COOKIE)?.value;
+  return v && v !== "todas" ? v : null;
+}
+
+// Resuelve el slug elegido a su city_id (o null si es "todas" o no existe).
+// Usado por las páginas del panel para filtrar comercios/riders/pedidos.
+export async function getAdminCityId(): Promise<string | null> {
+  const slug = await getAdminCitySlug();
+  if (!slug) return null;
+  const { data } = await getAdminClient()
+    .from("cities")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle();
+  return data?.id ?? null;
+}

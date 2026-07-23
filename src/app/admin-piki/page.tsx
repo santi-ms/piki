@@ -5,40 +5,52 @@ import { ApprovalRow } from "./approval-row";
 import { EmptyState } from "@/components/empty-state";
 import { Store, Bike } from "@/components/icons";
 import { signDocumentUrl } from "@/lib/storage/sign";
+import { getAdminCityId } from "@/lib/admin-city";
 
 export default async function AdminPikiHome() {
   const supabase = getAdminClient();
+  // Filtro de ciudad global (null = todas). Comercios y riders tienen city_id.
+  const cityId = await getAdminCityId();
+
+  let bizPendingQ = supabase
+    .from("businesses")
+    .select(
+      `id, name, slug, phone, street, number, neighborhood, cuit,
+       dni_responsable_url, created_at,
+       owner:profiles!businesses_owner_id_fkey(full_name)`,
+    )
+    .eq("status", "pending_approval");
+  if (cityId) bizPendingQ = bizPendingQ.eq("city_id", cityId);
+
+  let ridersPendingQ = supabase
+    .from("riders")
+    .select(
+      `id, dni, vehicle_type, vehicle_plate, created_at,
+       dni_front_url, dni_back_url, license_url, vehicle_photo_url,
+       profile:profiles!riders_user_id_fkey(full_name, phone)`,
+    )
+    .eq("status", "pending_approval");
+  if (cityId) ridersPendingQ = ridersPendingQ.eq("city_id", cityId);
+
+  let bizActiveQ = supabase
+    .from("businesses")
+    .select("id, name, slug, status")
+    .neq("status", "pending_approval");
+  if (cityId) bizActiveQ = bizActiveQ.eq("city_id", cityId);
+
+  let ridersActiveQ = supabase
+    .from("riders")
+    .select(
+      "id, status, dni, vehicle_type, profile:profiles!riders_user_id_fkey(full_name)",
+    )
+    .neq("status", "pending_approval");
+  if (cityId) ridersActiveQ = ridersActiveQ.eq("city_id", cityId);
+
   const [bizPending, ridersPending, bizActive, ridersActive] = await Promise.all([
-    supabase
-      .from("businesses")
-      .select(
-        `id, name, slug, phone, street, number, neighborhood, cuit,
-         dni_responsable_url, created_at,
-         owner:profiles!businesses_owner_id_fkey(full_name)`,
-      )
-      .eq("status", "pending_approval")
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("riders")
-      .select(
-        `id, dni, vehicle_type, vehicle_plate, created_at,
-         dni_front_url, dni_back_url, license_url, vehicle_photo_url,
-         profile:profiles!riders_user_id_fkey(full_name, phone)`,
-      )
-      .eq("status", "pending_approval")
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("businesses")
-      .select("id, name, slug, status")
-      .neq("status", "pending_approval")
-      .order("name"),
-    supabase
-      .from("riders")
-      .select(
-        "id, status, dni, vehicle_type, profile:profiles!riders_user_id_fkey(full_name)",
-      )
-      .neq("status", "pending_approval")
-      .order("created_at", { ascending: false }),
+    bizPendingQ.order("created_at", { ascending: true }),
+    ridersPendingQ.order("created_at", { ascending: true }),
+    bizActiveQ.order("name"),
+    ridersActiveQ.order("created_at", { ascending: false }),
   ]);
 
   // Bucket documents es privado. Convertimos las URLs guardadas (en

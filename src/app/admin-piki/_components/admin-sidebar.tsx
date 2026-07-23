@@ -20,6 +20,7 @@ import {
   AlertCircle,
 } from "@/components/icons";
 import { LogoutForm } from "@/components/logout-form";
+import { AdminCitySelector } from "./admin-city-selector";
 
 const NAV_ITEMS = [
   { href: "/admin-piki", label: "Inicio", icon: Home, exact: true },
@@ -45,7 +46,13 @@ function HamburgerIcon() {
   );
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({
+  cities = [],
+  adminCity = null,
+}: {
+  cities?: { slug: string; name: string }[];
+  adminCity?: string | null;
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -97,6 +104,9 @@ export function AdminSidebar() {
           )}
         </button>
       </div>
+
+      {/* Selector de ciudad global — filtra todas las vistas del panel */}
+      <AdminCitySelector cities={cities} current={adminCity} collapsed={collapsed} />
 
       {/* Nav links */}
       <nav className="flex-1 py-3 overflow-y-auto space-y-0.5">
