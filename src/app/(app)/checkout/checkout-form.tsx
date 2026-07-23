@@ -53,7 +53,7 @@ const AVG_RIDER_SPEED_KMH = 25;
 // que buscar ningún código. max_uses_per_user=1 en el cupón (ver migración
 // 47) hace que solo prenda en el primer pedido de cada usuario — en los
 // siguientes, validate_coupon lo rechaza en silencio y no mostramos nada.
-const WELCOME_COUPON_CODE = "BIENVENIDA2500";
+const WELCOME_COUPON_CODE = "Piki2500";
 
 type SavedAddress = {
   id: string;
