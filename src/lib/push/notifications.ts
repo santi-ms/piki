@@ -122,7 +122,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
       .from("orders")
       .select(
         `order_number, total, subtotal, delivery_fee, payment_method,
-         cash_change_for, customer_notes, delivery_address_snapshot,
+         cash_change_for, customer_notes, customer_phone, delivery_address_snapshot,
          customer:profiles!orders_customer_id_fkey(full_name, phone),
          business:businesses(slug, owner_id, name, phone, street, number, neighborhood, city),
          items:order_items(product_name, quantity, subtotal)`,
@@ -170,7 +170,9 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
           total: Number(data.total),
           customerNotes: data.customer_notes ?? null,
           customerName: customer?.full_name ?? "Cliente",
-          customerPhone: customer?.phone ?? null,
+          // El teléfono del pedido (snapshot al checkout) primero; el del
+          // perfil como respaldo para pedidos viejos que no lo tengan.
+          customerPhone: data.customer_phone ?? customer?.phone ?? null,
           deliveryAddress: (data.delivery_address_snapshot ?? {}) as Record<
             string,
             unknown

@@ -61,7 +61,7 @@ export default async function AdminPikiOrderDetail(props: {
        subtotal, delivery_fee, total, discount, distance_km,
        created_at, accepted_at, ready_at, rider_arrived_at_business_at,
        picked_up_at, delivered_at, cancelled_at, rejection_reason,
-       customer_notes, cash_change_for, delivery_address_snapshot,
+       customer_notes, customer_phone, cash_change_for, delivery_address_snapshot,
        mercadopago_payment_id, mp_preference_id,
        refund_failed_at, refund_failure_reason,
        external_delivery, external_delivery_note, external_delivery_cost,
@@ -174,8 +174,10 @@ export default async function AdminPikiOrderDetail(props: {
           <p className="text-body-md font-semibold">
             {customer?.full_name ?? "Cliente"}
           </p>
-          {customer?.phone ? (
-            <p className="text-body-sm text-on-surface-variant">{customer.phone}</p>
+          {o.customer_phone ?? customer?.phone ? (
+            <p className="text-body-sm text-on-surface-variant">
+              {o.customer_phone ?? customer?.phone}
+            </p>
           ) : null}
         </section>
 
