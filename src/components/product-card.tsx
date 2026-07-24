@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { Plus, Minus } from "@/components/icons";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
+import { ProductOptionsModal } from "@/components/product-options-modal";
 import { useCart } from "@/lib/cart-store";
+import type { MenuOptionGroup } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 
 type ProductCardProps = {
@@ -17,6 +20,10 @@ type ProductCardProps = {
   business: { id: string; name: string; slug: string };
   categorySlug?: string | null;
   isOpen?: boolean;
+  // Grupos de opciones asignados a este producto (tamaños, gustos, agregados…).
+  // Si el producto tiene, el botón + abre el modal de elección en vez de
+  // agregarlo directo.
+  optionGroups?: MenuOptionGroup[];
 };
 
 export function ProductCard({
@@ -24,11 +31,40 @@ export function ProductCard({
   business,
   categorySlug,
   isOpen = true,
+  optionGroups,
 }: ProductCardProps) {
-  const inCart = useCart((s) => s.items.find((i) => i.productId === product.id));
+  const items = useCart((s) => s.items);
   const add = useCart((s) => s.add);
   const inc = useCart((s) => s.inc);
   const dec = useCart((s) => s.dec);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const hasOptions = (optionGroups?.length ?? 0) > 0;
+  // "Desde $X" solo si alguna opción cambia el precio; si todas suman $0
+  // (ej: elegir gustos de helado al mismo precio) mostramos el precio pelado.
+  const hasPriceVariation = (optionGroups ?? []).some((g) =>
+    g.options.some((o) => o.price_delta !== 0),
+  );
+
+  // Sin opciones: una única línea con lineId === productId (el contador +/-
+  // vive en la card). Con opciones: puede haber varias líneas (una por
+  // combinación); mostramos el total y el + reabre el modal.
+  const inCart = items.find((i) => i.lineId === product.id);
+  const totalQty = hasOptions
+    ? items
+        .filter((i) => i.productId === product.id)
+        .reduce((a, i) => a + i.quantity, 0)
+    : 0;
+
+  const openModal = () => setModalOpen(true);
+
+  const addDirect = () =>
+    add(business, {
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      imageUrl: product.image_url,
+    });
 
   return (
     <div className="flex items-start gap-4 py-4">
@@ -43,6 +79,7 @@ export function ProductCard({
           </p>
         ) : null}
         <p className="text-body-md font-black text-primary mt-1">
+          {hasOptions && hasPriceVariation ? "Desde " : ""}
           {formatARS(product.price)}
         </p>
       </div>
@@ -69,19 +106,27 @@ export function ProductCard({
             <ProductImagePlaceholder size="md" category={categorySlug} />
           )}
 
-          {/* Botón + flotando abajo-derecha cuando NO está en carrito */}
-          {isOpen && !inCart && (
+          {/* Contador (arriba-izq) cuando el producto con opciones ya está en
+              el carrito — como puede haber varias combinaciones, solo mostramos
+              el total; el detalle y el +/- por línea viven en el carrito. */}
+          {isOpen && hasOptions && totalQty > 0 && (
+            <span className="absolute top-1 left-1 min-w-6 h-6 px-1.5 rounded-full bg-primary text-on-primary text-label-md font-black flex items-center justify-center shadow-md">
+              {totalQty}
+            </span>
+          )}
+
+          {/* Botón + flotando abajo-derecha:
+              - con opciones: abre el modal (siempre)
+              - sin opciones y aún no en carrito: agrega directo */}
+          {isOpen && (hasOptions || !inCart) && (
             <button
               type="button"
-              onClick={() =>
-                add(business, {
-                  productId: product.id,
-                  name: product.name,
-                  price: product.price,
-                  imageUrl: product.image_url,
-                })
+              onClick={hasOptions ? openModal : addDirect}
+              aria-label={
+                hasOptions
+                  ? `Elegir opciones de ${product.name}`
+                  : `Agregar ${product.name} al carrito`
               }
-              aria-label={`Agregar ${product.name} al carrito`}
               className="absolute bottom-1 right-1 size-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md animate-pop-in"
             >
               <Plus className="size-5" />
@@ -89,8 +134,8 @@ export function ProductCard({
           )}
         </div>
 
-        {/* Counter +/- debajo de la imagen cuando YA está en carrito */}
-        {isOpen && inCart && (
+        {/* Counter +/- debajo de la imagen (solo productos SIN opciones) */}
+        {isOpen && !hasOptions && inCart && (
           <div className="flex items-center gap-1 animate-counter-enter">
             <button
               type="button"
@@ -116,7 +161,28 @@ export function ProductCard({
             </button>
           </div>
         )}
+
+        {/* Botón "Elegir" secundario para productos con opciones ya en carrito */}
+        {isOpen && hasOptions && totalQty > 0 && (
+          <button
+            type="button"
+            onClick={openModal}
+            className="text-label-md font-semibold text-primary"
+          >
+            Agregar otra
+          </button>
+        )}
       </div>
+
+      {hasOptions && (
+        <ProductOptionsModal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          business={business}
+          product={product}
+          groups={optionGroups!}
+        />
+      )}
     </div>
   );
 }

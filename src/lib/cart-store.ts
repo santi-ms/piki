@@ -4,13 +4,56 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { trackPixelEvent } from "@/components/meta-pixel";
 
+// Una opción elegida, con la misma forma que el snapshot que guarda el
+// backend en order_items.selected_options (option_id, name, group, price_delta).
+// Así el carrito, el checkout y el pedido hablan el mismo idioma.
+export type SelectedOption = {
+  option_id: string;
+  name: string;
+  group: string;
+  price_delta: number;
+};
+
 export type CartItem = {
+  // Clave de la línea del carrito. Para un producto SIN opciones es el propio
+  // productId (compatibilidad hacia atrás). Con opciones, es productId + las
+  // opciones elegidas, de modo que el mismo producto con distintas opciones
+  // (ej: pizza grande vs chica) convive como dos líneas separadas.
+  lineId: string;
   productId: string;
   name: string;
+  // Precio EFECTIVO por unidad = precio base + suma de los deltas de las
+  // opciones elegidas. Todo el resto del código hace price * quantity, así
+  // que guardando el efectivo no hay que tocar ningún cálculo.
   price: number;
   quantity: number;
   imageUrl?: string | null;
+  selectedOptions?: SelectedOption[];
 };
+
+// Item nuevo que se agrega al carrito (sin cantidad ni lineId — se calculan
+// dentro del store).
+export type CartLineInput = Omit<CartItem, "quantity" | "lineId">;
+
+// Deriva la clave de línea a partir del producto + las opciones elegidas.
+// Ordena los ids para que el orden de selección no genere líneas distintas.
+export function makeLineId(
+  productId: string,
+  selectedOptions?: SelectedOption[] | null,
+): string {
+  if (!selectedOptions || selectedOptions.length === 0) return productId;
+  const ids = selectedOptions.map((o) => o.option_id).sort();
+  return `${productId}|${ids.join(",")}`;
+}
+
+// Normaliza un item que puede venir sin lineId (carritos viejos en
+// localStorage, o el reordenar un pedido pasado).
+function normalizeItem(item: Omit<CartItem, "lineId"> & { lineId?: string }): CartItem {
+  return {
+    ...item,
+    lineId: item.lineId ?? makeLineId(item.productId, item.selectedOptions),
+  };
+}
 
 export type CartState = {
   businessId: string | null;
@@ -23,15 +66,16 @@ export type CartState = {
   ownerId: string | null;
   add: (
     business: { id: string; name: string; slug: string },
-    item: Omit<CartItem, "quantity">,
+    item: CartLineInput,
+    quantity?: number,
   ) => void;
-  inc: (productId: string) => void;
-  dec: (productId: string) => void;
-  remove: (productId: string) => void;
+  inc: (lineId: string) => void;
+  dec: (lineId: string) => void;
+  remove: (lineId: string) => void;
   clear: () => void;
   replaceWith: (
     business: { id: string; name: string; slug: string },
-    items: CartItem[],
+    items: (Omit<CartItem, "lineId"> & { lineId?: string })[],
   ) => void;
   // Llamado por <CartOwnerGuard> cuando cambia la sesión. Si el owner
   // anterior no matchea el nuevo user, limpia el cart.
@@ -46,8 +90,10 @@ export const useCart = create<CartState>()(
       businessSlug: null,
       items: [],
       ownerId: null,
-      add: (business, item) => {
+      add: (business, item, quantity = 1) => {
         const state = get();
+        const lineId = makeLineId(item.productId, item.selectedOptions);
+        const qty = Math.max(1, Math.floor(quantity));
         if (state.businessId && state.businessId !== business.id) {
           if (
             !confirm(
@@ -59,7 +105,7 @@ export const useCart = create<CartState>()(
             businessId: business.id,
             businessName: business.name,
             businessSlug: business.slug,
-            items: [{ ...item, quantity: 1 }],
+            items: [{ ...item, lineId, quantity: qty }],
           });
           trackPixelEvent("AddToCart", {
             content_ids: [item.productId],
@@ -70,12 +116,12 @@ export const useCart = create<CartState>()(
           });
           return;
         }
-        const existing = state.items.find((i) => i.productId === item.productId);
+        const existing = state.items.find((i) => i.lineId === lineId);
         if (existing) {
           set({
             items: state.items.map((i) =>
-              i.productId === item.productId
-                ? { ...i, quantity: i.quantity + 1 }
+              i.lineId === lineId
+                ? { ...i, quantity: i.quantity + qty }
                 : i,
             ),
           });
@@ -84,7 +130,7 @@ export const useCart = create<CartState>()(
             businessId: business.id,
             businessName: business.name,
             businessSlug: business.slug,
-            items: [...state.items, { ...item, quantity: 1 }],
+            items: [...state.items, { ...item, lineId, quantity: qty }],
           });
           trackPixelEvent("AddToCart", {
             content_ids: [item.productId],
@@ -95,17 +141,17 @@ export const useCart = create<CartState>()(
           });
         }
       },
-      inc: (productId) =>
+      inc: (lineId) =>
         set((s) => ({
           items: s.items.map((i) =>
-            i.productId === productId ? { ...i, quantity: i.quantity + 1 } : i,
+            i.lineId === lineId ? { ...i, quantity: i.quantity + 1 } : i,
           ),
         })),
-      dec: (productId) =>
+      dec: (lineId) =>
         set((s) => {
           const next = s.items
             .map((i) =>
-              i.productId === productId
+              i.lineId === lineId
                 ? { ...i, quantity: i.quantity - 1 }
                 : i,
             )
@@ -117,9 +163,9 @@ export const useCart = create<CartState>()(
               : {}),
           };
         }),
-      remove: (productId) =>
+      remove: (lineId) =>
         set((s) => {
-          const next = s.items.filter((i) => i.productId !== productId);
+          const next = s.items.filter((i) => i.lineId !== lineId);
           return {
             items: next,
             ...(next.length === 0
@@ -154,7 +200,7 @@ export const useCart = create<CartState>()(
           businessId: business.id,
           businessName: business.name,
           businessSlug: business.slug,
-          items,
+          items: items.map(normalizeItem),
         });
       },
       syncOwner: (userId) => {
@@ -170,6 +216,21 @@ export const useCart = create<CartState>()(
         }
       },
     }),
-    { name: "piki-cart-v1" },
+    {
+      name: "piki-cart-v1",
+      version: 1,
+      // Carritos guardados antes de las opciones no tienen lineId. Al migrar,
+      // le damos a cada item un lineId = productId (equivalente a "sin
+      // opciones"), así inc/dec/remove siguen funcionando sin romper nada.
+      migrate: (persisted, version) => {
+        const s = persisted as CartState | undefined;
+        if (s && Array.isArray(s.items) && version < 1) {
+          s.items = s.items.map((i) =>
+            normalizeItem(i as Omit<CartItem, "lineId"> & { lineId?: string }),
+          );
+        }
+        return s as CartState;
+      },
+    },
   ),
 );

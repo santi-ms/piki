@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createMPPreference, getPlatformAccessToken } from "@/lib/mercadopago";
+import { optionsLabel } from "@/lib/order-options";
 import { mpServiceFee } from "@/lib/utils";
 
 export async function POST(req: NextRequest) {
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
          business:businesses!orders_business_id_fkey (
            id, name, mp_access_token, settles_via_platform
          ),
-         items:order_items ( product_name, quantity, unit_price )`,
+         items:order_items ( product_name, quantity, unit_price, selected_options )`,
       )
       .eq("id", orderId)
       .eq("customer_id", user.id)
@@ -87,12 +88,16 @@ export async function POST(req: NextRequest) {
           product_name: string;
           quantity: number;
           unit_price: number;
+          selected_options: unknown;
         }>
-      ).map((i) => ({
-        name: i.product_name,
-        quantity: i.quantity,
-        unit_price: Number(i.unit_price),
-      })),
+      ).map((i) => {
+        const opts = optionsLabel(i.selected_options);
+        return {
+          name: opts ? `${i.product_name} (${opts})` : i.product_name,
+          quantity: i.quantity,
+          unit_price: Number(i.unit_price),
+        };
+      }),
       // Cargo de servicio como ítem separado
       ...(serviceFee > 0
         ? [{ name: "Cargo de servicio", quantity: 1, unit_price: serviceFee }]

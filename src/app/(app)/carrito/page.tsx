@@ -124,7 +124,7 @@ export default function CartPage() {
         >
           {items.map((item, idx) => (
             <div
-              key={item.productId}
+              key={item.lineId}
               className="flex items-center gap-3 px-4 py-3.5 animate-fade-up"
               style={{ animationDelay: `${idx * 40 + 100}ms`, opacity: 0 }}
             >
@@ -150,6 +150,11 @@ export default function CartPage() {
                 <p className="text-body-sm font-bold text-on-surface line-clamp-1">
                   {item.name}
                 </p>
+                {item.selectedOptions && item.selectedOptions.length > 0 && (
+                  <p className="text-label-md text-on-surface-variant mt-0.5 line-clamp-2">
+                    {item.selectedOptions.map((o) => o.name).join(", ")}
+                  </p>
+                )}
                 <p className="text-label-md text-on-surface-variant mt-0.5">
                   {formatARS(item.price)} c/u
                 </p>
@@ -162,7 +167,7 @@ export default function CartPage() {
               <div className="flex items-center gap-1 bg-surface-container rounded-full p-0.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => dec(item.productId)}
+                  onClick={() => dec(item.lineId)}
                   aria-label="Quitar uno"
                   className="size-11 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center border border-outline-variant/60"
                 >
@@ -176,7 +181,7 @@ export default function CartPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => inc(item.productId)}
+                  onClick={() => inc(item.lineId)}
                   aria-label="Agregar uno"
                   className="size-11 rounded-full bg-primary text-on-primary flex items-center justify-center"
                 >
@@ -187,7 +192,7 @@ export default function CartPage() {
               {/* Eliminar */}
               <button
                 type="button"
-                onClick={() => remove(item.productId)}
+                onClick={() => remove(item.lineId)}
                 aria-label={`Quitar ${item.name}`}
                 className="size-11 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container flex items-center justify-center shrink-0 transition-colors"
               >

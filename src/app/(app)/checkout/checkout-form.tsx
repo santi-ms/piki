@@ -501,6 +501,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
         items: items.map((i) => ({
           product_id: i.productId,
           quantity: i.quantity,
+          options: i.selectedOptions?.map((o) => o.option_id),
         })),
         paymentMethod,
         phone: phone.trim(),
@@ -983,14 +984,16 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
         </div>
         <ul className="space-y-1.5 text-body-sm mb-3">
           {items.map((i) => (
-            <li
-              key={i.productId}
-              className="flex justify-between"
-            >
-              <span className="text-on-surface-variant">
+            <li key={i.lineId} className="flex justify-between gap-2">
+              <span className="text-on-surface-variant min-w-0">
                 {i.quantity}× {i.name}
+                {i.selectedOptions && i.selectedOptions.length > 0 && (
+                  <span className="block text-label-md text-on-surface-variant/80">
+                    {i.selectedOptions.map((o) => o.name).join(", ")}
+                  </span>
+                )}
               </span>
-              <span className="text-on-surface font-semibold">
+              <span className="text-on-surface font-semibold shrink-0">
                 {formatARS(i.quantity * i.price)}
               </span>
             </li>

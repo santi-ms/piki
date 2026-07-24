@@ -2,6 +2,8 @@
 // inline styles because email clients mangle anything fancier. Keep them
 // short, friendly, with one clear CTA.
 
+import { optionsLabel } from "@/lib/order-options";
+
 const APP_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 const BRAND = "#E85D2D";
 
@@ -151,7 +153,11 @@ export function riderRejectedEmail(name: string) {
 
 // ─── Customer order lifecycle ─────────────────────────────────────────────
 
-type OrderItem = { quantity: number; product_name: string };
+type OrderItem = {
+  quantity: number;
+  product_name: string;
+  selected_options?: unknown;
+};
 
 export function orderConfirmedEmail(
   customerName: string,
@@ -162,10 +168,13 @@ export function orderConfirmedEmail(
   items: OrderItem[],
 ) {
   const itemsHtml = items
-    .map(
-      (i) =>
-        `<li style="margin:4px 0">${i.quantity}× ${escapeHtml(i.product_name)}</li>`,
-    )
+    .map((i) => {
+      const opts = optionsLabel(i.selected_options);
+      const optsHtml = opts
+        ? `<span style="color:#777;font-size:13px"> — ${escapeHtml(opts)}</span>`
+        : "";
+      return `<li style="margin:4px 0">${i.quantity}× ${escapeHtml(i.product_name)}${optsHtml}</li>`;
+    })
     .join("");
   return {
     subject: `Tu pedido #${orderNumber} en Piki`,

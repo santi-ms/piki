@@ -67,7 +67,7 @@ export default async function BusinessPage(props: {
           .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  const { categories, products } = menu;
+  const { categories, products, productOptions } = menu;
   const isFavorite = Boolean(favRes.data);
   // Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
   // cobrar todavía — se lo trata igual que un comercio en pre-lanzamiento.
@@ -260,6 +260,7 @@ export default async function BusinessPage(props: {
                           business={businessLite}
                           categorySlug={businessCategorySlug}
                           isOpen={(business.is_open_now ?? false) && !comingSoon}
+                          optionGroups={productOptions[p.id]}
                         />
                       </div>
                     ))}
@@ -291,6 +292,7 @@ export default async function BusinessPage(props: {
                         business={businessLite}
                         categorySlug={businessCategorySlug}
                         isOpen={(business.is_open_now ?? false) && !comingSoon}
+                        optionGroups={productOptions[p.id]}
                       />
                     </div>
                   ))}

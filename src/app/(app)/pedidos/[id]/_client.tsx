@@ -14,7 +14,7 @@ import {
   Star,
   X,
 } from "@/components/icons";
-import { useCart, type CartItem } from "@/lib/cart-store";
+import { useCart, type CartLineInput } from "@/lib/cart-store";
 
 const CANCELABLE = new Set(["pending_payment", "pending_business"]);
 
@@ -420,7 +420,7 @@ export function RepeatOrderButton({
   const replaceWith = useCart((s) => s.replaceWith);
 
   const handle = () => {
-    const cartItems: CartItem[] = items
+    const cartItems: (CartLineInput & { quantity: number })[] = items
       .filter((it) => it.product_id)
       .map((it) => ({
         productId: it.product_id as string,

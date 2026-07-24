@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Bike, Wallet } from "@/components/icons";
 import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { optionsLabel } from "@/lib/order-options";
 import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { OwnerActions } from "../../../_components/owner-actions";
 import { PendingOrderBanner } from "../../../_components/pending-order-banner";
@@ -157,13 +158,18 @@ export default async function AdminOrderDetail(props: {
               key={it.id}
               className="flex justify-between text-body-md"
             >
-              <span>
+              <span className="min-w-0">
                 <span className="font-bold text-primary mr-2">
                   ×{it.quantity}
                 </span>
                 {it.product_name}
+                {optionsLabel(it.selected_options) && (
+                  <span className="block text-body-sm text-on-surface-variant ml-7">
+                    {optionsLabel(it.selected_options)}
+                  </span>
+                )}
               </span>
-              <span className="font-semibold">
+              <span className="font-semibold shrink-0">
                 {formatARS(Number(it.subtotal))}
               </span>
             </li>

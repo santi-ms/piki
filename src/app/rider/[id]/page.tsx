@@ -11,6 +11,7 @@ import {
 } from "@/components/icons";
 import { getRiderOrder, getMyRider } from "@/lib/rider-queries";
 import { createClient } from "@/lib/supabase/server";
+import { optionsLabel } from "@/lib/order-options";
 import { formatARS } from "@/lib/utils";
 import { RiderActions } from "../_components/rider-actions";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
@@ -211,6 +212,11 @@ export default async function RiderOrderDetail(props: {
             <li key={it.id} className="text-on-surface">
               <span className="text-primary font-bold mr-1">×{it.quantity}</span>
               {it.product_name}
+              {optionsLabel(it.selected_options) && (
+                <span className="block text-body-sm text-on-surface-variant ml-5">
+                  {optionsLabel(it.selected_options)}
+                </span>
+              )}
             </li>
           ))}
         </ul>
