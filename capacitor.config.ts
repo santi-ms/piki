@@ -40,14 +40,16 @@ const config: CapacitorConfig = {
       launchShowDuration: 0,
     },
     SocialLogin: {
-      // Solo Google: Facebook/Twitter/Apple no se usan, se excluyen para no
-      // sumar peso ni dependencias nativas de más. El webClientId real se
-      // pasa en runtime (google-auth-button.tsx) desde
-      // NEXT_PUBLIC_GOOGLE_CLIENT_ID — mismo client ID que ya usa la web.
+      // Google + Apple. Apple es obligatorio en iOS (App Review guía 4.8: si
+      // ofrecés login de terceros, tenés que ofrecer Sign in with Apple como
+      // opción equivalente). En iOS el login de Apple es nativo y valida con
+      // el Bundle ID; el botón solo se muestra en iOS (apple-auth-button.tsx).
+      // Facebook/Twitter no se usan. Los Client IDs de Google se pasan en
+      // runtime desde las env NEXT_PUBLIC_GOOGLE_* (ver social-login.ts).
       providers: {
         google: true,
         facebook: false,
-        apple: false,
+        apple: true,
         twitter: false,
       },
     },

@@ -7,6 +7,7 @@ import { signupAction } from "../actions";
 import { Loader2, ShoppingBag, Store, Bike, Mail } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { GoogleAuthButton } from "../_components/google-auth-button";
+import { AppleAuthButton } from "../_components/apple-auth-button";
 import { trackPixelEvent } from "@/components/meta-pixel";
 
 type Tipo = "cliente" | "comercio" | "repartidor";
@@ -136,7 +137,12 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
         {tab.subtitle}
       </p>
 
-      {tipo === "cliente" && <GoogleAuthButton />}
+      {tipo === "cliente" && (
+        <>
+          <AppleAuthButton />
+          <GoogleAuthButton />
+        </>
+      )}
 
       <form action={action} className="space-y-4">
         {/* role discriminator */}

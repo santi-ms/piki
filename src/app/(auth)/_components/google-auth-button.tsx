@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { createClient } from "@/lib/supabase/client";
+import {
+  ensureSocialLoginInit,
+  sha256,
+  resolveTarget,
+} from "@/lib/social-login";
 import { Loader2 } from "@/components/icons";
 
 // Google Identity Services (GIS) + signInWithIdToken. We use the One Tap
@@ -89,6 +94,10 @@ export function GoogleAuthButton({ next }: { next?: string }) {
     // iOS usa el SDK nativo de Google (GIDSignIn) con su propio Client ID
     // atado al bundle ID — Android sigue usando Credential Manager con el
     // webClientId de siempre.
+    // La config real de Google (iOS vs Android) y la de Apple viven en
+    // ensureSocialLoginInit (un solo initialize para todos los proveedores).
+    // Acá mantenemos solo el guard de iOS para no habilitar el botón si falta
+    // el Client ID de iOS de Google.
     const isIOS = Capacitor.getPlatform() === "ios";
     if (isIOS && !IOS_CLIENT_ID) {
       console.error(
@@ -96,10 +105,7 @@ export function GoogleAuthButton({ next }: { next?: string }) {
       );
       return;
     }
-    const googleConfig = isIOS
-      ? { iOSClientId: IOS_CLIENT_ID!, iOSServerClientId: CLIENT_ID }
-      : { webClientId: CLIENT_ID };
-    SocialLogin.initialize({ google: googleConfig })
+    ensureSocialLoginInit()
       .then(() => setNativeReady(true))
       .catch((err) => {
         console.error("[google-auth] SocialLogin.initialize falló:", err);
@@ -347,29 +353,3 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-async function sha256(input: string): Promise<string> {
-  const bytes = new TextEncoder().encode(input);
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-async function resolveTarget(
-  userId: string | undefined,
-  next: string | undefined,
-): Promise<string> {
-  if (next && next.startsWith("/") && !next.startsWith("//")) return next;
-  if (!userId) return "/inicio";
-  const supabase = createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .maybeSingle();
-  const role = data?.role as string | undefined;
-  if (role === "admin") return "/admin-piki";
-  if (role === "business") return "/admin";
-  if (role === "rider") return "/rider";
-  return "/inicio";
-}
