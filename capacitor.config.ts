@@ -8,7 +8,15 @@ const config: CapacitorConfig = {
   // server actions and auth keep working exactly as on the web.
   webDir: "public",
   server: {
-    url: "https://piki.ar",
+    // Abrimos directo en el catálogo (/inicio), NO en la landing de
+    // marketing (/). La landing empujaba a /registro como primera pantalla,
+    // y por eso App Review rechazó la app (guía 5.1.1: no se puede exigir
+    // registro para navegar productos). Desde /inicio un invitado ve
+    // comercios y productos sin cuenta; el login se pide recién en checkout.
+    // El origen sigue siendo piki.ar, así que cookies de sesión, OAuth
+    // callback y deep links de push siguen funcionando igual. La web (/)
+    // conserva su landing porque este arranque aplica solo a la app nativa.
+    url: "https://piki.ar/inicio",
     cleartext: false,
     // androidScheme: "https" keeps the origin consistent so localStorage,
     // cookies and service-worker registrations all match the web origin.
