@@ -26,6 +26,15 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      // El default es 1MB y no alcanza para las fotos de la carta que manda
+      // el comercio (hasta 5, comprimidas a ~550KB c/u en el navegador). El
+      // action valida además el peso por foto y el total; 4MB deja margen y
+      // sigue por debajo del tope de request de Vercel (4.5MB).
+      bodySizeLimit: "4mb",
+    },
+  },
   images: {
     // Servimos las imágenes directo desde su origen (CDN de Supabase, que ya
     // las cachea con cacheControl) en vez de pasarlas por el optimizador de
