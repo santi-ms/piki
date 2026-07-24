@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, X, Loader2, ShoppingBag, Pencil } from "@/components/icons";
+import { Plus, X, Loader2, ShoppingBag, Pencil, Sparkles } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import { ImageUploader } from "@/components/image-uploader";
@@ -25,6 +25,7 @@ import {
   OptionGroupsManager,
   type OptionGroup,
 } from "./option-groups-manager";
+import { MenuScanModal } from "./menu-scan-modal";
 
 type Category = { id: string; name: string; display_order: number };
 type Product = {
@@ -67,6 +68,7 @@ export function MenuEditor({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [newProductCat, setNewProductCat] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
+  const [scanOpen, setScanOpen] = useState(false);
 
   const grouped = categories.map((c) => ({
     ...c,
@@ -99,6 +101,32 @@ export function MenuEditor({
 
   return (
     <>
+      {/* Carga asistida: el comercio saca una foto de su carta y la IA arma
+          el menú. Ahorra la parte más tediosa del onboarding. */}
+      <button
+        type="button"
+        onClick={() => setScanOpen(true)}
+        className="w-full mb-4 bg-primary/5 border border-primary/30 hover:border-primary rounded-2xl p-4 flex items-center gap-3 text-left transition-colors"
+      >
+        <span className="size-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+          <Sparkles className="size-5 text-primary" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-body-md font-bold text-on-surface">
+            Cargar desde una foto de tu carta
+          </span>
+          <span className="block text-body-sm text-on-surface-variant">
+            Sacale una foto y cargamos los productos por vos. Después revisás.
+          </span>
+        </span>
+      </button>
+
+      <MenuScanModal
+        slug={slug}
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+      />
+
       <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card mb-4 flex gap-2">
         <input
           type="text"
