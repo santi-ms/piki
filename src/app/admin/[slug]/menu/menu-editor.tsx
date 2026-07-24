@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Plus, X, Loader2, ShoppingBag, Pencil } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
@@ -16,8 +17,14 @@ import {
   updateProductAction,
   toggleProductAvailableAction,
   deleteProductAction,
+  setProductOptionGroupsAction,
   type ProductInput,
+  type ProductGroupLink,
 } from "./actions";
+import {
+  OptionGroupsManager,
+  type OptionGroup,
+} from "./option-groups-manager";
 
 type Category = { id: string; name: string; display_order: number };
 type Product = {
@@ -30,18 +37,29 @@ type Product = {
   is_available: boolean;
 };
 
+type ProductLink = {
+  product_id: string;
+  group_id: string;
+  min_select: number;
+  max_select: number;
+};
+
 export function MenuEditor({
   slug,
   businessId,
   businessCategorySlug,
   categories,
   products,
+  optionGroups,
+  productLinks,
 }: {
   slug: string;
   businessId: string;
   businessCategorySlug: string | null;
   categories: Category[];
   products: Product[];
+  optionGroups: OptionGroup[];
+  productLinks: ProductLink[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -174,23 +192,49 @@ export function MenuEditor({
         )}
       </div>
 
+      {/* Biblioteca de grupos de opciones (tamaños, gustos, agregados…) */}
+      <OptionGroupsManager slug={slug} businessId={businessId} groups={optionGroups} />
+
       {(editingProduct || newProductCat) && (
         <ProductModal
           product={editingProduct}
           defaultCategoryId={newProductCat ?? editingProduct?.product_category_id}
           categories={categories}
           businessId={businessId}
+          allGroups={optionGroups}
+          initialLinks={
+            editingProduct
+              ? productLinks.filter((l) => l.product_id === editingProduct.id)
+              : []
+          }
           onClose={() => {
             setEditingProduct(null);
             setNewProductCat(null);
           }}
-          onSave={(input) => {
-            const fn = editingProduct
-              ? () => updateProductAction(slug, editingProduct.id, input)
-              : () => createProductAction(slug, businessId, input);
-            run(fn, () => {
+          onSave={(input, links) => {
+            setError(null);
+            startTransition(async () => {
+              const fail = (m: string) => {
+                setError(m);
+                toast.error(m);
+              };
+              let productId = editingProduct?.id;
+              if (editingProduct) {
+                const r = await updateProductAction(slug, editingProduct.id, input);
+                if ("error" in r) { fail(r.error ?? "No se pudo guardar."); return; }
+              } else {
+                const r = await createProductAction(slug, businessId, input);
+                if ("error" in r) { fail(r.error ?? "No se pudo guardar."); return; }
+                productId = r.id;
+              }
+              if (productId) {
+                const lr = await setProductOptionGroupsAction(slug, productId, links);
+                if ("error" in lr) { fail(lr.error ?? "No se pudieron guardar las opciones."); return; }
+              }
+              toast.success(editingProduct ? "Producto actualizado" : "Producto creado");
               setEditingProduct(null);
               setNewProductCat(null);
+              router.refresh();
             });
           }}
           pending={pending}
@@ -429,6 +473,8 @@ function ProductModal({
   defaultCategoryId,
   categories,
   businessId,
+  allGroups,
+  initialLinks,
   onClose,
   onSave,
   pending,
@@ -437,8 +483,10 @@ function ProductModal({
   defaultCategoryId?: string | null;
   categories: Category[];
   businessId: string;
+  allGroups: OptionGroup[];
+  initialLinks: { group_id: string; min_select: number; max_select: number }[];
   onClose: () => void;
-  onSave: (input: ProductInput) => void;
+  onSave: (input: ProductInput, links: ProductGroupLink[]) => void;
   pending: boolean;
 }) {
   const [name, setName] = useState(product?.name ?? "");
@@ -450,6 +498,32 @@ function ProductModal({
   );
   const priceValue = parseArsPrice(price);
   const priceValid = Number.isFinite(priceValue) && priceValue > 0;
+
+  // Asignación de grupos de opciones a este producto (con mín/máx).
+  const [assign, setAssign] = useState<
+    Record<string, { assigned: boolean; min: number; max: number }>
+  >(() => {
+    const init: Record<string, { assigned: boolean; min: number; max: number }> = {};
+    for (const g of allGroups) {
+      const link = initialLinks.find((l) => l.group_id === g.id);
+      init[g.id] = link
+        ? { assigned: true, min: link.min_select, max: link.max_select }
+        : { assigned: false, min: 0, max: 1 };
+    }
+    return init;
+  });
+  const setA = (
+    gid: string,
+    patch: Partial<{ assigned: boolean; min: number; max: number }>,
+  ) => setAssign((cur) => ({ ...cur, [gid]: { ...cur[gid], ...patch } }));
+
+  const links: ProductGroupLink[] = allGroups
+    .filter((g) => assign[g.id]?.assigned)
+    .map((g) => ({
+      group_id: g.id,
+      min_select: assign[g.id].min,
+      max_select: Math.max(1, assign[g.id].max),
+    }));
 
   return (
     <div
@@ -531,6 +605,73 @@ function ProductModal({
             label="Foto del producto (opcional)"
             aspect="square"
           />
+
+          {/* Opciones del producto (tamaños, gustos, agregados…) — opcional */}
+          <div>
+            <span className="text-label-md text-on-surface-variant">
+              Opciones (tamaños, gustos, agregados…)
+            </span>
+            {allGroups.length === 0 ? (
+              <p className="text-body-sm text-on-surface-variant mt-1">
+                Todavía no tenés grupos de opciones. Crealos abajo en
+                &ldquo;Grupos de opciones&rdquo; y después asignalos acá.
+              </p>
+            ) : (
+              <div className="mt-1 space-y-2">
+                {allGroups.map((g) => {
+                  const a = assign[g.id];
+                  return (
+                    <div
+                      key={g.id}
+                      className="bg-surface-container-low rounded-xl px-3 py-2"
+                    >
+                      <label className="flex items-center gap-2 text-body-md">
+                        <input
+                          type="checkbox"
+                          checked={a?.assigned ?? false}
+                          onChange={(e) => setA(g.id, { assigned: e.target.checked })}
+                          className="accent-primary"
+                        />
+                        <span className="font-semibold">{g.name}</span>
+                        <span className="text-label-md text-on-surface-variant">
+                          ({g.options.length}{" "}
+                          {g.options.length === 1 ? "opción" : "opciones"})
+                        </span>
+                      </label>
+                      {a?.assigned && (
+                        <div className="flex items-center gap-2 mt-2 text-label-md text-on-surface-variant">
+                          <span>El cliente elige — mín</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={a.min}
+                            onChange={(e) =>
+                              setA(g.id, { min: Math.max(0, Number(e.target.value) || 0) })
+                            }
+                            className="w-14 bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2 py-1 text-body-sm"
+                          />
+                          <span>máx</span>
+                          <input
+                            type="number"
+                            min={1}
+                            value={a.max}
+                            onChange={(e) =>
+                              setA(g.id, { max: Math.max(1, Number(e.target.value) || 1) })
+                            }
+                            className="w-14 bg-surface-container-lowest border border-outline-variant/60 rounded-lg px-2 py-1 text-body-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <p className="text-label-md text-on-surface-variant">
+                  Ej: Tamaño → mín 1, máx 1. Gustos (½ kg) → mín 3, máx 3.
+                  Agregados → mín 0, máx 5.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
         <div className="flex justify-end gap-2 mt-5">
           <button
@@ -544,13 +685,16 @@ function ProductModal({
             type="button"
             disabled={pending || !name.trim() || !priceValid}
             onClick={() =>
-              onSave({
-                name,
-                description,
-                price: priceValue,
-                image_url: imageUrl,
-                product_category_id: categoryId || null,
-              })
+              onSave(
+                {
+                  name,
+                  description,
+                  price: priceValue,
+                  image_url: imageUrl,
+                  product_category_id: categoryId || null,
+                },
+                links,
+              )
             }
             className="bg-primary text-on-primary font-bold px-5 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
           >

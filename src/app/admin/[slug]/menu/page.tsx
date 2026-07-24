@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getMyBusinessBySlug } from "@/lib/owner-queries";
 import { getBusinessMenu } from "@/lib/queries";
+import { createClient } from "@/lib/supabase/server";
 import { MenuEditor } from "./menu-editor";
 
 export default async function MenuPage(props: {
@@ -15,6 +16,23 @@ export default async function MenuPage(props: {
     ? (business.category[0]?.slug ?? null)
     : (business.category?.slug ?? null);
 
+  // Grupos de opciones (biblioteca reutilizable) + asignaciones a productos.
+  const supabase = await createClient();
+  const productIds = products.map((p) => p.id);
+  const [groupsRes, linksRes] = await Promise.all([
+    supabase
+      .from("product_option_groups")
+      .select(
+        "id, name, display_order, options:product_options(id, name, price_delta, is_available, display_order)",
+      )
+      .eq("business_id", business.id)
+      .order("display_order"),
+    supabase
+      .from("product_option_group_links")
+      .select("product_id, group_id, min_select, max_select")
+      .in("product_id", productIds),
+  ]);
+
   return (
     <div className="px-4 md:px-8 py-6 max-w-4xl mx-auto">
       <h1 className="text-headline-lg font-bold mb-1">Menú</h1>
@@ -27,6 +45,8 @@ export default async function MenuPage(props: {
         businessCategorySlug={businessCategorySlug}
         categories={categories}
         products={products}
+        optionGroups={groupsRes.data ?? []}
+        productLinks={linksRes.data ?? []}
       />
     </div>
   );

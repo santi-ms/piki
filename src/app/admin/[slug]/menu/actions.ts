@@ -91,19 +91,23 @@ export async function createProductAction(
     .limit(1)
     .maybeSingle();
   const nextOrder = (maxOrder?.display_order ?? 0) + 1;
-  const { error } = await supabase.from("products").insert({
-    business_id: businessId,
-    name: input.name.trim(),
-    description: input.description?.trim() || null,
-    price: input.price,
-    image_url: input.image_url?.trim() || null,
-    product_category_id: input.product_category_id ?? null,
-    is_available: true,
-    display_order: nextOrder,
-  });
+  const { data, error } = await supabase
+    .from("products")
+    .insert({
+      business_id: businessId,
+      name: input.name.trim(),
+      description: input.description?.trim() || null,
+      price: input.price,
+      image_url: input.image_url?.trim() || null,
+      product_category_id: input.product_category_id ?? null,
+      is_available: true,
+      display_order: nextOrder,
+    })
+    .select("id")
+    .single();
   if (error) return { error: error.message };
   guard(slug);
-  return { ok: true } as const;
+  return { ok: true, id: data.id } as const;
 }
 
 export async function updateProductAction(
@@ -146,6 +150,158 @@ export async function deleteProductAction(slug: string, productId: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("products").delete().eq("id", productId);
   if (error) return { error: error.message };
+  guard(slug);
+  return { ok: true } as const;
+}
+
+// ===== Opciones / variantes (grupos reutilizables + asignación a productos) =====
+export type OptionInput = { name: string; price_delta: number };
+export type ProductGroupLink = {
+  group_id: string;
+  min_select: number;
+  max_select: number;
+};
+
+export async function createOptionGroupAction(
+  slug: string,
+  businessId: string,
+  name: string,
+) {
+  if (!name.trim()) return { error: "Ingresá un nombre." };
+  const supabase = await createClient();
+  const { data: maxOrder } = await supabase
+    .from("product_option_groups")
+    .select("display_order")
+    .eq("business_id", businessId)
+    .order("display_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data, error } = await supabase
+    .from("product_option_groups")
+    .insert({
+      business_id: businessId,
+      name: name.trim(),
+      display_order: (maxOrder?.display_order ?? 0) + 1,
+    })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
+  guard(slug);
+  return { ok: true, id: data.id } as const;
+}
+
+export async function renameOptionGroupAction(
+  slug: string,
+  groupId: string,
+  name: string,
+) {
+  if (!name.trim()) return { error: "Ingresá un nombre." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("product_option_groups")
+    .update({ name: name.trim() })
+    .eq("id", groupId);
+  if (error) return { error: error.message };
+  guard(slug);
+  return { ok: true } as const;
+}
+
+export async function deleteOptionGroupAction(slug: string, groupId: string) {
+  const supabase = await createClient();
+  // ON DELETE CASCADE borra sus opciones y sus asignaciones a productos.
+  const { error } = await supabase
+    .from("product_option_groups")
+    .delete()
+    .eq("id", groupId);
+  if (error) return { error: error.message };
+  guard(slug);
+  return { ok: true } as const;
+}
+
+export async function createOptionAction(
+  slug: string,
+  groupId: string,
+  input: OptionInput,
+) {
+  if (!input.name.trim()) return { error: "Ingresá un nombre." };
+  const supabase = await createClient();
+  const { data: maxOrder } = await supabase
+    .from("product_options")
+    .select("display_order")
+    .eq("group_id", groupId)
+    .order("display_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase.from("product_options").insert({
+    group_id: groupId,
+    name: input.name.trim(),
+    price_delta: Number.isFinite(input.price_delta) ? input.price_delta : 0,
+    display_order: (maxOrder?.display_order ?? 0) + 1,
+  });
+  if (error) return { error: error.message };
+  guard(slug);
+  return { ok: true } as const;
+}
+
+export async function updateOptionAction(
+  slug: string,
+  optionId: string,
+  input: { name: string; price_delta: number; is_available: boolean },
+) {
+  if (!input.name.trim()) return { error: "Ingresá un nombre." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("product_options")
+    .update({
+      name: input.name.trim(),
+      price_delta: Number.isFinite(input.price_delta) ? input.price_delta : 0,
+      is_available: input.is_available,
+    })
+    .eq("id", optionId);
+  if (error) return { error: error.message };
+  guard(slug);
+  return { ok: true } as const;
+}
+
+export async function deleteOptionAction(slug: string, optionId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("product_options")
+    .delete()
+    .eq("id", optionId);
+  if (error) return { error: error.message };
+  guard(slug);
+  return { ok: true } as const;
+}
+
+// Reemplaza las asignaciones de grupos de un producto (los grupos que aplican
+// y su min/max). Borra las actuales y pone las nuevas.
+export async function setProductOptionGroupsAction(
+  slug: string,
+  productId: string,
+  links: ProductGroupLink[],
+) {
+  const supabase = await createClient();
+  const { error: delErr } = await supabase
+    .from("product_option_group_links")
+    .delete()
+    .eq("product_id", productId);
+  if (delErr) return { error: delErr.message };
+
+  if (links.length > 0) {
+    const { error: insErr } = await supabase
+      .from("product_option_group_links")
+      .insert(
+        links.map((l, i) => ({
+          product_id: productId,
+          group_id: l.group_id,
+          min_select: Math.max(0, l.min_select),
+          max_select: Math.max(1, l.max_select),
+          display_order: i,
+        })),
+      );
+    if (insErr) return { error: insErr.message };
+  }
   guard(slug);
   return { ok: true } as const;
 }
