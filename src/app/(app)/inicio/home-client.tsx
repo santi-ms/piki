@@ -98,6 +98,10 @@ export function HomeClient({
       // es una mala primera experiencia.
       const payDiff = Number(canReceivePayments(b)) - Number(canReceivePayments(a));
       if (payDiff !== 0) return payDiff;
+      // Abiertos primero: un local cerrado ahora no debería figurar arriba de
+      // los que están abiertos, aunque tenga menor sort_order.
+      const openDiff = Number(Boolean(b.is_open_now)) - Number(Boolean(a.is_open_now));
+      if (openDiff !== 0) return openDiff;
       // Orden manual (menor primero) antes de aplicar rating/rapidez/nombre.
       // Sin sort_order asignado queda al final del grupo.
       const soA = a.sort_order ?? Infinity;
