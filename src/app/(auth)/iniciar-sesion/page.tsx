@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { loginAction } from "../actions";
 import { Loader2 } from "@/components/icons";
 import { GoogleAuthButton } from "../_components/google-auth-button";
+import { AppleAuthButton } from "../_components/apple-auth-button";
 
 function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
@@ -20,6 +21,7 @@ function LoginForm() {
         Iniciá sesión para seguir pidiendo en tu ciudad.
       </p>
 
+      <AppleAuthButton next={next || undefined} />
       <GoogleAuthButton next={next || undefined} />
 
       <form action={action} className="space-y-4">
