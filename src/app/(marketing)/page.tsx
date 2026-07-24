@@ -20,6 +20,7 @@ import { HeroIllustration } from "./_components/hero-illustration";
 import { SplitText } from "@/components/split-text";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getCities } from "@/lib/queries";
+import { NativeHomeRedirect } from "./native-home-redirect";
 
 export default async function LandingPage() {
   const [user, cities] = await Promise.all([getCurrentUser(), getCities()]);
@@ -28,6 +29,8 @@ export default async function LandingPage() {
 
   return (
     <main>
+      {/* En la app nativa redirige al catálogo (/inicio); en web no hace nada */}
+      <NativeHomeRedirect />
       <Hero isLoggedIn={isLoggedIn} cityNames={cityNames} />
       <StatsBar />
       <Categories isLoggedIn={isLoggedIn} />
