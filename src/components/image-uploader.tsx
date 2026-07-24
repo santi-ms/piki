@@ -21,8 +21,8 @@ async function compressImage(file: File): Promise<File> {
   ) {
     return file;
   }
-  const MAX_DIM = 1600;
-  const QUALITY = 0.82;
+  const MAX_DIM = 1280;
+  const QUALITY = 0.8;
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -111,8 +111,12 @@ export function ImageUploader({
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
       const path = `${folder}/${crypto.randomUUID()}.${ext}`;
       const { error: uploadErr } = await supabase.storage
+        // cacheControl de 1 año: cada imagen tiene un nombre único (UUID) y
+        // nunca se sobrescribe, así que es seguro cachearla "para siempre".
+        // Antes eran 3600s (1h) → el mismo cliente re-descargaba todas las
+        // imágenes cada hora, disparando el egress de Supabase.
         .from(bucket)
-        .upload(path, file, { cacheControl: "3600", upsert: false });
+        .upload(path, file, { cacheControl: "31536000", upsert: false });
       if (uploadErr) {
         toast.error(uploadErr.message);
         return;
