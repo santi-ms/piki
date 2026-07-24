@@ -957,6 +957,118 @@ export type Database = {
           },
         ]
       }
+      product_option_groups: {
+        Row: {
+          id: string
+          business_id: string
+          name: string
+          display_order: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          name: string
+          display_order?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          name?: string
+          display_order?: number
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_option_groups_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_options: {
+        Row: {
+          id: string
+          group_id: string
+          name: string
+          price_delta: number
+          display_order: number
+          is_available: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          group_id: string
+          name: string
+          price_delta?: number
+          display_order?: number
+          is_available?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          group_id?: string
+          name?: string
+          price_delta?: number
+          display_order?: number
+          is_available?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_options_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "product_option_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_option_group_links: {
+        Row: {
+          id: string
+          product_id: string
+          group_id: string
+          min_select: number
+          max_select: number
+          display_order: number
+        }
+        Insert: {
+          id?: string
+          product_id: string
+          group_id: string
+          min_select?: number
+          max_select?: number
+          display_order?: number
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          group_id?: string
+          min_select?: number
+          max_select?: number
+          display_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_option_group_links_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_option_group_links_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "product_option_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
