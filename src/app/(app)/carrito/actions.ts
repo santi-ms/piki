@@ -8,7 +8,13 @@ import { notifyBusinessOwnerNewOrder } from "@/lib/push/notifications";
 import { emailCustomerOrderEvent } from "@/lib/email/order-events";
 import { rateLimit } from "@/lib/rate-limit";
 
-export type CheckoutItem = { product_id: string; quantity: number };
+export type CheckoutItem = {
+  product_id: string;
+  quantity: number;
+  // Ids de las opciones elegidas (tamaño, gustos, agregados). create_order las
+  // valida del lado seguro y calcula el precio; puede venir vacío/omitido.
+  options?: string[];
+};
 
 export type NewAddressInput = {
   label: string;

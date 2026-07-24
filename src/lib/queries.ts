@@ -242,7 +242,7 @@ export async function getMyOrders() {
       subtotal, delivery_fee, total, distance_km,
       created_at, delivered_at, cancelled_at, customer_notes, rider_id,
       business:businesses ( id, slug, name, cover_url ),
-      items:order_items ( id, product_id, product_name, quantity, unit_price, product_image_url )
+      items:order_items ( id, product_id, product_name, quantity, unit_price, product_image_url, selected_options )
     `,
     )
     .eq("customer_id", user.id)
@@ -287,7 +287,7 @@ export async function getMyOrder(orderId: string) {
       rider:riders ( id, vehicle_type, vehicle_plate, rating_avg,
         user:profiles!riders_user_id_fkey ( full_name, avatar_url )
       ),
-      items:order_items ( id, product_id, product_name, quantity, unit_price, subtotal, product_image_url )
+      items:order_items ( id, product_id, product_name, quantity, unit_price, subtotal, product_image_url, selected_options )
     `,
     )
     .eq("id", orderId)
@@ -296,6 +296,23 @@ export async function getMyOrder(orderId: string) {
   if (error) throw error;
   return data;
 }
+
+// Un grupo de opciones tal como lo ve el cliente en el menú: ya trae el
+// min/max con el que quedó asignado al producto y solo las opciones
+// disponibles (las pausadas no se muestran ni se pueden pedir).
+export type MenuOptionGroup = {
+  id: string;
+  name: string;
+  display_order: number;
+  min_select: number;
+  max_select: number;
+  options: {
+    id: string;
+    name: string;
+    price_delta: number;
+    display_order: number;
+  }[];
+};
 
 export async function getBusinessMenu(businessId: string) {
   const supabase = await createClient();
@@ -318,8 +335,68 @@ export async function getBusinessMenu(businessId: string) {
     ]);
   if (ce) throw ce;
   if (pe) throw pe;
+
+  const products = prods ?? [];
+
+  // Opciones: por cada producto, los grupos asignados (con su min/max) y las
+  // opciones disponibles de cada grupo. Se arma un map productId → grupos[].
+  // Solo consultamos si hay productos; los comercios sin opciones no pagan
+  // ninguna query extra pesada.
+  const productOptions: Record<string, MenuOptionGroup[]> = {};
+  const productIds = products.map((p) => p.id);
+  if (productIds.length > 0) {
+    const [{ data: links }, { data: groups }] = await Promise.all([
+      supabase
+        .from("product_option_group_links")
+        .select("product_id, group_id, min_select, max_select")
+        .in("product_id", productIds),
+      supabase
+        .from("product_option_groups")
+        .select(
+          "id, name, display_order, options:product_options(id, name, price_delta, is_available, display_order)",
+        )
+        .eq("business_id", businessId)
+        .order("display_order"),
+    ]);
+
+    const groupById = new Map(
+      (groups ?? []).map((g) => [g.id as string, g]),
+    );
+
+    for (const link of links ?? []) {
+      const g = groupById.get(link.group_id as string);
+      if (!g) continue;
+      const options = (g.options ?? [])
+        .filter((o) => o.is_available)
+        .sort((a, b) => a.display_order - b.display_order)
+        .map((o) => ({
+          id: o.id as string,
+          name: o.name as string,
+          price_delta: Number(o.price_delta),
+          display_order: o.display_order as number,
+        }));
+      // Grupo opcional (min 0) sin ninguna opción disponible: no hay nada que
+      // mostrar, lo salteamos. Si es obligatorio (min ≥ 1) lo dejamos igual
+      // para que el comercio note que quedó sin opciones activas.
+      if (options.length === 0 && (link.min_select ?? 0) === 0) continue;
+      (productOptions[link.product_id as string] ??= []).push({
+        id: g.id as string,
+        name: g.name as string,
+        display_order: g.display_order as number,
+        min_select: link.min_select ?? 0,
+        max_select: link.max_select ?? 1,
+        options,
+      });
+    }
+
+    for (const pid of Object.keys(productOptions)) {
+      productOptions[pid].sort((a, b) => a.display_order - b.display_order);
+    }
+  }
+
   return {
     categories: cats ?? [],
-    products: prods ?? [],
+    products,
+    productOptions,
   };
 }

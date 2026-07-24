@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { optionsLabel } from "@/lib/order-options";
 import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { ExternalDeliveryToggle } from "./external-delivery-toggle";
 import { AdminOrderActions } from "./admin-order-actions";
@@ -69,7 +70,7 @@ export default async function AdminPikiOrderDetail(props: {
        business:businesses(id, name, slug, phone),
        rider:riders(id, vehicle_type, vehicle_plate, rating_avg,
          user:profiles!riders_user_id_fkey(id, full_name, phone)),
-       items:order_items(id, product_name, quantity, unit_price, subtotal)`,
+       items:order_items(id, product_name, quantity, unit_price, subtotal, selected_options)`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -249,11 +250,16 @@ export default async function AdminPikiOrderDetail(props: {
         <ul className="space-y-2 mb-3">
           {o.items?.map((it) => (
             <li key={it.id} className="flex justify-between text-body-md">
-              <span>
+              <span className="min-w-0">
                 <span className="font-bold text-primary mr-2">×{it.quantity}</span>
                 {it.product_name}
+                {optionsLabel(it.selected_options) && (
+                  <span className="block text-body-sm text-on-surface-variant ml-7">
+                    {optionsLabel(it.selected_options)}
+                  </span>
+                )}
               </span>
-              <span className="font-semibold">{formatARS(Number(it.subtotal))}</span>
+              <span className="font-semibold shrink-0">{formatARS(Number(it.subtotal))}</span>
             </li>
           ))}
         </ul>

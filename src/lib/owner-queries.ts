@@ -109,7 +109,7 @@ export async function getBusinessOrders(
        is_scheduled, scheduled_for, rider_id,
        customer_notes, cash_change_for, delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
-       items:order_items ( id, product_name, quantity, unit_price, subtotal )`,
+       items:order_items ( id, product_name, quantity, unit_price, subtotal, selected_options )`,
     )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false });
@@ -157,7 +157,7 @@ export async function getBusinessOrdersPaged(
        is_scheduled, scheduled_for, rider_id,
        customer_notes, cash_change_for, delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
-       items:order_items ( id, product_name, quantity, unit_price, subtotal )`,
+       items:order_items ( id, product_name, quantity, unit_price, subtotal, selected_options )`,
       { count: "exact" },
     )
     .eq("business_id", businessId)
@@ -183,7 +183,7 @@ export async function getBusinessOrderById(
        delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
        rider:riders ( id, vehicle_type, vehicle_plate, user:profiles!riders_user_id_fkey ( full_name, phone ) ),
-       items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url )`,
+       items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url, selected_options )`,
     )
     .eq("business_id", businessId)
     .eq("id", orderId)

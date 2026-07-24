@@ -2,6 +2,7 @@ import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser, sendPushToUsers } from "./server";
 import { sendTelegramToAdmin } from "@/lib/telegram/notify";
+import { optionsLabel } from "@/lib/order-options";
 
 type OrderEvent =
   | "accepted"
@@ -125,7 +126,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
          cash_change_for, customer_notes, customer_phone, delivery_address_snapshot,
          customer:profiles!orders_customer_id_fkey(full_name, phone),
          business:businesses(slug, owner_id, name, phone, street, number, neighborhood, city),
-         items:order_items(product_name, quantity, subtotal)`,
+         items:order_items(product_name, quantity, subtotal, selected_options)`,
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -187,6 +188,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
             product_name: string;
             quantity: number;
             subtotal: number;
+            selected_options: unknown;
           }>,
           orderUrl: pikiAdminUrl,
         }),
@@ -473,7 +475,12 @@ function buildNewOrderTelegram(o: {
   businessNumber: string | null;
   businessNeighborhood: string | null;
   businessCity: string | null;
-  items: Array<{ product_name: string; quantity: number; subtotal: number }>;
+  items: Array<{
+    product_name: string;
+    quantity: number;
+    subtotal: number;
+    selected_options?: unknown;
+  }>;
   orderUrl: string;
 }): string {
   const a = o.deliveryAddress;
@@ -500,10 +507,11 @@ function buildNewOrderTelegram(o: {
 
   const itemsList = o.items.length
     ? o.items
-        .map(
-          (it) =>
-            ` • ${it.quantity}× ${escapeHtml(it.product_name)} — ${formatARS(Number(it.subtotal))}`,
-        )
+        .map((it) => {
+          const opts = optionsLabel(it.selected_options);
+          const optsLine = opts ? `\n   ↳ ${escapeHtml(opts)}` : "";
+          return ` • ${it.quantity}× ${escapeHtml(it.product_name)} — ${formatARS(Number(it.subtotal))}${optsLine}`;
+        })
         .join("\n")
     : " • (sin items)";
 

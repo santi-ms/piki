@@ -234,7 +234,7 @@ export async function getRiderOrder(orderId: string) {
        delivery_address_snapshot, rider_id,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
        business:businesses ( name, slug, street, number, phone, city ),
-       items:order_items ( id, product_name, quantity )`,
+       items:order_items ( id, product_name, quantity, selected_options )`,
     )
     .eq("id", orderId)
     .maybeSingle();

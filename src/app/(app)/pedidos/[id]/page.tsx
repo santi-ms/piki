@@ -11,6 +11,7 @@ import {
 } from "@/components/icons";
 import { getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { optionsLabel } from "@/lib/order-options";
 import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
@@ -220,6 +221,11 @@ export default async function OrderDetailPage(props: {
                 <p className="text-body-md font-semibold line-clamp-1">
                   {it.product_name}
                 </p>
+                {optionsLabel(it.selected_options) && (
+                  <p className="text-body-sm text-on-surface-variant line-clamp-2">
+                    {optionsLabel(it.selected_options)}
+                  </p>
+                )}
                 <p className="text-body-sm text-on-surface-variant">
                   {it.quantity}× {formatARS(Number(it.unit_price))}
                 </p>

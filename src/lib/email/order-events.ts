@@ -19,7 +19,7 @@ export async function emailCustomerOrderEvent(
       .select(
         `id, order_number, customer_id, total,
          business:businesses(name),
-         items:order_items(quantity, product_name),
+         items:order_items(quantity, product_name, selected_options),
          rider:riders(user:profiles!riders_user_id_fkey(full_name))`,
       )
       .eq("id", orderId)
@@ -31,6 +31,7 @@ export async function emailCustomerOrderEvent(
     const items = (order.items ?? []) as Array<{
       quantity: number;
       product_name: string;
+      selected_options: unknown;
     }>;
     // auth.users isn't in the public schema, so use the auth admin API.
     const [{ data: profile }, { data: authUser }] = await Promise.all([

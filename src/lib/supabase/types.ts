@@ -584,6 +584,7 @@ export type Database = {
           product_image_url: string | null
           product_name: string
           quantity: number
+          selected_options: Json | null
           subtotal: number
           unit_price: number
         }
@@ -596,6 +597,7 @@ export type Database = {
           product_image_url?: string | null
           product_name: string
           quantity: number
+          selected_options?: Json | null
           subtotal: number
           unit_price: number
         }
@@ -608,6 +610,7 @@ export type Database = {
           product_image_url?: string | null
           product_name?: string
           quantity?: number
+          selected_options?: Json | null
           subtotal?: number
           unit_price?: number
         }
