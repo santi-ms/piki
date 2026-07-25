@@ -133,7 +133,7 @@ export function MenuEditor({
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value)}
           placeholder="Nueva categoría (ej: Pizzas)"
-          className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+          className="min-w-0 flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
           onKeyDown={(e) => {
             if (e.key === "Enter") addCategory();
           }}
@@ -142,7 +142,7 @@ export function MenuEditor({
           type="button"
           onClick={addCategory}
           disabled={pending || !newCategory.trim()}
-          className="bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+          className="shrink-0 bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
         >
           <Plus className="size-4" />
           Crear
@@ -301,7 +301,7 @@ function CategoryBlock({
     <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
       <header className="flex items-center justify-between gap-2 mb-3">
         {renaming ? (
-          <div className="flex flex-1 gap-2">
+          <div className="flex flex-wrap flex-1 gap-2">
             <input
               autoFocus
               value={name}
@@ -310,19 +310,19 @@ function CategoryBlock({
                 if (e.key === "Enter") { onRename(name); setRenaming(false); }
                 if (e.key === "Escape") setRenaming(false);
               }}
-              className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
+              className="min-w-0 flex-1 basis-full sm:basis-0 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
             />
             <button
               type="button"
               onClick={() => { onRename(name); setRenaming(false); }}
-              className="bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md"
+              className="shrink-0 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md"
             >
               Guardar
             </button>
             <button
               type="button"
               onClick={() => setRenaming(false)}
-              className="text-on-surface-variant px-2 py-1.5 text-label-md"
+              className="shrink-0 text-on-surface-variant px-2 py-1.5 text-label-md"
             >
               Cancelar
             </button>
