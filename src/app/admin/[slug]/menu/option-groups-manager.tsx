@@ -76,13 +76,15 @@ export function OptionGroupsManager({
           type="text"
           value={newGroup}
           onChange={(e) => setNewGroup(e.target.value)}
-          placeholder="Nuevo grupo (ej: Tamaño, Gustos, Agregados)"
+          placeholder="Nuevo grupo (ej: Tamaño, Gustos)"
           onKeyDown={(e) => {
             if (e.key === "Enter" && newGroup.trim()) {
               run(() => createOptionGroupAction(slug, businessId, newGroup), () => setNewGroup(""));
             }
           }}
-          className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+          /* min-w-0: sin esto el input no baja de su ancho intrínseco y la
+             fila se sale de la pantalla en el celular. */
+          className="min-w-0 flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
         />
         <button
           type="button"
@@ -90,7 +92,7 @@ export function OptionGroupsManager({
           onClick={() =>
             run(() => createOptionGroupAction(slug, businessId, newGroup), () => setNewGroup(""))
           }
-          className="bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+          className="shrink-0 bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
         >
           <Plus className="size-4" /> Crear
         </button>
@@ -139,7 +141,7 @@ function GroupBlock({
     <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
       <header className="flex items-center justify-between gap-2 mb-3">
         {renaming ? (
-          <div className="flex flex-1 gap-2">
+          <div className="flex flex-wrap flex-1 gap-2">
             <input
               autoFocus
               value={name}
@@ -148,10 +150,10 @@ function GroupBlock({
                 if (e.key === "Enter") { run(() => renameOptionGroupAction(slug, group.id, name)); setRenaming(false); }
                 if (e.key === "Escape") setRenaming(false);
               }}
-              className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
+              className="min-w-0 flex-1 basis-full sm:basis-0 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
             />
-            <button type="button" onClick={() => { run(() => renameOptionGroupAction(slug, group.id, name)); setRenaming(false); }} className="bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md">Guardar</button>
-            <button type="button" onClick={() => setRenaming(false)} className="text-on-surface-variant px-2 py-1.5 text-label-md">Cancelar</button>
+            <button type="button" onClick={() => { run(() => renameOptionGroupAction(slug, group.id, name)); setRenaming(false); }} className="shrink-0 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md">Guardar</button>
+            <button type="button" onClick={() => setRenaming(false)} className="shrink-0 text-on-surface-variant px-2 py-1.5 text-label-md">Cancelar</button>
           </div>
         ) : (
           <div className="flex items-center gap-2 min-w-0">
@@ -183,14 +185,17 @@ function GroupBlock({
         <p className="text-body-sm text-on-surface-variant mb-3">Sin opciones todavía.</p>
       )}
 
-      <div className="flex gap-2">
+      {/* En el celular no entran los tres controles en una línea: el nombre
+          ocupa toda la primera fila (basis-full) y precio + botón bajan a la
+          segunda. Desde sm vuelve a ser una sola fila. */}
+      <div className="flex flex-wrap gap-2">
         <input
           type="text"
           value={optName}
           onChange={(e) => setOptName(e.target.value)}
           placeholder="Opción (ej: Grande)"
           onKeyDown={(e) => { if (e.key === "Enter") addOption(); }}
-          className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-sm"
+          className="min-w-0 flex-1 basis-full sm:basis-0 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-sm"
         />
         <input
           type="text"
@@ -199,13 +204,13 @@ function GroupBlock({
           onChange={(e) => setOptPrice(e.target.value.replace(/[^\d.,-]/g, ""))}
           placeholder="+$ (opcional)"
           onKeyDown={(e) => { if (e.key === "Enter") addOption(); }}
-          className="w-28 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-sm"
+          className="w-24 sm:w-28 shrink-0 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-sm"
         />
         <button
           type="button"
           disabled={pending || !optName.trim()}
           onClick={addOption}
-          className="bg-primary-container/20 text-primary font-semibold px-3 py-2 rounded-full text-label-md flex items-center gap-1 disabled:opacity-60"
+          className="shrink-0 bg-primary-container/20 text-primary font-semibold px-3 py-2 rounded-full text-label-md flex items-center gap-1 disabled:opacity-60"
         >
           <Plus className="size-3.5" /> Opción
         </button>
@@ -233,18 +238,18 @@ function OptionRow({
 
   if (editing) {
     return (
-      <li className="py-2 flex items-center gap-2">
+      <li className="py-2 flex flex-wrap items-center gap-2">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="flex-1 bg-surface-container-low border border-outline-variant/60 rounded-lg px-2 py-1 text-body-sm"
+          className="min-w-0 flex-1 basis-full sm:basis-0 bg-surface-container-low border border-outline-variant/60 rounded-lg px-2 py-1 text-body-sm"
         />
         <input
           inputMode="numeric"
           value={price}
           onChange={(e) => setPrice(e.target.value.replace(/[^\d.,-]/g, ""))}
           placeholder="+$"
-          className="w-24 bg-surface-container-low border border-outline-variant/60 rounded-lg px-2 py-1 text-body-sm"
+          className="w-20 sm:w-24 shrink-0 bg-surface-container-low border border-outline-variant/60 rounded-lg px-2 py-1 text-body-sm"
         />
         <button
           type="button"
@@ -259,25 +264,25 @@ function OptionRow({
               () => setEditing(false),
             );
           }}
-          className="bg-primary text-on-primary px-3 py-1 rounded-full text-label-md font-semibold"
+          className="shrink-0 bg-primary text-on-primary px-3 py-1 rounded-full text-label-md font-semibold"
         >
           Guardar
         </button>
-        <button type="button" onClick={() => setEditing(false)} className="text-on-surface-variant text-label-md px-1">Cancelar</button>
+        <button type="button" onClick={() => setEditing(false)} className="shrink-0 text-on-surface-variant text-label-md px-1">Cancelar</button>
       </li>
     );
   }
 
   return (
     <li className="py-2 flex items-center gap-2">
-      <span className="flex-1 text-body-md">
+      <span className="min-w-0 flex-1 text-body-md truncate">
         {option.name}
         {!option.is_available && (
           <span className="ml-2 text-label-md text-on-surface-variant">(pausada)</span>
         )}
       </span>
       {option.price_delta !== 0 && (
-        <span className="text-body-sm font-semibold text-primary">
+        <span className="shrink-0 text-body-sm font-semibold text-primary">
           {option.price_delta > 0 ? "+" : "−"}
           {formatARS(Math.abs(Number(option.price_delta)))}
         </span>
