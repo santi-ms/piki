@@ -164,15 +164,11 @@ export function MenuEditor({
             onRename={(name) =>
               run(() => renameCategoryAction(slug, cat.id, name))
             }
-            onDelete={() => {
-              if (cat.items.length > 0) {
-                setError(
-                  "Eliminá o moví los productos antes de borrar la categoría.",
-                );
-                return;
-              }
-              run(() => deleteCategoryAction(slug, cat.id));
-            }}
+            /* Borrar una categoría con productos adentro es seguro: la FK es
+               ON DELETE SET NULL, así que los productos sobreviven y caen en
+               "Sin categoría". Antes lo bloqueábamos y obligaba a reasignar
+               producto por producto; ahora se avisa en el confirm. */
+            onDelete={() => run(() => deleteCategoryAction(slug, cat.id))}
             onAddProduct={() => setNewProductCat(cat.id)}
             onEditProduct={(p) => setEditingProduct(p)}
             onToggleProduct={(p) =>
@@ -380,6 +376,20 @@ function CategoryBlock({
           </div>
         )}
       </header>
+
+      {confirmingDelete && category.items.length > 0 && (
+        <p className="text-body-sm text-on-surface bg-surface-container-low border border-outline-variant/60 rounded-xl px-3 py-2 mb-3">
+          Se borra la categoría, pero{" "}
+          <b>
+            {category.items.length === 1
+              ? "el producto no se borra"
+              : `los ${category.items.length} productos no se borran`}
+          </b>
+          : quedan en <b>&ldquo;Sin categoría&rdquo;</b> y los podés reasignar
+          desde cada producto.
+        </p>
+      )}
+
       {category.items.length === 0 ? (
         <p className="text-body-sm text-on-surface-variant">
           Sin productos todavía.
