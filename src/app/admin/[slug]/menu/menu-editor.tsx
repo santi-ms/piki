@@ -4,9 +4,8 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, X, Loader2, ShoppingBag, Pencil, Sparkles } from "@/components/icons";
+import { Plus, X, Loader2, Pencil, Sparkles } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
-import { EmptyState } from "@/components/empty-state";
 import { ImageUploader } from "@/components/image-uploader";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import {
@@ -66,6 +65,8 @@ export function MenuEditor({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  // null = modal cerrado. "" = abrir sin categoría (queda en "Sin categoría").
+  // Un id = abrir precargando esa categoría.
   const [newProductCat, setNewProductCat] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
   const [scanOpen, setScanOpen] = useState(false);
@@ -75,6 +76,7 @@ export function MenuEditor({
     items: products.filter((p) => p.product_category_id === c.id),
   }));
   const orphan = products.filter((p) => !p.product_category_id);
+  const menuIsEmpty = categories.length === 0 && orphan.length === 0;
 
   const run = (
     fn: () => Promise<{ ok: true } | { error: string }>,
@@ -101,53 +103,97 @@ export function MenuEditor({
 
   return (
     <>
-      {/* Carga asistida: el comercio saca una foto de su carta y la IA arma
-          el menú. Ahorra la parte más tediosa del onboarding. */}
-      <button
-        type="button"
-        onClick={() => setScanOpen(true)}
-        className="w-full mb-4 bg-primary/5 border border-primary/30 hover:border-primary rounded-2xl p-4 flex items-center gap-3 text-left transition-colors"
-      >
-        <span className="size-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
-          <Sparkles className="size-5 text-primary" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-body-md font-bold text-on-surface">
-            Cargar desde una foto de tu carta
-          </span>
-          <span className="block text-body-sm text-on-surface-variant">
-            Sacale una foto y cargamos los productos por vos. Después revisás.
-          </span>
-        </span>
-      </button>
-
       <MenuScanModal
         slug={slug}
         open={scanOpen}
         onClose={() => setScanOpen(false)}
       />
 
-      <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card mb-4 flex gap-2">
-        <input
-          type="text"
-          value={newCategory}
-          onChange={(e) => setNewCategory(e.target.value)}
-          placeholder="Nueva categoría (ej: Pizzas)"
-          className="min-w-0 flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-          onKeyDown={(e) => {
-            if (e.key === "Enter") addCategory();
-          }}
-        />
-        <button
-          type="button"
-          onClick={addCategory}
-          disabled={pending || !newCategory.trim()}
-          className="shrink-0 bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
-        >
-          <Plus className="size-4" />
-          Crear
-        </button>
-      </div>
+      {menuIsEmpty ? (
+        /* Menú vacío = momento de activación. Antes acá había un cartel sin
+           acción que mandaba a "creá una categoría primero", y no existía
+           forma de cargar un producto sin inventar antes una taxonomía: el
+           comercio chocaba una pared en el paso 1. Ahora el camino principal
+           es la foto de la carta, y las categorías pasan a ser opcionales y
+           posteriores. */
+        <section className="bg-surface-container-lowest rounded-2xl p-6 md:p-8 shadow-card mb-4 text-center">
+          <span className="size-14 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
+            <Sparkles className="size-7 text-primary" />
+          </span>
+          <h2 className="text-headline-lg font-black text-on-surface mb-1">
+            Cargá tu carta
+          </h2>
+          <p className="text-body-md text-on-surface-variant mb-6 max-w-sm mx-auto">
+            Sacale una foto y armamos el menú por vos. Después revisás los
+            precios antes de guardarlo.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 sm:justify-center">
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="bg-primary text-on-primary font-bold px-6 py-3.5 rounded-full text-body-md shadow-floating flex items-center justify-center gap-2"
+            >
+              <Sparkles className="size-4" />
+              Cargar desde una foto
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewProductCat("")}
+              className="bg-surface-container text-on-surface font-semibold px-6 py-3.5 rounded-full text-body-md flex items-center justify-center gap-2"
+            >
+              <Plus className="size-4" />
+              Agregar un producto
+            </button>
+          </div>
+          <p className="text-label-md text-on-surface-variant mt-4">
+            Las categorías (Pizzas, Bebidas…) las podés crear después.
+          </p>
+        </section>
+      ) : (
+        <>
+          {/* Carga asistida: el comercio saca una foto de su carta y la IA arma
+              el menú. Ahorra la parte más tediosa del onboarding. */}
+          <button
+            type="button"
+            onClick={() => setScanOpen(true)}
+            className="w-full mb-4 bg-primary/5 border border-primary/30 hover:border-primary rounded-2xl p-4 flex items-center gap-3 text-left transition-colors"
+          >
+            <span className="size-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+              <Sparkles className="size-5 text-primary" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-body-md font-bold text-on-surface">
+                Cargar desde una foto de tu carta
+              </span>
+              <span className="block text-body-sm text-on-surface-variant">
+                Sacale una foto y cargamos los productos por vos. Después revisás.
+              </span>
+            </span>
+          </button>
+
+          <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card mb-4 flex gap-2">
+            <input
+              type="text"
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              placeholder="Nueva categoría (ej: Pizzas)"
+              className="min-w-0 flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") addCategory();
+              }}
+            />
+            <button
+              type="button"
+              onClick={addCategory}
+              disabled={pending || !newCategory.trim()}
+              className="shrink-0 bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+            >
+              <Plus className="size-4" />
+              Crear
+            </button>
+          </div>
+        </>
+      )}
 
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mb-3">
@@ -185,9 +231,18 @@ export function MenuEditor({
 
         {orphan.length > 0 && (
           <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
-            <h3 className="text-headline-md font-semibold mb-3">
-              Sin categoría
-            </h3>
+            <header className="flex items-center justify-between gap-2 mb-3">
+              <h3 className="min-w-0 text-headline-md font-semibold truncate">
+                Sin categoría
+              </h3>
+              <button
+                type="button"
+                onClick={() => setNewProductCat("")}
+                className="shrink-0 bg-primary-container/20 text-primary font-semibold px-3 py-1.5 rounded-full text-label-md flex items-center gap-1"
+              >
+                <Plus className="size-3.5" /> Producto
+              </button>
+            </header>
             {orphan.map((p) => (
               <ProductRow
                 key={p.id}
@@ -207,19 +262,12 @@ export function MenuEditor({
           </section>
         )}
 
-        {categories.length === 0 && orphan.length === 0 && (
-          <EmptyState
-            icon={<ShoppingBag className="size-9" />}
-            title="Tu menú está vacío"
-            description="Empezá creando una categoría arriba (ej: Pizzas, Bebidas) y después sumá productos adentro."
-          />
-        )}
       </div>
 
       {/* Biblioteca de grupos de opciones (tamaños, gustos, agregados…) */}
       <OptionGroupsManager slug={slug} businessId={businessId} groups={optionGroups} />
 
-      {(editingProduct || newProductCat) && (
+      {(editingProduct || newProductCat !== null) && (
         <ProductModal
           product={editingProduct}
           defaultCategoryId={newProductCat ?? editingProduct?.product_category_id}
