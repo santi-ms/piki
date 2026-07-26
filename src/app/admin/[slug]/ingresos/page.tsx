@@ -21,6 +21,7 @@ export default async function BusinessIncomePage(props: {
     : null;
   const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
   const standardRate = Number(business.commission_rate ?? 15);
+  const bonusRate = Number(business.commission_rate_bonus ?? 8);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-4xl mx-auto">
@@ -42,7 +43,7 @@ export default async function BusinessIncomePage(props: {
         {bonusActive && bonusUntil ? (
           <>
             <p className="text-body-md font-bold mb-1">
-              Comisión bonificada del 8% hasta el{" "}
+              Comisión bonificada del {bonusRate}% hasta el{" "}
               {formatDateAR(bonusUntil, {
                 day: "2-digit",
                 month: "2-digit",
@@ -62,12 +63,12 @@ export default async function BusinessIncomePage(props: {
             </p>
             <p className="text-body-sm text-on-surface-variant">
               {bonusUntil
-                ? `Tu bonificación del 8% finalizó el ${formatDateAR(bonusUntil, {
+                ? `Tu bonificación del ${bonusRate}% finalizó el ${formatDateAR(bonusUntil, {
                     day: "2-digit",
                     month: "2-digit",
                     year: "numeric",
                   })}.`
-                : "Se aplicará una bonificación del 8% durante los primeros 3 meses desde la activación."}
+                : `Se aplicará una bonificación del ${bonusRate}% durante los primeros 3 meses desde la activación.`}
             </p>
           </>
         )}

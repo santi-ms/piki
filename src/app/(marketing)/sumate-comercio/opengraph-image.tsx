@@ -54,7 +54,7 @@ export default function OG() {
           Menos comisión.
         </div>
         <div style={{ display: "flex", gap: 24, marginTop: 56 }}>
-          <Pill text="8% los primeros 3 meses" />
+          <Pill text="10% los primeros 3 meses" />
           <Pill text="Cobrás en efectivo" />
           <Pill text="Sin permanencia" />
         </div>

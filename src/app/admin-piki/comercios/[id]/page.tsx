@@ -20,7 +20,7 @@ export default async function AdminPikiBusinessDetail(props: {
     .select(
       `id, name, slug, status, phone, street, number, neighborhood, city,
        description, cuit, dni_responsable_url,
-       commission_rate, commission_rate_bonus_until, created_at,
+       commission_rate, commission_rate_bonus, commission_rate_bonus_until, created_at,
        mp_user_id,
        owner:profiles!businesses_owner_id_fkey(id, full_name)`,
     )
@@ -44,6 +44,7 @@ export default async function AdminPikiBusinessDetail(props: {
     : null;
   const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
   const standardRate = Number(b.commission_rate ?? 15);
+  const bonusRate = Number(b.commission_rate_bonus ?? 8);
   const isPending = b.status === "pending_approval";
 
   return (
@@ -154,13 +155,13 @@ export default async function AdminPikiBusinessDetail(props: {
           <Stat label="Tarifa estándar" value={`${standardRate}%`} />
           <Stat
             label="Tarifa actual"
-            value={bonusActive ? "8% (bonificada)" : `${standardRate}%`}
+            value={bonusActive ? `${bonusRate}% (bonificada)` : `${standardRate}%`}
             highlight={bonusActive}
           />
         </div>
         <p className="text-body-sm text-on-surface-variant">
           {bonusActive && bonusUntil
-            ? `La bonificación del 8% vence el ${formatDateAR(bonusUntil, {
+            ? `La bonificación del ${bonusRate}% vence el ${formatDateAR(bonusUntil, {
                 day: "2-digit",
                 month: "2-digit",
                 year: "numeric",

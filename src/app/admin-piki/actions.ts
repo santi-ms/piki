@@ -196,8 +196,8 @@ export async function createBusinessAction(data: {
       } else {
         // 4. Activar el comercio recién creado, ya con ciudad asignada.
         //    admin_set_business_status detecta que commission_rate_bonus_until
-        //    era NULL y lo setea a now() + 3 meses, aplicando la tarifa
-        //    bonificada del 8%.
+        //    era NULL y lo setea a now() + 3 meses. La tarifa bonificada sale
+        //    de commission_rate_bonus del comercio (10% para nuevos).
         const { error: activateError } = await supabase.rpc("admin_set_business_status", {
           p_id: bizId as string,
           p_status: "active",

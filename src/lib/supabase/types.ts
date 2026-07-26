@@ -120,6 +120,7 @@ export type Database = {
           city: string
           city_id: string | null
           commission_rate: number
+          commission_rate_bonus: number
           commission_rate_bonus_until: string | null
           cover_url: string | null
           created_at: string
@@ -160,6 +161,7 @@ export type Database = {
           city?: string
           city_id?: string | null
           commission_rate?: number
+          commission_rate_bonus?: number
           commission_rate_bonus_until?: string | null
           cover_url?: string | null
           created_at?: string
@@ -200,6 +202,7 @@ export type Database = {
           city?: string
           city_id?: string | null
           commission_rate?: number
+          commission_rate_bonus?: number
           commission_rate_bonus_until?: string | null
           cover_url?: string | null
           created_at?: string
@@ -1637,6 +1640,7 @@ export type Database = {
           city: string
           city_id: string | null
           commission_rate: number
+          commission_rate_bonus: number
           commission_rate_bonus_until: string | null
           cover_url: string | null
           created_at: string
@@ -1715,6 +1719,7 @@ export type Database = {
           city: string
           city_id: string | null
           commission_rate: number
+          commission_rate_bonus: number
           commission_rate_bonus_until: string | null
           cover_url: string | null
           created_at: string
@@ -2479,6 +2484,7 @@ export type Database = {
               city: string
               city_id: string | null
               commission_rate: number
+              commission_rate_bonus: number
               commission_rate_bonus_until: string | null
               cover_url: string | null
               created_at: string
@@ -2540,6 +2546,7 @@ export type Database = {
               city: string
               city_id: string | null
               commission_rate: number
+              commission_rate_bonus: number
               commission_rate_bonus_until: string | null
               cover_url: string | null
               created_at: string
@@ -2602,6 +2609,7 @@ export type Database = {
               city: string
               city_id: string | null
               commission_rate: number
+              commission_rate_bonus: number
               commission_rate_bonus_until: string | null
               cover_url: string | null
               created_at: string

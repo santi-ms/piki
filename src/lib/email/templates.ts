@@ -44,7 +44,7 @@ export function businessSubmittedEmail(name: string, businessName: string) {
          las fotos y los horarios para empezar a recibir pedidos el día 1.
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
-         <strong>Comisión:</strong> 8% bonificada los primeros 3 meses desde la
+         <strong>Comisión:</strong> 10% bonificada los primeros 3 meses desde la
          activación.
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0">

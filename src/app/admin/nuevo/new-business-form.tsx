@@ -514,7 +514,7 @@ export function NewBusinessForm({
                   Política de Privacidad
                 </a>
                 . Entiendo que la comisión es del{" "}
-                <strong>8% bonificado los primeros 3 meses</strong> desde la
+                <strong>10% bonificado los primeros 3 meses</strong> desde la
                 activación, descontada automáticamente de cada pedido.
               </span>
             </label>

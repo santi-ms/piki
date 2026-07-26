@@ -86,7 +86,7 @@ export function BonusForm({
 
       <div>
         <label className="block text-label-md text-on-surface-variant mb-1">
-          Bonificación 8% válida hasta
+          Bonificación válida hasta
         </label>
         <input
           type="date"
