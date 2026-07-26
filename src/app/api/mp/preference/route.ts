@@ -150,8 +150,11 @@ export async function POST(req: NextRequest) {
     const commissionAmount = Number(order.commission_amount ?? 0);
     const discount = Number(order.discount ?? 0);
 
-    // Cargo de servicio: cubre el costo real de MP. Va íntegro a Piki (se
-    // suma al marketplace_fee).
+    // Cargo de servicio: lo paga el cliente por el uso de la plataforma y va
+    // íntegro a Piki (se suma al marketplace_fee). NO es el costo de procesar
+    // el pago: ese lo cobra Mercado Pago y se lo descuenta al comercio, que es
+    // el collector del split. Piki no lo paga — el marketplace_fee le entra
+    // completo (verificado sobre pagos reales).
     const serviceFee = mpServiceFee(subtotal);
 
     const items = [

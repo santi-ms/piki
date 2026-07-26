@@ -14,13 +14,17 @@ export function formatARS(value: number): string {
   }).format(value);
 }
 
-// Cargo de servicio de pagos con Mercado Pago (cubre el costo real de MP,
-// va íntegro a Piki). orders.total NO lo incluye (es solo subtotal + envío
-// − descuento) — cualquier pantalla que muestre "Total" de un pedido pago
-// con MP tiene que sumarlo acá para reflejar lo que realmente se cobró.
-// Ajustado al costo real observado en la cuenta de Mercado Pago (~7.61%
-// de comisión + IVA), con un margen para no perder plata si algún pago
-// puntual (cuotas, tipo de tarjeta) cobra un poco más.
+// Cargo de servicio del 8%, a cargo del cliente y va íntegro a Piki.
+// orders.total NO lo incluye (es solo subtotal + envío − descuento) —
+// cualquier pantalla que muestre "Total" de un pedido pago con MP tiene que
+// sumarlo acá para reflejar lo que realmente se cobró.
+//
+// El 8% se eligió para cubrir el ~7.61% (comisión + IVA) que Mercado Pago
+// cobra por procesar el pago. OJO: ese costo NO lo paga Piki. En el split,
+// el collector es el comercio y MP le descuenta la comisión a él; a Piki le
+// entra el marketplace_fee completo, sin deducciones (verificado sobre pagos
+// reales de comercios con MP propio). Así que este 8% no compensa un costo
+// de Piki: es margen. Si alguna vez se revisa el precio, ese es el dato.
 export const MP_SERVICE_FEE_RATE = 0.08;
 
 export function mpServiceFee(subtotal: number): number {
