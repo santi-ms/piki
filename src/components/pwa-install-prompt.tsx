@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { X } from "@/components/icons";
 
 type BeforeInstallPromptEvent = Event & {
@@ -23,10 +24,18 @@ export function PwaInstallPrompt() {
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
-    // Already installed / running standalone? Don't bother.
+    if (typeof window === "undefined") return;
+    // App nativa (Capacitor, App Store / Play Store): ya está instalada, y su
+    // WebView NO reporta display-mode standalone — reporta "browser" y su
+    // user-agent dice iPhone/Safari, así que sin este chequeo caía en la rama
+    // de iOS y le explicaba a alguien que ya tiene la app cómo instalarla.
+    if (Capacitor.isNativePlatform()) return;
+    // Ya instalada como PWA. En iOS el display-mode no siempre alcanza:
+    // navigator.standalone es la señal histórica de "agregada a inicio".
+    const nav = navigator as Navigator & { standalone?: boolean };
     if (
-      typeof window === "undefined" ||
-      window.matchMedia("(display-mode: standalone)").matches
+      window.matchMedia("(display-mode: standalone)").matches ||
+      nav.standalone === true
     ) {
       return;
     }
