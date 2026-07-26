@@ -123,9 +123,9 @@ export default function TerminosPage() {
         </li>
         <li>
           Piki aplica un <strong>cargo de servicio del 8%</strong> sobre el
-          subtotal al cliente. En los pagos con Mercado Pago cubre las
-          comisiones de la pasarela de pago; en los pagos en efectivo
-          retribuye el traslado del dinero al comercio.
+          subtotal, a cargo del cliente y por el uso de la plataforma. En los
+          pagos en efectivo ese cargo se destina a quien realiza la entrega,
+          por el traslado del dinero al comercio.
         </li>
         <li>
           El <strong>costo de envío</strong> se abona aparte, directamente a
@@ -152,6 +152,13 @@ export default function TerminosPage() {
           El <strong>rider</strong> cobra el costo de envío por cada entrega
           que realiza, directamente del cliente. No abona comisión a Piki ni
           retiene importes por cuenta de Piki.
+        </li>
+        <li>
+          Las comisiones que <strong>Mercado Pago</strong> cobra por procesar
+          cada cobro son a cargo del comercio, en su carácter de vendedor y
+          según el plan que tenga contratado con Mercado Pago — del mismo modo
+          que en cualquier venta con tarjeta realizada por fuera de Piki. Son
+          independientes de la comisión de Piki y Piki no las percibe.
         </li>
         <li>
           Piki cobra al <strong>comercio</strong> una comisión sobre el

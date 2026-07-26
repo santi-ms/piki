@@ -163,10 +163,15 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
 
-  // Cargo de servicio (8% del subtotal), en ambos métodos. En MP cubre la
-  // comisión de Mercado Pago (va a Piki); en efectivo compensa al repartidor
-  // por volver a dejar la plata al comercio (va al rider). Mismo monto para
-  // el cliente en los dos casos.
+  // Cargo de servicio (8% del subtotal), en ambos métodos y a cargo del
+  // cliente. En MP va a Piki por el uso de la plataforma; en efectivo va al
+  // repartidor, por volver a dejar la plata al comercio. Mismo monto para el
+  // cliente en los dos casos.
+  //
+  // No confundir con la comisión que Mercado Pago cobra por procesar el pago:
+  // esa se la descuentan al comercio (es el collector del split) y Piki no la
+  // paga ni la percibe. Verificado sobre pagos reales — a Piki le entra el
+  // marketplace_fee completo, sin deducciones.
   const serviceFee = mpServiceFee(subtotal);
 
   const [couponInput, setCouponInput] = useState("");
