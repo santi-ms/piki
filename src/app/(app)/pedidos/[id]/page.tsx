@@ -9,11 +9,17 @@ import {
   MessageCircle,
   Star,
 } from "@/components/icons";
-import { getMyOrder, getMyOrderRating } from "@/lib/queries";
+import { getBusinessCoords, getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { optionsLabel } from "@/lib/order-options";
-import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
+import {
+  distanceKm as haversineKm,
+  formatARS,
+  formatDateTimeAR,
+  mpServiceFee,
+} from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
+import { OrderRouteMap } from "@/components/order-route-map";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import {
@@ -24,6 +30,7 @@ import {
   RepeatOrderButton,
   TrackingHero,
 } from "./_client";
+import { OrderClosedNotice } from "./_closed-notice";
 import { OrderHistory } from "./_history";
 
 export default async function OrderDetailPage(props: {
@@ -68,6 +75,31 @@ export default async function OrderDetailPage(props: {
     : riderRel?.user;
   const riderName = riderUser?.full_name ?? null;
 
+  // Mapa de recorrido: comercio → domicilio. Sólo se pide la ubicación del
+  // comercio si el pedido sigue vivo y la dirección tiene punto marcado.
+  const addrLat = typeof addr.lat === "number" ? addr.lat : null;
+  const addrLng = typeof addr.lng === "number" ? addr.lng : null;
+  const isClosed =
+    order.status === "cancelled" || order.status === "rejected_by_business";
+  const businessCoords =
+    !isClosed && business?.id && addrLat !== null && addrLng !== null
+      ? await getBusinessCoords(business.id)
+      : null;
+  // distance_km es la distancia con la que se cotizó el envío; si el pedido
+  // es viejo y no la tiene, la estimamos de los dos puntos del mapa.
+  const routeDistanceKm = order.distance_km
+    ? Number(order.distance_km)
+    : businessCoords && addrLat !== null && addrLng !== null
+      ? haversineKm(businessCoords, { lat: addrLat, lng: addrLng })
+      : null;
+  const showRouteMap =
+    businessCoords !== null && addrLat !== null && addrLng !== null;
+  // Al lado de un mapa la calle dice más que el apodo de la dirección
+  // ("Casa"), pero si el pedido viejo no tiene calle guardada usamos el apodo.
+  const addrStreet = [addr.street, addr.number].filter(Boolean).join(" ").trim();
+  const routeAddressLabel =
+    addrStreet || (typeof addr.label === "string" ? addr.label : null);
+
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
       <div className="flex items-center gap-3 mb-4 animate-fade-up">
@@ -100,6 +132,15 @@ export default async function OrderDetailPage(props: {
       />
       <MpPaymentBanner pago={pago} />
 
+      <OrderClosedNotice
+        status={order.status as string}
+        reason={order.rejection_reason}
+        paymentMethod={order.payment_method}
+        paymentStatus={order.payment_status}
+        businessName={business?.name ?? null}
+        businessSlug={business?.slug ?? null}
+      />
+
       <TrackingHero
         status={order.status as string}
         createdAt={order.created_at}
@@ -109,7 +150,25 @@ export default async function OrderDetailPage(props: {
         extraPrepMinutes={order.extra_prep_minutes ?? 0}
         riderName={riderName}
         businessName={business?.name ?? null}
+        showProgress={!showRouteMap}
       />
+
+      {showRouteMap && businessCoords ? (
+        <OrderRouteMap
+          business={{
+            name: business?.name ?? null,
+            lat: businessCoords.lat,
+            lng: businessCoords.lng,
+          }}
+          address={{
+            label: routeAddressLabel,
+            lat: addrLat,
+            lng: addrLng,
+          }}
+          distanceKm={routeDistanceKm}
+          status={order.status as string}
+        />
+      ) : null}
 
       <RiderCard
         order={order}

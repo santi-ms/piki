@@ -567,27 +567,15 @@ function Coverage({ cityNames }: { cityNames: string[] }) {
             </h2>
             <p className="text-body-lg text-on-surface-variant mb-6">
               Estamos en el centro y en la mayoría de los barrios de cada
-              ciudad. Si tu casa todavía no entra, dejanos tu mail y te
-              avisamos cuando lleguemos.
+              ciudad. Si tu casa todavía no entra, escribinos y te contamos
+              cuándo llegamos a tu zona.
             </p>
-            <form className="flex flex-col sm:flex-row gap-2 max-w-md">
-              <label htmlFor="coverage-email" className="sr-only">
-                Tu email
-              </label>
-              <input
-                id="coverage-email"
-                name="email"
-                type="email"
-                placeholder="tu@email.com"
-                className="flex-1 bg-surface-container-lowest border border-outline-variant/60 focus:border-primary rounded-full px-5 py-3 text-body-md"
-              />
-              <button
-                type="submit"
-                className="bg-primary text-on-primary font-bold px-5 py-3 rounded-full text-body-sm whitespace-nowrap"
-              >
-                Avisame
-              </button>
-            </form>
+            <Link
+              href="/contacto"
+              className="inline-flex bg-primary text-on-primary font-bold px-6 py-3 rounded-full text-body-sm"
+            >
+              Escribinos
+            </Link>
           </div>
         </Reveal>
         <Reveal delay={120}>
