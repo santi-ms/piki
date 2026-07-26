@@ -150,6 +150,7 @@ export default async function OrderDetailPage(props: {
         extraPrepMinutes={order.extra_prep_minutes ?? 0}
         riderName={riderName}
         businessName={business?.name ?? null}
+        externalDelivery={Boolean(order.external_delivery)}
         showProgress={!showRouteMap}
       />
 
@@ -171,7 +172,7 @@ export default async function OrderDetailPage(props: {
       ) : null}
 
       <RiderCard
-        order={order}
+        order={{ ...order, business_name: business?.name ?? null }}
         chatHref={
           me && order.status !== "cancelled" ? "#order-chat" : undefined
         }
@@ -390,6 +391,9 @@ export default async function OrderDetailPage(props: {
 
 type OrderWithRider = {
   status: string;
+  external_delivery?: boolean | null;
+  external_delivery_name?: string | null;
+  business_name?: string | null;
   rider?: {
     vehicle_type?: string | null;
     vehicle_plate?: string | null;
@@ -423,6 +427,33 @@ function RiderCard({
   chatHref?: string;
 }) {
   const rider = Array.isArray(order.rider) ? order.rider[0] : order.rider;
+
+  // El comercio despachó con su propia gente. No mostramos "Buscando un rider"
+  // ni una tarjeta vacía: el cliente tiene que saber que su pedido ya tiene
+  // quién se lo lleve, aunque no sea alguien de Piki.
+  if (order.external_delivery) {
+    const who = order.external_delivery_name?.trim();
+    return (
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 flex items-center gap-4">
+        <div className="size-12 rounded-full bg-tertiary-container/40 text-tertiary flex items-center justify-center shrink-0">
+          <Bike className="size-5" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-body-md font-semibold">
+            {who
+              ? `${who} te lleva el pedido`
+              : order.business_name
+                ? `Lo lleva un repartidor de ${order.business_name}`
+                : "Lo lleva un repartidor del comercio"}
+          </p>
+          <p className="text-body-sm text-on-surface-variant">
+            Esta entrega la hace el comercio con su propio repartidor.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   if (!rider && !RIDER_SEARCHING_STATUSES.has(order.status)) return null;
   if (!rider) {
     return (

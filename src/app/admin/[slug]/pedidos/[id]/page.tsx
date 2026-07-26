@@ -86,6 +86,8 @@ export default async function AdminOrderDetail(props: {
           order.rider_id ||
             (Array.isArray(order.rider) ? order.rider[0] : order.rider),
         )}
+        isExternal={Boolean(order.external_delivery)}
+        externalName={order.external_delivery_name ?? null}
       />
 
       {order.is_scheduled && order.scheduled_for ? (

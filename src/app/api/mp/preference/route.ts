@@ -5,6 +5,52 @@ import { createMPPreference, getPlatformAccessToken } from "@/lib/mercadopago";
 import { optionsLabel } from "@/lib/order-options";
 import { mpServiceFee } from "@/lib/utils";
 
+// Cuánto de la deuda del comercio entra en este pedido. business_recoverable_debt
+// ya descuenta lo recuperado y lo reservado en otras preferencias sin pagar, así
+// que dos checkouts en paralelo no cobran la misma deuda dos veces.
+// commission_recovery_rate es la perilla (1 = 100%); el margen del pedido manda
+// siempre por encima de ella.
+async function computeDebtRecovery({
+  admin,
+  businessId,
+  isPlatformCollector,
+  marginAvailable,
+}: {
+  admin: ReturnType<typeof getAdminClient>;
+  businessId: string;
+  isPlatformCollector: boolean;
+  marginAvailable: number;
+}): Promise<number> {
+  // Sin split no hay fee que inflar: Piki ya cobra el 100% y le liquida al
+  // comercio por afuera, así que ahí la deuda se descuenta en la liquidación.
+  if (isPlatformCollector || marginAvailable <= 0) return 0;
+
+  try {
+    const [{ data: debt, error: debtError }, { data: setting }] = await Promise.all([
+      admin.rpc("business_recoverable_debt", { p_business_id: businessId }),
+      admin
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "commission_recovery_rate")
+        .maybeSingle(),
+    ]);
+    if (debtError) throw debtError;
+
+    const pending = Number(debt ?? 0);
+    if (!Number.isFinite(pending) || pending <= 0) return 0;
+
+    const rawRate = Number(setting?.value ?? 1);
+    const rate = Number.isFinite(rawRate) ? Math.min(1, Math.max(0, rawRate)) : 1;
+
+    return Math.max(0, Math.min(Math.round(pending * rate), Math.floor(marginAvailable)));
+  } catch (err) {
+    // Un fallo acá no puede dejar al cliente sin pagar: se cobra la comisión
+    // normal y la deuda queda para el próximo pedido.
+    console.error("[MP preference] No se pudo calcular el recupero de deuda:", err);
+    return 0;
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { orderId } = await req.json();
@@ -114,7 +160,22 @@ export async function POST(req: NextRequest) {
     // descuento de cupón — el cupón lo absorbe Piki, no el comercio: el
     // comercio tiene que cobrar lo mismo que si no hubiera cupón
     // (subtotal − comisión). El envío lo cobra el rider directamente al cliente.
-    const marketplaceFee = Math.max(0, commissionAmount + serviceFee - discount);
+    const baseMarketplaceFee = Math.max(0, commissionAmount + serviceFee - discount);
+
+    // Recupero de la deuda de comisión que el comercio acumuló en pedidos en
+    // efectivo: se cobra sola inflando el fee de este pedido. El margen que el
+    // pedido puede absorber es exactamente lo que el comercio iba a cobrar
+    // (subtotal − comisión); pasarse haría que MP rechace la preferencia con
+    // un marketplace_fee mayor al monto de la transacción, y eso deja al
+    // cliente sin poder pagar. Lo que no entra queda para el próximo pedido.
+    const debtRecovery = await computeDebtRecovery({
+      admin,
+      businessId: business.id,
+      isPlatformCollector,
+      marginAvailable: Math.max(0, subtotal - commissionAmount),
+    });
+
+    const marketplaceFee = baseMarketplaceFee + debtRecovery;
 
     // Como MP no permite un marketplace_fee negativo, cuando el cupón supera
     // lo que Piki cobra (comisión + servicio) el comercio cobraría de menos.
@@ -135,13 +196,17 @@ export async function POST(req: NextRequest) {
       isPlatformCollector,
     });
 
-    // Guardar el ID de preferencia + el reintegro pendiente al comercio
-    // (best-effort; no bloquea el checkout)
+    // Guardar el ID de preferencia + el reintegro pendiente al comercio.
+    // commission_debt_recovered queda anotado acá pero recién descuenta deuda
+    // cuando el pago se confirma: business_balances sólo cuenta los pedidos
+    // con payment_status='paid'. Si el pago no se concreta —o si después se
+    // reembolsa, que deja el pedido en 'refunded'— la deuda vuelve sola.
     const { error: prefIdError } = await admin
       .from("orders")
       .update({
         mp_preference_id: preference.id,
         business_coupon_reimbursement: businessCouponReimbursement,
+        commission_debt_recovered: debtRecovery,
       })
       .eq("id", orderId);
     if (prefIdError) {

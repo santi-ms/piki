@@ -430,3 +430,32 @@ export async function adminMarkDeliveredAction(
   }
   return r;
 }
+
+// Registra una transferencia recibida de un comercio a cuenta de su comisión
+// pendiente. En el flujo normal la deuda se cobra sola descontándose del
+// marketplace_fee de sus pedidos con Mercado Pago; esto es la vía manual —
+// necesaria para los comercios settles_via_platform (donde no hay fee que
+// inflar) y para cualquier transferencia suelta.
+export async function registerBusinessDepositAction(input: {
+  businessId: string;
+  amount: number;
+  paidAt: string;
+  reference?: string;
+  notes?: string;
+}) {
+  await assertAdmin();
+  if (!input.amount || input.amount <= 0) {
+    return { error: "El monto debe ser positivo." };
+  }
+  const supabase = getAdminClient();
+  const { error } = await supabase.rpc("admin_register_business_deposit", {
+    p_business_id: input.businessId,
+    p_amount: input.amount,
+    p_paid_at: input.paidAt,
+    p_reference: input.reference,
+    p_notes: input.notes,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/liquidacion");
+  return { ok: true } as const;
+}

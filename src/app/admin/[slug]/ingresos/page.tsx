@@ -4,8 +4,10 @@ import { Wallet, TrendingUp, Receipt } from "@/components/icons";
 import {
   getMyBusinessBySlug,
   getBusinessEarnings,
+  getBusinessBalance,
 } from "@/lib/owner-queries";
 import { formatARS, formatDateAR, formatDateTimeAR } from "@/lib/utils";
+import { BusinessBalanceCard } from "./_balance";
 
 export default async function BusinessIncomePage(props: {
   params: Promise<{ slug: string }>;
@@ -14,7 +16,10 @@ export default async function BusinessIncomePage(props: {
   const business = await getMyBusinessBySlug(slug);
   if (!business) notFound();
 
-  const earnings = await getBusinessEarnings(business.id);
+  const [earnings, balance] = await Promise.all([
+    getBusinessEarnings(business.id),
+    getBusinessBalance(business.id),
+  ]);
 
   const bonusUntil = business.commission_rate_bonus_until
     ? new Date(business.commission_rate_bonus_until)
@@ -74,6 +79,8 @@ export default async function BusinessIncomePage(props: {
         )}
       </section>
 
+      <BusinessBalanceCard balance={balance} />
+
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <SummaryCard
           icon={<Wallet className="size-5" />}
@@ -105,8 +112,9 @@ export default async function BusinessIncomePage(props: {
         </p>
         <p className="text-body-sm text-on-surface-variant">
           Cada pedido entregado se acredita automáticamente en tu cuenta de MP
-          con la comisión de Piki ya descontada. Más abajo ves el desglose por
-          pedido.
+          con la comisión de Piki ya descontada. Si tenés comisión pendiente de
+          pedidos en efectivo, también se descuenta ahí. Más abajo ves el
+          desglose por pedido.
         </p>
       </section>
 

@@ -152,3 +152,62 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
   revalidatePath(`/admin/${slug}`);
   return { ok: true } as const;
 }
+
+// ── Repartidor propio del comercio ──────────────────────────────────────
+// Cuando no hay riders de Piki disponibles, el comercio despacha con su
+// propia gente. Apenas se asigna, el pedido sale del pool: ningún rider de
+// la app puede tomarlo (lo garantiza rider_claim_order + la política RLS).
+
+export async function assignExternalRiderAction(
+  slug: string,
+  orderId: string,
+  name?: string,
+  phone?: string,
+): Promise<Result> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("business_assign_external_rider", {
+    p_order_id: orderId,
+    p_name: name?.trim() || undefined,
+    p_phone: phone?.trim() || undefined,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/${slug}`);
+  revalidatePath(`/admin/${slug}/pedidos`);
+  revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
+  return { ok: true };
+}
+
+export async function clearExternalRiderAction(
+  slug: string,
+  orderId: string,
+): Promise<Result> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("business_clear_external_rider", {
+    p_order_id: orderId,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/${slug}`);
+  revalidatePath(`/admin/${slug}/pedidos`);
+  revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
+  // Vuelve al pool: los riders tienen que volver a verlo.
+  try { await notifyRidersNewPickup(orderId); }
+  catch (err) { console.error("[clearExternalRider] notifyRidersNewPickup:", err); }
+  return { ok: true };
+}
+
+export async function markExternalPickedUpAction(
+  slug: string,
+  orderId: string,
+): Promise<Result> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("business_mark_external_picked_up", {
+    p_order_id: orderId,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/${slug}`);
+  revalidatePath(`/admin/${slug}/pedidos`);
+  revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
+  try { await notifyCustomer(orderId, "in_transit"); }
+  catch (err) { console.error("[markExternalPickedUp] notifyCustomer:", err); }
+  return { ok: true };
+}

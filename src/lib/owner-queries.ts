@@ -178,7 +178,8 @@ export async function getBusinessOrderById(
       `id, order_number, status, payment_method, payment_status,
        subtotal, delivery_fee, total, business_payout, distance_km, created_at,
        accepted_at, ready_at, delivered_at, cancelled_at,
-       is_scheduled, scheduled_for, rider_id, discount,
+       is_scheduled, scheduled_for, rider_id, discount, commission_debtor,
+       external_delivery, external_delivery_name, external_delivery_phone,
        customer_notes, customer_phone, cash_change_for, rejection_reason,
        delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
@@ -381,5 +382,98 @@ export async function getBusinessTodayStats(businessId: string) {
         "in_transit",
       ].includes(o.status as string),
     ).length,
+  };
+}
+
+// Saldo del comercio con Piki: la comisión de sus pedidos en efectivo, que
+// cobra entera en la puerta y después nos debe. Se salda sola descontándose
+// del marketplace_fee de los siguientes pedidos con Mercado Pago; los
+// depósitos manuales son la vía de escape (y la única para los comercios
+// settles_via_platform, donde no hay fee que inflar).
+export type BusinessBalance = {
+  commissionOwed: number;
+  recoveredViaMp: number;
+  deposited: number;
+  balance: number;
+  threshold: number;
+  isBlocked: boolean;
+  settlesViaPlatform: boolean;
+  deposits: {
+    id: string;
+    amount: number;
+    paid_at: string;
+    reference: string | null;
+  }[];
+  // Últimos pedidos MP donde ya se descontó deuda, para que el comercio pueda
+  // atar el número de su saldo a pedidos concretos.
+  recoveries: {
+    id: string;
+    order_number: number;
+    amount: number;
+    paid_at: string | null;
+  }[];
+};
+
+export async function getBusinessBalance(
+  businessId: string,
+): Promise<BusinessBalance> {
+  const supabase = getAdminClient();
+  const [balanceRes, depositsRes, thresholdRes, recoveriesRes, bizRes] =
+    await Promise.all([
+      supabase
+        .from("business_balances")
+        .select("commission_owed, recovered_via_mp, deposited, balance")
+        .eq("business_id", businessId)
+        .maybeSingle(),
+      supabase
+        .from("business_deposits")
+        .select("id, amount, paid_at, reference")
+        .eq("business_id", businessId)
+        .order("paid_at", { ascending: false })
+        .limit(20),
+      supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "business_debt_block_threshold")
+        .maybeSingle(),
+      supabase
+        .from("orders")
+        .select("id, order_number, commission_debt_recovered, delivered_at, created_at")
+        .eq("business_id", businessId)
+        .eq("payment_method", "mercadopago")
+        .eq("payment_status", "paid")
+        .gt("commission_debt_recovered", 0)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      supabase
+        .from("businesses")
+        .select("settles_via_platform")
+        .eq("id", businessId)
+        .maybeSingle(),
+    ]);
+
+  const balance = Number(balanceRes.data?.balance ?? 0);
+  const threshold = Number(thresholdRes.data?.value ?? 25000);
+
+  return {
+    commissionOwed: Number(balanceRes.data?.commission_owed ?? 0),
+    recoveredViaMp: Number(balanceRes.data?.recovered_via_mp ?? 0),
+    deposited: Number(balanceRes.data?.deposited ?? 0),
+    balance,
+    threshold,
+    isBlocked: balance > threshold,
+    settlesViaPlatform: Boolean(bizRes.data?.settles_via_platform),
+    deposits: (depositsRes.data ?? []).map((d) => ({
+      id: d.id,
+      amount: Number(d.amount),
+      paid_at: d.paid_at,
+      reference: d.reference,
+    })),
+    recoveries: (recoveriesRes.data ?? []).map((o) => ({
+      id: o.id,
+      order_number: o.order_number,
+      amount: Number(o.commission_debt_recovered ?? 0),
+      paid_at: o.delivered_at ?? o.created_at,
+    })),
   };
 }

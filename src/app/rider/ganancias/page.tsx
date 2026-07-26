@@ -41,34 +41,51 @@ export default async function RiderEarningsPage() {
         </div>
       </div>
 
-      <section
-        className={`rounded-2xl p-5 mb-6 shadow-card ${
-          isBlocked
-            ? "bg-error text-on-error"
-            : balance.balance > 0
-              ? "bg-tertiary-container/40 text-on-tertiary-container"
-              : "bg-success/15 text-on-surface"
-        }`}
-      >
-        <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1">
-          {balance.balance > 0
-            ? "Te toca depositar a Piki"
-            : "Estás al día con Piki"}
-        </p>
-        <p className="text-headline-lg font-bold">
-          {formatARS(Math.max(0, balance.balance))}
-        </p>
-        <p className="text-body-sm opacity-90 mt-2">
-          {balance.balance > 0
-            ? `Cada pedido en efectivo genera una comisión que tenés que depositarnos. Total acumulado: ${formatARS(balance.commissionOwed)}, ya depositaste ${formatARS(balance.deposited)}.`
-            : "No tenés deuda pendiente. Cuando entregues pedidos en efectivo, vas a ver acá lo que tenés que depositar."}
-        </p>
-        {isBlocked && (
-          <p className="text-body-sm font-bold mt-3">
-            Superaste el límite de {formatARS(balance.threshold)}. No vas a
-            poder tomar más pedidos hasta saldar.
+      {/* La comisión de los pedidos en efectivo ahora la debe el comercio, no
+          el rider: al retirar le entregás el subtotal completo y listo. Este
+          bloque sólo aparece si te quedó saldo del modelo anterior — ya no
+          crece con los pedidos nuevos. */}
+      {balance.balance > 0 && (
+        <section
+          className={`rounded-2xl p-5 mb-6 shadow-card ${
+            isBlocked
+              ? "bg-error text-on-error"
+              : "bg-tertiary-container/40 text-on-tertiary-container"
+          }`}
+        >
+          <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1">
+            Saldo pendiente del sistema anterior
           </p>
-        )}
+          <p className="text-headline-lg font-bold">
+            {formatARS(balance.balance)}
+          </p>
+          <p className="text-body-sm opacity-90 mt-2">
+            Quedó de cuando la comisión de los pedidos en efectivo la
+            depositaba el rider. Acumulado {formatARS(balance.commissionOwed)},
+            depositado {formatARS(balance.deposited)}.{" "}
+            <span className="font-semibold">
+              Este saldo ya no crece: ahora la comisión la paga el comercio.
+            </span>{" "}
+            Escribinos por soporte para coordinar cómo saldarlo.
+          </p>
+          {isBlocked && (
+            <p className="text-body-sm font-bold mt-3">
+              Superaste el límite de {formatARS(balance.threshold)}. No vas a
+              poder tomar más pedidos hasta saldar.
+            </p>
+          )}
+        </section>
+      )}
+
+      <section className="bg-primary-container/15 border border-primary/25 rounded-2xl p-4 mb-6">
+        <p className="text-body-md font-bold mb-1">
+          En efectivo no manejás comisión.
+        </p>
+        <p className="text-body-sm text-on-surface-variant">
+          Cobrás el total al cliente, le entregás al comercio el subtotal
+          completo del pedido, y el envío más el cargo de servicio quedan para
+          vos. La comisión la arregla el comercio con Piki.
+        </p>
       </section>
 
       {balance.deposits.length > 0 && (
