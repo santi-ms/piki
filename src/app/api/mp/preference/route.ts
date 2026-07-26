@@ -32,11 +32,15 @@ function clamp01(value: unknown, fallback: number): number {
 async function computeDebtRecovery({
   admin,
   businessId,
+  orderId,
   isPlatformCollector,
   businessPayout,
 }: {
   admin: ReturnType<typeof getAdminClient>;
   businessId: string;
+  // Se excluye de las reservas: si no, un reintento de pago de este mismo
+  // pedido ve su propia reserva y calcula que no queda deuda por recuperar.
+  orderId: string;
   isPlatformCollector: boolean;
   businessPayout: number;
 }): Promise<number> {
@@ -46,7 +50,10 @@ async function computeDebtRecovery({
 
   try {
     const [{ data: debt, error: debtError }, { data: settings }] = await Promise.all([
-      admin.rpc("business_recoverable_debt", { p_business_id: businessId }),
+      admin.rpc("business_recoverable_debt", {
+        p_business_id: businessId,
+        p_exclude_order_id: orderId,
+      }),
       admin
         .from("platform_settings")
         .select("key, value")
@@ -198,6 +205,7 @@ export async function POST(req: NextRequest) {
     const debtRecovery = await computeDebtRecovery({
       admin,
       businessId: business.id,
+      orderId: order.id,
       isPlatformCollector,
       businessPayout: Math.max(0, subtotal - commissionAmount),
     });

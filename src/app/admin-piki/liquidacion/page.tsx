@@ -197,7 +197,10 @@ export default async function LiquidacionPage() {
     .filter(
       (b) =>
         (!cityBizIds || (b.business_id != null && cityBizIds.includes(b.business_id))) &&
-        (Number(b.commission_owed ?? 0) > 0 || Number(b.deposited ?? 0) > 0),
+        // <> 0 y no > 0: un saldo negativo significa que Piki le debe al
+        // comercio (puso el cupón de su bolsillo entregando con su propio
+        // repartidor) y también tiene que verse acá.
+        (Number(b.commission_owed ?? 0) !== 0 || Number(b.deposited ?? 0) > 0),
     )
     .map((b) => ({
       businessId: b.business_id as string,
@@ -210,6 +213,8 @@ export default async function LiquidacionPage() {
     }))
     .sort((a, b) => b.balance - a.balance);
 
+  // Sólo lo que efectivamente te deben: los saldos a favor del comercio no
+  // se restan de este total, se muestran por fila.
   const bizDebtTotal = businessesWithDebt.reduce(
     (sum, b) => sum + Math.max(0, b.balance),
     0,
@@ -362,10 +367,15 @@ export default async function LiquidacionPage() {
                   <div className="flex items-center gap-3 shrink-0">
                     <span
                       className={`font-bold tabular-nums ${
-                        blocked ? "text-error" : "text-on-surface"
+                        blocked
+                          ? "text-error"
+                          : b.balance < 0
+                            ? "text-success"
+                            : "text-on-surface"
                       }`}
                     >
-                      {formatARS(Math.max(0, b.balance))}
+                      {b.balance < 0 ? "-" : ""}
+                      {formatARS(Math.abs(b.balance))}
                     </span>
                     <BusinessDepositButton
                       businessId={b.businessId}
