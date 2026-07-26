@@ -5,14 +5,18 @@ import { createMPPreference, getPlatformAccessToken } from "@/lib/mercadopago";
 import { optionsLabel } from "@/lib/order-options";
 import { mpServiceFee } from "@/lib/utils";
 
-// Nunca dejar al comercio en cero en un pedido. Con el payout entero como
-// único tope, el marketplace_fee máximo daba exactamente el monto de la
+// Nunca exprimir la parte del comercio hasta el límite. Con el payout entero
+// como único tope, el marketplace_fee máximo daba exactamente el monto de la
 // transacción (los términos se cancelan: comisión + cargo − descuento +
-// subtotal − comisión = subtotal + cargo − descuento). Un collector en cero
-// puede hacer que MP rechace la preferencia —y ahí el cliente no puede
-// pagar—, deja a MP sin de dónde descontar su propia comisión, y vuelve
-// dudoso el reembolso. El tope es barato: en régimen normal un recupero usa
-// ~12% del payout, así que sólo actúa en el caso patológico.
+// subtotal − comisión = subtotal + cargo − descuento).
+//
+// Y "cero" no es el piso real: de la parte del comercio Mercado Pago descuenta
+// además su propia comisión por procesar el pago (~6,3% + IVA), que sale del
+// lado del collector y no del de Piki. Si le dejamos apenas un poco, MP se lo
+// come entero y el comercio termina en casi nada — o en negativo.
+//
+// El tope es barato: en régimen normal un recupero usa ~12% del payout, así
+// que sólo actúa en el caso patológico.
 const RECOVERY_SHARE_HARD_CAP = 0.95;
 
 function clamp01(value: unknown, fallback: number): number {
@@ -60,7 +64,7 @@ async function computeDebtRecovery({
     // puede configurar de vuelta el problema que evita.
     const maxShare = Math.min(
       RECOVERY_SHARE_HARD_CAP,
-      clamp01(byKey.get("commission_recovery_max_share"), 0.9),
+      clamp01(byKey.get("commission_recovery_max_share"), 0.8),
     );
 
     const cap = Math.floor(businessPayout * maxShare);
