@@ -29,6 +29,8 @@ type Business = {
   settles_via_platform?: boolean | null;
   accepts_cash?: boolean | null;
   sort_order?: number | null;
+  // PostgREST devuelve el conteo embebido como products: [{ count: N }].
+  products?: { count: number }[] | null;
 };
 
 // Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
@@ -36,6 +38,13 @@ type Business = {
 // ciudad sin lanzar, aunque tenga el toggle "Abierto" prendido.
 const canReceivePayments = (b: Business) =>
   Boolean(b.mp_user_id) || Boolean(b.settles_via_platform);
+
+// Un comercio con el menú vacío (0 productos) no puede recibir pedidos —
+// se muestra como "Próximamente" hasta que cargue al menos un producto.
+const hasProducts = (b: Business) => (b.products?.[0]?.count ?? 0) > 0;
+
+// Disponible para pedir = puede cobrar Y tiene productos cargados.
+const isAvailable = (b: Business) => canReceivePayments(b) && hasProducts(b);
 
 type SortKey = "rating" | "fastest" | "name";
 
@@ -91,13 +100,13 @@ export function HomeClient({
       });
     }
 
-    if (onlyOpen) list = list.filter((b) => b.is_open_now && canReceivePayments(b));
+    if (onlyOpen) list = list.filter((b) => b.is_open_now && isAvailable(b));
 
     list = [...list].sort((a, b) => {
       // Los que pueden cobrar van siempre primero, sin importar el orden
       // elegido — un comercio "Próximamente" mezclado entre los pedibles
       // es una mala primera experiencia.
-      const payDiff = Number(canReceivePayments(b)) - Number(canReceivePayments(a));
+      const payDiff = Number(isAvailable(b)) - Number(isAvailable(a));
       if (payDiff !== 0) return payDiff;
       // Abiertos primero: un local cerrado ahora no debería figurar arriba de
       // los que están abiertos, aunque tenga menor sort_order.
@@ -240,7 +249,7 @@ export function HomeClient({
                 prepTimeMin={b.avg_prep_time_minutes}
                 minOrderAmount={b.min_order_amount}
                 isOpen={Boolean(b.is_open_now)}
-                preLaunch={preLaunch || !canReceivePayments(b)}
+                preLaunch={preLaunch || !isAvailable(b)}
                 businessId={favoriteIds !== undefined ? b.id : undefined}
                 isFavorite={favSet.has(b.id)}
                 listIndex={i}
