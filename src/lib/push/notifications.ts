@@ -56,7 +56,7 @@ export async function notifyCustomer(
     const { data, error } = await admin
       .from("orders")
       .select(
-        "customer_id, order_number, delivery_fee, business:businesses(name, slug)",
+        "customer_id, order_number, delivery_fee, rejection_reason, business:businesses(name, slug)",
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -74,6 +74,14 @@ export async function notifyCustomer(
     const deliveryFee = Number(data.delivery_fee ?? 0);
     if (event === "in_transit" && deliveryFee > 0) {
       copy.body = `Tu rider ya salió. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`;
+    }
+
+    // El rechazo es el peor momento del pedido: si el comercio dejó un
+    // motivo, va en la notificación misma en vez de obligar a abrir la app
+    // para enterarse de por qué se quedaron sin la cena.
+    const reason = data.rejection_reason?.trim();
+    if (event === "rejected" && reason) {
+      copy.body = `${businessName}: ${reason}`;
     }
 
     await sendPushToUser(data.customer_id, {

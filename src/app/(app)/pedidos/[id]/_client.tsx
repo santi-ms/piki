@@ -263,6 +263,7 @@ export function TrackingHero({
   extraPrepMinutes,
   riderName,
   businessName,
+  showProgress = true,
 }: {
   status: string;
   createdAt: string;
@@ -272,6 +273,9 @@ export function TrackingHero({
   extraPrepMinutes: number;
   riderName: string | null;
   businessName: string | null;
+  // El mapa de recorrido trae su propia lista de etapas, más detallada. Ahí
+  // apagamos esta barra para no mostrar dos veces el mismo progreso.
+  showProgress?: boolean;
 }) {
   // Inicializa en 0 (matchea SSR), refresca al hidratar.
   const [now, setNow] = useState(0);
@@ -357,39 +361,41 @@ export function TrackingHero({
       ) : null}
 
       {/* Barra de progreso de 3 etapas */}
-      <div className="mt-5">
-        <div
-          className="h-2 rounded-full bg-surface-container-high overflow-hidden"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={fillPct}
-          aria-label={`Estado: ${STAGES[idx]}`}
-        >
+      {showProgress ? (
+        <div className="mt-5">
           <div
-            className={`h-full rounded-full bg-primary transition-[width] duration-700 ease-out ${
-              status === "delivered" ? "" : "animate-progress-pulse"
-            }`}
-            style={{ width: `${fillPct}%` }}
-          />
+            className="h-2 rounded-full bg-surface-container-high overflow-hidden"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={fillPct}
+            aria-label={`Estado: ${STAGES[idx]}`}
+          >
+            <div
+              className={`h-full rounded-full bg-primary transition-[width] duration-700 ease-out ${
+                status === "delivered" ? "" : "animate-progress-pulse"
+              }`}
+              style={{ width: `${fillPct}%` }}
+            />
+          </div>
+          <div className="mt-2 flex justify-between text-xs">
+            {STAGES.map((label, i) => (
+              <span
+                key={label}
+                className={
+                  i === idx
+                    ? "font-bold text-primary"
+                    : i < idx
+                      ? "text-on-surface font-medium"
+                      : "text-on-surface-variant"
+                }
+              >
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="mt-2 flex justify-between text-xs">
-          {STAGES.map((label, i) => (
-            <span
-              key={label}
-              className={
-                i === idx
-                  ? "font-bold text-primary"
-                  : i < idx
-                    ? "text-on-surface font-medium"
-                    : "text-on-surface-variant"
-              }
-            >
-              {label}
-            </span>
-          ))}
-        </div>
-      </div>
+      ) : null}
 
       {extraPrepMinutes > 0 && status !== "delivered" ? (
         <div className="mt-4 bg-tertiary-container/40 border border-tertiary/40 text-on-tertiary-container rounded-xl p-3 flex items-center gap-3">

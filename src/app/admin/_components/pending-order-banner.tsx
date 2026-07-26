@@ -13,6 +13,16 @@ import { formatDateTimeAR } from "@/lib/utils";
 const AUTO_CANCEL_MINUTES = 15;
 const URGENT_THRESHOLD_SECONDS = 120;
 
+// El motivo del rechazo ahora se le muestra al cliente en su pantalla del
+// pedido. Estos atajos existen para que el motivo esté escrito en un toque:
+// un rechazo sin explicación es el peor momento de la experiencia.
+const REJECT_PRESETS = [
+  "Nos quedamos sin stock de un producto del pedido",
+  "Estamos con la cocina al límite en este momento",
+  "Ya cerramos por hoy",
+  "No llegamos a preparar el pedido a tiempo",
+] as const;
+
 function format(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(total / 60);
@@ -81,8 +91,15 @@ export function PendingOrderBanner({
   };
 
   const reject = () => {
+    // Obligatorio: el motivo es lo único que el cliente va a leer para
+    // entender por qué se quedó sin su pedido. Con los atajos de arriba es
+    // un toque, así que no es fricción real.
+    if (!reason.trim()) {
+      toast.error("Elegí o escribí un motivo — el cliente lo va a ver.");
+      return;
+    }
     startTransition(async () => {
-      const r = await rejectOrderAction(slug, orderId, reason || undefined);
+      const r = await rejectOrderAction(slug, orderId, reason.trim());
       if ("error" in r) {
         toast.error(r.error);
       } else {
@@ -171,11 +188,34 @@ export function PendingOrderBanner({
 
       {showReject && (
         <div className="mt-3 bg-white/10 rounded-xl p-3 space-y-2">
+          <p className="text-body-sm font-semibold">
+            ¿Por qué no lo podés tomar?
+          </p>
+          <p className="text-label-md opacity-90">
+            El cliente va a ver este motivo en su pedido.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {REJECT_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setReason(preset)}
+                disabled={pending}
+                className={`px-3 py-2 rounded-full text-body-sm font-semibold text-left disabled:opacity-60 ${
+                  reason === preset
+                    ? "bg-surface-container-lowest text-on-surface"
+                    : "bg-white/15 text-on-primary"
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
           <textarea
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Motivo del rechazo (opcional)"
+            placeholder="O escribí el motivo con tus palabras"
             className="w-full bg-surface-container-lowest text-on-surface border border-outline-variant/40 focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none placeholder:text-on-surface-variant"
           />
           <div className="flex gap-2 justify-end">
