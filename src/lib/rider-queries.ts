@@ -36,6 +36,10 @@ export async function getAvailablePickups(cityId?: string | null) {
     // while the food is being made (parallel flow).
     .in("status", ["preparing", "ready_for_pickup", "awaiting_rider"])
     .is("rider_id", null)
+    // Los pedidos que el comercio despachó con su propio repartidor salen del
+    // pool. La RLS de orders ya los oculta; esto lo hace explícito acá para que
+    // la query diga lo mismo que rider_claim_order.
+    .eq("external_delivery", false)
     .or(`is_scheduled.eq.false,scheduled_for.lte.${claimableFrom}`)
     .order("created_at", { ascending: true });
 
@@ -227,7 +231,7 @@ export async function getRiderOrder(orderId: string) {
     .from("orders")
     .select(
       `id, order_number, status, total, delivery_fee, rider_payout_delivery_fee, cash_service_fee,
-       business_payout, discount, distance_km,
+       business_payout, subtotal, commission_debtor, discount, distance_km,
        payment_method, payment_status, customer_notes, customer_phone, cash_change_for,
        created_at, ready_at, picked_up_at, delivered_at,
        rider_arrived_at_business_at,

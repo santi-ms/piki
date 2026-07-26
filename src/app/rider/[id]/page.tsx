@@ -242,6 +242,10 @@ export default async function RiderOrderDetail(props: {
             <Wallet className="size-5 text-tertiary" />
             Cómo funciona el efectivo
           </h2>
+          {/* Cuánto le dejás al comercio depende de quién le debe la comisión
+              a Piki. En el modelo actual la debe el comercio, así que le
+              entregás el subtotal completo y no manejás comisión. Los pedidos
+              viejos siguen con el neto, que era lo pactado cuando se crearon. */}
           <ol className="space-y-1.5 text-body-sm text-on-surface list-decimal pl-5">
             <li>
               Le cobrás <strong>{formatARS(Number(order.total))}</strong> en
@@ -249,8 +253,14 @@ export default async function RiderOrderDetail(props: {
             </li>
             <li>
               Volvés al comercio y le dejás{" "}
-              <strong>{formatARS(Number(order.business_payout))}</strong> (su
-              parte del pedido).
+              <strong>
+                {formatARS(
+                  order.commission_debtor === "business"
+                    ? Number(order.subtotal)
+                    : Number(order.business_payout),
+                )}
+              </strong>{" "}
+              (su parte del pedido).
             </li>
           </ol>
           {Number(order.cash_service_fee ?? 0) > 0 && (
@@ -264,15 +274,20 @@ export default async function RiderOrderDetail(props: {
             <p className="text-body-sm text-on-surface mt-2 bg-surface-container-lowest rounded-lg px-3 py-2">
               ⚠️ El cliente usó un cupón de{" "}
               <strong>{formatARS(Number(order.discount))}</strong>, por eso cobrás
-              menos. Igual dejale al comercio su parte completa
-              ({formatARS(Number(order.business_payout))}) — Piki te reintegra los{" "}
-              {formatARS(Number(order.discount))} aparte para que no pongas plata
-              de tu bolsillo.
+              menos. Igual dejale al comercio su parte completa (
+              {formatARS(
+                order.commission_debtor === "business"
+                  ? Number(order.subtotal)
+                  : Number(order.business_payout),
+              )}
+              ) — Piki te reintegra los {formatARS(Number(order.discount))}{" "}
+              aparte para que no pongas plata de tu bolsillo.
             </p>
           )}
           <p className="text-label-md text-on-surface-variant mt-2">
-            Tu ganancia total y la comisión que le tenés que depositar a Piki
-            quedan en &quot;Mis ganancias&quot;.
+            {order.commission_debtor === "business"
+              ? "No manejás comisión: la arregla el comercio con Piki. Tu ganancia queda en “Mis ganancias”."
+              : "Tu ganancia total y la comisión que le tenés que depositar a Piki quedan en “Mis ganancias”."}
           </p>
         </section>
       )}

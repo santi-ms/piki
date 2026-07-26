@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { getAdminCityId, getAdminCityBusinessIds } from "@/lib/admin-city";
 import { AdminCityBadge } from "../_components/admin-city-badge";
 import { MarkCouponReimbursedButton } from "./mark-coupon-reimbursed-button";
+import { BusinessDepositButton } from "./business-deposit-button";
 
 export default async function LiquidacionPage() {
   const supabase = getAdminClient();
@@ -55,7 +56,16 @@ export default async function LiquidacionPage() {
     .order("delivered_at", { ascending: true });
   if (cityBizIds) bizReimbQ = bizReimbQ.in("business_id", cityBizIds);
 
-  const [balancesRes, ridersRes, settingsRes, businessesRes, freeDeliveryRes, bizReimbRes] =
+  const [
+    balancesRes,
+    ridersRes,
+    settingsRes,
+    businessesRes,
+    freeDeliveryRes,
+    bizReimbRes,
+    bizBalancesRes,
+    bizThresholdRes,
+  ] =
     await Promise.all([
       supabase.from("rider_balances").select("rider_id, commission_owed, deposited, balance"),
       ridersQ,
@@ -72,6 +82,14 @@ export default async function LiquidacionPage() {
         .order("total_settled_month", { ascending: false }),
       freeDeliveryQ,
       bizReimbQ,
+      supabase
+        .from("business_balances")
+        .select("business_id, business_name, slug, commission_owed, recovered_via_mp, deposited, balance"),
+      supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "business_debt_block_threshold")
+        .maybeSingle(),
     ]);
 
   const balances = balancesRes.data ?? [];
@@ -167,6 +185,33 @@ export default async function LiquidacionPage() {
 
   const totalOwed = ridersWithBalance.reduce(
     (sum, r) => sum + Math.max(0, r.balance),
+    0,
+  );
+
+  // Comisión de pedidos en efectivo que los comercios todavía no saldaron. Se
+  // cobra sola descontándose de sus pedidos con Mercado Pago, así que en
+  // general esta lista está vacía o con saldos chicos — un comercio que se
+  // queda arriba es señal de que casi no está vendiendo por MP.
+  const bizThreshold = Number(bizThresholdRes.data?.value ?? 25000);
+  const businessesWithDebt = (bizBalancesRes.data ?? [])
+    .filter(
+      (b) =>
+        (!cityBizIds || (b.business_id != null && cityBizIds.includes(b.business_id))) &&
+        (Number(b.commission_owed ?? 0) > 0 || Number(b.deposited ?? 0) > 0),
+    )
+    .map((b) => ({
+      businessId: b.business_id as string,
+      name: b.business_name ?? "Sin nombre",
+      slug: b.slug ?? "",
+      commissionOwed: Number(b.commission_owed ?? 0),
+      recoveredViaMp: Number(b.recovered_via_mp ?? 0),
+      deposited: Number(b.deposited ?? 0),
+      balance: Number(b.balance ?? 0),
+    }))
+    .sort((a, b) => b.balance - a.balance);
+
+  const bizDebtTotal = businessesWithDebt.reduce(
+    (sum, b) => sum + Math.max(0, b.balance),
     0,
   );
 
@@ -271,6 +316,66 @@ export default async function LiquidacionPage() {
                 </div>
               </li>
             ))}
+          </ul>
+        </section>
+      )}
+
+      {businessesWithDebt.length > 0 && (
+        <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+          <p className="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">
+            Comercios te deben — comisión de efectivo
+          </p>
+          <p className="text-headline-lg font-bold text-primary">
+            {formatARS(bizDebtTotal)}
+          </p>
+          <p className="text-body-sm text-on-surface-variant mt-2 mb-3">
+            Se cobra sola descontándose del marketplace_fee de sus pedidos con
+            Mercado Pago, así que estos saldos deberían bajar en días. Un
+            comercio que se queda arriba es señal de que casi no está vendiendo
+            por MP. Umbral de corte de efectivo: {formatARS(bizThreshold)}.
+          </p>
+          <ul className="divide-y divide-outline-variant/40">
+            {businessesWithDebt.map((b) => {
+              const blocked = b.balance > bizThreshold;
+              return (
+                <li
+                  key={b.businessId}
+                  className="py-3 flex items-center justify-between gap-3 flex-wrap"
+                >
+                  <div className="min-w-0">
+                    <span className="text-body-md font-semibold block">
+                      {b.name}
+                      {blocked && (
+                        <span className="ml-2 text-label-md font-bold text-error">
+                          sin efectivo
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-label-md text-on-surface-variant">
+                      Acumulada {formatARS(b.commissionOwed)} · descontada{" "}
+                      {formatARS(b.recoveredViaMp)}
+                      {b.deposited > 0
+                        ? ` · depositada ${formatARS(b.deposited)}`
+                        : ""}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span
+                      className={`font-bold tabular-nums ${
+                        blocked ? "text-error" : "text-on-surface"
+                      }`}
+                    >
+                      {formatARS(Math.max(0, b.balance))}
+                    </span>
+                    <BusinessDepositButton
+                      businessId={b.businessId}
+                      businessName={b.name}
+                      balance={b.balance}
+                    />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

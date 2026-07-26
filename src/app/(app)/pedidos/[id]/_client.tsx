@@ -263,6 +263,7 @@ export function TrackingHero({
   extraPrepMinutes,
   riderName,
   businessName,
+  externalDelivery = false,
   showProgress = true,
 }: {
   status: string;
@@ -273,6 +274,9 @@ export function TrackingHero({
   extraPrepMinutes: number;
   riderName: string | null;
   businessName: string | null;
+  // El comercio lo entrega con su propio repartidor: no hay rider de Piki que
+  // buscar, así que los titulares no pueden hablar de "buscar un rider".
+  externalDelivery?: boolean;
   // El mapa de recorrido trae su propia lista de etapas, más detallada. Ahí
   // apagamos esta barra para no mostrar dos veces el mismo progreso.
   showProgress?: boolean;
@@ -323,7 +327,12 @@ export function TrackingHero({
   } else if (status === "ready_for_pickup" || status === "awaiting_rider") {
     // Mismo motivo: "awaiting_rider" no significa "sin rider todavía" una
     // vez que rider_claim_order corrió — significa "esperando que lo retire".
-    if (firstName) {
+    if (externalDelivery) {
+      headline = "Tu pedido está listo";
+      sub = businessName
+        ? `${businessName} lo entrega con su propio repartidor.`
+        : "El comercio lo entrega con su propio repartidor.";
+    } else if (firstName) {
       headline = `${firstName} está yendo a buscar tu pedido`;
       sub = "Ya te avisamos apenas lo retire del comercio.";
     } else {
@@ -338,7 +347,9 @@ export function TrackingHero({
   } else if (status === "in_transit") {
     headline = firstName
       ? `${firstName} va camino a tu casa`
-      : "Tu pedido va en camino";
+      : externalDelivery
+        ? "El repartidor va camino a tu casa"
+        : "Tu pedido va en camino";
     if (now) eta = `Llega en ~${formatMins(Math.max(1, deliveryMins / 2))}`;
   } else if (status === "delivered") {
     headline = "¡Pedido entregado!";

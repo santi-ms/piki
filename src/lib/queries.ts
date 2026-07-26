@@ -281,6 +281,7 @@ export async function getMyOrder(orderId: string) {
       id, order_number, status, payment_method, payment_status,
       subtotal, delivery_fee, total, discount, distance_km, customer_notes,
       cash_change_for, delivery_address_snapshot, rider_id, rejection_reason,
+      external_delivery, external_delivery_name,
       is_scheduled, scheduled_for, extra_prep_minutes,
       created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
       rider_arrived_at_business_at,
