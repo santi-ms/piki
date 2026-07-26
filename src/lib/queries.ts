@@ -136,7 +136,7 @@ export async function getBusinesses(opts: {
       `
       id, slug, name, description, cover_url, logo_url,
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
-      is_open_now, status, mp_user_id, settles_via_platform, sort_order,
+      is_open_now, status, mp_user_id, settles_via_platform, accepts_cash, sort_order,
       category:categories ( slug, name )
     `,
     )

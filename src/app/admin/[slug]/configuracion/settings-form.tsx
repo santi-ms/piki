@@ -35,6 +35,7 @@ type Business = {
   avg_prep_time_minutes: number | null;
   cover_url: string;
   accepts_scheduled: boolean;
+  accepts_cash: boolean;
   delivery_radius_km: number | null;
   return_policy: string;
 };
@@ -143,6 +144,7 @@ export function SettingsForm({
         avg_prep_time_minutes: b.avg_prep_time_minutes,
         cover_url: b.cover_url,
         accepts_scheduled: b.accepts_scheduled,
+        accepts_cash: b.accepts_cash,
         delivery_radius_km: b.delivery_radius_km,
         return_policy: b.return_policy,
       });
@@ -346,6 +348,23 @@ export function SettingsForm({
         />
         Acepto pedidos programados
       </label>
+
+      <div>
+        <label className="flex items-center gap-2 text-body-sm">
+          <input
+            type="checkbox"
+            checked={b.accepts_cash}
+            onChange={(e) => setB({ ...b, accepts_cash: e.target.checked })}
+            className="accent-primary"
+          />
+          Acepto pago en efectivo (además de Mercado Pago)
+        </label>
+        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+          Mercado Pago siempre está habilitado. Si destildás esto, tu comercio
+          acepta solo Mercado Pago y aparece con la etiqueta “Solo Mercado
+          Pago”.
+        </span>
+      </div>
 
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">

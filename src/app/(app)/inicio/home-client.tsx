@@ -27,6 +27,7 @@ type Business = {
   is_open_now?: boolean | null;
   mp_user_id?: number | null;
   settles_via_platform?: boolean | null;
+  accepts_cash?: boolean | null;
   sort_order?: number | null;
 };
 
@@ -243,6 +244,7 @@ export function HomeClient({
                 businessId={favoriteIds !== undefined ? b.id : undefined}
                 isFavorite={favSet.has(b.id)}
                 listIndex={i}
+                mpOnly={b.accepts_cash === false}
               />
             ))}
           </div>

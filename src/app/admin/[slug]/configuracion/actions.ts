@@ -51,6 +51,7 @@ export type BusinessSettingsInput = {
   avg_prep_time_minutes: number | null;
   cover_url: string;
   accepts_scheduled: boolean;
+  accepts_cash: boolean;
   delivery_radius_km: number | null;
   return_policy: string;
 };
@@ -85,6 +86,7 @@ export async function updateBusinessSettingsAction(
       avg_prep_time_minutes: input.avg_prep_time_minutes,
       cover_url: input.cover_url.trim() || null,
       accepts_scheduled: input.accepts_scheduled,
+      accepts_cash: input.accepts_cash,
       delivery_radius_km: input.delivery_radius_km,
       return_policy: input.return_policy.trim() || null,
     })
