@@ -20,6 +20,8 @@ type BusinessCardProps = {
   businessId?: string;
   isFavorite?: boolean;
   listIndex?: number;
+  /** El comercio solo acepta Mercado Pago (no efectivo) → badge rojo. */
+  mpOnly?: boolean;
 };
 
 export function BusinessCard({
@@ -37,6 +39,7 @@ export function BusinessCard({
   businessId,
   isFavorite,
   listIndex = 0,
+  mpOnly = false,
 }: BusinessCardProps) {
   return (
     <div
@@ -114,6 +117,12 @@ export function BusinessCard({
               <p className="text-label-md text-on-surface-variant mb-1.5">
                 {category}
               </p>
+            )}
+
+            {mpOnly && (
+              <span className="inline-flex items-center gap-1 mb-1.5 bg-error-container text-on-error-container text-label-sm font-bold px-2 py-0.5 rounded-full">
+                Solo Mercado Pago
+              </span>
             )}
 
             <div className="flex items-center gap-3 text-label-md text-on-surface-variant">

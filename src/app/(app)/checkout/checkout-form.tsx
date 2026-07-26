@@ -144,6 +144,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
   const [acceptsScheduled, setAcceptsScheduled] = useState(false);
+  // Si el comercio acepta efectivo (además de MP). false = solo Mercado Pago.
+  const [acceptsCash, setAcceptsCash] = useState(true);
   const [businessLocation, setBusinessLocation] = useState<
     { lat: number; lng: number; name: string | null } | null
   >(null);
@@ -320,13 +322,17 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
     let cancelled = false;
     supabase
       .from("businesses")
-      .select("avg_prep_time_minutes, accepts_scheduled")
+      .select("avg_prep_time_minutes, accepts_scheduled, accepts_cash")
       .eq("id", businessId)
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled) return;
         setPrepMinutes(data?.avg_prep_time_minutes ?? null);
         setAcceptsScheduled(data?.accepts_scheduled ?? false);
+        const cashOk = data?.accepts_cash ?? true;
+        setAcceptsCash(cashOk);
+        // Si el comercio no acepta efectivo, forzamos MP (por si venía elegido).
+        if (!cashOk) setPaymentMethod("mercadopago");
       });
     supabase
       .rpc("get_business_location", { p_business_id: businessId })
@@ -917,27 +923,35 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setPaymentMethod("cash")}
-            className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${
-              paymentMethod === "cash"
-                ? "border-primary bg-primary-container/10"
-                : "border-outline-variant/60 bg-surface-container-low"
-            }`}
-          >
-            <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <Wallet className="size-4 text-primary" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-body-md font-semibold">Efectivo</p>
-              <p className="text-body-sm text-on-surface-variant">
-                Le pagás al repartidor cuando te entrega el pedido.
-              </p>
-            </div>
-          </button>
+          {acceptsCash && (
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("cash")}
+              className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${
+                paymentMethod === "cash"
+                  ? "border-primary bg-primary-container/10"
+                  : "border-outline-variant/60 bg-surface-container-low"
+              }`}
+            >
+              <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <Wallet className="size-4 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-body-md font-semibold">Efectivo</p>
+                <p className="text-body-sm text-on-surface-variant">
+                  Le pagás al repartidor cuando te entrega el pedido.
+                </p>
+              </div>
+            </button>
+          )}
 
-          {paymentMethod === "cash" && (
+          {!acceptsCash && (
+            <p className="text-label-md text-on-surface-variant px-1">
+              Este comercio acepta solo Mercado Pago.
+            </p>
+          )}
+
+          {acceptsCash && paymentMethod === "cash" && (
             <div className="pt-1">
               <label className="block text-body-sm text-on-surface-variant mb-1">
                 ¿Necesitás cambio? (opcional)

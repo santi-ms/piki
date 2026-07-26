@@ -114,6 +114,7 @@ export type Database = {
       }
       businesses: {
         Row: {
+          accepts_cash: boolean
           accepts_scheduled: boolean
           avg_prep_time_minutes: number | null
           category_id: string
@@ -155,6 +156,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          accepts_cash?: boolean
           accepts_scheduled?: boolean
           avg_prep_time_minutes?: number | null
           category_id: string
@@ -196,6 +198,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accepts_cash?: boolean
           accepts_scheduled?: boolean
           avg_prep_time_minutes?: number | null
           category_id?: string
@@ -1634,6 +1637,7 @@ export type Database = {
       admin_extend_business_bonus: {
         Args: { p_business_id: string; p_new_until: string }
         Returns: {
+          accepts_cash: boolean
           accepts_scheduled: boolean
           avg_prep_time_minutes: number | null
           category_id: string
@@ -1713,6 +1717,7 @@ export type Database = {
           p_status: Database["public"]["Enums"]["business_status"]
         }
         Returns: {
+          accepts_cash: boolean
           accepts_scheduled: boolean
           avg_prep_time_minutes: number | null
           category_id: string
@@ -2478,7 +2483,8 @@ export type Database = {
               p_street: string
             }
             Returns: {
-              accepts_scheduled: boolean
+              accepts_cash: boolean
+          accepts_scheduled: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -2540,7 +2546,8 @@ export type Database = {
               p_street: string
             }
             Returns: {
-              accepts_scheduled: boolean
+              accepts_cash: boolean
+          accepts_scheduled: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -2603,7 +2610,8 @@ export type Database = {
               p_street: string
             }
             Returns: {
-              accepts_scheduled: boolean
+              accepts_cash: boolean
+          accepts_scheduled: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
