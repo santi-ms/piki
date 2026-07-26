@@ -13,6 +13,11 @@ import type { BusinessBalance } from "@/lib/owner-queries";
  */
 export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
   const owing = balance.balance > 0;
+  // Saldo negativo = Piki le debe al comercio. Pasa cuando entregó con su
+  // propio repartidor un pedido con cupón: puso el descuento de su bolsillo y
+  // eso supera la comisión de ese pedido. Ese crédito se consume solo contra
+  // las comisiones de los próximos pedidos en efectivo.
+  const credit = balance.balance < 0;
 
   return (
     <section className="mb-6 flex flex-col gap-3">
@@ -27,14 +32,26 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
       >
         <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1 flex items-center gap-2">
           <Wallet className="size-4" />
-          {owing ? "Comisión pendiente de descontar" : "Estás al día con Piki"}
+          {owing
+            ? "Comisión pendiente de descontar"
+            : credit
+              ? "Piki te debe"
+              : "Estás al día con Piki"}
         </p>
         <p className="text-headline-lg font-bold">
-          {formatARS(Math.max(0, balance.balance))}
+          {formatARS(Math.abs(balance.balance))}
         </p>
 
+        {credit && (
+          <p className="text-body-sm opacity-90 mt-2">
+            Pusiste descuentos de cupón de tu bolsillo al entregar con tu
+            repartidor. Este crédito se descuenta solo de las comisiones de tus
+            próximos pedidos en efectivo.
+          </p>
+        )}
+
         <p className="text-body-sm opacity-90 mt-2">
-          {owing ? (
+          {credit ? null : owing ? (
             balance.settlesViaPlatform ? (
               <>
                 Es la comisión de tus pedidos en efectivo, que cobraste entera

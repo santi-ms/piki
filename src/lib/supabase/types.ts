@@ -2474,7 +2474,7 @@ export type Database = {
         }
       }
       business_recoverable_debt: {
-        Args: { p_business_id: string }
+        Args: { p_business_id: string; p_exclude_order_id?: string }
         Returns: number
       }
       business_reject_order: {
