@@ -22,7 +22,16 @@
 -- El tope sale gratis: en régimen normal la deuda es ~10-15% del subtotal y
 -- el payout es ~90%, así que un recupero típico usa el 12% del margen. El
 -- tope sólo actúa en el caso patológico, que es justo donde se lo quiere.
+--
+-- Por qué 0.8 y no 0.9: la parte que le queda al comercio tiene que alcanzar
+-- también para la comisión que le cobra Mercado Pago por procesar el pago
+-- (~6,3% + IVA), que se descuenta del lado del collector, no del de Piki. Con
+-- 0.9 en el caso patológico le quedaban $1.080 de una transacción de $12.960
+-- y MP se llevaba ~$985 de ahí: terminaba con noventa y pico de pesos. Con
+-- 0.8 le quedan $2.160 y termina con ~$1.175. El costo es un pedido más de
+-- demora para saldar la deuda.
 INSERT INTO public.platform_settings (key, value, description) VALUES
-  ('commission_recovery_max_share', '0.9'::jsonb,
-   'Porcion maxima del payout de un pedido MP que puede irse en recupero de deuda (0.9 = 90%). Existe para que el comercio nunca cobre 0 en un pedido: dejar al collector en cero puede hacer que Mercado Pago rechace la preferencia y el cliente no pueda pagar. Se aplica con tope duro de 0.95 aunque se configure mas alto.')
-ON CONFLICT (key) DO NOTHING;
+  ('commission_recovery_max_share', '0.8'::jsonb,
+   'Porcion maxima del payout de un pedido MP que puede irse en recupero de deuda (0.8 = 80%). La parte del comercio tiene que alcanzar tambien para la comision que le cobra Mercado Pago por procesar el pago, asi que no se la puede exprimir hasta el limite. Tope duro de 0.95 aunque se configure mas alto.')
+ON CONFLICT (key) DO UPDATE
+  SET value = EXCLUDED.value, description = EXCLUDED.description;
