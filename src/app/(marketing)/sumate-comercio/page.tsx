@@ -14,12 +14,12 @@ import { Reveal } from "../_components/reveal";
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery en Oberá y El Dorado" },
   description:
-    "Vendé más con el delivery local de tu ciudad. 8% bonificado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
+    "Vendé más con el delivery local de tu ciudad. 10% bonificado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
   openGraph: {
     title: "Sumá tu comercio a Piki",
     description:
-      "8% bonificado los primeros 3 meses · Cobrás directo en Mercado Pago · Sin permanencia",
+      "10% bonificado los primeros 3 meses · Cobrás directo en Mercado Pago · Sin permanencia",
     type: "website",
   },
 };
@@ -37,7 +37,7 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá y El Dorado. 8% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá y El Dorado. 10% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
@@ -75,7 +75,7 @@ const serviceJsonLd = {
       unitText: "porcentaje del subtotal",
     },
     description:
-      "8% bonificada los primeros 3 meses desde la activación.",
+      "10% bonificada los primeros 3 meses desde la activación.",
     url: `${SITE_URL}/sumate-comercio`,
   },
   url: `${SITE_URL}/sumate-comercio`,
@@ -198,7 +198,7 @@ function DashboardMockup() {
             <p className="text-label-md text-on-surface-variant">
               Comisión bonif.
             </p>
-            <p className="text-headline-md font-black text-tertiary">8%</p>
+            <p className="text-headline-md font-black text-tertiary">10%</p>
           </div>
         </div>
         <div className="bg-surface-container-low rounded-xl p-3">
@@ -224,7 +224,7 @@ function DashboardMockup() {
 
 function Numbers() {
   const stats = [
-    { v: "8%", l: "Comisión los primeros 3 meses" },
+    { v: "10%", l: "Comisión los primeros 3 meses" },
     { v: "$0", l: "Costo de alta" },
     { v: "30 min", l: "Tiempo medio de entrega" },
     { v: "24-48h", l: "Revisión de tu solicitud" },
@@ -320,7 +320,7 @@ function WhyPiki() {
   const items = [
     {
       title: "Comisión clara, sin sorpresas",
-      desc: "8% bonificado los primeros 3 meses. Sin letra chica, sin recargos ocultos. Si en algún momento cambia, te avisamos con 30 días.",
+      desc: "10% bonificado los primeros 3 meses. Sin letra chica, sin recargos ocultos. Si en algún momento cambia, te avisamos con 30 días.",
       icon: <Receipt className="size-6 text-primary" />,
     },
     {
@@ -384,7 +384,7 @@ function Commission() {
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
-            8% bonificado los primeros 3 meses.
+            10% bonificado los primeros 3 meses.
           </h2>
         </Reveal>
         <Reveal delay={120}>
@@ -401,7 +401,7 @@ function Commission() {
                 Comisión bonificada
               </p>
               <p className="text-[72px] font-black text-tertiary leading-none">
-                8%
+                10%
               </p>
               <p className="text-body-md text-on-surface-variant mt-3">
                 Durante los primeros 3 meses desde la activación. Sin alta, sin permanencia.
@@ -414,8 +414,8 @@ function Commission() {
           <div className="mt-8 bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/40">
             <p className="text-body-sm text-on-surface-variant">
               <strong className="text-on-surface">Ejemplo:</strong> un pedido de
-              $10.000 con 8% — se acreditan <strong>$9.200</strong> en tu
-              cuenta de Mercado Pago automáticamente. Los $800 restantes son
+              $10.000 con 10% — se acreditan <strong>$9.000</strong> en tu
+              cuenta de Mercado Pago automáticamente. Los $1.000 restantes son
               la comisión de Piki.
             </p>
           </div>
@@ -492,7 +492,7 @@ function FAQ() {
     },
     {
       q: "¿Cuánto cobran de comisión?",
-      a: "8% sobre el subtotal de cada pedido entregado, durante los primeros 3 meses desde la activación. No cobramos alta ni mantenimiento mensual.",
+      a: "10% sobre el subtotal de cada pedido entregado, durante los primeros 3 meses desde la activación. No cobramos alta ni mantenimiento mensual.",
     },
     {
       q: "¿Cuándo cobro lo que vendo?",

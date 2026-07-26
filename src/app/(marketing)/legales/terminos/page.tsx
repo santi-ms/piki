@@ -141,7 +141,7 @@ export default function TerminosPage() {
           incluye el costo de envío ni descuentos de cupones aplicados):
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li>
-              <strong>Comisión bonificada del 8%</strong> durante los
+              <strong>Comisión bonificada del 10%</strong> durante los
               primeros 3 meses contados desde la{" "}
               <em>activación</em> de la cuenta del comercio (fecha en la que
               Piki aprueba la solicitud y el comercio pasa a estado activo).
