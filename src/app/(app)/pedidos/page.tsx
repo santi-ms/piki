@@ -173,6 +173,15 @@ function OrderCard({
   if (o.status === "awaiting_rider" && o.rider_id) {
     badge.label = "Rider en camino a retirar";
   }
+  // Y si lo entrega el comercio con su propio repartidor no hay ningún rider
+  // que buscar: el pedido ya salió del pool de Piki.
+  if (o.external_delivery && !o.rider_id) {
+    if (o.status === "awaiting_rider" || o.status === "ready_for_pickup") {
+      badge.label = "Lo lleva el comercio";
+    } else if (o.status === "picked_up" || o.status === "in_transit") {
+      badge.label = "En camino con el comercio";
+    }
+  }
   const business = Array.isArray(o.business) ? o.business[0] : o.business;
   const isTerminal = o.status === "delivered" || o.status === "cancelled";
   const itemsLabel = o.items && o.items.length > 0

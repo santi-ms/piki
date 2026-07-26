@@ -242,6 +242,7 @@ export async function getMyOrders() {
       id, order_number, status, payment_method, payment_status,
       subtotal, delivery_fee, total, distance_km,
       created_at, delivered_at, cancelled_at, customer_notes, rider_id,
+      external_delivery,
       business:businesses ( id, slug, name, cover_url ),
       items:order_items ( id, product_id, product_name, quantity, unit_price, product_image_url, selected_options )
     `,
