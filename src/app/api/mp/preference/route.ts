@@ -5,44 +5,66 @@ import { createMPPreference, getPlatformAccessToken } from "@/lib/mercadopago";
 import { optionsLabel } from "@/lib/order-options";
 import { mpServiceFee } from "@/lib/utils";
 
+// Nunca dejar al comercio en cero en un pedido. Con el payout entero como
+// único tope, el marketplace_fee máximo daba exactamente el monto de la
+// transacción (los términos se cancelan: comisión + cargo − descuento +
+// subtotal − comisión = subtotal + cargo − descuento). Un collector en cero
+// puede hacer que MP rechace la preferencia —y ahí el cliente no puede
+// pagar—, deja a MP sin de dónde descontar su propia comisión, y vuelve
+// dudoso el reembolso. El tope es barato: en régimen normal un recupero usa
+// ~12% del payout, así que sólo actúa en el caso patológico.
+const RECOVERY_SHARE_HARD_CAP = 0.95;
+
+function clamp01(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
+}
+
 // Cuánto de la deuda del comercio entra en este pedido. business_recoverable_debt
 // ya descuenta lo recuperado y lo reservado en otras preferencias sin pagar, así
 // que dos checkouts en paralelo no cobran la misma deuda dos veces.
-// commission_recovery_rate es la perilla (1 = 100%); el margen del pedido manda
-// siempre por encima de ella.
+// commission_recovery_rate es cuánto de la deuda se intenta recuperar (1 = todo);
+// commission_recovery_max_share es cuánto del pedido se puede usar para eso.
 async function computeDebtRecovery({
   admin,
   businessId,
   isPlatformCollector,
-  marginAvailable,
+  businessPayout,
 }: {
   admin: ReturnType<typeof getAdminClient>;
   businessId: string;
   isPlatformCollector: boolean;
-  marginAvailable: number;
+  businessPayout: number;
 }): Promise<number> {
   // Sin split no hay fee que inflar: Piki ya cobra el 100% y le liquida al
   // comercio por afuera, así que ahí la deuda se descuenta en la liquidación.
-  if (isPlatformCollector || marginAvailable <= 0) return 0;
+  if (isPlatformCollector || businessPayout <= 0) return 0;
 
   try {
-    const [{ data: debt, error: debtError }, { data: setting }] = await Promise.all([
+    const [{ data: debt, error: debtError }, { data: settings }] = await Promise.all([
       admin.rpc("business_recoverable_debt", { p_business_id: businessId }),
       admin
         .from("platform_settings")
-        .select("value")
-        .eq("key", "commission_recovery_rate")
-        .maybeSingle(),
+        .select("key, value")
+        .in("key", ["commission_recovery_rate", "commission_recovery_max_share"]),
     ]);
     if (debtError) throw debtError;
 
     const pending = Number(debt ?? 0);
     if (!Number.isFinite(pending) || pending <= 0) return 0;
 
-    const rawRate = Number(setting?.value ?? 1);
-    const rate = Number.isFinite(rawRate) ? Math.min(1, Math.max(0, rawRate)) : 1;
+    const byKey = new Map((settings ?? []).map((s) => [s.key, s.value]));
+    const rate = clamp01(byKey.get("commission_recovery_rate"), 1);
+    // El tope duro se aplica aunque el setting venga en 1: la razón de existir
+    // de esta perilla es que el collector nunca quede en cero, así que no se
+    // puede configurar de vuelta el problema que evita.
+    const maxShare = Math.min(
+      RECOVERY_SHARE_HARD_CAP,
+      clamp01(byKey.get("commission_recovery_max_share"), 0.9),
+    );
 
-    return Math.max(0, Math.min(Math.round(pending * rate), Math.floor(marginAvailable)));
+    const cap = Math.floor(businessPayout * maxShare);
+    return Math.max(0, Math.min(Math.round(pending * rate), cap));
   } catch (err) {
     // Un fallo acá no puede dejar al cliente sin pagar: se cobra la comisión
     // normal y la deuda queda para el próximo pedido.
@@ -163,16 +185,14 @@ export async function POST(req: NextRequest) {
     const baseMarketplaceFee = Math.max(0, commissionAmount + serviceFee - discount);
 
     // Recupero de la deuda de comisión que el comercio acumuló en pedidos en
-    // efectivo: se cobra sola inflando el fee de este pedido. El margen que el
-    // pedido puede absorber es exactamente lo que el comercio iba a cobrar
-    // (subtotal − comisión); pasarse haría que MP rechace la preferencia con
-    // un marketplace_fee mayor al monto de la transacción, y eso deja al
-    // cliente sin poder pagar. Lo que no entra queda para el próximo pedido.
+    // efectivo: se cobra sola inflando el fee de este pedido, sin pasarse de
+    // una porción del payout para que nunca cobre $0 (ver computeDebtRecovery).
+    // Lo que no entra queda para el próximo pedido.
     const debtRecovery = await computeDebtRecovery({
       admin,
       businessId: business.id,
       isPlatformCollector,
-      marginAvailable: Math.max(0, subtotal - commissionAmount),
+      businessPayout: Math.max(0, subtotal - commissionAmount),
     });
 
     const marketplaceFee = baseMarketplaceFee + debtRecovery;
