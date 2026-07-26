@@ -100,25 +100,43 @@ export default function TerminosPage() {
       </p>
       <ul className="list-disc pl-5 space-y-2">
         <li>
-          El cliente paga el subtotal de los productos <em>online</em>, antes
-          de que el pedido sea preparado. El pago se procesa a través de
-          Mercado Pago.
+          El cliente puede pagar <strong>con Mercado Pago</strong> (online,
+          antes de que el pedido sea preparado) o <strong>en efectivo</strong>{" "}
+          contra entrega, si el comercio acepta ese medio.
         </li>
         <li>
-          El monto se acredita automáticamente en la cuenta de Mercado Pago
-          del comercio, descontada la comisión de Piki (vía{" "}
+          En los pagos con Mercado Pago el monto se acredita automáticamente
+          en la cuenta del comercio, descontada la comisión de Piki (vía{" "}
           <em>marketplace fee</em>). Para recibir pagos, el comercio debe
           conectar su cuenta de MP desde{" "}
           <strong>Configuración → Pagos</strong>.
         </li>
         <li>
-          Piki aplica un <strong>cargo de servicio del 4%</strong> sobre el
-          subtotal al cliente para cubrir las comisiones de la pasarela de
-          pago.
+          En los pagos en efectivo el comercio cobra el importe completo del
+          pedido y queda debiendo la comisión a Piki. Esa comisión se
+          compensa automáticamente descontándola de los pagos con Mercado
+          Pago posteriores del mismo comercio, y el comercio puede consultar
+          su saldo en todo momento desde <strong>Panel → Ingresos</strong>.
+          Piki podrá suspender la disponibilidad del pago en efectivo para un
+          comercio cuyo saldo pendiente supere el límite vigente, hasta que
+          sea regularizado; el resto de los medios de pago sigue disponible.
         </li>
         <li>
-          El <strong>costo de envío</strong> se abona aparte, directamente al
-          rider al momento de la entrega (en efectivo o por transferencia).
+          Piki aplica un <strong>cargo de servicio del 8%</strong> sobre el
+          subtotal al cliente. En los pagos con Mercado Pago cubre las
+          comisiones de la pasarela de pago; en los pagos en efectivo
+          retribuye el traslado del dinero al comercio.
+        </li>
+        <li>
+          El <strong>costo de envío</strong> se abona aparte, directamente a
+          quien realiza la entrega al momento de recibir el pedido (en
+          efectivo o por transferencia).
+        </li>
+        <li>
+          Cuando no haya riders disponibles, el comercio puede realizar la
+          entrega con su propio repartidor. En ese caso percibe el costo de
+          envío y el cargo de servicio, y la comisión de Piki sobre el
+          subtotal se aplica igual que en cualquier otro pedido.
         </li>
       </ul>
 
@@ -128,12 +146,12 @@ export default function TerminosPage() {
       <ul className="list-disc pl-5 space-y-2">
         <li>
           El <strong>cliente</strong> paga el subtotal de los productos más el
-          costo de envío. En pagos con Mercado Pago se suma un cargo de
-          servicio del 4% sobre el subtotal.
+          costo de envío, más un cargo de servicio del 8% sobre el subtotal.
         </li>
         <li>
           El <strong>rider</strong> cobra el costo de envío por cada entrega
-          que realiza, directamente del cliente.
+          que realiza, directamente del cliente. No abona comisión a Piki ni
+          retiene importes por cuenta de Piki.
         </li>
         <li>
           Piki cobra al <strong>comercio</strong> una comisión sobre el

@@ -10,6 +10,9 @@ type Props = {
   cancelledAt: string | null;
   riderArrivedAt: string | null;
   status: string;
+  // Lo llevó el repartidor del comercio: no hubo ningún rider de Piki, así que
+  // el historial no puede nombrar a uno.
+  externalDelivery?: boolean;
 };
 
 const fmt = (iso: string | null) =>
@@ -29,13 +32,20 @@ export function OrderHistory({
   cancelledAt,
   riderArrivedAt,
   status,
+  externalDelivery = false,
 }: Props) {
   const events: { label: string; at: string }[] = [];
   if (createdAt) events.push({ label: "Pedido recibido", at: createdAt });
   if (acceptedAt) events.push({ label: "Aceptado por el comercio", at: acceptedAt });
   if (readyAt) events.push({ label: "Listo para retirar", at: readyAt });
   if (riderArrivedAt) events.push({ label: "Rider llegó al comercio", at: riderArrivedAt });
-  if (pickedUpAt) events.push({ label: "Rider salió con el pedido", at: pickedUpAt });
+  if (pickedUpAt)
+    events.push({
+      label: externalDelivery
+        ? "El repartidor del comercio salió con el pedido"
+        : "Rider salió con el pedido",
+      at: pickedUpAt,
+    });
   if (deliveredAt) events.push({ label: "¡Pedido entregado!", at: deliveredAt });
   if (cancelledAt && status === "cancelled")
     events.push({ label: "Pedido cancelado", at: cancelledAt });

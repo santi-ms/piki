@@ -168,6 +168,7 @@ export default async function OrderDetailPage(props: {
           }}
           distanceKm={routeDistanceKm}
           status={order.status as string}
+          externalDelivery={Boolean(order.external_delivery)}
         />
       ) : null}
 
@@ -225,7 +226,8 @@ export default async function OrderDetailPage(props: {
         </div>
       ) : null}
 
-      {/* Aviso de envío al rider (solo pedidos MP no entregados/cancelados) */}
+      {/* Aviso de envío (solo pedidos MP no entregados/cancelados). Quién
+          cobra depende de si lo lleva un rider de Piki o el comercio. */}
       {order.payment_method === "mercadopago" &&
         order.status !== "delivered" &&
         order.status !== "cancelled" &&
@@ -234,15 +236,20 @@ export default async function OrderDetailPage(props: {
             <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
             <div>
               <p className="text-body-md font-semibold text-on-surface">
-                Pagá el envío al rider
+                {order.external_delivery
+                  ? "Pagá el envío cuando te lo entreguen"
+                  : "Pagá el envío al rider"}
               </p>
               <p className="text-body-sm text-on-surface-variant mt-0.5">
                 El costo de envío es{" "}
                 <span className="font-semibold text-on-surface">
                   {formatARS(Number(order.delivery_fee))}
                 </span>
-                . Podés pagarlo por transferencia o efectivo cuando el rider
-                llegue con tu pedido.
+                . Podés pagarlo por transferencia o efectivo cuando{" "}
+                {order.external_delivery
+                  ? "el repartidor llegue"
+                  : "el rider llegue"}{" "}
+                con tu pedido.
               </p>
             </div>
           </section>
@@ -257,6 +264,7 @@ export default async function OrderDetailPage(props: {
         cancelledAt={order.cancelled_at}
         riderArrivedAt={order.rider_arrived_at_business_at}
         status={order.status as string}
+        externalDelivery={Boolean(order.external_delivery)}
       />
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up" style={{ animationDelay: "160ms" }}>

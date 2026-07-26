@@ -94,7 +94,11 @@ export default async function AdminOrdersPage(props: {
                       </span>
                     </p>
                     <div className="flex flex-col items-end gap-1">
-                      <StatusBadge status={o.status as string} hasRider={Boolean(o.rider_id)} />
+                      <StatusBadge
+                        status={o.status as string}
+                        hasRider={Boolean(o.rider_id)}
+                        externalBy={o.external_delivery ? o.external_delivery_by : null}
+                      />
                       {o.is_scheduled && o.scheduled_for ? (
                         <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
                           Programado ·{" "}
@@ -216,7 +220,32 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "Cancelado",
   rejected_by_business: "Rechazado",
 };
-function StatusBadge({ status, hasRider }: { status: string; hasRider?: boolean }) {
+function StatusBadge({
+  status,
+  hasRider,
+  externalBy,
+}: {
+  status: string;
+  hasRider?: boolean;
+  // Con repartidor propio no hay rider que buscar ni esperar: el badge tiene
+  // que decir de un vistazo cuáles despachó el comercio, para no abrirlos de
+  // a uno cuando hay varios activos.
+  externalBy?: string | null;
+}) {
+  if (externalBy === "business") {
+    return (
+      <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container whitespace-nowrap">
+        Tu repartidor
+      </span>
+    );
+  }
+  if (externalBy === "piki") {
+    return (
+      <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant whitespace-nowrap">
+        Entrega externa
+      </span>
+    );
+  }
   // rider_claim_order asigna el rider sin sacar el pedido de
   // "awaiting_rider" — sin esto el badge sigue diciendo "Buscando rider"
   // aunque ya haya uno yendo a retirarlo.

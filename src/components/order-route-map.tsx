@@ -12,10 +12,17 @@ export type RoutePoint = { lat: number; lng: number };
 const STEPS = [
   { label: "Pedido recibido", hint: "El comercio ya lo tiene en pantalla." },
   { label: "Confirmado", hint: "Están preparando lo tuyo." },
-  { label: "Listo para retirar", hint: "Esperando que el rider lo retire." },
-  { label: "En camino", hint: "El rider salió con tu pedido." },
+  { label: "Listo para retirar", hint: "Esperando que lo retiren." },
+  { label: "En camino", hint: "Ya salió con tu pedido." },
   { label: "Entregado", hint: "¡Que lo disfrutes!" },
 ] as const;
+
+// Cuando lo lleva el repartidor del comercio no hay ningún rider de Piki de
+// quien hablar, así que las etapas nombran a quien realmente aparece.
+const EXTERNAL_HINTS: Record<number, string> = {
+  2: "El comercio sale con su propio repartidor.",
+  3: "El repartidor del comercio salió con tu pedido.",
+};
 
 const STEP_BY_STATUS: Record<string, number> = {
   pending_payment: 0,
@@ -48,12 +55,14 @@ export function OrderRouteMap({
   address,
   distanceKm,
   status,
+  externalDelivery = false,
   className = "",
 }: {
   business: { name: string | null } & RoutePoint;
   address: { label: string | null } & RoutePoint;
   distanceKm: number | null;
   status: string;
+  externalDelivery?: boolean;
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -241,7 +250,8 @@ export function OrderRouteMap({
                   </p>
                   {active ? (
                     <p className="text-label-md text-on-surface-variant mt-0.5">
-                      {step.hint}
+                      {(externalDelivery ? EXTERNAL_HINTS[i] : null) ??
+                        step.hint}
                     </p>
                   ) : null}
                 </div>

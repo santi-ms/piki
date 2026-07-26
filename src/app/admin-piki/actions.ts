@@ -283,6 +283,10 @@ export async function setExternalDeliveryAction(
     .from("orders")
     .update({
       external_delivery: data.external,
+      // 'piki' distingue esta entrega —que coordinaste vos y pagaste— de las
+      // que despacha el comercio con su propio repartidor. Sin la marca, al
+      // comercio le aparecían controles sobre una entrega que no maneja.
+      external_delivery_by: data.external ? "piki" : null,
       external_delivery_note: data.external ? (data.note?.trim() || null) : null,
       external_delivery_cost: data.external ? (data.cost ?? null) : null,
     })
