@@ -528,6 +528,10 @@ function FAQ() {
       a: "En cada entrega cobrás el costo de envío directamente del cliente al momento de entregar, en efectivo o por transferencia. No hay liquidaciones diferidas ni transferencias semanales. Toda la plata del envío es tuya — Piki no toma comisión sobre eso.",
     },
     {
+      q: "¿Le tengo que rendir plata a Piki?",
+      a: "No, nunca. En los pedidos en efectivo cobrás el total al cliente, le dejás al comercio su parte cuando pasás por el local, y el envío más el cargo por efectivo quedan para vos. La comisión la arregla el comercio con Piki: vos no manejás plata nuestra ni nos debés nada.",
+    },
+    {
       q: "¿Tengo que cumplir un horario?",
       a: "No. Vos ponés online tu disponibilidad desde la app cuando querés trabajar y la sacás cuando ya no podés. Sin turnos mínimos, sin cupos, sin contratos.",
     },

@@ -739,6 +739,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -790,6 +791,7 @@ export type Database = {
           distance_km?: number | null
           external_delivery?: boolean
           external_delivery_assigned_at?: string | null
+          external_delivery_by?: string | null
           external_delivery_cost?: number | null
           external_delivery_name?: string | null
           external_delivery_note?: string | null
@@ -841,6 +843,7 @@ export type Database = {
           distance_km?: number | null
           external_delivery?: boolean
           external_delivery_assigned_at?: string | null
+          external_delivery_by?: string | null
           external_delivery_cost?: number | null
           external_delivery_name?: string | null
           external_delivery_note?: string | null
@@ -2066,6 +2069,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2126,6 +2130,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2186,6 +2191,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2246,6 +2252,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2310,6 +2317,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2370,6 +2378,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2430,6 +2439,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2494,6 +2504,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2554,6 +2565,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -2653,6 +2665,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -3208,6 +3221,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -3268,6 +3282,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -3329,6 +3344,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -3389,6 +3405,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -3449,6 +3466,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null
@@ -3509,6 +3527,7 @@ export type Database = {
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
           external_delivery_name: string | null
           external_delivery_note: string | null

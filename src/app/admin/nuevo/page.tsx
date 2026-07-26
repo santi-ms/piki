@@ -58,23 +58,30 @@ export default async function NewBusinessPage() {
             <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
             <span>
               El cliente paga el pedido por <strong className="text-on-surface">Mercado Pago</strong>{" "}
-              antes de que salga el rider.
+              antes de que salga el rider, o{" "}
+              <strong className="text-on-surface">en efectivo</strong> al
+              recibirlo si activás ese medio.
             </span>
           </li>
           <li className="flex items-start gap-2">
             <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
             <span>
-              MP acredita en tu cuenta el subtotal{" "}
+              En Mercado Pago acreditás el subtotal{" "}
               <strong className="text-on-surface">menos la comisión de Piki</strong>,
-              de forma automática. La comisión ya está descontada antes de
-              que veas el dinero.
+              descontada antes de que veas el dinero. En efectivo cobrás el
+              pedido completo en la puerta y la comisión te queda pendiente:
+              se descuenta sola de tus próximos pedidos con MP, y el saldo lo
+              ves siempre en tu panel.
             </span>
           </li>
           <li className="flex items-start gap-2">
             <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
             <span>
-              El costo de envío lo cobra el rider directamente al cliente —{" "}
-              <strong className="text-on-surface">no pasa por vos ni por Piki.</strong>
+              El costo de envío lo cobra directamente al cliente quien le
+              entrega —{" "}
+              <strong className="text-on-surface">no pasa por vos ni por Piki.</strong>{" "}
+              Si no hay riders disponibles podés mandar tu propio repartidor, y
+              en ese caso el envío queda para vos.
             </span>
           </li>
         </ul>

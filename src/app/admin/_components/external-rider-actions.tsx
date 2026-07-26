@@ -28,6 +28,7 @@ export function ExternalRiderActions({
   status,
   riderAssigned,
   isExternal,
+  externalBy,
   externalName,
 }: {
   slug: string;
@@ -35,6 +36,10 @@ export function ExternalRiderActions({
   status: string;
   riderAssigned: boolean;
   isExternal: boolean;
+  // 'business' = lo despachó el comercio y lo maneja él. 'piki' = la entrega
+  // la coordinó Piki con un servicio tercerizado; el comercio no controla eso
+  // y no puede ni marcarlo en camino ni devolverlo al pool.
+  externalBy: string | null;
   externalName: string | null;
 }) {
   const router = useRouter();
@@ -62,6 +67,17 @@ export function ExternalRiderActions({
       }
     });
   };
+
+  // La entrega la coordinó Piki con un servicio externo: el comercio se entera
+  // pero no la maneja, así que no le damos controles sobre algo ajeno.
+  if (isExternal && externalBy !== "business") {
+    return (
+      <p className="text-body-sm text-on-surface-variant w-full">
+        Piki coordinó esta entrega con un repartidor externo. Te avisamos
+        cuando la retiren.
+      </p>
+    );
+  }
 
   if (isExternal) {
     return (

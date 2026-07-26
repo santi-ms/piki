@@ -25,6 +25,7 @@ export function OwnerActions({
   status,
   riderAssigned = false,
   isExternal = false,
+  externalBy = null,
   externalName = null,
 }: {
   slug: string;
@@ -37,6 +38,7 @@ export function OwnerActions({
   // True cuando el comercio despachó el pedido con su propio repartidor: el
   // pedido salió del pool de Piki y el comercio maneja el resto del recorrido.
   isExternal?: boolean;
+  externalBy?: string | null;
   externalName?: string | null;
 }) {
   const router = useRouter();
@@ -163,12 +165,14 @@ export function OwnerActions({
           status={status}
           riderAssigned={riderAssigned}
           isExternal={isExternal}
+          externalBy={externalBy}
           externalName={externalName}
         />
 
         {/* Cerrar a mano. Con repartidor propio es el paso final normal; sin
             rider asignado sigue siendo la salida de emergencia de siempre. */}
         {!riderAssigned &&
+          !(isExternal && externalBy !== "business") &&
           (isExternal ||
             status === "ready_for_pickup" ||
             status === "awaiting_rider" ||

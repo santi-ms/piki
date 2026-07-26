@@ -87,6 +87,7 @@ export default async function AdminOrderDetail(props: {
             (Array.isArray(order.rider) ? order.rider[0] : order.rider),
         )}
         isExternal={Boolean(order.external_delivery)}
+        externalBy={order.external_delivery_by ?? null}
         externalName={order.external_delivery_name ?? null}
       />
 
@@ -215,14 +216,41 @@ export default async function AdminOrderDetail(props: {
               : ""}
           </p>
         </div>
+        {/* Este número tiene que ser EXACTAMENTE el mismo que ve el rider en
+            su pantalla al entregar la plata (ver /rider/[id]). Si difieren, la
+            discusión pasa en el mostrador. */}
         {order.payment_method === "cash" && (
           <div className="mt-3 bg-tertiary-container/30 rounded-xl px-4 py-3 flex items-start gap-2">
             <Wallet className="size-4 text-tertiary shrink-0 mt-0.5" />
-            <p className="text-body-sm text-on-surface">
-              El repartidor cobra en efectivo al cliente y te trae{" "}
-              <strong>{formatARS(Number(order.business_payout))}</strong> (tu
-              parte) cuando pasa por el local.
-            </p>
+            <div className="text-body-sm text-on-surface">
+              {order.external_delivery ? (
+                <p>
+                  Tu repartidor cobra{" "}
+                  <strong>{formatARS(Number(order.total))}</strong> en efectivo
+                  al cliente y te queda todo: el pedido, el envío y el cargo de
+                  servicio.
+                </p>
+              ) : (
+                <p>
+                  El repartidor cobra en efectivo al cliente y te trae{" "}
+                  <strong>
+                    {formatARS(
+                      order.commission_debtor === "business"
+                        ? Number(order.subtotal)
+                        : Number(order.business_payout),
+                    )}
+                  </strong>{" "}
+                  cuando pasa por el local.
+                </p>
+              )}
+              {order.commission_debtor === "business" && (
+                <p className="text-on-surface-variant mt-1">
+                  La comisión de Piki ({formatARS(Number(order.commission_amount ?? 0))})
+                  no se la des al repartidor: te la descontamos de tu próximo
+                  pedido con Mercado Pago.
+                </p>
+              )}
+            </div>
           </div>
         )}
       </section>

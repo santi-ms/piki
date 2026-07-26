@@ -56,7 +56,7 @@ export async function notifyCustomer(
     const { data, error } = await admin
       .from("orders")
       .select(
-        "customer_id, order_number, delivery_fee, rejection_reason, business:businesses(name, slug)",
+        "customer_id, order_number, delivery_fee, rejection_reason, external_delivery, business:businesses(name, slug)",
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -71,9 +71,23 @@ export async function notifyCustomer(
     // a elección del cliente). En el momento "en camino" se lo recordamos con
     // el monto exacto para que no lo agarre desprevenido. Mismo criterio que
     // el aviso del checkout y del seguimiento: solo si hay envío a pagar.
+    // Cuando lo lleva el repartidor del comercio no hay ningún rider de Piki:
+    // prometerle "tu rider" al cliente lo deja esperando a la persona
+    // equivocada, y el envío se lo paga a quien llega, no a un rider nuestro.
+    const external = Boolean(data.external_delivery);
     const deliveryFee = Number(data.delivery_fee ?? 0);
-    if (event === "in_transit" && deliveryFee > 0) {
-      copy.body = `Tu rider ya salió. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`;
+    if (event === "in_transit") {
+      if (external) {
+        copy.body =
+          deliveryFee > 0
+            ? `${businessName} salió con tu pedido. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`
+            : `${businessName} salió con tu pedido. Llega en unos minutos.`;
+      } else if (deliveryFee > 0) {
+        copy.body = `Tu rider ya salió. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`;
+      }
+    }
+    if (event === "ready" && external) {
+      copy.body = `${businessName} ya lo tiene listo y sale con su repartidor.`;
     }
 
     // El rechazo es el peor momento del pedido: si el comercio dejó un
