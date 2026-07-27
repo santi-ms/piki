@@ -27,6 +27,7 @@ type Business = {
   is_open_now?: boolean | null;
   mp_user_id?: number | null;
   settles_via_platform?: boolean | null;
+  admin_paused?: boolean | null;
   accepts_cash?: boolean | null;
   sort_order?: number | null;
   // PostgREST devuelve el conteo embebido como products: [{ count: N }].
@@ -43,8 +44,15 @@ const canReceivePayments = (b: Business) =>
 // se muestra como "Próximamente" hasta que cargue al menos un producto.
 const hasProducts = (b: Business) => (b.products?.[0]?.count ?? 0) > 0;
 
-// Disponible para pedir = puede cobrar Y tiene productos cargados.
-const isAvailable = (b: Business) => canReceivePayments(b) && hasProducts(b);
+// Un comercio pausado a mano desde el panel (no responde, no está atento a
+// los pedidos) se muestra igual que los anteriores, aunque pueda cobrar y
+// tenga menú cargado.
+const isPaused = (b: Business) => Boolean(b.admin_paused);
+
+// Disponible para pedir = puede cobrar, tiene productos cargados y no está
+// pausado.
+const isAvailable = (b: Business) =>
+  canReceivePayments(b) && hasProducts(b) && !isPaused(b);
 
 type SortKey = "rating" | "fastest" | "name";
 

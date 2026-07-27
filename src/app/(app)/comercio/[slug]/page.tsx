@@ -71,8 +71,12 @@ export default async function BusinessPage(props: {
   const isFavorite = Boolean(favRes.data);
   // Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
   // cobrar todavía — se lo trata igual que un comercio en pre-lanzamiento.
+  // Un comercio pausado a mano desde el panel (no responde, no está atento a
+  // los pedidos) se trata igual, aunque sí pueda cobrar.
   const comingSoon =
-    preLaunch || !(business.mp_user_id || business.settles_via_platform);
+    preLaunch ||
+    Boolean(business.admin_paused) ||
+    !(business.mp_user_id || business.settles_via_platform);
   const businessLite = { id: business.id, name: business.name, slug: business.slug };
   const businessCategorySlug = Array.isArray(business.category)
     ? business.category[0]?.slug
