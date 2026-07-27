@@ -80,9 +80,9 @@ export default async function RiderHelpPage() {
           debe&rdquo;, junto con cada transferencia que ya te hicimos.
         </p>
         <p className="mt-2">
-          Ese saldo no vence ni se pierde: queda a tu nombre hasta que te lo
-          pasemos. Si querés cobrarlo, escribinos por soporte y lo
-          coordinamos.
+          La transferencia sale <Strong>dentro de las 24 a 48 horas</Strong> de
+          la entrega, sin que tengas que pedirla. Si pasaron las 48 horas y no
+          te llegó, escribinos por soporte.
         </p>
         <p className="mt-2">
           En la lista de pedidos disponibles cada uno te dice de qué tipo es
