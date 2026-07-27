@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getMyBusinessBySlug } from "@/lib/owner-queries";
-import { formatARS, formatDateAR } from "@/lib/utils";
+import { formatARS } from "@/lib/utils";
 
 /**
  * Cómo funciona Piki, para el comercio.
@@ -21,14 +21,17 @@ export default async function BusinessHelpPage(props: {
   const business = await getMyBusinessBySlug(slug);
   if (!business) notFound();
 
+  // Espeja effective_commission_rate() de la base. No se dice hasta cuándo
+  // dura la bonificación ni a cuánto sube después: la fecha existe en la
+  // base, pero anunciar el salto sería comprometer un precio futuro que
+  // todavía no está decidido.
   const bonusUntil = business.commission_rate_bonus_until
     ? new Date(business.commission_rate_bonus_until)
     : null;
   const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
   const rate = bonusActive
-    ? Number(business.commission_rate_bonus ?? 8)
+    ? Number(business.commission_rate_bonus ?? 10)
     : Number(business.commission_rate ?? 15);
-  const standardRate = Number(business.commission_rate ?? 15);
 
   // Ejemplo con números redondos: es mucho más fácil seguir una cuenta que
   // una fórmula, y así el comercio puede comparar contra su propio pedido.
@@ -51,13 +54,6 @@ export default async function BusinessHelpPage(props: {
           Una comisión de <Strong>{rate}%</Strong> sobre el subtotal de cada
           pedido — sólo sobre la mercadería, no sobre el envío.
         </p>
-        {bonusActive && bonusUntil ? (
-          <p className="mt-2">
-            Estás con la comisión bonificada de lanzamiento hasta el{" "}
-            <Strong>{formatDateAR(bonusUntil.toISOString())}</Strong>. Después
-            pasa a {standardRate}%.
-          </p>
-        ) : null}
         <p className="mt-2">
           Aparte, al cliente se le cobra un <Strong>cargo de servicio</Strong>{" "}
           del 8% por usar la plataforma. Ese cargo es de Piki y lo paga el
