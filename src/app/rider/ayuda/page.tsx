@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getMyRider, getMyRiderBalance } from "@/lib/rider-queries";
 import { formatARS } from "@/lib/utils";
 
 /**
@@ -16,6 +17,11 @@ export default async function RiderHelpPage() {
   const { user, role } = await getCurrentUserWithRole();
   if (!user) redirect("/iniciar-sesion?next=/rider/ayuda");
   if (role && role !== "rider" && role !== "admin") redirect("/inicio");
+
+  const rider = await getMyRider();
+  const hasLegacyDebt = rider
+    ? (await getMyRiderBalance(rider.id)).balance > 0
+    : false;
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto">
@@ -74,6 +80,11 @@ export default async function RiderHelpPage() {
           debe&rdquo;, junto con cada transferencia que ya te hicimos.
         </p>
         <p className="mt-2">
+          Ese saldo no vence ni se pierde: queda a tu nombre hasta que te lo
+          pasemos. Si querés cobrarlo, escribinos por soporte y lo
+          coordinamos.
+        </p>
+        <p className="mt-2">
           En la lista de pedidos disponibles cada uno te dice de qué tipo es
           antes de que lo tomes, así sabés si vas a manejar efectivo o no.
         </p>
@@ -108,8 +119,10 @@ export default async function RiderHelpPage() {
             avisa al cliente.
           </li>
           <li>
-            <Strong>&ldquo;Entregado&rdquo;</Strong> al final. Recién ahí se
-            cierra y se te acredita.
+            <Strong>&ldquo;Entregado&rdquo;</Strong> al final. Es el paso que
+            cierra el pedido: hasta que no lo marcás, para nosotros sigue
+            abierto. Si es de Mercado Pago, recién ahí se suma el envío a lo
+            que te tenemos que transferir.
           </li>
         </ol>
       </Block>
@@ -135,14 +148,20 @@ export default async function RiderHelpPage() {
         </p>
       </Block>
 
-      <Block title="Saldo del sistema anterior">
-        <p>
-          Antes la comisión de los pedidos en efectivo la depositaba el rider.
-          Eso cambió: ahora la paga el comercio. Si te quedó saldo de esa época
-          lo vas a ver en <Strong>Mis ganancias</Strong>, ya no crece, y lo
-          arreglamos por soporte.
-        </p>
-      </Block>
+      {/* Sólo para los que arrastran deuda del modelo viejo. Al resto —que ya
+          son la mayoría y van a ser todos— explicarle un sistema que nunca
+          conoció es ruido que compite con lo que sí le sirve. */}
+      {hasLegacyDebt && (
+        <Block title="Tu saldo del sistema anterior">
+          <p>
+            Antes la comisión de los pedidos en efectivo la depositaba el
+            rider. Eso cambió: ahora la paga el comercio. Lo que te quedó de esa
+            época lo ves en <Strong>Mis ganancias</Strong>,{" "}
+            <Strong>ya no crece</Strong> con los pedidos nuevos, y lo arreglamos
+            por soporte.
+          </p>
+        </Block>
+      )}
     </div>
   );
 }
