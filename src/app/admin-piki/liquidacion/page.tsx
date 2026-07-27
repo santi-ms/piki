@@ -33,6 +33,9 @@ export default async function LiquidacionPage() {
     .neq("status", "rejected");
   if (cityId) ridersQ = ridersQ.eq("city_id", cityId);
 
+  // Los pedidos MP del modelo nuevo NO entran acá: su envío completo ya vive
+  // en rider_payout_balances, que es un saldo acumulado y no una vista del
+  // día. Contarlos en los dos lados duplicaría lo que se le debe al rider.
   let freeDeliveryQ = supabase
     .from("orders")
     .select(
@@ -40,6 +43,7 @@ export default async function LiquidacionPage() {
     )
     .eq("status", "delivered")
     .not("rider_id", "is", null)
+    .eq("delivery_charged_online", false)
     .gte("delivered_at", startOfTodayUTC.toISOString());
   if (cityBizIds) freeDeliveryQ = freeDeliveryQ.in("business_id", cityBizIds);
 
