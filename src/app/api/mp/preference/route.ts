@@ -256,11 +256,12 @@ export async function POST(req: NextRequest) {
         mp_preference_id: preference.id,
         business_coupon_reimbursement: businessCouponReimbursement,
         commission_debt_recovered: debtRecovery,
-        // Deja constancia de que el envío entró en el cobro online. Es lo que
-        // hace que Piki le deba ese envío a quien entregue: en los pedidos
-        // anteriores al cambio de modelo se cobraba en la puerta y no hay
-        // nada que transferir.
-        delivery_charged_online: deliveryFee > 0,
+        // Marca que este pedido va por el modelo donde el envío lo cobra Piki
+        // y se lo transfiere a quien entrega. Va en true aunque el envío sea 0
+        // (promo de envío gratis): al rider se le debe igual, y lo que se le
+        // debe es rider_payout_delivery_fee, no lo que pagó el cliente. En los
+        // pedidos anteriores al cambio se cobraba en la puerta y queda false.
+        delivery_charged_online: true,
       })
       .eq("id", orderId);
     if (prefIdError) {

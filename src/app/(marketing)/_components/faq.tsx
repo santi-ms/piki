@@ -10,7 +10,7 @@ const items = [
   },
   {
     q: "¿Cómo se paga el pedido?",
-    a: "Los pedidos se pagan con Mercado Pago antes de la entrega — podés usar tarjeta, débito o saldo de tu cuenta MP. El costo de envío se lo pagás directamente al rider cuando llegue, en efectivo o por transferencia.",
+    a: "Con Mercado Pago pagás todo antes de la entrega, envío incluido: no le tenés que dar plata a nadie en la puerta. Si el comercio acepta efectivo, pagás el total al recibir el pedido.",
   },
   {
     q: "¿Qué pasa si me cancelan el pedido?",
