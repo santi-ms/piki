@@ -178,7 +178,8 @@ export async function getBusinessOrderById(
     .from("orders")
     .select(
       `id, order_number, status, payment_method, payment_status,
-       subtotal, delivery_fee, total, business_payout, distance_km, created_at,
+       subtotal, delivery_fee, rider_payout_delivery_fee, cash_service_fee,
+       total, business_payout, distance_km, created_at,
        accepted_at, ready_at, delivered_at, cancelled_at,
        is_scheduled, scheduled_for, rider_id, discount, commission_debtor,
        commission_amount,
