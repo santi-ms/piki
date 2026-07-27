@@ -299,7 +299,11 @@ export default async function AdminDashboard(props: {
                         · {o.customer?.full_name ?? "Cliente"}
                       </span>
                     </p>
-                    <StatusBadge status={o.status as string} hasRider={Boolean(o.rider_id)} />
+                    <StatusBadge
+                      status={o.status as string}
+                      hasRider={Boolean(o.rider_id)}
+                      externalBy={o.external_delivery ? o.external_delivery_by : null}
+                    />
                   </div>
                   <p className="text-body-sm text-on-surface-variant">
                     {o.items?.length ?? 0} producto(s) · {minsAgo(o.created_at)}
@@ -449,7 +453,32 @@ const STATUS_LABEL: Record<string, string> = {
   rejected_by_business: "Rechazado",
 };
 
-function StatusBadge({ status, hasRider }: { status: string; hasRider?: boolean }) {
+function StatusBadge({
+  status,
+  hasRider,
+  externalBy,
+}: {
+  status: string;
+  hasRider?: boolean;
+  // Con repartidor propio no hay rider que buscar: el pedido salió del pool.
+  // Espeja el badge de la lista de pedidos para que el dashboard no diga
+  // "Buscando rider" sobre algo que el comercio ya despachó.
+  externalBy?: string | null;
+}) {
+  if (externalBy === "business") {
+    return (
+      <span className="shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
+        Tu repartidor
+      </span>
+    );
+  }
+  if (externalBy === "piki") {
+    return (
+      <span className="shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+        Entrega externa
+      </span>
+    );
+  }
   const label =
     status === "awaiting_rider" && hasRider
       ? "Rider en camino a retirar"

@@ -242,6 +242,7 @@ export async function getMyOrders() {
       id, order_number, status, payment_method, payment_status,
       subtotal, delivery_fee, total, distance_km,
       created_at, delivered_at, cancelled_at, customer_notes, rider_id,
+      external_delivery,
       business:businesses ( id, slug, name, cover_url ),
       items:order_items ( id, product_id, product_name, quantity, unit_price, product_image_url, selected_options )
     `,
@@ -280,7 +281,8 @@ export async function getMyOrder(orderId: string) {
       `
       id, order_number, status, payment_method, payment_status,
       subtotal, delivery_fee, total, discount, distance_km, customer_notes,
-      cash_change_for, delivery_address_snapshot, rider_id,
+      cash_change_for, delivery_address_snapshot, rider_id, rejection_reason,
+      external_delivery, external_delivery_name,
       is_scheduled, scheduled_for, extra_prep_minutes,
       created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
       rider_arrived_at_business_at,
@@ -296,6 +298,31 @@ export async function getMyOrder(orderId: string) {
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+// Coordenadas del comercio para el mapa de recorrido del pedido. Va por RPC
+// porque `businesses.location` es una geography y PostgREST la devuelve en
+// WKB — get_business_location ya resuelve el lat/lng y aplica su propio gate
+// (comercio activo, dueño o admin). Si el comercio dejó de estar activo,
+// devuelve null y la pantalla del pedido simplemente no muestra el mapa.
+export async function getBusinessCoords(
+  businessId: string,
+): Promise<{ lat: number; lng: number } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_business_location", {
+    p_business_id: businessId,
+  });
+  if (error) return null;
+  const coords = data as { lat?: number | null; lng?: number | null } | null;
+  if (
+    typeof coords?.lat !== "number" ||
+    typeof coords?.lng !== "number" ||
+    !Number.isFinite(coords.lat) ||
+    !Number.isFinite(coords.lng)
+  ) {
+    return null;
+  }
+  return { lat: coords.lat, lng: coords.lng };
 }
 
 // Un grupo de opciones tal como lo ve el cliente en el menú: ya trae el

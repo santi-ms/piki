@@ -1,0 +1,13 @@
+-- default_commission_rate quedó huérfano desde el esquema inicial.
+--
+-- Se sembró en '20' pero ninguna función ni pantalla lo lee: la comisión
+-- estándar vive en businesses.commission_rate (15% en todos los comercios
+-- activos) y la bonificada en businesses.commission_rate_bonus, ambas
+-- resueltas por effective_commission_rate(). Verificado que no lo referencian
+-- ni el código, ni las migraciones, ni ninguna función de la base.
+--
+-- El problema de dejarlo es que /admin-piki/settings lista todas las filas de
+-- platform_settings de forma genérica, así que ahí figuraba un "20" editable
+-- que no cambia nada — la trampa perfecta para creer que se está tocando la
+-- comisión real.
+DELETE FROM public.platform_settings WHERE key = 'default_commission_rate';

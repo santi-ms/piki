@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/empty-state";
 import { getAdminCityId, getAdminCityBusinessIds } from "@/lib/admin-city";
 import { AdminCityBadge } from "../_components/admin-city-badge";
 import { MarkCouponReimbursedButton } from "./mark-coupon-reimbursed-button";
+import { BusinessDepositButton } from "./business-deposit-button";
+import { RiderPayoutButton } from "./rider-payout-button";
 
 export default async function LiquidacionPage() {
   const supabase = getAdminClient();
@@ -31,6 +33,9 @@ export default async function LiquidacionPage() {
     .neq("status", "rejected");
   if (cityId) ridersQ = ridersQ.eq("city_id", cityId);
 
+  // Los pedidos MP del modelo nuevo NO entran acá: su envío completo ya vive
+  // en rider_payout_balances, que es un saldo acumulado y no una vista del
+  // día. Contarlos en los dos lados duplicaría lo que se le debe al rider.
   let freeDeliveryQ = supabase
     .from("orders")
     .select(
@@ -38,6 +43,7 @@ export default async function LiquidacionPage() {
     )
     .eq("status", "delivered")
     .not("rider_id", "is", null)
+    .eq("delivery_charged_online", false)
     .gte("delivered_at", startOfTodayUTC.toISOString());
   if (cityBizIds) freeDeliveryQ = freeDeliveryQ.in("business_id", cityBizIds);
 
@@ -55,7 +61,17 @@ export default async function LiquidacionPage() {
     .order("delivered_at", { ascending: true });
   if (cityBizIds) bizReimbQ = bizReimbQ.in("business_id", cityBizIds);
 
-  const [balancesRes, ridersRes, settingsRes, businessesRes, freeDeliveryRes, bizReimbRes] =
+  const [
+    balancesRes,
+    ridersRes,
+    settingsRes,
+    businessesRes,
+    freeDeliveryRes,
+    bizReimbRes,
+    bizBalancesRes,
+    bizThresholdRes,
+    riderPayoutsRes,
+  ] =
     await Promise.all([
       supabase.from("rider_balances").select("rider_id, commission_owed, deposited, balance"),
       ridersQ,
@@ -72,6 +88,17 @@ export default async function LiquidacionPage() {
         .order("total_settled_month", { ascending: false }),
       freeDeliveryQ,
       bizReimbQ,
+      supabase
+        .from("business_balances")
+        .select("business_id, business_name, slug, commission_owed, recovered_via_mp, deposited, balance"),
+      supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "business_debt_block_threshold")
+        .maybeSingle(),
+      supabase
+        .from("rider_payout_balances")
+        .select("rider_id, earned, paid, balance"),
     ]);
 
   const balances = balancesRes.data ?? [];
@@ -167,6 +194,60 @@ export default async function LiquidacionPage() {
 
   const totalOwed = ridersWithBalance.reduce(
     (sum, r) => sum + Math.max(0, r.balance),
+    0,
+  );
+
+  // Comisión de pedidos en efectivo que los comercios todavía no saldaron. Se
+  // cobra sola descontándose de sus pedidos con Mercado Pago, así que en
+  // general esta lista está vacía o con saldos chicos — un comercio que se
+  // queda arriba es señal de que casi no está vendiendo por MP.
+  const bizThreshold = Number(bizThresholdRes.data?.value ?? 25000);
+  const businessesWithDebt = (bizBalancesRes.data ?? [])
+    .filter(
+      (b) =>
+        (!cityBizIds || (b.business_id != null && cityBizIds.includes(b.business_id))) &&
+        // <> 0 y no > 0: un saldo negativo significa que Piki le debe al
+        // comercio (puso el cupón de su bolsillo entregando con su propio
+        // repartidor) y también tiene que verse acá.
+        (Number(b.commission_owed ?? 0) !== 0 || Number(b.deposited ?? 0) > 0),
+    )
+    .map((b) => ({
+      businessId: b.business_id as string,
+      name: b.business_name ?? "Sin nombre",
+      slug: b.slug ?? "",
+      commissionOwed: Number(b.commission_owed ?? 0),
+      recoveredViaMp: Number(b.recovered_via_mp ?? 0),
+      deposited: Number(b.deposited ?? 0),
+      balance: Number(b.balance ?? 0),
+    }))
+    .sort((a, b) => b.balance - a.balance);
+
+  // Sólo lo que efectivamente te deben: los saldos a favor del comercio no
+  // se restan de este total, se muestran por fila.
+  // Envíos de pedidos con Mercado Pago que cobró Piki y todavía no le
+  // transfirió al rider. En efectivo no entra nada: ahí el rider se descontó
+  // el envío en la puerta.
+  const payoutByRider = new Map(
+    (riderPayoutsRes.data ?? []).map((p) => [p.rider_id as string, p]),
+  );
+  const ridersToPay = riders
+    .map((r) => {
+      const p = payoutByRider.get(r.id);
+      const profile = Array.isArray(r.profile) ? r.profile[0] : r.profile;
+      return {
+        riderId: r.id,
+        name: profile?.full_name ?? "Sin nombre",
+        earned: Number(p?.earned ?? 0),
+        paid: Number(p?.paid ?? 0),
+        balance: Number(p?.balance ?? 0),
+      };
+    })
+    .filter((r) => r.balance > 0)
+    .sort((a, b) => b.balance - a.balance);
+  const ridersToPayTotal = ridersToPay.reduce((sum, r) => sum + r.balance, 0);
+
+  const bizDebtTotal = businessesWithDebt.reduce(
+    (sum, b) => sum + Math.max(0, b.balance),
     0,
   );
 
@@ -271,6 +352,113 @@ export default async function LiquidacionPage() {
                 </div>
               </li>
             ))}
+          </ul>
+        </section>
+      )}
+
+      {ridersToPay.length > 0 && (
+        <section className="bg-error-container/25 border border-error/30 rounded-2xl p-5 shadow-card">
+          <p className="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">
+            Le debés a los riders — envíos de pedidos con Mercado Pago
+          </p>
+          <p className="text-headline-lg font-bold text-error">
+            {formatARS(ridersToPayTotal)}
+          </p>
+          <p className="text-body-sm text-on-surface-variant mt-2 mb-3">
+            El cliente pagó el envío online y esa plata la cobraste vos.
+            Transferísela al rider y registrá el pago acá. Los envíos de pedidos
+            en efectivo no aparecen: esos el rider ya se los cobró en la puerta.
+          </p>
+          <ul className="divide-y divide-outline-variant/40">
+            {ridersToPay.map((r) => (
+              <li
+                key={r.riderId}
+                className="py-3 flex items-center justify-between gap-3 flex-wrap"
+              >
+                <div className="min-w-0">
+                  <span className="text-body-md font-semibold block">{r.name}</span>
+                  <span className="text-label-md text-on-surface-variant">
+                    Acumulado {formatARS(r.earned)}
+                    {r.paid > 0 ? ` · pagado ${formatARS(r.paid)}` : ""}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="font-bold tabular-nums text-error">
+                    {formatARS(r.balance)}
+                  </span>
+                  <RiderPayoutButton
+                    riderId={r.riderId}
+                    riderName={r.name}
+                    balance={r.balance}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {businessesWithDebt.length > 0 && (
+        <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+          <p className="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">
+            Comercios te deben — comisión de efectivo
+          </p>
+          <p className="text-headline-lg font-bold text-primary">
+            {formatARS(bizDebtTotal)}
+          </p>
+          <p className="text-body-sm text-on-surface-variant mt-2 mb-3">
+            Se cobra sola descontándose del marketplace_fee de sus pedidos con
+            Mercado Pago, así que estos saldos deberían bajar en días. Un
+            comercio que se queda arriba es señal de que casi no está vendiendo
+            por MP. Umbral de corte de efectivo: {formatARS(bizThreshold)}.
+          </p>
+          <ul className="divide-y divide-outline-variant/40">
+            {businessesWithDebt.map((b) => {
+              const blocked = b.balance > bizThreshold;
+              return (
+                <li
+                  key={b.businessId}
+                  className="py-3 flex items-center justify-between gap-3 flex-wrap"
+                >
+                  <div className="min-w-0">
+                    <span className="text-body-md font-semibold block">
+                      {b.name}
+                      {blocked && (
+                        <span className="ml-2 text-label-md font-bold text-error">
+                          sin efectivo
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-label-md text-on-surface-variant">
+                      Acumulada {formatARS(b.commissionOwed)} · descontada{" "}
+                      {formatARS(b.recoveredViaMp)}
+                      {b.deposited > 0
+                        ? ` · depositada ${formatARS(b.deposited)}`
+                        : ""}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span
+                      className={`font-bold tabular-nums ${
+                        blocked
+                          ? "text-error"
+                          : b.balance < 0
+                            ? "text-success"
+                            : "text-on-surface"
+                      }`}
+                    >
+                      {b.balance < 0 ? "-" : ""}
+                      {formatARS(Math.abs(b.balance))}
+                    </span>
+                    <BusinessDepositButton
+                      businessId={b.businessId}
+                      businessName={b.name}
+                      balance={b.balance}
+                    />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

@@ -9,6 +9,7 @@ import {
   extendPrepTimeAction,
 } from "../actions";
 import { Clock, Loader2 } from "@/components/icons";
+import { ExternalRiderActions } from "./external-rider-actions";
 
 const SUCCESS_LABEL: Record<string, string> = {
   ready: "Marcado como listo",
@@ -23,6 +24,10 @@ export function OwnerActions({
   orderId,
   status,
   riderAssigned = false,
+  isExternal = false,
+  externalBy = null,
+  externalCost = null,
+  externalName = null,
 }: {
   slug: string;
   orderId: string;
@@ -31,6 +36,12 @@ export function OwnerActions({
   // 'Pedir rider' button — the broadcast now happens automatically when
   // the comercio accepts.
   riderAssigned?: boolean;
+  // True cuando el comercio despachó el pedido con su propio repartidor: el
+  // pedido salió del pool de Piki y el comercio maneja el resto del recorrido.
+  isExternal?: boolean;
+  externalBy?: string | null;
+  externalCost?: number | null;
+  externalName?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -133,34 +144,52 @@ export function OwnerActions({
             esté en camino.
           </p>
         )}
-        {status === "ready_for_pickup" && !riderAssigned && (
-          <>
-            <p className="text-body-sm text-on-surface-variant w-full mb-1">
-              Buscando un rider — los pedidos se broadcastean automáticamente.
-              Si nadie lo toma, podés entregarlo vos.
+        {status === "ready_for_pickup" && !riderAssigned && !isExternal && (
+          <p className="text-body-sm text-on-surface-variant w-full mb-1">
+            Buscando un rider — los pedidos se broadcastean automáticamente. Si
+            no aparece ninguno, podés mandar tu propio repartidor.
+          </p>
+        )}
+        {(status === "awaiting_rider" ||
+          status === "picked_up" ||
+          status === "in_transit") &&
+          riderAssigned && (
+            <p className="text-body-sm text-on-surface-variant">
+              El rider ya tiene el pedido en camino — él lo marca como
+              entregado al llegar.
             </p>
+          )}
+
+        {/* Repartidor propio: asignar, marcar que salió, o devolverlo al pool. */}
+        <ExternalRiderActions
+          slug={slug}
+          orderId={orderId}
+          status={status}
+          riderAssigned={riderAssigned}
+          isExternal={isExternal}
+          externalBy={externalBy}
+          externalCost={externalCost}
+          externalName={externalName}
+        />
+
+        {/* Cerrar a mano. Con repartidor propio es el paso final normal; sin
+            rider asignado sigue siendo la salida de emergencia de siempre. */}
+        {!riderAssigned &&
+          !(isExternal && externalBy !== "business") &&
+          (isExternal ||
+            status === "ready_for_pickup" ||
+            status === "awaiting_rider" ||
+            status === "picked_up" ||
+            status === "in_transit") && (
             <Btn
-              ghost
+              primary={isExternal}
+              ghost={!isExternal}
               onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")}
               pending={pending}
             >
               Marcar entregado
             </Btn>
-          </>
-        )}
-        {(status === "awaiting_rider" ||
-          status === "picked_up" ||
-          status === "in_transit") &&
-          (riderAssigned ? (
-            <p className="text-body-sm text-on-surface-variant">
-              El rider ya tiene el pedido en camino — él lo marca como
-              entregado al llegar.
-            </p>
-          ) : (
-            <Btn primary onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")} pending={pending}>
-              Marcar entregado
-            </Btn>
-          ))}
+          )}
       </div>
 
       {error && (

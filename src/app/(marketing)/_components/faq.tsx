@@ -6,11 +6,11 @@ import { Plus } from "@/components/icons";
 const items = [
   {
     q: "¿Cuánto cuesta el envío?",
-    a: "Depende de la distancia entre el comercio y tu casa. Lo ves antes de confirmar el pedido — sin sorpresas. La base arranca en $2.000 y sube según la distancia.",
+    a: "Depende de la distancia entre el comercio y tu casa. Lo ves antes de confirmar el pedido — sin sorpresas. Arranca en $3.000 hasta 1 km y suma $500 por cada km adicional.",
   },
   {
     q: "¿Cómo se paga el pedido?",
-    a: "Los pedidos se pagan con Mercado Pago antes de la entrega — podés usar tarjeta, débito o saldo de tu cuenta MP. El costo de envío se lo pagás directamente al rider cuando llegue, en efectivo o por transferencia.",
+    a: "Con Mercado Pago pagás todo antes de la entrega, envío incluido: no le tenés que dar plata a nadie en la puerta. Si el comercio acepta efectivo, pagás el total al recibir el pedido.",
   },
   {
     q: "¿Qué pasa si me cancelan el pedido?",
@@ -26,7 +26,7 @@ const items = [
   },
   {
     q: "¿En qué barrios reparten?",
-    a: "Ahora cubrimos Oberá y El Dorado (centro y la mayoría de los barrios de cada ciudad). Si tu casa todavía no entra, dejanos tu mail y te avisamos cuando lleguemos.",
+    a: "Ahora cubrimos Oberá y El Dorado (centro y la mayoría de los barrios de cada ciudad). Si tu casa todavía no entra, escribinos y te contamos cuándo llegamos a tu zona.",
   },
 ];
 

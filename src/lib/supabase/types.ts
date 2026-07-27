@@ -70,6 +70,68 @@ export type Database = {
           },
         ]
       }
+      business_deposits: {
+        Row: {
+          amount: number
+          business_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+        }
+        Insert: {
+          amount: number
+          business_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+        }
+        Update: {
+          amount?: number
+          business_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_deposits_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "business_deposits_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "business_deposits_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_deposits_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_hours: {
         Row: {
           business_id: string
@@ -96,6 +158,13 @@ export type Database = {
           opens_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "business_hours_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
           {
             foreignKeyName: "business_hours_business_id_fkey"
             columns: ["business_id"]
@@ -534,6 +603,13 @@ export type Database = {
             foreignKeyName: "favorites_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "favorites_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "business_settlements_summary"
             referencedColumns: ["business_id"]
           },
@@ -648,6 +724,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -656,12 +734,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -679,6 +762,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -694,6 +778,8 @@ export type Database = {
           cash_change_for?: number | null
           cash_service_fee?: number
           commission_amount: number
+          commission_debt_recovered?: number
+          commission_debtor?: string
           coupon_id?: string | null
           created_at?: string
           customer_id: string
@@ -702,12 +788,17 @@ export type Database = {
           delivered_at?: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online?: boolean
           delivery_fee: number
           discount?: number
           distance_km?: number | null
           external_delivery?: boolean
+          external_delivery_assigned_at?: string | null
+          external_delivery_by?: string | null
           external_delivery_cost?: number | null
+          external_delivery_name?: string | null
           external_delivery_note?: string | null
+          external_delivery_phone?: string | null
           extra_prep_minutes?: number
           id?: string
           is_scheduled?: boolean
@@ -725,6 +816,7 @@ export type Database = {
           rider_id?: string | null
           rider_payout_delivery_fee?: number
           scheduled_for?: string | null
+          stale_alerted_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -740,6 +832,8 @@ export type Database = {
           cash_change_for?: number | null
           cash_service_fee?: number
           commission_amount?: number
+          commission_debt_recovered?: number
+          commission_debtor?: string
           coupon_id?: string | null
           created_at?: string
           customer_id?: string
@@ -748,12 +842,17 @@ export type Database = {
           delivered_at?: string | null
           delivery_address_id?: string
           delivery_address_snapshot?: Json
+          delivery_charged_online?: boolean
           delivery_fee?: number
           discount?: number
           distance_km?: number | null
           external_delivery?: boolean
+          external_delivery_assigned_at?: string | null
+          external_delivery_by?: string | null
           external_delivery_cost?: number | null
+          external_delivery_name?: string | null
           external_delivery_note?: string | null
+          external_delivery_phone?: string | null
           extra_prep_minutes?: number
           id?: string
           is_scheduled?: boolean
@@ -771,12 +870,20 @@ export type Database = {
           rider_id?: string | null
           rider_payout_delivery_fee?: number
           scheduled_for?: string | null
+          stale_alerted_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           total?: number
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
           {
             foreignKeyName: "orders_business_id_fkey"
             columns: ["business_id"]
@@ -823,10 +930,32 @@ export type Database = {
             foreignKeyName: "orders_rider_id_fkey"
             columns: ["rider_id"]
             isOneToOne: false
+            referencedRelation: "rider_payout_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "orders_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
             referencedRelation: "riders"
             referencedColumns: ["id"]
           },
         ]
+      }
+      piki_cron_config: {
+        Row: {
+          key: string
+          value: string
+        }
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
       }
       platform_settings: {
         Row: {
@@ -890,6 +1019,13 @@ export type Database = {
             foreignKeyName: "product_categories_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "product_categories_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "business_settlements_summary"
             referencedColumns: ["business_id"]
           },
@@ -898,6 +1034,132 @@ export type Database = {
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_option_group_links: {
+        Row: {
+          display_order: number
+          group_id: string
+          id: string
+          max_select: number
+          min_select: number
+          product_id: string
+        }
+        Insert: {
+          display_order?: number
+          group_id: string
+          id?: string
+          max_select?: number
+          min_select?: number
+          product_id: string
+        }
+        Update: {
+          display_order?: number
+          group_id?: string
+          id?: string
+          max_select?: number
+          min_select?: number
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_option_group_links_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "product_option_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_option_group_links_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_option_groups: {
+        Row: {
+          business_id: string
+          created_at: string
+          display_order: number
+          id: string
+          name: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          name: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_option_groups_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "product_option_groups_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "product_option_groups_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_options: {
+        Row: {
+          created_at: string
+          display_order: number
+          group_id: string
+          id: string
+          is_available: boolean
+          name: string
+          price_delta: number
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          group_id: string
+          id?: string
+          is_available?: boolean
+          name: string
+          price_delta?: number
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          group_id?: string
+          id?: string
+          is_available?: boolean
+          name?: string
+          price_delta?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_options_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "product_option_groups"
             referencedColumns: ["id"]
           },
         ]
@@ -947,6 +1209,13 @@ export type Database = {
             foreignKeyName: "products_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "products_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "business_settlements_summary"
             referencedColumns: ["business_id"]
           },
@@ -962,118 +1231,6 @@ export type Database = {
             columns: ["product_category_id"]
             isOneToOne: false
             referencedRelation: "product_categories"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      product_option_groups: {
-        Row: {
-          id: string
-          business_id: string
-          name: string
-          display_order: number
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          business_id: string
-          name: string
-          display_order?: number
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          business_id?: string
-          name?: string
-          display_order?: number
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_option_groups_business_id_fkey"
-            columns: ["business_id"]
-            isOneToOne: false
-            referencedRelation: "businesses"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      product_options: {
-        Row: {
-          id: string
-          group_id: string
-          name: string
-          price_delta: number
-          display_order: number
-          is_available: boolean
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          group_id: string
-          name: string
-          price_delta?: number
-          display_order?: number
-          is_available?: boolean
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          group_id?: string
-          name?: string
-          price_delta?: number
-          display_order?: number
-          is_available?: boolean
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_options_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "product_option_groups"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      product_option_group_links: {
-        Row: {
-          id: string
-          product_id: string
-          group_id: string
-          min_select: number
-          max_select: number
-          display_order: number
-        }
-        Insert: {
-          id?: string
-          product_id: string
-          group_id: string
-          min_select?: number
-          max_select?: number
-          display_order?: number
-        }
-        Update: {
-          id?: string
-          product_id?: string
-          group_id?: string
-          min_select?: number
-          max_select?: number
-          display_order?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_option_group_links_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "product_option_group_links_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "product_option_groups"
             referencedColumns: ["id"]
           },
         ]
@@ -1213,6 +1370,13 @@ export type Database = {
             foreignKeyName: "ratings_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "ratings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
             referencedRelation: "business_settlements_summary"
             referencedColumns: ["business_id"]
           },
@@ -1242,6 +1406,13 @@ export type Database = {
             columns: ["rider_id"]
             isOneToOne: false
             referencedRelation: "rider_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "ratings_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_payout_balances"
             referencedColumns: ["rider_id"]
           },
           {
@@ -1301,6 +1472,75 @@ export type Database = {
           },
           {
             foreignKeyName: "rider_deposits_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_payout_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "rider_deposits_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "riders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rider_payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+          rider_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          rider_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          rider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rider_payouts_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rider_payouts_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "rider_payouts_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_payout_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "rider_payouts_rider_id_fkey"
             columns: ["rider_id"]
             isOneToOne: false
             referencedRelation: "riders"
@@ -1418,6 +1658,18 @@ export type Database = {
       }
     }
     Views: {
+      business_balances: {
+        Row: {
+          balance: number | null
+          business_id: string | null
+          business_name: string | null
+          commission_owed: number | null
+          deposited: number | null
+          recovered_via_mp: number | null
+          slug: string | null
+        }
+        Relationships: []
+      }
       business_settlements_summary: {
         Row: {
           business_id: string | null
@@ -1477,6 +1729,38 @@ export type Database = {
           balance: number | null
           commission_owed: number | null
           deposited: number | null
+          rider_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          balance?: never
+          commission_owed?: never
+          deposited?: never
+          rider_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          balance?: never
+          commission_owed?: never
+          deposited?: never
+          rider_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "riders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rider_payout_balances: {
+        Row: {
+          balance: number | null
+          earned: number | null
+          paid: number | null
           rider_id: string | null
           user_id: string | null
         }
@@ -1686,6 +1970,31 @@ export type Database = {
         }
       }
       admin_get_user_email: { Args: { p_user_id: string }; Returns: string }
+      admin_register_business_deposit: {
+        Args: {
+          p_amount: number
+          p_business_id: string
+          p_notes?: string
+          p_paid_at?: string
+          p_reference?: string
+        }
+        Returns: {
+          amount: number
+          business_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "business_deposits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_register_rider_deposit: {
         Args: {
           p_amount: number
@@ -1707,6 +2016,31 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "rider_deposits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_register_rider_payout: {
+        Args: {
+          p_amount: number
+          p_notes?: string
+          p_paid_at?: string
+          p_reference?: string
+          p_rider_id: string
+        }
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+          rider_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rider_payouts"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1849,6 +2183,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -1857,12 +2193,146 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
+          extra_prep_minutes: number
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          mp_preference_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
+          rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
+          rider_id: string | null
+          rider_payout_delivery_fee: number
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_assign_external_rider: {
+        Args: {
+          p_cost?: number
+          p_name?: string
+          p_order_id: string
+          p_phone?: string
+        }
+        Returns: {
+          accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          cash_service_fee: number
+          commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          customer_phone: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_charged_online: boolean
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
+          external_delivery_cost: number | null
+          external_delivery_name: string | null
+          external_delivery_note: string | null
+          external_delivery_phone: string | null
+          extra_prep_minutes: number
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          mp_preference_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
+          rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
+          rider_id: string | null
+          rider_payout_delivery_fee: number
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_clear_external_rider: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          cash_service_fee: number
+          commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          customer_phone: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_charged_online: boolean
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
+          external_delivery_cost: number | null
+          external_delivery_name: string | null
+          external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -1904,6 +2374,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -1912,12 +2384,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -1947,6 +2424,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      business_is_debt_blocked: {
+        Args: { p_business_id: string }
+        Returns: boolean
+      }
       business_mark_delivered: {
         Args: { p_order_id: string }
         Returns: {
@@ -1959,6 +2440,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -1967,12 +2450,79 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
+          extra_prep_minutes: number
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          mp_preference_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
+          rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
+          rider_id: string | null
+          rider_payout_delivery_fee: number
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      business_mark_external_picked_up: {
+        Args: { p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          cash_service_fee: number
+          commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          customer_phone: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_charged_online: boolean
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
+          external_delivery_cost: number | null
+          external_delivery_name: string | null
+          external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2014,6 +2564,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2022,12 +2574,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2057,6 +2614,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      business_recoverable_debt: {
+        Args: { p_business_id: string; p_exclude_order_id?: string }
+        Returns: number
+      }
       business_reject_order: {
         Args: { p_order_id: string; p_reason?: string }
         Returns: {
@@ -2069,6 +2630,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2077,12 +2640,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2124,6 +2692,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2132,12 +2702,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2172,6 +2747,14 @@ export type Database = {
       check_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number }
         Returns: boolean
+      }
+      compute_order_item_options: {
+        Args: {
+          p_business_id: string
+          p_option_ids: Json
+          p_product_id: string
+        }
+        Returns: Json
       }
       create_order: {
         Args: {
@@ -2210,6 +2793,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2218,12 +2803,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2414,6 +3004,20 @@ export type Database = {
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
       mark_stale_riders_offline: { Args: never; Returns: number }
+      my_addresses: {
+        Args: never
+        Returns: {
+          apartment: string
+          at_center: boolean
+          id: string
+          is_default: boolean
+          label: string
+          neighborhood: string
+          number: string
+          reference: string
+          street: string
+        }[]
+      }
       my_role: {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
@@ -2484,7 +3088,7 @@ export type Database = {
             }
             Returns: {
               accepts_cash: boolean
-          accepts_scheduled: boolean
+              accepts_scheduled: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -2547,7 +3151,7 @@ export type Database = {
             }
             Returns: {
               accepts_cash: boolean
-          accepts_scheduled: boolean
+              accepts_scheduled: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -2611,7 +3215,7 @@ export type Database = {
             }
             Returns: {
               accepts_cash: boolean
-          accepts_scheduled: boolean
+              accepts_scheduled: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -2746,6 +3350,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2754,12 +3360,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2801,6 +3412,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2809,12 +3422,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2857,6 +3475,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2865,12 +3485,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2912,6 +3537,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2920,12 +3547,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -2967,6 +3599,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -2975,12 +3609,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -3022,6 +3661,8 @@ export type Database = {
           cash_change_for: number | null
           cash_service_fee: number
           commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
           coupon_id: string | null
           created_at: string
           customer_id: string
@@ -3030,12 +3671,17 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
           external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
           external_delivery_cost: number | null
+          external_delivery_name: string | null
           external_delivery_note: string | null
+          external_delivery_phone: string | null
           extra_prep_minutes: number
           id: string
           is_scheduled: boolean
@@ -3064,20 +3710,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      my_addresses: {
-        Args: never
-        Returns: {
-          id: string
-          label: string
-          number: string | null
-          apartment: string | null
-          neighborhood: string | null
-          reference: string | null
-          street: string
-          is_default: boolean
-          at_center: boolean
-        }[]
       }
       search_businesses_by_product: {
         Args: { p_query: string }

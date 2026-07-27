@@ -56,7 +56,7 @@ export async function notifyCustomer(
     const { data, error } = await admin
       .from("orders")
       .select(
-        "customer_id, order_number, delivery_fee, business:businesses(name, slug)",
+        "customer_id, order_number, delivery_fee, total, payment_method, rejection_reason, external_delivery, business:businesses(name, slug)",
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -67,13 +67,31 @@ export async function notifyCustomer(
     const businessName = biz?.name ?? "el comercio";
     const copy = CUSTOMER_COPY[event](Number(data.order_number), businessName);
 
-    // El envío se le paga al rider en la entrega (efectivo o transferencia,
-    // a elección del cliente). En el momento "en camino" se lo recordamos con
-    // el monto exacto para que no lo agarre desprevenido. Mismo criterio que
-    // el aviso del checkout y del seguimiento: solo si hay envío a pagar.
-    const deliveryFee = Number(data.delivery_fee ?? 0);
-    if (event === "in_transit" && deliveryFee > 0) {
-      copy.body = `Tu rider ya salió. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`;
+    // Cuando lo lleva el repartidor del comercio no hay ningún rider de Piki:
+    // prometerle "tu rider" al cliente lo deja esperando a la persona
+    // equivocada.
+    const external = Boolean(data.external_delivery);
+    // En Mercado Pago el cliente ya pagó todo online, envío incluido: no le
+    // pedimos plata en la puerta. En efectivo paga el total ahí.
+    const isCash = data.payment_method === "cash";
+    const dueAtDoor = isCash ? Number(data.total ?? 0) : 0;
+    if (event === "in_transit") {
+      const quien = external ? businessName : "Tu rider";
+      copy.body =
+        dueAtDoor > 0
+          ? `${quien} salió con tu pedido. Tené ${formatARS(dueAtDoor)} listos para pagar al recibirlo.`
+          : `${quien} salió con tu pedido. Ya está todo pago — llega en unos minutos.`;
+    }
+    if (event === "ready" && external) {
+      copy.body = `${businessName} ya lo tiene listo y sale con su repartidor.`;
+    }
+
+    // El rechazo es el peor momento del pedido: si el comercio dejó un
+    // motivo, va en la notificación misma en vez de obligar a abrir la app
+    // para enterarse de por qué se quedaron sin la cena.
+    const reason = data.rejection_reason?.trim();
+    if (event === "rejected" && reason) {
+      copy.body = `${businessName}: ${reason}`;
     }
 
     await sendPushToUser(data.customer_id, {
@@ -122,7 +140,8 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
     const { data, error } = await admin
       .from("orders")
       .select(
-        `order_number, total, subtotal, delivery_fee, payment_method,
+        `order_number, total, subtotal, delivery_fee, cash_service_fee, discount,
+         payment_method,
          cash_change_for, customer_notes, customer_phone, delivery_address_snapshot,
          customer:profiles!orders_customer_id_fkey(full_name, phone),
          business:businesses(slug, owner_id, name, phone, street, number, neighborhood, city),
@@ -168,6 +187,11 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
             data.cash_change_for != null ? Number(data.cash_change_for) : null,
           subtotal: Number(data.subtotal),
           deliveryFee: Number(data.delivery_fee),
+          // En efectivo el cargo va dentro de total; en MP el cliente lo paga
+          // online y orders.total no lo incluye, así que ahí no se lista para
+          // que las líneas sigan sumando al total que se muestra.
+          serviceFee: Number(data.cash_service_fee ?? 0),
+          discount: Number(data.discount ?? 0),
           total: Number(data.total),
           customerNotes: data.customer_notes ?? null,
           customerName: customer?.full_name ?? "Cliente",
@@ -259,6 +283,80 @@ export async function notifyBusinessOwnerCancelled(orderId: string) {
     });
   } catch (err) {
     console.error("notifyBusinessOwnerCancelled failed", err);
+  }
+}
+
+// El pedido se canceló solo, sin que el comercio ni el cliente toquen nada.
+// Es el único caso donde el cliente puede quedarse esperando comida que ya
+// nadie está haciendo, así que el aviso es obligatorio — y si había pagado,
+// lo primero que quiere saber es dónde está su plata. Se llama DESPUÉS de
+// intentar el reembolso, para poder decirle cuál de los dos escenarios le
+// tocó en vez de prometerle una devolución que quizás falló.
+export async function notifyCustomerAutoCancelled(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select(
+        "customer_id, order_number, payment_method, payment_status, refund_failed_at, business:businesses(name)",
+      )
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    const businessName = biz?.name ?? "El comercio";
+
+    const hadMoney = data.payment_method === "mercadopago";
+    let tail = "No se te cobró nada.";
+    if (hadMoney && data.payment_status === "refunded") {
+      tail =
+        "Ya pedimos la devolución: la plata vuelve a tu cuenta en 24 a 72 hs.";
+    } else if (hadMoney && data.refund_failed_at) {
+      tail = "Estamos gestionando tu devolución — te escribimos hoy mismo.";
+    }
+
+    await sendPushToUser(data.customer_id, {
+      title: `Pedido #${data.order_number} cancelado`,
+      body: `${businessName} no lo confirmó a tiempo. ${tail}`,
+      url: `/pedidos/${orderId}`,
+      tag: `order:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyCustomerAutoCancelled failed", err);
+  }
+}
+
+// El comercio perdió una venta por no contestar. Se lo decimos con el motivo
+// explícito: sin esto el pedido simplemente desaparece de su pantalla y
+// asumen que fue un error de la app.
+export async function notifyBusinessOrderExpired(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select(
+        "order_number, payment_method, payment_status, business:businesses(slug, owner_id)",
+      )
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    if (!biz?.owner_id || !biz?.slug) return;
+
+    const refunded =
+      data.payment_method === "mercadopago" &&
+      (data.payment_status === "refunded" || data.payment_status === "paid");
+
+    await sendPushToUser(biz.owner_id, {
+      title: `Perdiste el pedido #${data.order_number}`,
+      body: refunded
+        ? "Se canceló solo porque no lo confirmaste a tiempo y le devolvimos la plata al cliente."
+        : "Se canceló solo porque no lo confirmaste a tiempo.",
+      url: `/admin/${biz.slug}/pedidos/${orderId}`,
+      tag: `cancel:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyBusinessOrderExpired failed", err);
   }
 }
 
@@ -464,6 +562,8 @@ function buildNewOrderTelegram(o: {
   cashChangeFor: number | null;
   subtotal: number;
   deliveryFee: number;
+  serviceFee: number;
+  discount: number;
   total: number;
   customerNotes: string | null;
   customerName: string;
@@ -531,6 +631,8 @@ function buildNewOrderTelegram(o: {
     `🛒 <b>Pedido</b>\n${itemsList}\n` +
     (o.customerNotes ? `📝 ${escapeHtml(o.customerNotes)}\n` : "") +
     `\n💵 Subtotal ${formatARS(o.subtotal)} · Envío ${formatARS(o.deliveryFee)}\n` +
+    (o.serviceFee > 0 ? `➕ Cargo de servicio ${formatARS(o.serviceFee)}\n` : "") +
+    (o.discount > 0 ? `🎟️ Descuento −${formatARS(o.discount)}\n` : "") +
     `💰 <b>Total ${formatARS(o.total)}</b> · ${o.pago}${cambio}\n\n` +
     `👉 <a href="${o.orderUrl}">ver / gestionar pedido</a>`
   );

@@ -6,6 +6,7 @@ import {
   getMyRider,
   getMyRiderEarnings,
   getMyRiderBalance,
+  getMyRiderPayoutBalance,
 } from "@/lib/rider-queries";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
 
@@ -17,9 +18,10 @@ export default async function RiderEarningsPage() {
   const rider = await getMyRider();
   if (!rider) redirect("/rider/onboarding");
 
-  const [earnings, balance] = await Promise.all([
+  const [earnings, balance, payout] = await Promise.all([
     getMyRiderEarnings(rider.id),
     getMyRiderBalance(rider.id),
+    getMyRiderPayoutBalance(rider.id),
   ]);
   const isBlocked = balance.balance > balance.threshold;
 
@@ -41,35 +43,101 @@ export default async function RiderEarningsPage() {
         </div>
       </div>
 
-      <section
-        className={`rounded-2xl p-5 mb-6 shadow-card ${
-          isBlocked
-            ? "bg-error text-on-error"
-            : balance.balance > 0
-              ? "bg-tertiary-container/40 text-on-tertiary-container"
-              : "bg-success/15 text-on-surface"
-        }`}
-      >
-        <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1">
-          {balance.balance > 0
-            ? "Te toca depositar a Piki"
-            : "Estás al día con Piki"}
-        </p>
-        <p className="text-headline-lg font-bold">
-          {formatARS(Math.max(0, balance.balance))}
-        </p>
-        <p className="text-body-sm opacity-90 mt-2">
-          {balance.balance > 0
-            ? `Cada pedido en efectivo genera una comisión que tenés que depositarnos. Total acumulado: ${formatARS(balance.commissionOwed)}, ya depositaste ${formatARS(balance.deposited)}.`
-            : "No tenés deuda pendiente. Cuando entregues pedidos en efectivo, vas a ver acá lo que tenés que depositar."}
-        </p>
-        {isBlocked && (
-          <p className="text-body-sm font-bold mt-3">
-            Superaste el límite de {formatARS(balance.threshold)}. No vas a
-            poder tomar más pedidos hasta saldar.
+      {/* La comisión de los pedidos en efectivo ahora la debe el comercio, no
+          el rider: al retirar le entregás el subtotal completo y listo. Este
+          bloque sólo aparece si te quedó saldo del modelo anterior — ya no
+          crece con los pedidos nuevos. */}
+      {balance.balance > 0 && (
+        <section
+          className={`rounded-2xl p-5 mb-6 shadow-card ${
+            isBlocked
+              ? "bg-error text-on-error"
+              : "bg-tertiary-container/40 text-on-tertiary-container"
+          }`}
+        >
+          <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1">
+            Saldo pendiente del sistema anterior
           </p>
-        )}
+          <p className="text-headline-lg font-bold">
+            {formatARS(balance.balance)}
+          </p>
+          <p className="text-body-sm opacity-90 mt-2">
+            Quedó de cuando la comisión de los pedidos en efectivo la
+            depositaba el rider. Acumulado {formatARS(balance.commissionOwed)},
+            depositado {formatARS(balance.deposited)}.{" "}
+            <span className="font-semibold">
+              Este saldo ya no crece: ahora la comisión la paga el comercio.
+            </span>{" "}
+            Escribinos por soporte para coordinar cómo saldarlo.
+          </p>
+          {isBlocked && (
+            <p className="text-body-sm font-bold mt-3">
+              Superaste el límite de {formatARS(balance.threshold)}. No vas a
+              poder tomar más pedidos hasta saldar.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* Lo que Piki le debe por los envíos de pedidos pagados online. En
+          efectivo el rider ya se cobró en la puerta, así que no entra acá. */}
+      {payout.balance > 0 && (
+        <section className="bg-primary text-on-primary rounded-2xl p-5 shadow-card mb-6">
+          <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1">
+            Piki te debe
+          </p>
+          <p className="text-headline-lg font-bold">
+            {formatARS(payout.balance)}
+          </p>
+          <p className="text-body-sm opacity-90 mt-2">
+            Son los envíos de pedidos que el cliente pagó por Mercado Pago: esa
+            plata la cobramos nosotros y te la transferimos. Acumulado{" "}
+            {formatARS(payout.earned)}, ya cobraste {formatARS(payout.paid)}.
+          </p>
+        </section>
+      )}
+
+      <section className="bg-primary-container/15 border border-primary/25 rounded-2xl p-4 mb-6">
+        <p className="text-body-md font-bold mb-1">
+          Cobrás el envío, y nada más.
+        </p>
+        <p className="text-body-sm text-on-surface-variant">
+          <strong>En efectivo:</strong> cobrás el total al cliente, te quedás
+          con tu envío y le dejás el resto al comercio.
+          <br />
+          <strong>En Mercado Pago:</strong> el cliente ya pagó todo online —
+          no le cobres nada en la puerta. El envío te lo transferimos nosotros.
+        </p>
+        <p className="text-body-sm text-on-surface-variant mt-2">
+          No manejás comisión ni cargos: eso lo arregla el comercio con Piki.
+        </p>
       </section>
+
+      {payout.payouts.length > 0 && (
+        <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">
+          <h2 className="text-headline-md font-semibold mb-3">
+            Transferencias que te hicimos
+          </h2>
+          <ul className="divide-y divide-outline-variant/40">
+            {payout.payouts.map((p) => (
+              <li key={p.id} className="py-2 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-body-md font-semibold">
+                    {formatARS(p.amount)}
+                  </p>
+                  <p className="text-label-md text-on-surface-variant">
+                    {formatDateTimeAR(p.paid_at, {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                    {p.reference ? ` · ${p.reference}` : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {balance.deposits.length > 0 && (
         <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">

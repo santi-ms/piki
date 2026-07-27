@@ -325,7 +325,7 @@ function WhyPiki() {
     },
     {
       title: "Cobrás directo en tu cuenta de MP",
-      desc: "Cada pedido se acredita automáticamente en tu cuenta de Mercado Pago, con la comisión ya descontada. Sin esperar liquidaciones ni transferencias manuales.",
+      desc: "Los pedidos con Mercado Pago se acreditan solos, con la comisión ya descontada. Los de efectivo los cobrás enteros en la puerta. Sin esperar liquidaciones ni transferencias manuales.",
       icon: <Wallet className="size-6 text-primary" />,
     },
     {
@@ -416,7 +416,9 @@ function Commission() {
               <strong className="text-on-surface">Ejemplo:</strong> un pedido de
               $10.000 con 10% — se acreditan <strong>$9.000</strong> en tu
               cuenta de Mercado Pago automáticamente. Los $1.000 restantes son
-              la comisión de Piki.
+              la comisión de Piki. Si el mismo pedido es en efectivo, cobrás
+              los $10.000 en la puerta y esos $1.000 se descuentan solos de tu
+              próximo pedido con Mercado Pago.
             </p>
           </div>
         </Reveal>
@@ -496,11 +498,11 @@ function FAQ() {
     },
     {
       q: "¿Cuándo cobro lo que vendo?",
-      a: "Cada pedido se acredita automáticamente en tu cuenta de Mercado Pago en cuanto el cliente paga, con la comisión de Piki ya descontada. En esta primera etapa trabajamos solo con Mercado Pago; próximamente sumaremos el pago en efectivo.",
+      a: "Con Mercado Pago, en cuanto el cliente paga: se acredita en tu cuenta con la comisión ya descontada. Si el pedido es en efectivo, cobrás el importe completo en la puerta y la comisión te queda pendiente — la descontamos sola de tus próximos pedidos con Mercado Pago. El saldo lo ves siempre en tu panel.",
     },
     {
       q: "¿Tengo que tener delivery propio?",
-      a: "No. La red de riders de Piki retira el pedido de tu local y se lo lleva al cliente. Vos te enfocás en preparar la orden.",
+      a: "No. La red de riders de Piki retira el pedido de tu local y se lo lleva al cliente. Y si alguna vez no hay ninguno disponible, podés mandar tu propio repartidor desde el panel: cargás cuánto te cobra y te lo reembolsamos.",
     },
     {
       q: "¿Puedo tener mi local en otra app y también en Piki?",
@@ -516,7 +518,7 @@ function FAQ() {
     },
     {
       q: "¿Quién paga el envío al cliente?",
-      a: "El cliente le paga el costo de envío directamente al rider cuando recibe el pedido (en efectivo o por transferencia). Es independiente de tu comisión: vos recibís el 100% del subtotal menos la comisión de Piki.",
+      a: "El cliente le paga el costo de envío directamente a quien le entrega, cuando recibe el pedido (en efectivo o por transferencia). Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
     },
   ];
 
