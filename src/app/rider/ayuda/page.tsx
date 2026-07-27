@@ -1,0 +1,167 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft } from "@/components/icons";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { formatARS } from "@/lib/utils";
+
+/**
+ * Cómo funciona Piki, para el rider.
+ *
+ * Con el modelo nuevo el rider dejó de manejar comisión y dejó de cobrar el
+ * envío en la puerta cuando el pedido es de Mercado Pago. Las dos cosas se
+ * explicaban sólo dentro de un pedido abierto, así que quien todavía no tomó
+ * ninguno no tenía dónde enterarse. Acá está el conjunto.
+ */
+export default async function RiderHelpPage() {
+  const { user, role } = await getCurrentUserWithRole();
+  if (!user) redirect("/iniciar-sesion?next=/rider/ayuda");
+  if (role && role !== "rider" && role !== "admin") redirect("/inicio");
+
+  return (
+    <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto">
+      <div className="flex items-center gap-3 mb-6">
+        <Link
+          href="/rider"
+          className="size-10 rounded-full bg-surface-container-low flex items-center justify-center"
+          aria-label="Volver"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div>
+          <h1 className="text-headline-lg font-bold">Cómo funciona</h1>
+          <p className="text-body-sm text-on-surface-variant">
+            Lo que cobrás y cómo es cada entrega
+          </p>
+        </div>
+      </div>
+
+      <section className="bg-primary text-on-primary rounded-2xl p-5 shadow-card mb-4">
+        <p className="text-headline-md font-bold mb-1">
+          Cobrás el envío, y nada más.
+        </p>
+        <p className="text-body-sm opacity-90">
+          La comisión y el cargo de servicio son cosa del comercio con Piki. Vos
+          no los manejás, no los cobrás y no los debés.
+        </p>
+      </section>
+
+      <Block title="Pedidos en efectivo">
+        <ol className="list-decimal pl-5 space-y-1.5">
+          <li>Le cobrás el total al cliente cuando le entregás.</li>
+          <li>Te quedás con tu envío en el acto.</li>
+          <li>Volvés al comercio y le dejás el resto.</li>
+        </ol>
+        <p className="mt-2">
+          El monto exacto de cada paso te lo muestra la pantalla del pedido, y
+          es el mismo número que ve el comercio en la suya. Si no coinciden,
+          avisanos: es un error nuestro, no una discusión de mostrador.
+        </p>
+        <p className="mt-2">
+          Si el cliente usó un cupón vas a cobrar menos, pero tu envío va
+          completo igual — el descuento lo pone Piki, no vos.
+        </p>
+      </Block>
+
+      <Block title="Pedidos con Mercado Pago">
+        <p>
+          El cliente ya pagó todo online, envío incluido.{" "}
+          <Strong>No le cobres nada en la puerta.</Strong>
+        </p>
+        <p className="mt-2">
+          Esa plata la cobramos nosotros, así que el envío te lo{" "}
+          <Strong>transferimos por separado</Strong>. Lo ves acumulado en{" "}
+          <Strong>Mis ganancias</Strong>, en el bloque &ldquo;Piki te
+          debe&rdquo;, junto con cada transferencia que ya te hicimos.
+        </p>
+        <p className="mt-2">
+          En la lista de pedidos disponibles cada uno te dice de qué tipo es
+          antes de que lo tomes, así sabés si vas a manejar efectivo o no.
+        </p>
+      </Block>
+
+      <Block title="Cuánto se paga el envío">
+        <p>
+          <Strong>{formatARS(3000)}</Strong> hasta 1 km, y{" "}
+          <Strong>{formatARS(500)}</Strong> más por cada kilómetro empezado.
+          Así, un viaje de 1,2 km paga {formatARS(3500)} y uno de 2,5 km paga{" "}
+          {formatARS(4000)}.
+        </p>
+        <p className="mt-2">
+          El monto de cada pedido lo ves antes de tomarlo, con la distancia al
+          lado.
+        </p>
+      </Block>
+
+      <Block title="El recorrido de un pedido">
+        <ol className="list-decimal pl-5 space-y-1.5">
+          <li>
+            Lo tomás del listado. Podés tomarlo mientras el comercio todavía
+            está cocinando, así vas llegando.
+          </li>
+          <li>
+            Marcá <Strong>&ldquo;Llegué al comercio&rdquo;</Strong>: les avisa
+            que estás en la puerta.
+          </li>
+          <li>
+            <Strong>&ldquo;Retiré el pedido&rdquo;</Strong> cuando te lo dan, y{" "}
+            <Strong>&ldquo;Salí&rdquo;</Strong> cuando arrancás. Cada paso le
+            avisa al cliente.
+          </li>
+          <li>
+            <Strong>&ldquo;Entregado&rdquo;</Strong> al final. Recién ahí se
+            cierra y se te acredita.
+          </li>
+        </ol>
+      </Block>
+
+      <Block title="Si no podés seguir">
+        <p>
+          Devolvé el pedido desde su pantalla. Vuelve al listado para que lo
+          tome otro, y le avisamos al comercio y al cliente. Es preferible eso
+          mil veces antes que un pedido que se queda en la calle.
+        </p>
+      </Block>
+
+      <Block title="Notificaciones">
+        <p>
+          Activá los avisos desde el botón de la pantalla principal. Si no, los
+          pedidos nuevos te aparecen sólo cuando abrís la app y se los lleva
+          otro.
+        </p>
+        <p className="mt-2">
+          Acordate de ponerte <Strong>en línea</Strong> cuando arrancás el
+          turno. Si la app queda cerrada mucho rato te pasamos a desconectado
+          solo.
+        </p>
+      </Block>
+
+      <Block title="Saldo del sistema anterior">
+        <p>
+          Antes la comisión de los pedidos en efectivo la depositaba el rider.
+          Eso cambió: ahora la paga el comercio. Si te quedó saldo de esa época
+          lo vas a ver en <Strong>Mis ganancias</Strong>, ya no crece, y lo
+          arreglamos por soporte.
+        </p>
+      </Block>
+    </div>
+  );
+}
+
+function Block({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+      <h2 className="text-body-md font-bold text-on-surface mb-2">{title}</h2>
+      <div className="text-body-sm text-on-surface-variant">{children}</div>
+    </section>
+  );
+}
+
+function Strong({ children }: { children: React.ReactNode }) {
+  return <strong className="text-on-surface font-bold">{children}</strong>;
+}

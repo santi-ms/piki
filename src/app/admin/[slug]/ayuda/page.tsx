@@ -1,0 +1,223 @@
+import { notFound } from "next/navigation";
+import { getMyBusinessBySlug } from "@/lib/owner-queries";
+import { formatARS, formatDateAR } from "@/lib/utils";
+
+/**
+ * Cómo funciona Piki, para el comercio.
+ *
+ * El modelo de plata cambió (la comisión pasó del rider al comercio, el envío
+ * pasó a ser de Piki) y hasta acá cada regla se explicaba sólo en el lugar
+ * donde aparecía: un renglón en el detalle del pedido, otro en la tarjeta de
+ * saldo. Nadie tenía dónde leer el conjunto. Esta página es ese lugar.
+ *
+ * Los números salen de la base, no del texto: la comisión es la que tiene
+ * ESTE comercio, no un promedio que puede quedar desactualizado el día que a
+ * alguien se le extienda la bonificación.
+ */
+export default async function BusinessHelpPage(props: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await props.params;
+  const business = await getMyBusinessBySlug(slug);
+  if (!business) notFound();
+
+  const bonusUntil = business.commission_rate_bonus_until
+    ? new Date(business.commission_rate_bonus_until)
+    : null;
+  const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
+  const rate = bonusActive
+    ? Number(business.commission_rate_bonus ?? 8)
+    : Number(business.commission_rate ?? 15);
+  const standardRate = Number(business.commission_rate ?? 15);
+
+  // Ejemplo con números redondos: es mucho más fácil seguir una cuenta que
+  // una fórmula, y así el comercio puede comparar contra su propio pedido.
+  const ej = { subtotal: 10000, envio: 3000 };
+  const ejComision = Math.round((ej.subtotal * rate) / 100);
+  const ejCargo = Math.round(ej.subtotal * 0.08);
+  const ejPayout = ej.subtotal - ejComision;
+
+  return (
+    <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto pb-24 md:pb-6">
+      <div className="mb-6">
+        <h1 className="text-headline-lg font-bold">Cómo funciona Piki</h1>
+        <p className="text-body-sm text-on-surface-variant">
+          Todo lo que necesitás saber para operar tu local
+        </p>
+      </div>
+
+      <Block title="Lo que te cobra Piki">
+        <p>
+          Una comisión de <Strong>{rate}%</Strong> sobre el subtotal de cada
+          pedido — sólo sobre la mercadería, no sobre el envío.
+        </p>
+        {bonusActive && bonusUntil ? (
+          <p className="mt-2">
+            Estás con la comisión bonificada de lanzamiento hasta el{" "}
+            <Strong>{formatDateAR(bonusUntil.toISOString())}</Strong>. Después
+            pasa a {standardRate}%.
+          </p>
+        ) : null}
+        <p className="mt-2">
+          Aparte, al cliente se le cobra un <Strong>cargo de servicio</Strong>{" "}
+          del 8% por usar la plataforma. Ese cargo es de Piki y lo paga el
+          cliente: no sale de lo tuyo.
+        </p>
+      </Block>
+
+      <Block title="Cómo cobrás cada pedido">
+        <p className="font-semibold text-on-surface">Con Mercado Pago</p>
+        <p>
+          El cliente paga todo online. La plata se divide sola: a vos te llega
+          el subtotal menos la comisión, directo a tu cuenta de Mercado Pago.
+          No queda nada pendiente.
+        </p>
+        <Example>
+          <Line label="Subtotal" value={formatARS(ej.subtotal)} />
+          <Line
+            label={`Comisión Piki (${rate}%)`}
+            value={`− ${formatARS(ejComision)}`}
+          />
+          <Line label="Te llega" value={formatARS(ejPayout)} strong />
+        </Example>
+
+        <p className="font-semibold text-on-surface mt-4">En efectivo</p>
+        <p>
+          El repartidor cobra el total en la puerta, se queda con el envío y te
+          deja el resto cuando pasa por el local. Como en ese resto viene
+          incluida la comisión y el cargo de servicio —que son de Piki— eso te
+          queda como saldo pendiente. No tenés que transferir nada: se
+          descuenta solo del próximo pedido que entre por Mercado Pago.
+        </p>
+        <Example>
+          <Line
+            label="El repartidor te deja"
+            value={formatARS(ej.subtotal + ejCargo)}
+          />
+          <Line label="Tuyo" value={formatARS(ejPayout)} strong />
+          <Line
+            label="De Piki (comisión + cargo)"
+            value={formatARS(ejComision + ejCargo)}
+          />
+        </Example>
+      </Block>
+
+      <Block title="Tu saldo con Piki">
+        <p>
+          Lo ves en <Strong>Ingresos</Strong>. Si dice &ldquo;pendiente de
+          descontar&rdquo; es lo que juntaste de pedidos en efectivo, y baja
+          solo con cada pedido de Mercado Pago.
+        </p>
+        <p className="mt-2">
+          Si pasa de <Strong>{formatARS(25000)}</Strong> dejás de recibir
+          pedidos en efectivo hasta que baje. Los de Mercado Pago siguen
+          normal, y con cada uno el saldo baja hasta destrabarse solo.
+        </p>
+        <p className="mt-2">
+          También puede dar a favor tuyo: pasa cuando entregaste con tu propio
+          repartidor y adelantaste ese pago, o cuando un cupón superó lo que
+          nos correspondía. Ese crédito se consume contra lo que debas después.
+        </p>
+      </Block>
+
+      <Block title="El envío">
+        <p>
+          Arranca en <Strong>{formatARS(3000)}</Strong> hasta 1 km y suma{" "}
+          <Strong>{formatARS(500)}</Strong> por cada kilómetro empezado. Lo
+          cobra Piki y se le paga a quien entrega, así que no entra ni en tu
+          comisión ni en tu liquidación.
+        </p>
+      </Block>
+
+      <Block title="Mandar tu propio repartidor">
+        <p>
+          Si no aparece ningún rider de Piki, en el pedido tenés el botón{" "}
+          <Strong>&ldquo;Mando mi repartidor&rdquo;</Strong>. Apenas lo usás,
+          el pedido sale del pool y ningún rider nuestro lo va a tomar.
+        </p>
+        <p className="mt-2">
+          Te pedimos cuánto te cobra tu repartidor porque{" "}
+          <Strong>eso es lo que te reintegramos</Strong>. Si al final te cobró
+          otra cosa, lo podés corregir desde el mismo pedido, incluso después de
+          entregarlo. Si lo dejás vacío contamos $0 y el envío que cobraste te
+          queda como deuda.
+        </p>
+      </Block>
+
+      <Block title="Tiempos y cancelaciones">
+        <p>
+          Tenés <Strong>15 minutos</Strong> para aceptar un pedido nuevo.
+          Pasado ese tiempo se cancela solo y, si el cliente había pagado por
+          Mercado Pago, le devolvemos la plata automáticamente. Te avisamos
+          cuando pasa.
+        </p>
+        <p className="mt-2">
+          Si ya lo aceptaste y vas a tardar más de lo previsto, usá{" "}
+          <Strong>&ldquo;Vas a tardar más&rdquo;</Strong> en el pedido: le
+          avisamos al cliente en vez de dejarlo esperando.
+        </p>
+        <p className="mt-2">
+          Si rechazás un pedido, escribí el motivo. El cliente lo ve, y es la
+          diferencia entre entender qué pasó y pensar que la app falló.
+        </p>
+      </Block>
+
+      <Block title="¿Algo no cierra?">
+        <p>
+          Escribinos por soporte desde tu perfil y lo miramos. Si es un número
+          que no te cuadra, mandanos el número de pedido.
+        </p>
+      </Block>
+    </div>
+  );
+}
+
+function Block({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4">
+      <h2 className="text-body-md font-bold text-on-surface mb-2">{title}</h2>
+      <div className="text-body-sm text-on-surface-variant">{children}</div>
+    </section>
+  );
+}
+
+function Strong({ children }: { children: React.ReactNode }) {
+  return <strong className="text-on-surface font-bold">{children}</strong>;
+}
+
+function Example({ children }: { children: React.ReactNode }) {
+  return (
+    <dl className="mt-3 bg-surface-container-low rounded-xl px-4 py-3 space-y-1">
+      {children}
+    </dl>
+  );
+}
+
+function Line({
+  label,
+  value,
+  strong,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex justify-between gap-4 text-body-sm">
+      <dt className={strong ? "font-bold text-on-surface" : ""}>{label}</dt>
+      <dd
+        className={`tabular-nums shrink-0 ${
+          strong ? "font-bold text-primary" : ""
+        }`}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
