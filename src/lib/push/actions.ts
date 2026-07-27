@@ -57,8 +57,17 @@ export async function unsubscribePushAction(endpoint: string) {
 }
 
 // Register (or refresh) an FCM token for the calling user.
-// Called by the Capacitor app right after PushNotifications.register() resolves.
-export async function registerFcmTokenAction(token: string) {
+// La llama la app nativa apenas Firebase le entrega el token.
+//
+// La plataforma llega como parámetro y ya no se escribe "android" fijo: con el
+// valor hardcodeado, un iPhone quedaba registrado como Android y no había
+// forma de darse cuenta mirando la tabla de que en iOS no se registraba
+// ninguno. Justo el dato que hacía falta para notar que las notificaciones de
+// iPhone nunca habían funcionado.
+export async function registerFcmTokenAction(
+  token: string,
+  platform: "android" | "ios" = "android",
+) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -71,7 +80,7 @@ export async function registerFcmTokenAction(token: string) {
     {
       user_id: user.id,
       token,
-      platform: "android",
+      platform,
       last_used_at: new Date().toISOString(),
     },
     { onConflict: "token" },
