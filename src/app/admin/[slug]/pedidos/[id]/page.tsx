@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { optionsLabel } from "@/lib/order-options";
 import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { OwnerActions } from "../../../_components/owner-actions";
+import { ExternalCostEditor } from "../../../_components/external-cost-editor";
 import { PendingOrderBanner } from "../../../_components/pending-order-banner";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { OrderChat } from "@/components/order-chat";
@@ -95,6 +96,22 @@ export default async function AdminOrderDetail(props: {
         }
         externalName={order.external_delivery_name ?? null}
       />
+
+      {order.external_delivery &&
+      order.external_delivery_by === "business" &&
+      order.status !== "cancelled" &&
+      order.status !== "rejected_by_business" ? (
+        <ExternalCostEditor
+          slug={slug}
+          orderId={order.id}
+          cost={
+            order.external_delivery_cost != null
+              ? Number(order.external_delivery_cost)
+              : null
+          }
+          riderName={order.external_delivery_name ?? null}
+        />
+      ) : null}
 
       {order.is_scheduled && order.scheduled_for ? (
         <section className="bg-tertiary-container/40 border border-outline-variant/40 rounded-2xl p-4 mb-4">

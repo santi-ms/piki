@@ -32,6 +32,7 @@ import {
 } from "./_client";
 import { OrderClosedNotice } from "./_closed-notice";
 import { OrderHistory } from "./_history";
+import { PaymentNotice } from "./_payment-notice";
 
 export default async function OrderDetailPage(props: {
   params: Promise<{ id: string }>;
@@ -172,6 +173,17 @@ export default async function OrderDetailPage(props: {
         />
       ) : null}
 
+      <PaymentNotice
+        status={order.status as string}
+        paymentMethod={order.payment_method}
+        paymentStatus={order.payment_status}
+        subtotal={Number(order.subtotal)}
+        total={Number(order.total)}
+        cashChangeFor={
+          order.cash_change_for != null ? Number(order.cash_change_for) : null
+        }
+      />
+
       <RiderCard
         order={{ ...order, business_name: business?.name ?? null }}
         chatHref={
@@ -225,10 +237,6 @@ export default async function OrderDetailPage(props: {
           />
         </div>
       ) : null}
-
-      {/* En Mercado Pago el envío ya viene dentro del pago online, así que
-          no hay nada que avisar. En efectivo se paga todo junto en la puerta,
-          y de eso ya avisa el checkout. */}
 
       <OrderHistory
         createdAt={order.created_at}

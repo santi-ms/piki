@@ -181,6 +181,29 @@ export async function assignExternalRiderAction(
   return { ok: true };
 }
 
+// El comercio suele enterarse del número real recién cuando el repartidor
+// vuelve a cobrarle, así que el costo tiene que poder corregirse después de
+// despachar — incluso con el pedido ya entregado. Es lo que decide cuánto le
+// reintegramos, no un dato decorativo.
+export async function updateExternalRiderCostAction(
+  slug: string,
+  orderId: string,
+  cost: number,
+): Promise<Result> {
+  if (!Number.isFinite(cost) || cost < 0) {
+    return { error: "Poné un monto válido." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("business_update_external_rider_cost", {
+    p_order_id: orderId,
+    p_cost: cost,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
+  revalidatePath(`/admin/${slug}/ingresos`);
+  return { ok: true };
+}
+
 export async function clearExternalRiderAction(
   slug: string,
   orderId: string,
