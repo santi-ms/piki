@@ -185,6 +185,7 @@ export type Database = {
         Row: {
           accepts_cash: boolean
           accepts_scheduled: boolean
+          admin_paused: boolean
           avg_prep_time_minutes: number | null
           category_id: string
           city: string
@@ -227,6 +228,7 @@ export type Database = {
         Insert: {
           accepts_cash?: boolean
           accepts_scheduled?: boolean
+          admin_paused?: boolean
           avg_prep_time_minutes?: number | null
           category_id: string
           city?: string
@@ -269,6 +271,7 @@ export type Database = {
         Update: {
           accepts_cash?: boolean
           accepts_scheduled?: boolean
+          admin_paused?: boolean
           avg_prep_time_minutes?: number | null
           category_id?: string
           city?: string
@@ -1923,6 +1926,7 @@ export type Database = {
         Returns: {
           accepts_cash: boolean
           accepts_scheduled: boolean
+          admin_paused: boolean
           avg_prep_time_minutes: number | null
           category_id: string
           city: string
@@ -2053,6 +2057,7 @@ export type Database = {
         Returns: {
           accepts_cash: boolean
           accepts_scheduled: boolean
+          admin_paused: boolean
           avg_prep_time_minutes: number | null
           category_id: string
           city: string
@@ -2221,6 +2226,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2288,6 +2294,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2350,6 +2357,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2412,6 +2420,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2478,6 +2487,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2540,6 +2550,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2602,6 +2613,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2668,6 +2680,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2730,6 +2743,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2792,6 +2806,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -2893,6 +2908,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -3151,6 +3167,7 @@ export type Database = {
             Returns: {
               accepts_cash: boolean
               accepts_scheduled: boolean
+              admin_paused: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -3214,6 +3231,7 @@ export type Database = {
             Returns: {
               accepts_cash: boolean
               accepts_scheduled: boolean
+              admin_paused: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -3278,6 +3296,7 @@ export type Database = {
             Returns: {
               accepts_cash: boolean
               accepts_scheduled: boolean
+              admin_paused: boolean
               avg_prep_time_minutes: number | null
               category_id: string
               city: string
@@ -3450,6 +3469,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -3512,6 +3532,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -3575,6 +3596,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -3637,6 +3659,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -3699,6 +3722,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -3761,6 +3785,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -4393,6 +4418,7 @@ export type Database = {
         Args: { geom: unknown; move: number; wrap: number }
         Returns: unknown
       }
+      trigger_stale_orders_sweep: { Args: never; Returns: number }
       unlockrows: { Args: { "": string }; Returns: number }
       update_business_location: {
         Args: { p_business_id: string; p_lat: number; p_lng: number }

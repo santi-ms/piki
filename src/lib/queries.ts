@@ -139,7 +139,7 @@ export async function getBusinesses(opts: {
       `
       id, slug, name, description, cover_url, logo_url,
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
-      is_open_now, status, mp_user_id, settles_via_platform, accepts_cash, sort_order,
+      is_open_now, status, mp_user_id, settles_via_platform, admin_paused, accepts_cash, sort_order,
       category:categories ( slug, name ),
       products ( count )
     `,
@@ -183,7 +183,7 @@ export async function getBusinessBySlug(slug: string) {
       id, slug, name, description, cover_url, logo_url, phone,
       street, number, city, neighborhood,
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
-      is_open_now, status, return_policy, mp_user_id, settles_via_platform,
+      is_open_now, status, return_policy, mp_user_id, settles_via_platform, admin_paused,
       category:categories ( slug, name )
     `,
     )

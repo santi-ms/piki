@@ -134,19 +134,25 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
                 label="Cómo funciona"
               />
             </ul>
-            <div className="border-t border-outline-variant/40 py-3 mt-3">
-              <LogoutForm>
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface w-full transition-colors"
-                >
-                  <LogOut className="size-4" />
-                  Cerrar sesión
-                </button>
-              </LogoutForm>
-            </div>
           </div>
         )}
+
+        {/* Cerrar sesión va fuera del bloque de arriba a propósito: ese sólo
+            existe cuando ya estás dentro de un comercio, así que mientras el
+            comercio se está dando de alta (/admin/nuevo) o espera aprobación
+            no había forma de salir de la sesión en desktop. mt-auto lo deja
+            abajo de todo también cuando no hay menú arriba. */}
+        <div className="hidden md:block px-3 py-3 mt-auto border-t border-outline-variant/40">
+          <LogoutForm>
+            <button
+              type="submit"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface w-full transition-colors"
+            >
+              <LogOut className="size-4" />
+              Cerrar sesión
+            </button>
+          </LogoutForm>
+        </div>
       </nav>
 
       {/* ── Mobile bottom tab bar (only when inside a specific business) ── */}
