@@ -60,5 +60,12 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Necesario para que iOS despierte la app cuando llega una notificación
+	     con datos (las nuestras traen la URL del pedido para abrirlo al
+	     tocarla). Sin esto sólo se muestra el cartel y el dato se pierde. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

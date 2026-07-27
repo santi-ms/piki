@@ -6,5 +6,12 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- Sin este permiso Apple rechaza el registro para notificaciones y la
+	     app nunca recibe un token. Faltaba desde que se creó el proyecto de
+	     iOS, así que las notificaciones en iPhone nunca funcionaron.
+	     "development" sirve para los dos entornos: al firmar para App Store,
+	     Apple lo trata como "production" en el build distribuido. -->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>
