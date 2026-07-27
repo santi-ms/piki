@@ -11,6 +11,7 @@ import {
   User,
   Wallet,
   LogOut,
+  BookOpen,
 } from "@/components/icons";
 import { LogoutForm } from "@/components/logout-form";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,17 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
           <span className="hidden md:block text-label-md text-on-surface-variant">
             Panel del comercio
           </span>
+          {/* En mobile la barra de abajo ya tiene sus cinco tabs, así que
+              "Cómo funciona" entra acá arriba en vez de apretar una sexta. */}
+          {current && (
+            <Link
+              href={`/admin/${current.slug}/ayuda`}
+              aria-label="Cómo funciona Piki"
+              className="md:hidden shrink-0 flex items-center justify-center size-9 rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
+            >
+              <BookOpen className="size-4" />
+            </Link>
+          )}
           {/* Logout — solo visible en mobile en la barra superior */}
           <LogoutForm className="md:hidden shrink-0">
             <button
@@ -114,6 +126,12 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
                 active={pathname.startsWith(`/admin/${current.slug}/configuracion`)}
                 icon={<User className="size-4" />}
                 label="Comercio"
+              />
+              <NavItem
+                href={`/admin/${current.slug}/ayuda`}
+                active={pathname.startsWith(`/admin/${current.slug}/ayuda`)}
+                icon={<BookOpen className="size-4" />}
+                label="Cómo funciona"
               />
             </ul>
             <div className="border-t border-outline-variant/40 py-3 mt-3">

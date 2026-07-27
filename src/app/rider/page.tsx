@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bike, Clock, MapPin, Wallet, X, Ban } from "@/components/icons";
+import { Bike, BookOpen, Clock, MapPin, Wallet, X, Ban } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
 import {
   getMyRider,
@@ -108,6 +108,13 @@ export default async function RiderHome() {
         >
           <Wallet className="size-4" />
           Mis ganancias
+        </Link>
+        <Link
+          href="/rider/ayuda"
+          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-3 py-1.5 rounded-full"
+        >
+          <BookOpen className="size-4" />
+          Cómo funciona
         </Link>
       </div>
       <div className="flex items-center justify-between gap-4 mb-6">
