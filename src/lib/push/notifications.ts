@@ -286,6 +286,80 @@ export async function notifyBusinessOwnerCancelled(orderId: string) {
   }
 }
 
+// El pedido se canceló solo, sin que el comercio ni el cliente toquen nada.
+// Es el único caso donde el cliente puede quedarse esperando comida que ya
+// nadie está haciendo, así que el aviso es obligatorio — y si había pagado,
+// lo primero que quiere saber es dónde está su plata. Se llama DESPUÉS de
+// intentar el reembolso, para poder decirle cuál de los dos escenarios le
+// tocó en vez de prometerle una devolución que quizás falló.
+export async function notifyCustomerAutoCancelled(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select(
+        "customer_id, order_number, payment_method, payment_status, refund_failed_at, business:businesses(name)",
+      )
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    const businessName = biz?.name ?? "El comercio";
+
+    const hadMoney = data.payment_method === "mercadopago";
+    let tail = "No se te cobró nada.";
+    if (hadMoney && data.payment_status === "refunded") {
+      tail =
+        "Ya pedimos la devolución: la plata vuelve a tu cuenta en 24 a 72 hs.";
+    } else if (hadMoney && data.refund_failed_at) {
+      tail = "Estamos gestionando tu devolución — te escribimos hoy mismo.";
+    }
+
+    await sendPushToUser(data.customer_id, {
+      title: `Pedido #${data.order_number} cancelado`,
+      body: `${businessName} no lo confirmó a tiempo. ${tail}`,
+      url: `/pedidos/${orderId}`,
+      tag: `order:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyCustomerAutoCancelled failed", err);
+  }
+}
+
+// El comercio perdió una venta por no contestar. Se lo decimos con el motivo
+// explícito: sin esto el pedido simplemente desaparece de su pantalla y
+// asumen que fue un error de la app.
+export async function notifyBusinessOrderExpired(orderId: string) {
+  try {
+    const admin = getAdminClient();
+    const { data, error } = await admin
+      .from("orders")
+      .select(
+        "order_number, payment_method, payment_status, business:businesses(slug, owner_id)",
+      )
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return;
+    const biz = Array.isArray(data.business) ? data.business[0] : data.business;
+    if (!biz?.owner_id || !biz?.slug) return;
+
+    const refunded =
+      data.payment_method === "mercadopago" &&
+      (data.payment_status === "refunded" || data.payment_status === "paid");
+
+    await sendPushToUser(biz.owner_id, {
+      title: `Perdiste el pedido #${data.order_number}`,
+      body: refunded
+        ? "Se canceló solo porque no lo confirmaste a tiempo y le devolvimos la plata al cliente."
+        : "Se canceló solo porque no lo confirmaste a tiempo.",
+      url: `/admin/${biz.slug}/pedidos/${orderId}`,
+      tag: `cancel:${orderId}`,
+    });
+  } catch (err) {
+    console.error("notifyBusinessOrderExpired failed", err);
+  }
+}
+
 // Notify the comercio when a rider claims their pending pickup, so they
 // know who's coming to retire the order.
 export async function notifyBusinessRiderClaimed(orderId: string) {

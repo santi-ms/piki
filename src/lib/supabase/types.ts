@@ -762,6 +762,7 @@ export type Database = {
           rider_id: string | null
           rider_payout_delivery_fee: number
           scheduled_for: string | null
+          stale_alerted_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -815,6 +816,7 @@ export type Database = {
           rider_id?: string | null
           rider_payout_delivery_fee?: number
           scheduled_for?: string | null
+          stale_alerted_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
@@ -868,6 +870,7 @@ export type Database = {
           rider_id?: string | null
           rider_payout_delivery_fee?: number
           scheduled_for?: string | null
+          stale_alerted_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           total?: number
@@ -938,6 +941,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      piki_cron_config: {
+        Row: {
+          key: string
+          value: string
+        }
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
       }
       platform_settings: {
         Row: {
