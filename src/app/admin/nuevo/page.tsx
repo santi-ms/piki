@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getCities } from "@/lib/queries";
 import { getActiveCitySlug } from "@/lib/city";
+import { MP_SERVICE_FEE_RATE } from "@/lib/utils";
 import { NewBusinessForm } from "./new-business-form";
 
 export default async function NewBusinessPage() {
@@ -88,8 +89,9 @@ export default async function NewBusinessPage() {
         <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm space-y-1">
           <p>
             <strong className="text-on-surface">Cargo de servicio:</strong>{" "}
-            Piki le suma un 4% al subtotal del cliente para cubrir las comisiones
-            de Mercado Pago. Ese costo lo absorbe el cliente, no vos.
+            Piki le suma un {Math.round(MP_SERVICE_FEE_RATE * 100)}% al subtotal
+            al cliente por usar la plataforma. Ese cargo lo paga el cliente: no
+            sale de lo tuyo.
           </p>
           <p>
             <strong className="text-on-surface">Necesitás una cuenta de Mercado Pago.</strong>{" "}
