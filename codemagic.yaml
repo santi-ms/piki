@@ -55,6 +55,15 @@ workflows:
         script: keychain add-certificates
       - name: Configurar firma automática en el proyecto Xcode
         script: xcode-project use-profiles
+      # OJO: esto sube el número de BUILD, no la versión de la app.
+      # MARKETING_VERSION (la que ve el usuario en la App Store: 1.0, 1.1…)
+      # se cambia a mano en project.pbxproj y hay que subirla en cada
+      # release. Si no, Apple rechaza la subida con dos errores que no
+      # explican bien la causa: 90062 ("must contain a higher version") y
+      # 90186 ("train version is closed for new build submissions"). Los dos
+      # dicen lo mismo: esa versión ya se publicó y está cerrada.
+      # No se automatiza a propósito — cuándo algo es 1.1 y cuándo es 2.0 es
+      # una decisión de producto, no del script de compilación.
       - name: Incrementar el número de build
         script: |
           # Apple exige que cada subida tenga un número de build mayor al
