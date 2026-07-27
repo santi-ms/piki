@@ -49,6 +49,78 @@ export default async function BusinessHelpPage(props: {
         </p>
       </div>
 
+      <Block title="Poner tu local en marcha">
+        <p>
+          En el inicio del panel tenés un checklist con lo que te falta. Son
+          cuatro cosas, y hasta que estén no podés vender:
+        </p>
+        <p className="mt-3">
+          <Strong>Conectar Mercado Pago.</Strong> Se hace desde{" "}
+          <Strong>Configuración</Strong>, con tu propia cuenta. Cuando entra un
+          pedido pago, la plata va directo a tu cuenta con la comisión ya
+          descontada: no pasa por nosotros. Si todavía no tenés cuenta propia,
+          cobramos nosotros por vos y te liquidamos aparte hasta que la
+          conectes.
+        </p>
+        <p className="mt-2">
+          <Strong>Cargar tu menú.</Strong> Necesitás por lo menos un producto.
+          Hasta que cargues alguno figurás como{" "}
+          <Strong>&ldquo;Próximamente&rdquo;</Strong> y no te entran pedidos.
+          Lo hacés desde <Strong>Menú</Strong>: foto, precio y las opciones de
+          cada producto.
+        </p>
+        <p className="mt-2">
+          <Strong>Configurar tus horarios.</Strong> Marcás qué días abrís y en
+          qué franja. Con eso la app te pone abierto o cerrado sola, sin que
+          tengas que acordarte de nada. Si no los cargás, podés aparecer
+          abierto con el local cerrado y recibir pedidos que no vas a poder
+          hacer.
+        </p>
+        <p className="mt-2">
+          <Strong>Subir una foto de portada.</Strong> Es lo primero que ve el
+          cliente cuando entra a tu local.
+        </p>
+      </Block>
+
+      <Block title="Ajustes del día a día">
+        <p>
+          El botón <Strong>Abierto / Cerrado</Strong> del inicio corta o
+          reanuda los pedidos en el momento, sin tocar tus horarios. Es para
+          cuando cerrás un rato, se te complicó la cocina o te quedaste sin
+          stock.
+        </p>
+        <p className="mt-2">
+          En <Strong>Configuración</Strong> tenés además:
+        </p>
+        <ul className="list-disc pl-5 space-y-1 mt-1">
+          <li>
+            <Strong>Tiempo de preparación</Strong> — es la demora que le
+            mostramos al cliente. Poné el número real: de ahí sale lo que
+            espera.
+          </li>
+          <li>
+            <Strong>Pedido mínimo</Strong> — por debajo de ese monto no te
+            pueden hacer un pedido.
+          </li>
+          <li>
+            <Strong>Radio máximo de entrega</Strong> — si lo dejás vacío
+            entregás en toda la zona de Piki.
+          </li>
+          <li>
+            <Strong>Efectivo sí o no</Strong> — Mercado Pago siempre está
+            activo; vos elegís si además aceptás efectivo.
+          </li>
+          <li>
+            <Strong>Pedidos programados</Strong> — si querés que te puedan
+            encargar para más tarde.
+          </li>
+          <li>
+            <Strong>Política de cambios y devoluciones</Strong> — la ve el
+            cliente en tu local.
+          </li>
+        </ul>
+      </Block>
+
       <Block title="Lo que te cobra Piki">
         <p>
           Una comisión de <Strong>{rate}%</Strong> sobre el subtotal de cada
