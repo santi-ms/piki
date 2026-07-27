@@ -5,18 +5,19 @@ import type { BusinessBalance } from "@/lib/owner-queries";
 /**
  * Saldo del comercio con Piki.
  *
- * En efectivo el comercio cobra el pedido entero en la puerta —incluida la
- * comisión de Piki— así que queda debiéndola. No hay que ir a pagarla: se
- * descuenta sola del próximo pedido con Mercado Pago. Esta tarjeta existe para
- * que el comercio entienda de dónde sale ese descuento antes de verlo en su
- * cuenta de MP, no después.
+ * En efectivo el comercio cobra el pedido entero en la puerta —incluidos la
+ * comisión y el cargo de servicio, que son de Piki— así que queda debiéndolos.
+ * No hay que ir a pagarlos: se descuentan solos del próximo pedido con Mercado
+ * Pago, donde el split ya deja todo liquidado. Esta tarjeta existe para que el
+ * comercio entienda de dónde sale ese descuento antes de verlo en su cuenta de
+ * MP, no después.
  */
 export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
   const owing = balance.balance > 0;
-  // Saldo negativo = Piki le debe al comercio. Pasa cuando entregó con su
-  // propio repartidor un pedido con cupón: puso el descuento de su bolsillo y
-  // eso supera la comisión de ese pedido. Ese crédito se consume solo contra
-  // las comisiones de los próximos pedidos en efectivo.
+  // Saldo negativo = Piki le debe al comercio. Pasa al entregar con su propio
+  // repartidor: adelantó ese pago de su bolsillo. También cuando un cupón
+  // supera lo que Piki cobraba en ese pedido. El crédito se consume solo
+  // contra lo que deba en los próximos pedidos en efectivo.
   const credit = balance.balance < 0;
 
   return (
@@ -33,7 +34,7 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
         <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1 flex items-center gap-2">
           <Wallet className="size-4" />
           {owing
-            ? "Comisión pendiente de descontar"
+            ? "Pendiente de descontar"
             : credit
               ? "Piki te debe"
               : "Estás al día con Piki"}
@@ -44,9 +45,9 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
 
         {credit && (
           <p className="text-body-sm opacity-90 mt-2">
-            Pusiste descuentos de cupón de tu bolsillo al entregar con tu
-            repartidor. Este crédito se descuenta solo de las comisiones de tus
-            próximos pedidos en efectivo.
+            Es lo que adelantaste de tu bolsillo: el pago a tu repartidor, o un
+            cupón que superó lo que nos correspondía. Este crédito se descuenta
+            solo de lo que debas en tus próximos pedidos en efectivo.
           </p>
         )}
 
@@ -54,13 +55,15 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
           {credit ? null : owing ? (
             balance.settlesViaPlatform ? (
               <>
-                Es la comisión de tus pedidos en efectivo, que cobraste entera
-                en la puerta. La descontamos de tu próxima liquidación.
+                Es la comisión y el cargo de servicio de tus pedidos en
+                efectivo, que cobraste enteros en la puerta. Los descontamos de
+                tu próxima liquidación.
               </>
             ) : (
               <>
-                Es la comisión de tus pedidos en efectivo, que cobraste entera
-                en la puerta. No tenés que transferir nada:{" "}
+                Es la comisión y el cargo de servicio de tus pedidos en
+                efectivo, que cobraste enteros en la puerta. No tenés que
+                transferir nada:{" "}
                 <span className="font-semibold">
                   se descuenta sola de tu próximo pedido con Mercado Pago
                 </span>
@@ -69,18 +72,19 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
             )
           ) : (
             <>
-              Cuando entregues pedidos en efectivo vas a ver acá la comisión
-              pendiente. Se descuenta sola del siguiente pedido con Mercado
-              Pago.
+              En los pedidos con Mercado Pago no queda nada pendiente: el
+              descuento ya viene hecho. En los de efectivo cobrás todo en la
+              puerta y acá vas a ver lo que queda para Piki, que se descuenta
+              solo del siguiente pedido con MP.
             </>
           )}
         </p>
 
         {owing && (
           <dl className="mt-4 pt-3 border-t border-current/20 grid grid-cols-3 gap-3 text-center">
-            <Cell label="Acumulada" value={formatARS(balance.commissionOwed)} />
-            <Cell label="Ya descontada" value={formatARS(balance.recoveredViaMp)} />
-            <Cell label="Depositada" value={formatARS(balance.deposited)} />
+            <Cell label="Acumulado" value={formatARS(balance.commissionOwed)} />
+            <Cell label="Ya descontado" value={formatARS(balance.recoveredViaMp)} />
+            <Cell label="Depositado" value={formatARS(balance.deposited)} />
           </dl>
         )}
 

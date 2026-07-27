@@ -227,32 +227,51 @@ export default async function AdminOrderDetail(props: {
         {order.payment_method === "cash" && (
           <div className="mt-3 bg-tertiary-container/30 rounded-xl px-4 py-3 flex items-start gap-2">
             <Wallet className="size-4 text-tertiary shrink-0 mt-0.5" />
+            {/* Este número tiene que ser EXACTAMENTE el mismo que ve el
+                repartidor en su pantalla al entregar la plata (/rider/[id]).
+                Si difieren, la discusión pasa en el mostrador. */}
             <div className="text-body-sm text-on-surface">
               {order.external_delivery ? (
                 <p>
                   Tu repartidor cobra{" "}
                   <strong>{formatARS(Number(order.total))}</strong> en efectivo
-                  al cliente y te queda todo: el pedido, el envío y el cargo de
-                  servicio.
+                  al cliente. Pagale lo que te cobre por la entrega
+                  {order.external_delivery_cost != null
+                    ? ` (${formatARS(Number(order.external_delivery_cost))})`
+                    : ""}{" "}
+                  y quedate con el resto.
                 </p>
               ) : (
                 <p>
-                  El repartidor cobra en efectivo al cliente y te trae{" "}
+                  El repartidor cobra{" "}
+                  <strong>{formatARS(Number(order.total))}</strong> al cliente,
+                  se queda con su envío y te trae{" "}
                   <strong>
                     {formatARS(
-                      order.commission_debtor === "business"
-                        ? Number(order.subtotal)
-                        : Number(order.business_payout),
+                      Math.max(
+                        0,
+                        Number(order.total) -
+                          Number(order.rider_payout_delivery_fee ?? order.delivery_fee),
+                      ),
                     )}
                   </strong>{" "}
                   cuando pasa por el local.
                 </p>
               )}
               {order.commission_debtor === "business" && (
-                <p className="text-on-surface-variant mt-1">
-                  La comisión de Piki ({formatARS(Number(order.commission_amount ?? 0))})
-                  no se la des al repartidor: te la descontamos de tu próximo
-                  pedido con Mercado Pago.
+                <p className="text-on-surface-variant mt-2">
+                  De eso te quedan{" "}
+                  <strong className="text-on-surface">
+                    {formatARS(Number(order.business_payout))}
+                  </strong>
+                  . Los{" "}
+                  {formatARS(
+                    Number(order.commission_amount ?? 0) +
+                      Number(order.cash_service_fee ?? 0),
+                  )}{" "}
+                  restantes son de Piki (comisión + cargo de servicio): no se
+                  los des al repartidor, te los descontamos de tu próximo pedido
+                  con Mercado Pago.
                 </p>
               )}
             </div>
