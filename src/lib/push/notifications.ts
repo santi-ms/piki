@@ -144,7 +144,8 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
     const { data, error } = await admin
       .from("orders")
       .select(
-        `order_number, total, subtotal, delivery_fee, payment_method,
+        `order_number, total, subtotal, delivery_fee, cash_service_fee, discount,
+         payment_method,
          cash_change_for, customer_notes, customer_phone, delivery_address_snapshot,
          customer:profiles!orders_customer_id_fkey(full_name, phone),
          business:businesses(slug, owner_id, name, phone, street, number, neighborhood, city),
@@ -190,6 +191,11 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
             data.cash_change_for != null ? Number(data.cash_change_for) : null,
           subtotal: Number(data.subtotal),
           deliveryFee: Number(data.delivery_fee),
+          // En efectivo el cargo va dentro de total; en MP el cliente lo paga
+          // online y orders.total no lo incluye, así que ahí no se lista para
+          // que las líneas sigan sumando al total que se muestra.
+          serviceFee: Number(data.cash_service_fee ?? 0),
+          discount: Number(data.discount ?? 0),
           total: Number(data.total),
           customerNotes: data.customer_notes ?? null,
           customerName: customer?.full_name ?? "Cliente",
@@ -486,6 +492,8 @@ function buildNewOrderTelegram(o: {
   cashChangeFor: number | null;
   subtotal: number;
   deliveryFee: number;
+  serviceFee: number;
+  discount: number;
   total: number;
   customerNotes: string | null;
   customerName: string;
@@ -553,6 +561,8 @@ function buildNewOrderTelegram(o: {
     `🛒 <b>Pedido</b>\n${itemsList}\n` +
     (o.customerNotes ? `📝 ${escapeHtml(o.customerNotes)}\n` : "") +
     `\n💵 Subtotal ${formatARS(o.subtotal)} · Envío ${formatARS(o.deliveryFee)}\n` +
+    (o.serviceFee > 0 ? `➕ Cargo de servicio ${formatARS(o.serviceFee)}\n` : "") +
+    (o.discount > 0 ? `🎟️ Descuento −${formatARS(o.discount)}\n` : "") +
     `💰 <b>Total ${formatARS(o.total)}</b> · ${o.pago}${cambio}\n\n` +
     `👉 <a href="${o.orderUrl}">ver / gestionar pedido</a>`
   );
