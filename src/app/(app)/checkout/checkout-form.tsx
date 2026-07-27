@@ -163,10 +163,15 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
 
-  // Cargo de servicio (8% del subtotal), en ambos métodos. En MP cubre la
-  // comisión de Mercado Pago (va a Piki); en efectivo compensa al repartidor
-  // por volver a dejar la plata al comercio (va al rider). Mismo monto para
-  // el cliente en los dos casos.
+  // Cargo de servicio (8% del subtotal), en ambos métodos y a cargo del
+  // cliente. Va siempre a Piki. Quien entrega cobra el envío y nada más: en
+  // Mercado Pago se lo transfiere Piki, y en efectivo se lo descuenta del
+  // total que cobra en la puerta.
+  //
+  // No confundir con la comisión que Mercado Pago cobra por procesar el pago:
+  // esa se la descuentan al comercio (es el collector del split) y Piki no la
+  // paga ni la percibe. Verificado sobre pagos reales — a Piki le entra el
+  // marketplace_fee completo, sin deducciones.
   const serviceFee = mpServiceFee(subtotal);
 
   const [couponInput, setCouponInput] = useState("");
@@ -1060,10 +1065,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
             <p className="text-label-md text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2 flex items-start gap-1.5">
               <Wallet className="size-3.5 text-primary shrink-0 mt-0.5" />
               <span>
-                Pagás <strong>{formatARS(subtotal + serviceFee - (appliedCoupon?.discount ?? 0))}</strong> ahora por MP.
-                {!appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
-                  <> El envío se cobra aparte.</>
-                )}
+                Pagás <strong>todo ahora por Mercado Pago</strong>, envío
+                incluido. No tenés que darle plata a nadie en la puerta.
               </span>
             </p>
           )}
@@ -1130,16 +1133,29 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
         </div>
       )}
 
-      {/* Aviso split de pago (solo MP: en efectivo se paga todo junto al rider) */}
-      {paymentMethod === "mercadopago" && quote.status === "ok" && !appliedCoupon?.free_delivery && quote.delivery_fee > 0 && (
+      {/* En efectivo se paga todo junto en la puerta. En Mercado Pago el envío
+          ya viene dentro del pago online, así que no hay nada que avisar. */}
+      {paymentMethod === "cash" && quote.status === "ok" && (
         <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3 animate-fade-up">
           <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
           <div>
             <p className="text-body-sm font-semibold text-on-surface">
-              El envío se paga al rider cuando llega
+              Pagás todo en la puerta
             </p>
             <p className="text-body-sm text-on-surface-variant mt-0.5">
-              Tené <strong className="text-on-surface">{formatARS(quote.delivery_fee)}</strong> listos en efectivo o por transferencia.
+              Tené{" "}
+              <strong className="text-on-surface">
+                {formatARS(
+                  Math.max(
+                    0,
+                    subtotal +
+                      serviceFee +
+                      (appliedCoupon?.free_delivery ? 0 : quote.delivery_fee) -
+                      (appliedCoupon?.discount ?? 0),
+                  ),
+                )}
+              </strong>{" "}
+              listos cuando llegue tu pedido.
             </p>
           </div>
         </div>

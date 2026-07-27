@@ -14,13 +14,17 @@ export function formatARS(value: number): string {
   }).format(value);
 }
 
-// Cargo de servicio de pagos con Mercado Pago (cubre el costo real de MP,
-// va íntegro a Piki). orders.total NO lo incluye (es solo subtotal + envío
-// − descuento) — cualquier pantalla que muestre "Total" de un pedido pago
-// con MP tiene que sumarlo acá para reflejar lo que realmente se cobró.
-// Ajustado al costo real observado en la cuenta de Mercado Pago (~7.61%
-// de comisión + IVA), con un margen para no perder plata si algún pago
-// puntual (cuotas, tipo de tarjeta) cobra un poco más.
+// Cargo de servicio del 8%, a cargo del cliente y va íntegro a Piki.
+// orders.total NO lo incluye (es solo subtotal + envío − descuento) —
+// cualquier pantalla que muestre "Total" de un pedido pago con MP tiene que
+// sumarlo acá para reflejar lo que realmente se cobró.
+//
+// El 8% se eligió para cubrir el ~7.61% (comisión + IVA) que Mercado Pago
+// cobra por procesar el pago. OJO: ese costo NO lo paga Piki. En el split,
+// el collector es el comercio y MP le descuenta la comisión a él; a Piki le
+// entra el marketplace_fee completo, sin deducciones (verificado sobre pagos
+// reales de comercios con MP propio). Así que este 8% no compensa un costo
+// de Piki: es margen. Si alguna vez se revisa el precio, ese es el dato.
 export const MP_SERVICE_FEE_RATE = 0.08;
 
 export function mpServiceFee(subtotal: number): number {
@@ -75,8 +79,12 @@ export function distanceKm(
 }
 
 /**
- * Delivery fee calculator: base fee covers up to baseRadiusKm, then perKm.
- * Rounded up to the nearest $100.
+ * Tarifa de envío: la base cubre hasta baseRadiusKm y después suma perKm por
+ * cada km entero EMPEZADO, no proporcional — a 1,2 km ya se paga el tramo
+ * completo del segundo km.
+ *
+ * Espejo de calc_delivery_fee en la base, que es la que realmente cotiza los
+ * pedidos (create_order la llama). Si se cambia una, cambiar la otra.
  */
 export function calculateDeliveryFee(params: {
   distanceKm: number;
@@ -85,9 +93,7 @@ export function calculateDeliveryFee(params: {
   baseRadiusKm: number;
 }): number {
   const { distanceKm, baseFee, perKm, baseRadiusKm } = params;
-  if (distanceKm <= baseRadiusKm) {
-    return Math.ceil(baseFee / 100) * 100;
-  }
-  const extra = (distanceKm - baseRadiusKm) * perKm;
-  return Math.ceil((baseFee + extra) / 100) * 100;
+  if (distanceKm <= baseRadiusKm) return baseFee;
+  const extra = Math.ceil(distanceKm - baseRadiusKm) * perKm;
+  return Math.ceil((baseFee + extra) / 50) * 50;
 }

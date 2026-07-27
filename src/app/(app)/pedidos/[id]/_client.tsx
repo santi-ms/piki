@@ -263,6 +263,8 @@ export function TrackingHero({
   extraPrepMinutes,
   riderName,
   businessName,
+  externalDelivery = false,
+  showProgress = true,
 }: {
   status: string;
   createdAt: string;
@@ -272,6 +274,12 @@ export function TrackingHero({
   extraPrepMinutes: number;
   riderName: string | null;
   businessName: string | null;
+  // El comercio lo entrega con su propio repartidor: no hay rider de Piki que
+  // buscar, así que los titulares no pueden hablar de "buscar un rider".
+  externalDelivery?: boolean;
+  // El mapa de recorrido trae su propia lista de etapas, más detallada. Ahí
+  // apagamos esta barra para no mostrar dos veces el mismo progreso.
+  showProgress?: boolean;
 }) {
   // Inicializa en 0 (matchea SSR), refresca al hidratar.
   const [now, setNow] = useState(0);
@@ -319,7 +327,12 @@ export function TrackingHero({
   } else if (status === "ready_for_pickup" || status === "awaiting_rider") {
     // Mismo motivo: "awaiting_rider" no significa "sin rider todavía" una
     // vez que rider_claim_order corrió — significa "esperando que lo retire".
-    if (firstName) {
+    if (externalDelivery) {
+      headline = "Tu pedido está listo";
+      sub = businessName
+        ? `${businessName} lo entrega con su propio repartidor.`
+        : "El comercio lo entrega con su propio repartidor.";
+    } else if (firstName) {
       headline = `${firstName} está yendo a buscar tu pedido`;
       sub = "Ya te avisamos apenas lo retire del comercio.";
     } else {
@@ -334,7 +347,9 @@ export function TrackingHero({
   } else if (status === "in_transit") {
     headline = firstName
       ? `${firstName} va camino a tu casa`
-      : "Tu pedido va en camino";
+      : externalDelivery
+        ? "El repartidor va camino a tu casa"
+        : "Tu pedido va en camino";
     if (now) eta = `Llega en ~${formatMins(Math.max(1, deliveryMins / 2))}`;
   } else if (status === "delivered") {
     headline = "¡Pedido entregado!";
@@ -357,39 +372,41 @@ export function TrackingHero({
       ) : null}
 
       {/* Barra de progreso de 3 etapas */}
-      <div className="mt-5">
-        <div
-          className="h-2 rounded-full bg-surface-container-high overflow-hidden"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={fillPct}
-          aria-label={`Estado: ${STAGES[idx]}`}
-        >
+      {showProgress ? (
+        <div className="mt-5">
           <div
-            className={`h-full rounded-full bg-primary transition-[width] duration-700 ease-out ${
-              status === "delivered" ? "" : "animate-progress-pulse"
-            }`}
-            style={{ width: `${fillPct}%` }}
-          />
+            className="h-2 rounded-full bg-surface-container-high overflow-hidden"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={fillPct}
+            aria-label={`Estado: ${STAGES[idx]}`}
+          >
+            <div
+              className={`h-full rounded-full bg-primary transition-[width] duration-700 ease-out ${
+                status === "delivered" ? "" : "animate-progress-pulse"
+              }`}
+              style={{ width: `${fillPct}%` }}
+            />
+          </div>
+          <div className="mt-2 flex justify-between text-xs">
+            {STAGES.map((label, i) => (
+              <span
+                key={label}
+                className={
+                  i === idx
+                    ? "font-bold text-primary"
+                    : i < idx
+                      ? "text-on-surface font-medium"
+                      : "text-on-surface-variant"
+                }
+              >
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="mt-2 flex justify-between text-xs">
-          {STAGES.map((label, i) => (
-            <span
-              key={label}
-              className={
-                i === idx
-                  ? "font-bold text-primary"
-                  : i < idx
-                    ? "text-on-surface font-medium"
-                    : "text-on-surface-variant"
-              }
-            >
-              {label}
-            </span>
-          ))}
-        </div>
-      </div>
+      ) : null}
 
       {extraPrepMinutes > 0 && status !== "delivered" ? (
         <div className="mt-4 bg-tertiary-container/40 border border-tertiary/40 text-on-tertiary-container rounded-xl p-3 flex items-center gap-3">

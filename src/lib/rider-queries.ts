@@ -36,6 +36,10 @@ export async function getAvailablePickups(cityId?: string | null) {
     // while the food is being made (parallel flow).
     .in("status", ["preparing", "ready_for_pickup", "awaiting_rider"])
     .is("rider_id", null)
+    // Los pedidos que el comercio despachó con su propio repartidor salen del
+    // pool. La RLS de orders ya los oculta; esto lo hace explícito acá para que
+    // la query diga lo mismo que rider_claim_order.
+    .eq("external_delivery", false)
     .or(`is_scheduled.eq.false,scheduled_for.lte.${claimableFrom}`)
     .order("created_at", { ascending: true });
 
@@ -130,9 +134,10 @@ export async function getMyRiderEarnings(
   const byDayMap = new Map<string, { total: number; count: number }>();
 
   for (const o of rows) {
-    // La ganancia del rider por pedido = envío (payout real) + cargo de
-    // servicio en efectivo (0 en pedidos con MP).
-    const fee = Number(o.delivery_fee ?? 0) + Number(o.cash_service_fee ?? 0);
+    // Sólo el envío: el cargo de servicio pasó a ser de Piki en los dos
+    // métodos de pago (antes, en efectivo, compensaba al rider por el viaje
+    // de volver a dejar la plata al comercio).
+    const fee = Number(o.delivery_fee ?? 0);
     total += fee;
     if (!o.delivered_at) continue;
     const d = new Date(o.delivered_at);
@@ -161,7 +166,7 @@ export async function getMyRiderEarnings(
       id: o.id,
       order_number: o.order_number,
       delivered_at: o.delivered_at,
-      delivery_fee: Number(o.delivery_fee ?? 0) + Number(o.cash_service_fee ?? 0),
+      delivery_fee: Number(o.delivery_fee ?? 0),
       distance_km: o.distance_km !== null ? Number(o.distance_km) : null,
       business_name: biz?.name ?? null,
     };
@@ -215,6 +220,47 @@ export async function getMyRiderBalance(riderId: string) {
   };
 }
 
+// Lo que Piki le debe al rider: los envíos de sus pedidos con Mercado Pago,
+// que el cliente pagó online y cobró Piki, menos lo ya transferido. En
+// efectivo no entra nada — ahí el rider se descuenta el envío en el momento.
+export type RiderPayoutBalance = {
+  earned: number;
+  paid: number;
+  balance: number;
+  payouts: { id: string; amount: number; paid_at: string; reference: string | null }[];
+};
+
+export async function getMyRiderPayoutBalance(
+  riderId: string,
+): Promise<RiderPayoutBalance> {
+  const supabase = await createClient();
+  const [balanceRes, payoutsRes] = await Promise.all([
+    supabase
+      .from("rider_payout_balances")
+      .select("earned, paid, balance")
+      .eq("rider_id", riderId)
+      .maybeSingle(),
+    supabase
+      .from("rider_payouts")
+      .select("id, amount, paid_at, reference")
+      .eq("rider_id", riderId)
+      .order("paid_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  return {
+    earned: Number(balanceRes.data?.earned ?? 0),
+    paid: Number(balanceRes.data?.paid ?? 0),
+    balance: Number(balanceRes.data?.balance ?? 0),
+    payouts: (payoutsRes.data ?? []).map((p) => ({
+      id: p.id,
+      amount: Number(p.amount),
+      paid_at: p.paid_at,
+      reference: p.reference,
+    })),
+  };
+}
+
 export async function getRiderOrder(orderId: string) {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -227,7 +273,7 @@ export async function getRiderOrder(orderId: string) {
     .from("orders")
     .select(
       `id, order_number, status, total, delivery_fee, rider_payout_delivery_fee, cash_service_fee,
-       business_payout, discount, distance_km,
+       business_payout, subtotal, commission_debtor, discount, distance_km,
        payment_method, payment_status, customer_notes, customer_phone, cash_change_for,
        created_at, ready_at, picked_up_at, delivered_at,
        rider_arrived_at_business_at,

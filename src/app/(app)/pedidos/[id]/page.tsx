@@ -9,11 +9,17 @@ import {
   MessageCircle,
   Star,
 } from "@/components/icons";
-import { getMyOrder, getMyOrderRating } from "@/lib/queries";
+import { getBusinessCoords, getMyOrder, getMyOrderRating } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { optionsLabel } from "@/lib/order-options";
-import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
+import {
+  distanceKm as haversineKm,
+  formatARS,
+  formatDateTimeAR,
+  mpServiceFee,
+} from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
+import { OrderRouteMap } from "@/components/order-route-map";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import {
@@ -24,6 +30,7 @@ import {
   RepeatOrderButton,
   TrackingHero,
 } from "./_client";
+import { OrderClosedNotice } from "./_closed-notice";
 import { OrderHistory } from "./_history";
 
 export default async function OrderDetailPage(props: {
@@ -68,6 +75,31 @@ export default async function OrderDetailPage(props: {
     : riderRel?.user;
   const riderName = riderUser?.full_name ?? null;
 
+  // Mapa de recorrido: comercio → domicilio. Sólo se pide la ubicación del
+  // comercio si el pedido sigue vivo y la dirección tiene punto marcado.
+  const addrLat = typeof addr.lat === "number" ? addr.lat : null;
+  const addrLng = typeof addr.lng === "number" ? addr.lng : null;
+  const isClosed =
+    order.status === "cancelled" || order.status === "rejected_by_business";
+  const businessCoords =
+    !isClosed && business?.id && addrLat !== null && addrLng !== null
+      ? await getBusinessCoords(business.id)
+      : null;
+  // distance_km es la distancia con la que se cotizó el envío; si el pedido
+  // es viejo y no la tiene, la estimamos de los dos puntos del mapa.
+  const routeDistanceKm = order.distance_km
+    ? Number(order.distance_km)
+    : businessCoords && addrLat !== null && addrLng !== null
+      ? haversineKm(businessCoords, { lat: addrLat, lng: addrLng })
+      : null;
+  const showRouteMap =
+    businessCoords !== null && addrLat !== null && addrLng !== null;
+  // Al lado de un mapa la calle dice más que el apodo de la dirección
+  // ("Casa"), pero si el pedido viejo no tiene calle guardada usamos el apodo.
+  const addrStreet = [addr.street, addr.number].filter(Boolean).join(" ").trim();
+  const routeAddressLabel =
+    addrStreet || (typeof addr.label === "string" ? addr.label : null);
+
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
       <div className="flex items-center gap-3 mb-4 animate-fade-up">
@@ -100,6 +132,15 @@ export default async function OrderDetailPage(props: {
       />
       <MpPaymentBanner pago={pago} />
 
+      <OrderClosedNotice
+        status={order.status as string}
+        reason={order.rejection_reason}
+        paymentMethod={order.payment_method}
+        paymentStatus={order.payment_status}
+        businessName={business?.name ?? null}
+        businessSlug={business?.slug ?? null}
+      />
+
       <TrackingHero
         status={order.status as string}
         createdAt={order.created_at}
@@ -109,10 +150,30 @@ export default async function OrderDetailPage(props: {
         extraPrepMinutes={order.extra_prep_minutes ?? 0}
         riderName={riderName}
         businessName={business?.name ?? null}
+        externalDelivery={Boolean(order.external_delivery)}
+        showProgress={!showRouteMap}
       />
 
+      {showRouteMap && businessCoords ? (
+        <OrderRouteMap
+          business={{
+            name: business?.name ?? null,
+            lat: businessCoords.lat,
+            lng: businessCoords.lng,
+          }}
+          address={{
+            label: routeAddressLabel,
+            lat: addrLat,
+            lng: addrLng,
+          }}
+          distanceKm={routeDistanceKm}
+          status={order.status as string}
+          externalDelivery={Boolean(order.external_delivery)}
+        />
+      ) : null}
+
       <RiderCard
-        order={order}
+        order={{ ...order, business_name: business?.name ?? null }}
         chatHref={
           me && order.status !== "cancelled" ? "#order-chat" : undefined
         }
@@ -165,28 +226,9 @@ export default async function OrderDetailPage(props: {
         </div>
       ) : null}
 
-      {/* Aviso de envío al rider (solo pedidos MP no entregados/cancelados) */}
-      {order.payment_method === "mercadopago" &&
-        order.status !== "delivered" &&
-        order.status !== "cancelled" &&
-        Number(order.delivery_fee ?? 0) > 0 && (
-          <section className="bg-tertiary-container/20 border border-tertiary/30 rounded-2xl p-4 mb-4 flex items-start gap-3">
-            <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
-            <div>
-              <p className="text-body-md font-semibold text-on-surface">
-                Pagá el envío al rider
-              </p>
-              <p className="text-body-sm text-on-surface-variant mt-0.5">
-                El costo de envío es{" "}
-                <span className="font-semibold text-on-surface">
-                  {formatARS(Number(order.delivery_fee))}
-                </span>
-                . Podés pagarlo por transferencia o efectivo cuando el rider
-                llegue con tu pedido.
-              </p>
-            </div>
-          </section>
-        )}
+      {/* En Mercado Pago el envío ya viene dentro del pago online, así que
+          no hay nada que avisar. En efectivo se paga todo junto en la puerta,
+          y de eso ya avisa el checkout. */}
 
       <OrderHistory
         createdAt={order.created_at}
@@ -197,6 +239,7 @@ export default async function OrderDetailPage(props: {
         cancelledAt={order.cancelled_at}
         riderArrivedAt={order.rider_arrived_at_business_at}
         status={order.status as string}
+        externalDelivery={Boolean(order.external_delivery)}
       />
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up" style={{ animationDelay: "160ms" }}>
@@ -331,6 +374,9 @@ export default async function OrderDetailPage(props: {
 
 type OrderWithRider = {
   status: string;
+  external_delivery?: boolean | null;
+  external_delivery_name?: string | null;
+  business_name?: string | null;
   rider?: {
     vehicle_type?: string | null;
     vehicle_plate?: string | null;
@@ -364,6 +410,33 @@ function RiderCard({
   chatHref?: string;
 }) {
   const rider = Array.isArray(order.rider) ? order.rider[0] : order.rider;
+
+  // El comercio despachó con su propia gente. No mostramos "Buscando un rider"
+  // ni una tarjeta vacía: el cliente tiene que saber que su pedido ya tiene
+  // quién se lo lleve, aunque no sea alguien de Piki.
+  if (order.external_delivery) {
+    const who = order.external_delivery_name?.trim();
+    return (
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 flex items-center gap-4">
+        <div className="size-12 rounded-full bg-tertiary-container/40 text-tertiary flex items-center justify-center shrink-0">
+          <Bike className="size-5" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-body-md font-semibold">
+            {who
+              ? `${who} te lleva el pedido`
+              : order.business_name
+                ? `Lo lleva un repartidor de ${order.business_name}`
+                : "Lo lleva un repartidor del comercio"}
+          </p>
+          <p className="text-body-sm text-on-surface-variant">
+            Esta entrega la hace el comercio con su propio repartidor.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   if (!rider && !RIDER_SEARCHING_STATUSES.has(order.status)) return null;
   if (!rider) {
     return (

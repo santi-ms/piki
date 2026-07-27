@@ -283,6 +283,10 @@ export async function setExternalDeliveryAction(
     .from("orders")
     .update({
       external_delivery: data.external,
+      // 'piki' distingue esta entrega —que coordinaste vos y pagaste— de las
+      // que despacha el comercio con su propio repartidor. Sin la marca, al
+      // comercio le aparecían controles sobre una entrega que no maneja.
+      external_delivery_by: data.external ? "piki" : null,
       external_delivery_note: data.external ? (data.note?.trim() || null) : null,
       external_delivery_cost: data.external ? (data.cost ?? null) : null,
     })
@@ -429,4 +433,60 @@ export async function adminMarkDeliveredAction(
     catch (err) { console.error("[adminMarkDelivered] notifyCustomer:", err); }
   }
   return r;
+}
+
+// Registra una transferencia recibida de un comercio a cuenta de su comisión
+// pendiente. En el flujo normal la deuda se cobra sola descontándose del
+// marketplace_fee de sus pedidos con Mercado Pago; esto es la vía manual —
+// necesaria para los comercios settles_via_platform (donde no hay fee que
+// inflar) y para cualquier transferencia suelta.
+export async function registerBusinessDepositAction(input: {
+  businessId: string;
+  amount: number;
+  paidAt: string;
+  reference?: string;
+  notes?: string;
+}) {
+  await assertAdmin();
+  if (!input.amount || input.amount <= 0) {
+    return { error: "El monto debe ser positivo." };
+  }
+  const supabase = getAdminClient();
+  const { error } = await supabase.rpc("admin_register_business_deposit", {
+    p_business_id: input.businessId,
+    p_amount: input.amount,
+    p_paid_at: input.paidAt,
+    p_reference: input.reference,
+    p_notes: input.notes,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/liquidacion");
+  return { ok: true } as const;
+}
+
+// Registra una transferencia hecha a un rider por los envíos de sus pedidos
+// con Mercado Pago. Es la contracara de registerBusinessDepositAction: ahí el
+// comercio nos paga, acá le pagamos nosotros al rider.
+export async function registerRiderPayoutAction(input: {
+  riderId: string;
+  amount: number;
+  paidAt: string;
+  reference?: string;
+  notes?: string;
+}) {
+  await assertAdmin();
+  if (!input.amount || input.amount <= 0) {
+    return { error: "El monto debe ser positivo." };
+  }
+  const supabase = getAdminClient();
+  const { error } = await supabase.rpc("admin_register_rider_payout", {
+    p_rider_id: input.riderId,
+    p_amount: input.amount,
+    p_paid_at: input.paidAt,
+    p_reference: input.reference,
+    p_notes: input.notes,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/liquidacion");
+  return { ok: true } as const;
 }

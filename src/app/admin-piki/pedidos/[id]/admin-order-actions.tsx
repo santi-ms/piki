@@ -13,6 +13,15 @@ import {
 
 const CLOSED = new Set(["delivered", "cancelled", "rejected_by_business"]);
 
+// Mismos atajos que ve el comercio en su panel: el motivo llega al cliente,
+// así que tiene que estar escrito en un toque y en su idioma.
+const REJECT_PRESETS = [
+  "Nos quedamos sin stock de un producto del pedido",
+  "Estamos con la cocina al límite en este momento",
+  "Ya cerramos por hoy",
+  "No llegamos a preparar el pedido a tiempo",
+] as const;
+
 // Controles para gestionar un pedido POR EL COMERCIO desde el panel de Piki,
 // cuando el comercio no está atendiendo su panel. Espeja el flujo del comercio
 // (aceptar/rechazar → listo → entregado). Los pasos de rider los maneja el
@@ -118,11 +127,31 @@ export function AdminOrderActions({
 
       {showReject && (
         <div className="mt-3 space-y-2">
+          <p className="text-label-md text-on-surface-variant">
+            El motivo se le muestra al cliente en su pantalla del pedido.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {REJECT_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setReason(preset)}
+                disabled={pending}
+                className={`px-3 py-2 rounded-full text-body-sm font-semibold text-left disabled:opacity-60 ${
+                  reason === preset
+                    ? "bg-primary text-on-primary"
+                    : "bg-surface-container text-on-surface-variant"
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
           <textarea
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Motivo del rechazo (opcional)"
+            placeholder="O escribí el motivo con tus palabras"
             className="w-full bg-surface-container-lowest border border-outline-variant/40 focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
           />
           <div className="flex gap-2 justify-end">
@@ -136,12 +165,16 @@ export function AdminOrderActions({
             </button>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                if (!reason.trim()) {
+                  toast.error("Elegí o escribí un motivo — el cliente lo ve.");
+                  return;
+                }
                 run(
-                  () => adminRejectOrderAction(orderId, reason || undefined),
+                  () => adminRejectOrderAction(orderId, reason.trim()),
                   "Pedido rechazado",
-                )
-              }
+                );
+              }}
               disabled={pending}
               className="bg-error text-on-error px-4 py-2 rounded-full text-body-sm font-semibold flex items-center gap-2 disabled:opacity-60"
             >
