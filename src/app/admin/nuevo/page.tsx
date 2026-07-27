@@ -80,8 +80,8 @@ export default async function NewBusinessPage() {
               El costo de envío lo cobra directamente al cliente quien le
               entrega —{" "}
               <strong className="text-on-surface">no pasa por vos ni por Piki.</strong>{" "}
-              Si no hay riders disponibles podés mandar tu propio repartidor, y
-              en ese caso el envío queda para vos.
+              Si no hay riders disponibles podés mandar tu propio repartidor:
+              cargás cuánto te cobra y te lo reembolsamos.
             </span>
           </li>
         </ul>

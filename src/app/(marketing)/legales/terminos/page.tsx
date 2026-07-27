@@ -134,9 +134,11 @@ export default function TerminosPage() {
         </li>
         <li>
           Cuando no haya riders disponibles, el comercio puede realizar la
-          entrega con su propio repartidor. En ese caso percibe el costo de
-          envío y el cargo de servicio, y la comisión de Piki sobre el
-          subtotal se aplica igual que en cualquier otro pedido.
+          entrega con su propio repartidor. El costo de envío que abona el
+          cliente corresponde a Piki —que es quien lo cotiza al momento del
+          pedido— y Piki le reembolsa al comercio el importe que le cobre ese
+          repartidor, informado al despachar la entrega. La comisión de Piki
+          sobre el subtotal se aplica igual que en cualquier otro pedido.
         </li>
       </ul>
 

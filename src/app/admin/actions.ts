@@ -163,12 +163,16 @@ export async function assignExternalRiderAction(
   orderId: string,
   name?: string,
   phone?: string,
+  // Lo que le cobra el repartidor. Piki se lo reembolsa al comercio, así que
+  // sin este dato el comercio queda debiendo todo lo que cobró de envío.
+  cost?: number,
 ): Promise<Result> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("business_assign_external_rider", {
     p_order_id: orderId,
     p_name: name?.trim() || undefined,
     p_phone: phone?.trim() || undefined,
+    p_cost: Number.isFinite(cost) && (cost as number) >= 0 ? cost : undefined,
   });
   if (error) return { error: error.message };
   revalidatePath(`/admin/${slug}`);

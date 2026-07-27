@@ -183,7 +183,7 @@ export async function getBusinessOrderById(
        is_scheduled, scheduled_for, rider_id, discount, commission_debtor,
        commission_amount,
        external_delivery, external_delivery_by, external_delivery_name,
-       external_delivery_phone,
+       external_delivery_phone, external_delivery_cost,
        customer_notes, customer_phone, cash_change_for, rejection_reason,
        delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),

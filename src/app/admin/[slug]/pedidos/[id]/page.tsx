@@ -88,6 +88,11 @@ export default async function AdminOrderDetail(props: {
         )}
         isExternal={Boolean(order.external_delivery)}
         externalBy={order.external_delivery_by ?? null}
+        externalCost={
+          order.external_delivery_cost != null
+            ? Number(order.external_delivery_cost)
+            : null
+        }
         externalName={order.external_delivery_name ?? null}
       />
 
