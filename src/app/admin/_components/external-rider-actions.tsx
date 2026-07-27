@@ -91,12 +91,13 @@ export function ExternalRiderActions({
           Lo lleva tu repartidor
           {externalName ? `: ${externalName}` : ""}
         </p>
+        {/* Lo que le cobra el repartidor no se repite acá: vive en la tarjeta
+            de abajo, que es la única desde donde se puede corregir. Dos
+            lugares mostrando el mismo importe con uno solo editable era pedir
+            que se desincronicen a la vista. */}
         <p className="text-label-md text-on-tertiary-container/80 mt-0.5">
           Este pedido salió del pool de Piki — ningún rider nuestro lo va a
           tomar.
-          {externalCost != null
-            ? ` Te reembolsamos los ${new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(externalCost)} que te cobra.`
-            : ""}
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
           <button

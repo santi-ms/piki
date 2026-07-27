@@ -188,10 +188,27 @@ export default async function RiderHome() {
                   className="bg-surface-container-lowest rounded-2xl p-4 shadow-card"
                 >
                   <div className="flex items-center justify-between gap-3 mb-2">
-                    <p className="text-body-md font-semibold">
-                      Pedido #{o.order_number}
-                    </p>
-                    <span className="text-headline-md font-bold text-primary">
+                    <div className="min-w-0">
+                      <p className="text-body-md font-semibold">
+                        Pedido #{o.order_number}
+                      </p>
+                      {/* El método de pago cambia el viaje: en efectivo cobrás
+                          en la puerta y después volvés al comercio a dejar la
+                          plata; en Mercado Pago no tocás un peso. El rider
+                          decide si lo toma acá, así que el dato va acá. */}
+                      {o.payment_method === "cash" ? (
+                        <span className="inline-flex items-center gap-1 text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/50 text-on-tertiary-container mt-1">
+                          <Wallet className="size-3" />
+                          Cobrás {formatARS(Number(o.total))} en efectivo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-label-md font-semibold px-2 py-0.5 rounded-full bg-primary-container/30 text-on-surface mt-1">
+                          <Wallet className="size-3" />
+                          Pagado online — no cobrás nada
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-headline-md font-bold text-primary shrink-0">
                       +{formatARS(Number(o.delivery_fee))}
                     </span>
                   </div>

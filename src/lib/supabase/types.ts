@@ -2742,6 +2742,68 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      business_update_external_rider_cost: {
+        Args: { p_cost: number; p_order_id: string }
+        Returns: {
+          accepted_at: string | null
+          business_coupon_reimbursed_at: string | null
+          business_coupon_reimbursement: number
+          business_id: string
+          business_payout: number
+          cancelled_at: string | null
+          cash_change_for: number | null
+          cash_service_fee: number
+          commission_amount: number
+          commission_debt_recovered: number
+          commission_debtor: string
+          coupon_id: string | null
+          created_at: string
+          customer_id: string
+          customer_notes: string | null
+          customer_phone: string | null
+          delivered_at: string | null
+          delivery_address_id: string
+          delivery_address_snapshot: Json
+          delivery_charged_online: boolean
+          delivery_fee: number
+          discount: number
+          distance_km: number | null
+          external_delivery: boolean
+          external_delivery_assigned_at: string | null
+          external_delivery_by: string | null
+          external_delivery_cost: number | null
+          external_delivery_name: string | null
+          external_delivery_note: string | null
+          external_delivery_phone: string | null
+          extra_prep_minutes: number
+          id: string
+          is_scheduled: boolean
+          mercadopago_payment_id: string | null
+          mp_preference_id: string | null
+          order_number: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          picked_up_at: string | null
+          ready_at: string | null
+          refund_failed_at: string | null
+          refund_failure_reason: string | null
+          rejection_reason: string | null
+          rider_arrived_at_business_at: string | null
+          rider_id: string | null
+          rider_payout_delivery_fee: number
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
       cancel_stale_pending_orders: { Args: never; Returns: number }
       check_rate_limit: {
