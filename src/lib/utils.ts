@@ -79,8 +79,12 @@ export function distanceKm(
 }
 
 /**
- * Delivery fee calculator: base fee covers up to baseRadiusKm, then perKm.
- * Rounded up to the nearest $100.
+ * Tarifa de envío: la base cubre hasta baseRadiusKm y después suma perKm por
+ * cada km entero EMPEZADO, no proporcional — a 1,2 km ya se paga el tramo
+ * completo del segundo km.
+ *
+ * Espejo de calc_delivery_fee en la base, que es la que realmente cotiza los
+ * pedidos (create_order la llama). Si se cambia una, cambiar la otra.
  */
 export function calculateDeliveryFee(params: {
   distanceKm: number;
@@ -89,9 +93,7 @@ export function calculateDeliveryFee(params: {
   baseRadiusKm: number;
 }): number {
   const { distanceKm, baseFee, perKm, baseRadiusKm } = params;
-  if (distanceKm <= baseRadiusKm) {
-    return Math.ceil(baseFee / 100) * 100;
-  }
-  const extra = (distanceKm - baseRadiusKm) * perKm;
-  return Math.ceil((baseFee + extra) / 100) * 100;
+  if (distanceKm <= baseRadiusKm) return baseFee;
+  const extra = Math.ceil(distanceKm - baseRadiusKm) * perKm;
+  return Math.ceil((baseFee + extra) / 50) * 50;
 }
