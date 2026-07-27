@@ -91,7 +91,8 @@ export default async function RiderEarningsPage() {
           </p>
           <p className="text-body-sm opacity-90 mt-2">
             Son los envíos de pedidos que el cliente pagó por Mercado Pago: esa
-            plata la cobramos nosotros y te la transferimos. Acumulado{" "}
+            plata la cobramos nosotros y te la transferimos dentro de las 24 a
+            48 horas de la entrega, sin que tengas que pedirla. Acumulado{" "}
             {formatARS(payout.earned)}, ya cobraste {formatARS(payout.paid)}.
           </p>
         </section>
