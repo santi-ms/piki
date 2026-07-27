@@ -26,6 +26,7 @@ export function OwnerActions({
   riderAssigned = false,
   isExternal = false,
   externalBy = null,
+  externalCost = null,
   externalName = null,
 }: {
   slug: string;
@@ -39,6 +40,7 @@ export function OwnerActions({
   // pedido salió del pool de Piki y el comercio maneja el resto del recorrido.
   isExternal?: boolean;
   externalBy?: string | null;
+  externalCost?: number | null;
   externalName?: string | null;
 }) {
   const router = useRouter();
@@ -166,6 +168,7 @@ export function OwnerActions({
           riderAssigned={riderAssigned}
           isExternal={isExternal}
           externalBy={externalBy}
+          externalCost={externalCost}
           externalName={externalName}
         />
 

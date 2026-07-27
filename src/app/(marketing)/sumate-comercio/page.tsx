@@ -502,7 +502,7 @@ function FAQ() {
     },
     {
       q: "¿Tengo que tener delivery propio?",
-      a: "No. La red de riders de Piki retira el pedido de tu local y se lo lleva al cliente. Y si alguna vez no hay ninguno disponible, podés mandar tu propio repartidor desde el panel: en ese caso el envío queda para vos.",
+      a: "No. La red de riders de Piki retira el pedido de tu local y se lo lleva al cliente. Y si alguna vez no hay ninguno disponible, podés mandar tu propio repartidor desde el panel: cargás cuánto te cobra y te lo reembolsamos.",
     },
     {
       q: "¿Puedo tener mi local en otra app y también en Piki?",
@@ -518,7 +518,7 @@ function FAQ() {
     },
     {
       q: "¿Quién paga el envío al cliente?",
-      a: "El cliente le paga el costo de envío directamente a quien le entrega, cuando recibe el pedido (en efectivo o por transferencia). Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés vos con tu propio repartidor, ese envío queda para vos.",
+      a: "El cliente le paga el costo de envío directamente a quien le entrega, cuando recibe el pedido (en efectivo o por transferencia). Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
     },
   ];
 

@@ -29,6 +29,7 @@ export function ExternalRiderActions({
   riderAssigned,
   isExternal,
   externalBy,
+  externalCost,
   externalName,
 }: {
   slug: string;
@@ -36,6 +37,7 @@ export function ExternalRiderActions({
   status: string;
   riderAssigned: boolean;
   isExternal: boolean;
+  externalCost: number | null;
   // 'business' = lo despachó el comercio y lo maneja él. 'piki' = la entrega
   // la coordinó Piki con un servicio tercerizado; el comercio no controla eso
   // y no puede ni marcarlo en camino ni devolverlo al pool.
@@ -47,6 +49,7 @@ export function ExternalRiderActions({
   const [form, setForm] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [cost, setCost] = useState("");
 
   const ASSIGNABLE = ["preparing", "ready_for_pickup", "awaiting_rider"];
   if (!ASSIGNABLE.includes(status)) return null;
@@ -63,6 +66,7 @@ export function ExternalRiderActions({
         setForm(false);
         setName("");
         setPhone("");
+        setCost("");
         router.refresh();
       }
     });
@@ -90,6 +94,9 @@ export function ExternalRiderActions({
         <p className="text-label-md text-on-tertiary-container/80 mt-0.5">
           Este pedido salió del pool de Piki — ningún rider nuestro lo va a
           tomar.
+          {externalCost != null
+            ? ` Te reembolsamos los ${new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(externalCost)} que te cobra.`
+            : ""}
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
           <button
@@ -145,10 +152,11 @@ export function ExternalRiderActions({
         Despachar con tu propio repartidor
       </p>
       <p className="text-label-md text-on-surface-variant mb-3">
-        El pedido deja de estar disponible para los riders de Piki. Te seguís
-        quedando con el envío.
+        El pedido deja de estar disponible para los riders de Piki. El envío que
+        cobrás en la puerta es de Piki, y nosotros te reembolsamos lo que te
+        cobre tu repartidor.
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <input
           type="text"
           value={name}
@@ -164,6 +172,25 @@ export function ExternalRiderActions({
           className="bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
         />
       </div>
+      <label className="block mb-3">
+        <span className="text-label-md font-semibold text-on-surface">
+          ¿Cuánto te cobra tu repartidor?
+        </span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={cost}
+          onChange={(e) => setCost(e.target.value)}
+          placeholder="Ej: 3500"
+          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md mt-1"
+        />
+        <span className="text-label-md text-on-surface-variant mt-1 block">
+          {cost.trim()
+            ? "Te lo descontamos de tu saldo con Piki."
+            : "Si lo dejás vacío contamos $0 y el envío que cobraste te queda como deuda con Piki."}
+        </span>
+      </label>
       <div className="flex gap-2 justify-end">
         <button
           type="button"
@@ -178,7 +205,14 @@ export function ExternalRiderActions({
           disabled={pending}
           onClick={() =>
             run(
-              () => assignExternalRiderAction(slug, orderId, name, phone),
+              () =>
+                assignExternalRiderAction(
+                  slug,
+                  orderId,
+                  name,
+                  phone,
+                  cost.trim() ? Number(cost) : undefined,
+                ),
               "Despachado con tu repartidor",
             )
           }
