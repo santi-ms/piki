@@ -56,7 +56,7 @@ export async function notifyCustomer(
     const { data, error } = await admin
       .from("orders")
       .select(
-        "customer_id, order_number, delivery_fee, rejection_reason, external_delivery, business:businesses(name, slug)",
+        "customer_id, order_number, delivery_fee, total, payment_method, rejection_reason, external_delivery, business:businesses(name, slug)",
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -67,24 +67,20 @@ export async function notifyCustomer(
     const businessName = biz?.name ?? "el comercio";
     const copy = CUSTOMER_COPY[event](Number(data.order_number), businessName);
 
-    // El envío se le paga al rider en la entrega (efectivo o transferencia,
-    // a elección del cliente). En el momento "en camino" se lo recordamos con
-    // el monto exacto para que no lo agarre desprevenido. Mismo criterio que
-    // el aviso del checkout y del seguimiento: solo si hay envío a pagar.
     // Cuando lo lleva el repartidor del comercio no hay ningún rider de Piki:
     // prometerle "tu rider" al cliente lo deja esperando a la persona
-    // equivocada, y el envío se lo paga a quien llega, no a un rider nuestro.
+    // equivocada.
     const external = Boolean(data.external_delivery);
-    const deliveryFee = Number(data.delivery_fee ?? 0);
+    // En Mercado Pago el cliente ya pagó todo online, envío incluido: no le
+    // pedimos plata en la puerta. En efectivo paga el total ahí.
+    const isCash = data.payment_method === "cash";
+    const dueAtDoor = isCash ? Number(data.total ?? 0) : 0;
     if (event === "in_transit") {
-      if (external) {
-        copy.body =
-          deliveryFee > 0
-            ? `${businessName} salió con tu pedido. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`
-            : `${businessName} salió con tu pedido. Llega en unos minutos.`;
-      } else if (deliveryFee > 0) {
-        copy.body = `Tu rider ya salió. Tené ${formatARS(deliveryFee)} listos para el envío (efectivo o transferencia).`;
-      }
+      const quien = external ? businessName : "Tu rider";
+      copy.body =
+        dueAtDoor > 0
+          ? `${quien} salió con tu pedido. Tené ${formatARS(dueAtDoor)} listos para pagar al recibirlo.`
+          : `${quien} salió con tu pedido. Ya está todo pago — llega en unos minutos.`;
     }
     if (event === "ready" && external) {
       copy.body = `${businessName} ya lo tiene listo y sale con su repartidor.`;

@@ -734,6 +734,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -786,6 +787,7 @@ export type Database = {
           delivered_at?: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online?: boolean
           delivery_fee: number
           discount?: number
           distance_km?: number | null
@@ -838,6 +840,7 @@ export type Database = {
           delivered_at?: string | null
           delivery_address_id?: string
           delivery_address_snapshot?: Json
+          delivery_charged_online?: boolean
           delivery_fee?: number
           discount?: number
           distance_km?: number | null
@@ -918,6 +921,13 @@ export type Database = {
             columns: ["rider_id"]
             isOneToOne: false
             referencedRelation: "rider_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "orders_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_payout_balances"
             referencedColumns: ["rider_id"]
           },
           {
@@ -1384,6 +1394,13 @@ export type Database = {
             foreignKeyName: "ratings_rider_id_fkey"
             columns: ["rider_id"]
             isOneToOne: false
+            referencedRelation: "rider_payout_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "ratings_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
             referencedRelation: "riders"
             referencedColumns: ["id"]
           },
@@ -1437,6 +1454,75 @@ export type Database = {
           },
           {
             foreignKeyName: "rider_deposits_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_payout_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "rider_deposits_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "riders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rider_payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+          rider_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          rider_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          rider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rider_payouts_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rider_payouts_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "rider_payouts_rider_id_fkey"
+            columns: ["rider_id"]
+            isOneToOne: false
+            referencedRelation: "rider_payout_balances"
+            referencedColumns: ["rider_id"]
+          },
+          {
+            foreignKeyName: "rider_payouts_rider_id_fkey"
             columns: ["rider_id"]
             isOneToOne: false
             referencedRelation: "riders"
@@ -1564,24 +1650,6 @@ export type Database = {
           recovered_via_mp: number | null
           slug: string | null
         }
-        Insert: {
-          balance?: never
-          business_id?: string | null
-          business_name?: string | null
-          commission_owed?: never
-          deposited?: never
-          recovered_via_mp?: never
-          slug?: string | null
-        }
-        Update: {
-          balance?: never
-          business_id?: string | null
-          business_name?: string | null
-          commission_owed?: never
-          deposited?: never
-          recovered_via_mp?: never
-          slug?: string | null
-        }
         Relationships: []
       }
       business_settlements_summary: {
@@ -1659,6 +1727,24 @@ export type Database = {
           deposited?: never
           rider_id?: string | null
           user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "riders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rider_payout_balances: {
+        Row: {
+          balance: number | null
+          earned: number | null
+          paid: number | null
+          rider_id: string | null
+          user_id: string | null
         }
         Relationships: [
           {
@@ -1916,6 +2002,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_register_rider_payout: {
+        Args: {
+          p_amount: number
+          p_notes?: string
+          p_paid_at?: string
+          p_reference?: string
+          p_rider_id: string
+        }
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string
+          recorded_by: string | null
+          reference: string | null
+          rider_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rider_payouts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_set_business_status: {
         Args: {
           p_id: string
@@ -2064,6 +2175,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2104,7 +2216,12 @@ export type Database = {
         }
       }
       business_assign_external_rider: {
-        Args: { p_name?: string; p_order_id: string; p_phone?: string }
+        Args: {
+          p_cost?: number
+          p_name?: string
+          p_order_id: string
+          p_phone?: string
+        }
         Returns: {
           accepted_at: string | null
           business_coupon_reimbursed_at: string | null
@@ -2125,6 +2242,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2186,6 +2304,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2247,6 +2366,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2312,6 +2432,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2373,6 +2494,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2434,6 +2556,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2499,6 +2622,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2560,6 +2684,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -2660,6 +2785,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -3216,6 +3342,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -3277,6 +3404,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -3339,6 +3467,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -3400,6 +3529,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -3461,6 +3591,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null
@@ -3522,6 +3653,7 @@ export type Database = {
           delivered_at: string | null
           delivery_address_id: string
           delivery_address_snapshot: Json
+          delivery_charged_online: boolean
           delivery_fee: number
           discount: number
           distance_km: number | null

@@ -6,6 +6,7 @@ import {
   getMyRider,
   getMyRiderEarnings,
   getMyRiderBalance,
+  getMyRiderPayoutBalance,
 } from "@/lib/rider-queries";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
 
@@ -17,9 +18,10 @@ export default async function RiderEarningsPage() {
   const rider = await getMyRider();
   if (!rider) redirect("/rider/onboarding");
 
-  const [earnings, balance] = await Promise.all([
+  const [earnings, balance, payout] = await Promise.all([
     getMyRiderEarnings(rider.id),
     getMyRiderBalance(rider.id),
+    getMyRiderPayoutBalance(rider.id),
   ]);
   const isBlocked = balance.balance > balance.threshold;
 
@@ -77,16 +79,65 @@ export default async function RiderEarningsPage() {
         </section>
       )}
 
+      {/* Lo que Piki le debe por los envíos de pedidos pagados online. En
+          efectivo el rider ya se cobró en la puerta, así que no entra acá. */}
+      {payout.balance > 0 && (
+        <section className="bg-primary text-on-primary rounded-2xl p-5 shadow-card mb-6">
+          <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1">
+            Piki te debe
+          </p>
+          <p className="text-headline-lg font-bold">
+            {formatARS(payout.balance)}
+          </p>
+          <p className="text-body-sm opacity-90 mt-2">
+            Son los envíos de pedidos que el cliente pagó por Mercado Pago: esa
+            plata la cobramos nosotros y te la transferimos. Acumulado{" "}
+            {formatARS(payout.earned)}, ya cobraste {formatARS(payout.paid)}.
+          </p>
+        </section>
+      )}
+
       <section className="bg-primary-container/15 border border-primary/25 rounded-2xl p-4 mb-6">
         <p className="text-body-md font-bold mb-1">
-          En efectivo no manejás comisión.
+          Cobrás el envío, y nada más.
         </p>
         <p className="text-body-sm text-on-surface-variant">
-          Cobrás el total al cliente, le entregás al comercio el subtotal
-          completo del pedido, y el envío más el cargo de servicio quedan para
-          vos. La comisión la arregla el comercio con Piki.
+          <strong>En efectivo:</strong> cobrás el total al cliente, te quedás
+          con tu envío y le dejás el resto al comercio.
+          <br />
+          <strong>En Mercado Pago:</strong> el cliente ya pagó todo online —
+          no le cobres nada en la puerta. El envío te lo transferimos nosotros.
+        </p>
+        <p className="text-body-sm text-on-surface-variant mt-2">
+          No manejás comisión ni cargos: eso lo arregla el comercio con Piki.
         </p>
       </section>
+
+      {payout.payouts.length > 0 && (
+        <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">
+          <h2 className="text-headline-md font-semibold mb-3">
+            Transferencias que te hicimos
+          </h2>
+          <ul className="divide-y divide-outline-variant/40">
+            {payout.payouts.map((p) => (
+              <li key={p.id} className="py-2 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-body-md font-semibold">
+                    {formatARS(p.amount)}
+                  </p>
+                  <p className="text-label-md text-on-surface-variant">
+                    {formatDateTimeAR(p.paid_at, {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                    {p.reference ? ` · ${p.reference}` : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {balance.deposits.length > 0 && (
         <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">

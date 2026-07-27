@@ -226,34 +226,9 @@ export default async function OrderDetailPage(props: {
         </div>
       ) : null}
 
-      {/* Aviso de envío (solo pedidos MP no entregados/cancelados). Quién
-          cobra depende de si lo lleva un rider de Piki o el comercio. */}
-      {order.payment_method === "mercadopago" &&
-        order.status !== "delivered" &&
-        order.status !== "cancelled" &&
-        Number(order.delivery_fee ?? 0) > 0 && (
-          <section className="bg-tertiary-container/20 border border-tertiary/30 rounded-2xl p-4 mb-4 flex items-start gap-3">
-            <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
-            <div>
-              <p className="text-body-md font-semibold text-on-surface">
-                {order.external_delivery
-                  ? "Pagá el envío cuando te lo entreguen"
-                  : "Pagá el envío al rider"}
-              </p>
-              <p className="text-body-sm text-on-surface-variant mt-0.5">
-                El costo de envío es{" "}
-                <span className="font-semibold text-on-surface">
-                  {formatARS(Number(order.delivery_fee))}
-                </span>
-                . Podés pagarlo por transferencia o efectivo cuando{" "}
-                {order.external_delivery
-                  ? "el repartidor llegue"
-                  : "el rider llegue"}{" "}
-                con tu pedido.
-              </p>
-            </div>
-          </section>
-        )}
+      {/* En Mercado Pago el envío ya viene dentro del pago online, así que
+          no hay nada que avisar. En efectivo se paga todo junto en la puerta,
+          y de eso ya avisa el checkout. */}
 
       <OrderHistory
         createdAt={order.created_at}
