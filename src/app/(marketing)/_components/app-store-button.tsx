@@ -1,15 +1,18 @@
 /**
  * Botón de descarga de la app de iOS.
  *
- * El link sale de NEXT_PUBLIC_APP_STORE_URL (o de la constante de abajo si
- * algún día se quiere fijar en el código). Si no hay URL cargada el botón no
- * se renderiza: un CTA muerto en la home es peor que no tener CTA.
+ * La ficha del App Store queda fija acá, con NEXT_PUBLIC_APP_STORE_URL como
+ * override por si alguna vez cambia el slug sin querer tocar código. Si
+ * quedara sin URL el botón no se renderiza: un CTA muerto en la home es peor
+ * que no tener CTA.
  *
  * El logo va inline y no desde icons.tsx a propósito — ese archivo es un
  * barrel de lucide, y el `Apple` de lucide es la fruta, no el logo de la
  * marca.
  */
-const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? "";
+const APP_STORE_URL =
+  process.env.NEXT_PUBLIC_APP_STORE_URL ??
+  "https://apps.apple.com/ar/app/piki-delivery-argentina/id6792893418";
 
 export function AppStoreButton() {
   if (!APP_STORE_URL) return null;
