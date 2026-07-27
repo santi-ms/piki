@@ -17,6 +17,7 @@ import {
 import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
 import { HeroIllustration } from "./_components/hero-illustration";
+import { AppStoreButton } from "./_components/app-store-button";
 import { SplitText } from "@/components/split-text";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getCities } from "@/lib/queries";
@@ -107,6 +108,7 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
           >
             Explorar comercios →
           </Link>
+          <AppStoreButton />
         </div>
 
         {/* Ilustración — solo desktop */}
