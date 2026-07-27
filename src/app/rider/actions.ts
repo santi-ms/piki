@@ -147,6 +147,10 @@ export async function markPickedUpAction(orderId: string) {
   if (error) return { error: error.message };
   revalidatePath(`/rider/${orderId}`);
   revalidatePath("/rider");
+  // Entre "un rider tomó tu pedido" y "va en camino" pueden pasar varios
+  // minutos de cola en el comercio. Sin este aviso el cliente no tiene forma
+  // de saber si el rider llegó a retirarlo.
+  await notifyCustomer(orderId, "picked_up");
   return { ok: true } as const;
 }
 
@@ -171,7 +175,10 @@ export async function returnOrderAction(orderId: string, reason?: string) {
   if (error) return { error: error.message };
   revalidatePath("/rider");
   revalidatePath(`/rider/${orderId}`);
+  // El cliente también: ya le habíamos avisado que un rider lo había tomado,
+  // así que si no le decimos nada queda esperando a alguien que no va a ir.
   await Promise.all([
+    notifyCustomer(orderId, "returned"),
     notifyBusinessOwnerRiderReturned(orderId),
     notifyRidersNewPickup(orderId),
   ]);

@@ -10,6 +10,8 @@ type OrderEvent =
   | "ready"
   | "awaiting_rider"
   | "claimed"
+  | "returned"
+  | "picked_up"
   | "in_transit"
   | "delivered"
   | "prep_extended";
@@ -33,6 +35,17 @@ const CUSTOMER_COPY: Record<
   claimed: (n) => ({
     title: `Un rider tomó tu pedido #${n}`,
     body: `Está yendo a retirarlo al comercio.`,
+  }),
+  // El rider devolvió el pedido al pool. El cliente ya había recibido el
+  // "un rider tomó tu pedido", así que sin este aviso queda esperando a
+  // alguien que no va a llegar. Lo importante es que su comida no se perdió.
+  returned: (n, b) => ({
+    title: `Seguimos buscando rider para tu #${n}`,
+    body: `El rider que lo tomó no pudo seguir. Tu pedido está en ${b} y ya lo ofrecimos al resto.`,
+  }),
+  picked_up: (n) => ({
+    title: `Pedido #${n} retirado`,
+    body: `El rider ya tiene tu pedido en mano y sale para tu dirección.`,
   }),
   in_transit: (n) => ({
     title: `Pedido #${n} en camino`,

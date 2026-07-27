@@ -71,12 +71,12 @@ export async function getCategories() {
 const WELCOME_COUPON_CODE = "Piki2500";
 
 // Si mostrar o no la card de "tenés un cupón de bienvenida" en el home.
-// Sin usuario logueado se muestra igual (es un incentivo para registrarse).
-// Con usuario logueado, se oculta si ya lo usó en un pedido anterior.
+// Lo primero es que el cupón exista y esté activo: antes se salteaba ese
+// chequeo cuando no había sesión —"total es un incentivo para registrarse"—
+// así que al desactivar el cupón la card le seguía prometiendo $2500 OFF a
+// todo el que entraba sin loguearse, que es justamente el público que la ve.
+// Recién después, con sesión, se oculta si ya lo usó.
 export async function hasAvailableWelcomeCoupon(): Promise<boolean> {
-  const user = await getCurrentUser();
-  if (!user) return true;
-
   const supabase = await createClient();
   const { data: coupon } = await supabase
     .from("coupons")
@@ -85,6 +85,9 @@ export async function hasAvailableWelcomeCoupon(): Promise<boolean> {
     .eq("is_active", true)
     .maybeSingle();
   if (!coupon) return false;
+
+  const user = await getCurrentUser();
+  if (!user) return true;
 
   const { data: usage } = await supabase
     .from("coupon_usages")
