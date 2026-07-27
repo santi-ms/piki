@@ -90,6 +90,23 @@ export async function setBusinessStatusAction(id: string, status: BizStatus) {
   return { ok: true } as const;
 }
 
+// Pausa un comercio sin tocar su estado ni su conexión de Mercado Pago —
+// para cuando no responde mensajes o no está atento a los pedidos. Se
+// muestra como "Próximamente" y no se le pueden hacer pedidos hasta que
+// se despause.
+export async function setBusinessAdminPausedAction(id: string, paused: boolean) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("businesses")
+    .update({ admin_paused: paused })
+    .eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki");
+  revalidatePath("/inicio");
+  return { ok: true } as const;
+}
+
 export async function extendBusinessBonusAction(
   businessId: string,
   newUntilIso: string | null,
