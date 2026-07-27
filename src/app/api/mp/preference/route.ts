@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     const { data: order, error: orderErr } = await admin
       .from("orders")
       .select(
-        `id, order_number, subtotal, total, commission_amount, discount,
+        `id, order_number, subtotal, total, commission_amount, discount, delivery_fee,
          business:businesses!orders_business_id_fkey (
            id, name, mp_access_token, settles_via_platform
          ),
@@ -156,6 +156,12 @@ export async function POST(req: NextRequest) {
     const subtotal = Number(order.subtotal ?? 0);
     const commissionAmount = Number(order.commission_amount ?? 0);
     const discount = Number(order.discount ?? 0);
+    // El envío ahora se cobra online junto con todo lo demás. Antes lo pagaba
+    // el cliente en mano a quien entregaba, y eso hacía imposible conciliar la
+    // entrega con repartidor del comercio: cobraba en la puerta y no había
+    // forma de recuperar la diferencia sin hacerlo volver al local. Ahora la
+    // plata entra por acá y Piki le liquida a quien entregó.
+    const deliveryFee = Number(order.delivery_fee ?? 0);
 
     // Cargo de servicio: lo paga el cliente por el uso de la plataforma y va
     // íntegro a Piki (se suma al marketplace_fee). NO es el costo de procesar
@@ -184,6 +190,11 @@ export async function POST(req: NextRequest) {
       ...(serviceFee > 0
         ? [{ name: "Cargo de servicio", quantity: 1, unit_price: serviceFee }]
         : []),
+      // Envío: 0 en las promos de envío gratis, donde igual se le paga al
+      // rider — esa diferencia la pone Piki y se liquida por fuera del pago.
+      ...(deliveryFee > 0
+        ? [{ name: "Envío", quantity: 1, unit_price: deliveryFee }]
+        : []),
       // Cupón: la checkout-form ya le mostró al cliente que iba a pagar
       // subtotal + serviceFee - discount por MP — sin esta línea se le
       // cobraba el precio completo pese al descuento aplicado.
@@ -196,7 +207,10 @@ export async function POST(req: NextRequest) {
     // descuento de cupón — el cupón lo absorbe Piki, no el comercio: el
     // comercio tiene que cobrar lo mismo que si no hubiera cupón
     // (subtotal − comisión). El envío lo cobra el rider directamente al cliente.
-    const baseMarketplaceFee = Math.max(0, commissionAmount + serviceFee - discount);
+    const baseMarketplaceFee = Math.max(
+      0,
+      commissionAmount + serviceFee + deliveryFee - discount,
+    );
 
     // Recupero de la deuda de comisión que el comercio acumuló en pedidos en
     // efectivo: se cobra sola inflando el fee de este pedido, sin pasarse de
@@ -221,7 +235,7 @@ export async function POST(req: NextRequest) {
     // rider — en esos casos el reintegro es 0.
     const businessCouponReimbursement = isPlatformCollector
       ? 0
-      : Math.max(0, discount - commissionAmount - serviceFee);
+      : Math.max(0, discount - commissionAmount - serviceFee - deliveryFee);
 
     const preference = await createMPPreference({
       orderId: order.id,
@@ -242,6 +256,11 @@ export async function POST(req: NextRequest) {
         mp_preference_id: preference.id,
         business_coupon_reimbursement: businessCouponReimbursement,
         commission_debt_recovered: debtRecovery,
+        // Deja constancia de que el envío entró en el cobro online. Es lo que
+        // hace que Piki le deba ese envío a quien entregue: en los pedidos
+        // anteriores al cambio de modelo se cobraba en la puerta y no hay
+        // nada que transferir.
+        delivery_charged_online: deliveryFee > 0,
       })
       .eq("id", orderId);
     if (prefIdError) {

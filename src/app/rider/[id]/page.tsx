@@ -76,11 +76,10 @@ export default async function RiderOrderDetail(props: {
           </div>
           <p className="text-body-sm text-on-surface-variant">
             Ganás{" "}
+            {/* Sólo el envío: el cargo de servicio es de Piki en los dos
+                métodos de pago. */}
             <span className="text-primary font-bold">
-              {formatARS(
-                Number(order.rider_payout_delivery_fee) +
-                  Number(order.cash_service_fee ?? 0),
-              )}
+              {formatARS(Number(order.rider_payout_delivery_fee))}
             </span>
             {order.distance_km
               ? ` · ${Number(order.distance_km).toFixed(1)} km`
@@ -236,58 +235,67 @@ export default async function RiderOrderDetail(props: {
         </div>
       </section>
 
-      {order.payment_method === "cash" && (
+      {order.payment_method === "cash" ? (
         <section className="bg-tertiary-container/30 rounded-2xl p-5 shadow-card mt-4">
           <h2 className="text-headline-md font-semibold mb-2 flex items-center gap-2">
             <Wallet className="size-5 text-tertiary" />
             Cómo funciona el efectivo
           </h2>
-          {/* Cuánto le dejás al comercio depende de quién le debe la comisión
-              a Piki. En el modelo actual la debe el comercio, así que le
-              entregás el subtotal completo y no manejás comisión. Los pedidos
-              viejos siguen con el neto, que era lo pactado cuando se crearon. */}
+          {/* El envío es lo único tuyo y te lo descontás en el acto. El resto
+              —incluido el cargo de servicio— es del comercio y de Piki, que lo
+              arreglan entre ellos. Vos no manejás comisión. */}
           <ol className="space-y-1.5 text-body-sm text-on-surface list-decimal pl-5">
             <li>
               Le cobrás <strong>{formatARS(Number(order.total))}</strong> en
               efectivo al cliente cuando le entregás.
             </li>
             <li>
+              Te quedás con{" "}
+              <strong>{formatARS(Number(order.rider_payout_delivery_fee))}</strong>{" "}
+              del envío.
+            </li>
+            <li>
               Volvés al comercio y le dejás{" "}
               <strong>
                 {formatARS(
-                  order.commission_debtor === "business"
-                    ? Number(order.subtotal)
-                    : Number(order.business_payout),
+                  Math.max(
+                    0,
+                    Number(order.total) - Number(order.rider_payout_delivery_fee),
+                  ),
                 )}
-              </strong>{" "}
-              (su parte del pedido).
+              </strong>
+              .
             </li>
           </ol>
-          {Number(order.cash_service_fee ?? 0) > 0 && (
-            <p className="text-body-sm text-on-surface mt-2">
-              De lo que cobrás, {formatARS(Number(order.cash_service_fee))} son
-              tuyos como cargo por efectivo — es por el viaje de vuelta a dejar
-              la plata al comercio.
-            </p>
-          )}
           {Number(order.discount ?? 0) > 0 && (
             <p className="text-body-sm text-on-surface mt-2 bg-surface-container-lowest rounded-lg px-3 py-2">
               ⚠️ El cliente usó un cupón de{" "}
-              <strong>{formatARS(Number(order.discount))}</strong>, por eso cobrás
-              menos. Igual dejale al comercio su parte completa (
-              {formatARS(
-                order.commission_debtor === "business"
-                  ? Number(order.subtotal)
-                  : Number(order.business_payout),
-              )}
-              ) — Piki te reintegra los {formatARS(Number(order.discount))}{" "}
-              aparte para que no pongas plata de tu bolsillo.
+              <strong>{formatARS(Number(order.discount))}</strong>, por eso
+              cobrás menos. Igual quedate con tu envío completo — el descuento
+              lo pone Piki, no vos.
             </p>
           )}
           <p className="text-label-md text-on-surface-variant mt-2">
-            {order.commission_debtor === "business"
-              ? "No manejás comisión: la arregla el comercio con Piki. Tu ganancia queda en “Mis ganancias”."
-              : "Tu ganancia total y la comisión que le tenés que depositar a Piki quedan en “Mis ganancias”."}
+            No manejás comisión: eso lo arregla el comercio con Piki.
+          </p>
+        </section>
+      ) : (
+        <section className="bg-primary-container/15 border border-primary/25 rounded-2xl p-5 mt-4">
+          <h2 className="text-headline-md font-semibold mb-2 flex items-center gap-2">
+            <Wallet className="size-5 text-primary" />
+            Este pedido ya está pago
+          </h2>
+          {/* En Mercado Pago el cliente paga todo online, envío incluido. El
+              rider no toca plata: Piki le transfiere el envío. */}
+          <p className="text-body-sm text-on-surface">
+            El cliente pagó todo online, envío incluido.{" "}
+            <strong>No le cobres nada en la puerta.</strong>
+          </p>
+          <p className="text-body-sm text-on-surface mt-2">
+            Los{" "}
+            <strong>{formatARS(Number(order.rider_payout_delivery_fee))}</strong>{" "}
+            del envío te los transferimos nosotros — los ves acumulados en
+            &quot;Mis ganancias&quot;.
           </p>
         </section>
       )}

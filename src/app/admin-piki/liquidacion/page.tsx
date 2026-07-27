@@ -7,6 +7,7 @@ import { getAdminCityId, getAdminCityBusinessIds } from "@/lib/admin-city";
 import { AdminCityBadge } from "../_components/admin-city-badge";
 import { MarkCouponReimbursedButton } from "./mark-coupon-reimbursed-button";
 import { BusinessDepositButton } from "./business-deposit-button";
+import { RiderPayoutButton } from "./rider-payout-button";
 
 export default async function LiquidacionPage() {
   const supabase = getAdminClient();
@@ -65,6 +66,7 @@ export default async function LiquidacionPage() {
     bizReimbRes,
     bizBalancesRes,
     bizThresholdRes,
+    riderPayoutsRes,
   ] =
     await Promise.all([
       supabase.from("rider_balances").select("rider_id, commission_owed, deposited, balance"),
@@ -90,6 +92,9 @@ export default async function LiquidacionPage() {
         .select("value")
         .eq("key", "business_debt_block_threshold")
         .maybeSingle(),
+      supabase
+        .from("rider_payout_balances")
+        .select("rider_id, earned, paid, balance"),
     ]);
 
   const balances = balancesRes.data ?? [];
@@ -215,6 +220,28 @@ export default async function LiquidacionPage() {
 
   // Sólo lo que efectivamente te deben: los saldos a favor del comercio no
   // se restan de este total, se muestran por fila.
+  // Envíos de pedidos con Mercado Pago que cobró Piki y todavía no le
+  // transfirió al rider. En efectivo no entra nada: ahí el rider se descontó
+  // el envío en la puerta.
+  const payoutByRider = new Map(
+    (riderPayoutsRes.data ?? []).map((p) => [p.rider_id as string, p]),
+  );
+  const ridersToPay = riders
+    .map((r) => {
+      const p = payoutByRider.get(r.id);
+      const profile = Array.isArray(r.profile) ? r.profile[0] : r.profile;
+      return {
+        riderId: r.id,
+        name: profile?.full_name ?? "Sin nombre",
+        earned: Number(p?.earned ?? 0),
+        paid: Number(p?.paid ?? 0),
+        balance: Number(p?.balance ?? 0),
+      };
+    })
+    .filter((r) => r.balance > 0)
+    .sort((a, b) => b.balance - a.balance);
+  const ridersToPayTotal = ridersToPay.reduce((sum, r) => sum + r.balance, 0);
+
   const bizDebtTotal = businessesWithDebt.reduce(
     (sum, b) => sum + Math.max(0, b.balance),
     0,
@@ -318,6 +345,48 @@ export default async function LiquidacionPage() {
                     {formatARS(r.amount)}
                   </span>
                   <MarkCouponReimbursedButton businessId={r.businessId} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {ridersToPay.length > 0 && (
+        <section className="bg-error-container/25 border border-error/30 rounded-2xl p-5 shadow-card">
+          <p className="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">
+            Le debés a los riders — envíos de pedidos con Mercado Pago
+          </p>
+          <p className="text-headline-lg font-bold text-error">
+            {formatARS(ridersToPayTotal)}
+          </p>
+          <p className="text-body-sm text-on-surface-variant mt-2 mb-3">
+            El cliente pagó el envío online y esa plata la cobraste vos.
+            Transferísela al rider y registrá el pago acá. Los envíos de pedidos
+            en efectivo no aparecen: esos el rider ya se los cobró en la puerta.
+          </p>
+          <ul className="divide-y divide-outline-variant/40">
+            {ridersToPay.map((r) => (
+              <li
+                key={r.riderId}
+                className="py-3 flex items-center justify-between gap-3 flex-wrap"
+              >
+                <div className="min-w-0">
+                  <span className="text-body-md font-semibold block">{r.name}</span>
+                  <span className="text-label-md text-on-surface-variant">
+                    Acumulado {formatARS(r.earned)}
+                    {r.paid > 0 ? ` · pagado ${formatARS(r.paid)}` : ""}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="font-bold tabular-nums text-error">
+                    {formatARS(r.balance)}
+                  </span>
+                  <RiderPayoutButton
+                    riderId={r.riderId}
+                    riderName={r.name}
+                    balance={r.balance}
+                  />
                 </div>
               </li>
             ))}

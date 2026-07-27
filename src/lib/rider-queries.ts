@@ -134,9 +134,10 @@ export async function getMyRiderEarnings(
   const byDayMap = new Map<string, { total: number; count: number }>();
 
   for (const o of rows) {
-    // La ganancia del rider por pedido = envío (payout real) + cargo de
-    // servicio en efectivo (0 en pedidos con MP).
-    const fee = Number(o.delivery_fee ?? 0) + Number(o.cash_service_fee ?? 0);
+    // Sólo el envío: el cargo de servicio pasó a ser de Piki en los dos
+    // métodos de pago (antes, en efectivo, compensaba al rider por el viaje
+    // de volver a dejar la plata al comercio).
+    const fee = Number(o.delivery_fee ?? 0);
     total += fee;
     if (!o.delivered_at) continue;
     const d = new Date(o.delivered_at);
@@ -165,7 +166,7 @@ export async function getMyRiderEarnings(
       id: o.id,
       order_number: o.order_number,
       delivered_at: o.delivered_at,
-      delivery_fee: Number(o.delivery_fee ?? 0) + Number(o.cash_service_fee ?? 0),
+      delivery_fee: Number(o.delivery_fee ?? 0),
       distance_km: o.distance_km !== null ? Number(o.distance_km) : null,
       business_name: biz?.name ?? null,
     };
@@ -215,6 +216,47 @@ export async function getMyRiderBalance(riderId: string) {
       paid_at: d.paid_at,
       reference: d.reference,
       notes: d.notes,
+    })),
+  };
+}
+
+// Lo que Piki le debe al rider: los envíos de sus pedidos con Mercado Pago,
+// que el cliente pagó online y cobró Piki, menos lo ya transferido. En
+// efectivo no entra nada — ahí el rider se descuenta el envío en el momento.
+export type RiderPayoutBalance = {
+  earned: number;
+  paid: number;
+  balance: number;
+  payouts: { id: string; amount: number; paid_at: string; reference: string | null }[];
+};
+
+export async function getMyRiderPayoutBalance(
+  riderId: string,
+): Promise<RiderPayoutBalance> {
+  const supabase = await createClient();
+  const [balanceRes, payoutsRes] = await Promise.all([
+    supabase
+      .from("rider_payout_balances")
+      .select("earned, paid, balance")
+      .eq("rider_id", riderId)
+      .maybeSingle(),
+    supabase
+      .from("rider_payouts")
+      .select("id, amount, paid_at, reference")
+      .eq("rider_id", riderId)
+      .order("paid_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  return {
+    earned: Number(balanceRes.data?.earned ?? 0),
+    paid: Number(balanceRes.data?.paid ?? 0),
+    balance: Number(balanceRes.data?.balance ?? 0),
+    payouts: (payoutsRes.data ?? []).map((p) => ({
+      id: p.id,
+      amount: Number(p.amount),
+      paid_at: p.paid_at,
+      reference: p.reference,
     })),
   };
 }

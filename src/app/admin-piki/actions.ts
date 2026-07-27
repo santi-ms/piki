@@ -463,3 +463,30 @@ export async function registerBusinessDepositAction(input: {
   revalidatePath("/admin-piki/liquidacion");
   return { ok: true } as const;
 }
+
+// Registra una transferencia hecha a un rider por los envíos de sus pedidos
+// con Mercado Pago. Es la contracara de registerBusinessDepositAction: ahí el
+// comercio nos paga, acá le pagamos nosotros al rider.
+export async function registerRiderPayoutAction(input: {
+  riderId: string;
+  amount: number;
+  paidAt: string;
+  reference?: string;
+  notes?: string;
+}) {
+  await assertAdmin();
+  if (!input.amount || input.amount <= 0) {
+    return { error: "El monto debe ser positivo." };
+  }
+  const supabase = getAdminClient();
+  const { error } = await supabase.rpc("admin_register_rider_payout", {
+    p_rider_id: input.riderId,
+    p_amount: input.amount,
+    p_paid_at: input.paidAt,
+    p_reference: input.reference,
+    p_notes: input.notes,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/liquidacion");
+  return { ok: true } as const;
+}
