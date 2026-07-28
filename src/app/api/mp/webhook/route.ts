@@ -5,6 +5,7 @@ import { getMPPayment } from "@/lib/mercadopago";
 import { notifyBusinessOwnerNewOrder } from "@/lib/push/notifications";
 import { emailCustomerOrderEvent } from "@/lib/email/order-events";
 import { refundOrderIfPaid } from "@/lib/orders/refund";
+import { sendTelegramToAdmin } from "@/lib/telegram/notify";
 
 const WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;
 
@@ -173,6 +174,42 @@ export async function POST(req: NextRequest) {
           payment_status: "paid",
           mercadopago_payment_id: paymentId,
         });
+        return NextResponse.json({ ok: true });
+      }
+
+      // El pedido no estaba ni en pending_payment ni cancelado: ya está en
+      // curso o entregado, y con OTRO payment_id. O sea que el cliente pagó
+      // dos veces el mismo pedido — pasa si abre el init_point en dos
+      // pestañas, o si reintenta y después se acredita el primer intento
+      // offline. Antes esto caía en un `ok` silencioso: la plata quedaba en la
+      // cuenta del comercio, sin registro en orders y sin que nadie se
+      // enterara. Se reembolsa el pago duplicado y se avisa.
+      const { data: dup } = await admin
+        .from("orders")
+        .select("id, order_number, business_id, payment_method, mercadopago_payment_id, total")
+        .eq("id", orderId)
+        .maybeSingle();
+
+      if (dup && dup.mercadopago_payment_id !== paymentId) {
+        console.error(
+          `[MP webhook] Pago duplicado ${paymentId} sobre el pedido ${orderId} (ya pagado con ${dup.mercadopago_payment_id}) — reembolsando el duplicado.`,
+        );
+        await refundOrderIfPaid({
+          id: dup.id,
+          business_id: dup.business_id,
+          payment_method: dup.payment_method,
+          payment_status: "paid",
+          mercadopago_payment_id: paymentId,
+        });
+        try {
+          await sendTelegramToAdmin(
+            `💸 Pago duplicado en el pedido #${dup.order_number}\n\n` +
+              `Se cobró dos veces (${paymentId} además de ${dup.mercadopago_payment_id}). ` +
+              `Se pidió el reembolso del duplicado automáticamente — verificá en Mercado Pago que haya salido.`,
+          );
+        } catch (err) {
+          console.error("[MP webhook] Telegram pago duplicado:", err);
+        }
       }
       return NextResponse.json({ ok: true });
     }

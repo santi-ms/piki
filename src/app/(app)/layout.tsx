@@ -26,7 +26,7 @@ export default async function AppLayout({
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
-      <CartOwnerGuard userId={user?.id ?? null} />
+      <CartOwnerGuard userId={user?.id ?? null} citySlug={citySlug} />
       {/* Inicia FCM push en la app Android (no-op en navegador) */}
       <CapacitorPushInit />
       {/* Bienvenida one-time para clientes nuevos */}

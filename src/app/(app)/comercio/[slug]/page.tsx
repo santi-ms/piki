@@ -47,13 +47,23 @@ export default async function BusinessPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const citySlug = await getActiveCitySlug();
-  const [business, user, preLaunch] = await Promise.all([
+  const [business, user] = await Promise.all([
     getBusinessBySlug(slug),
     getCurrentUser(),
-    getPreLaunchMode(citySlug),
   ]);
   if (!business) notFound();
+
+  // El pre-lanzamiento es el de la ciudad DEL COMERCIO, no el de la cookie del
+  // visitante. Con la cookie se podía abrir por link directo un comercio de una
+  // ciudad todavía no lanzada y verlo "Abierto", armar el pedido, y recién
+  // rebotar en el checkout — y al revés, alguien parado en una ciudad sin
+  // lanzar veía "Próximamente" en comercios que sí están operando.
+  const businessCity = Array.isArray(business.city)
+    ? business.city[0]
+    : business.city;
+  const preLaunch = businessCity
+    ? businessCity.is_pre_launch
+    : await getPreLaunchMode(null);
 
   const supabase = await createClient();
   const [menu, favRes] = await Promise.all([

@@ -9,6 +9,8 @@ import {
   adminRejectOrderAction,
   adminMarkReadyAction,
   adminMarkDeliveredAction,
+  adminReleaseOrderRiderAction,
+  adminCancelOrderAction,
 } from "../../actions";
 
 const CLOSED = new Set(["delivered", "cancelled", "rejected_by_business"]);
@@ -39,6 +41,8 @@ export function AdminOrderActions({
   const [pending, start] = useTransition();
   const [showReject, setShowReject] = useState(false);
   const [reason, setReason] = useState("");
+  const [showCancel, setShowCancel] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
 
   const run = (
     fn: () => Promise<{ ok: true } | { error: string }>,
@@ -51,6 +55,7 @@ export function AdminOrderActions({
       } else {
         toast.success(okMsg);
         setShowReject(false);
+        setShowCancel(false);
         router.refresh();
       }
     });
@@ -124,6 +129,58 @@ export function AdminOrderActions({
             </Btn>
           ))}
       </div>
+
+      {/* Salidas de emergencia. Antes no existía ninguna: un rider que
+          desaparecía dejaba el pedido con su nombre puesto para siempre, y un
+          pedido ya aceptado no se podía cancelar por ningún lado. */}
+      <div className="mt-4 pt-4 border-t border-outline-variant flex flex-wrap gap-2">
+        {hasRider && (
+          <Btn
+            pending={pending}
+            onClick={() =>
+              run(
+                () => adminReleaseOrderRiderAction(orderId),
+                "Rider liberado — el pedido volvió al pool",
+              )
+            }
+          >
+            Sacar al rider
+          </Btn>
+        )}
+        <Btn danger pending={pending} onClick={() => setShowCancel((s) => !s)}>
+          <X className="size-4" />
+          Cancelar pedido
+        </Btn>
+      </div>
+
+      {showCancel && (
+        <div className="mt-3 space-y-2">
+          <p className="text-label-md text-on-surface-variant">
+            Cancela el pedido en el estado en que esté y, si se pagó con Mercado
+            Pago, dispara el reembolso. El motivo se le muestra al cliente.
+          </p>
+          <input
+            type="text"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            placeholder="Motivo (opcional)"
+            disabled={pending}
+            className="w-full px-3 py-2 rounded-xl bg-surface border border-outline-variant text-body-md disabled:opacity-60"
+          />
+          <Btn
+            danger
+            pending={pending}
+            onClick={() =>
+              run(
+                () => adminCancelOrderAction(orderId, cancelReason || undefined),
+                "Pedido cancelado",
+              )
+            }
+          >
+            Confirmar cancelación
+          </Btn>
+        </div>
+      )}
 
       {showReject && (
         <div className="mt-3 space-y-2">

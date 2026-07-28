@@ -14,6 +14,7 @@ type OrderEvent =
   | "picked_up"
   | "in_transit"
   | "delivered"
+  | "cancelled"
   | "prep_extended";
 
 const CUSTOMER_COPY: Record<
@@ -54,6 +55,13 @@ const CUSTOMER_COPY: Record<
   delivered: (n) => ({
     title: `Pedido #${n} entregado`,
     body: `¡Que lo disfrutes! Si querés, dejá una reseña.`,
+  }),
+  // Cancelación de Piki sobre un pedido que ya estaba en marcha. Distinta de
+  // "rejected": ahí el comercio no lo tomó, acá ya lo había aceptado y el
+  // cliente lo estaba esperando.
+  cancelled: (n, b) => ({
+    title: `Pedido #${n} cancelado`,
+    body: `Cancelamos tu pedido en ${b}. Si pagaste, te devolvemos la plata.`,
   }),
 };
 

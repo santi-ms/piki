@@ -503,6 +503,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
     submitLockRef.current = true;
     setError(null);
     startTransition(async () => {
+      try {
       const scheduledFor =
         timing === "scheduled" && acceptsScheduled
           ? new Date(scheduledLocal).toISOString()
@@ -573,6 +574,18 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
       // Fallback (pago en efectivo): limpiar carrito y refrescar
       clear();
       router.refresh();
+      } catch (err) {
+        // Sin esto, cualquier corte de red durante checkoutAction (o una fecha
+        // inválida al armar scheduledFor) dejaba submitLockRef en true para
+        // siempre: el botón volvía a verse habilitado pero cada toque salía por
+        // el `return` de arriba, sin spinner, sin error y sin nada. La única
+        // salida era recargar la página, justo en el momento de la conversión.
+        console.error("[checkout] submit:", err);
+        setError(
+          "No pudimos confirmar el pedido. Revisá tu conexión e intentá de nuevo.",
+        );
+        submitLockRef.current = false;
+      }
     });
   };
 

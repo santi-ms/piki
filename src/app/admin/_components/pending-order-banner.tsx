@@ -41,9 +41,8 @@ export function PendingOrderBanner({
   slug: string;
   orderId: string;
   createdAt: string;
-  // Los pedidos ya pagados (Mercado Pago) están excluidos del auto-cancel
-  // por pg_cron (ver migración 60) para no retener plata del cliente en
-  // silencio — mostrarles el countdown de cancelación es engañoso.
+  // Se mantiene en las props porque el texto del banner cambia según el
+  // método de pago, pero YA NO decide si se muestra el countdown: ver abajo.
   paymentStatus: string;
   // Los pedidos programados quedan en pending_business hasta scheduled_for y
   // se cancelan recién ahí (no a los 15 min de created_at), así que el
@@ -51,8 +50,15 @@ export function PendingOrderBanner({
   isScheduled?: boolean;
   scheduledFor?: string | null;
 }) {
-  // Solo corre el countdown de 15 min para pedidos no pagados y no programados.
-  const autoCancels = paymentStatus !== "paid" && !isScheduled;
+  // El countdown corre para TODO pedido no programado, pagado o no.
+  //
+  // Antes esto excluía los pagados, citando la migración 60 que efectivamente
+  // los eximía del auto-cancel. Pero la migración 90 movió el barrido a Node
+  // justamente para poder reembolsar, y ahí la exclusión se cayó: hoy
+  // stale-sweep cancela por status='pending_business' + created_at, sin mirar
+  // payment_status. O sea que al comercio se le escondía el reloj justo en los
+  // pedidos que sí se le iban a cancelar solos.
+  const autoCancels = !isScheduled;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [showReject, setShowReject] = useState(false);
