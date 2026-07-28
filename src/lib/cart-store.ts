@@ -78,7 +78,8 @@ export type CartState = {
     items: (Omit<CartItem, "lineId"> & { lineId?: string })[],
   ) => void;
   // Llamado por <CartOwnerGuard> cuando cambia la sesión. Si el owner
-  // anterior no matchea el nuevo user, limpia el cart.
+  // anterior no matchea el nuevo user, limpia el cart. Excepción: un carrito
+  // sin owner (armado sin sesión) lo adopta el user que se loguea.
   syncOwner: (userId: string | null) => void;
 };
 
@@ -205,15 +206,24 @@ export const useCart = create<CartState>()(
       },
       syncOwner: (userId) => {
         const state = get();
-        if (state.ownerId !== userId) {
-          set({
-            businessId: null,
-            businessName: null,
-            businessSlug: null,
-            items: [],
-            ownerId: userId,
-          });
+        if (state.ownerId === userId) return;
+
+        // Carrito armado sin sesión (ownerId null): es del mismo que se acaba
+        // de loguear, así que lo adopta en vez de perderlo. Sin esto, todo
+        // cliente nuevo pierde el carrito al pasar por /iniciar-sesion camino
+        // al checkout — justo en su primer pedido.
+        if (state.ownerId === null && userId !== null) {
+          set({ ownerId: userId });
+          return;
         }
+
+        set({
+          businessId: null,
+          businessName: null,
+          businessSlug: null,
+          items: [],
+          ownerId: userId,
+        });
       },
     }),
     {

@@ -345,8 +345,27 @@ export type MenuOptionGroup = {
   }[];
 };
 
-export async function getBusinessMenu(businessId: string) {
+// `includePaused` es para el panel del comercio: ahí hay que ver también los
+// productos pausados, porque si no, pausar uno lo hace desaparecer del editor
+// y no hay forma de volver a activarlo (había que recrearlo de cero, con foto,
+// precio y grupos de opciones). El catálogo que ve el cliente NO lo usa.
+// Las categorías se filtran siempre por is_active: no hay UI que las desactive
+// (borrarlas es un DELETE físico), así que no hay nada oculto que rescatar.
+export async function getBusinessMenu(
+  businessId: string,
+  { includePaused = false }: { includePaused?: boolean } = {},
+) {
   const supabase = await createClient();
+
+  let prodsQuery = supabase
+    .from("products")
+    .select(
+      "id, product_category_id, name, description, price, image_url, is_available, display_order",
+    )
+    .eq("business_id", businessId)
+    .order("display_order");
+  if (!includePaused) prodsQuery = prodsQuery.eq("is_available", true);
+
   const [{ data: cats, error: ce }, { data: prods, error: pe }] =
     await Promise.all([
       supabase
@@ -355,14 +374,7 @@ export async function getBusinessMenu(businessId: string) {
         .eq("business_id", businessId)
         .eq("is_active", true)
         .order("display_order"),
-      supabase
-        .from("products")
-        .select(
-          "id, product_category_id, name, description, price, image_url, is_available, display_order",
-        )
-        .eq("business_id", businessId)
-        .eq("is_available", true)
-        .order("display_order"),
+      prodsQuery,
     ]);
   if (ce) throw ce;
   if (pe) throw pe;
