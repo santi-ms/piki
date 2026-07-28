@@ -33,7 +33,6 @@ export function ProductCard({
   isOpen = true,
   optionGroups,
 }: ProductCardProps) {
-  const items = useCart((s) => s.items);
   const add = useCart((s) => s.add);
   const inc = useCart((s) => s.inc);
   const dec = useCart((s) => s.dec);
@@ -49,12 +48,24 @@ export function ProductCard({
   // Sin opciones: una única línea con lineId === productId (el contador +/-
   // vive en la card). Con opciones: puede haber varias líneas (una por
   // combinación); mostramos el total y el + reabre el modal.
-  const inCart = items.find((i) => i.lineId === product.id);
-  const totalQty = hasOptions
-    ? items
-        .filter((i) => i.productId === product.id)
-        .reduce((a, i) => a + i.quantity, 0)
-    : 0;
+  //
+  // Se suscribe a la CANTIDAD de este producto y no al array `items` entero:
+  // zustand compara con Object.is y la identidad de `items` cambia en cada
+  // add/inc/dec, así que suscribirse al array hacía que un toque en "+"
+  // re-renderizara todas las cards montadas del catálogo — y en esta pantalla
+  // están montadas todas, incluso las de categorías colapsadas. Con 200
+  // productos, el retardo entre el toque y el contador se notaba.
+  const inCartQty = useCart(
+    (s) => s.items.find((i) => i.lineId === product.id)?.quantity ?? 0,
+  );
+  const inCart = inCartQty > 0 ? { quantity: inCartQty } : undefined;
+  const totalQty = useCart((s) =>
+    hasOptions
+      ? s.items
+          .filter((i) => i.productId === product.id)
+          .reduce((a, i) => a + i.quantity, 0)
+      : 0,
+  );
 
   const openModal = () => setModalOpen(true);
 

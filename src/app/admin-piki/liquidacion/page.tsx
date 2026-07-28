@@ -110,22 +110,28 @@ export default async function LiquidacionPage() {
     (b) => !cityBizIds || (b.business_id != null && cityBizIds.includes(b.business_id)),
   );
 
-  // Pedidos de hoy donde Piki le debe plata al rider, por dos motivos:
-  //  1. Envío gratis: Piki cubrió el envío (rider_payout_delivery_fee >
-  //     delivery_fee), que normalmente el cliente le paga directo al rider.
-  //  2. Descuento en efectivo: el cliente usó un cupón y pagó de menos, pero
-  //     el rider igual le deja al comercio su parte completa — Piki le
-  //     reintegra el descuento para que no ponga plata de su bolsillo.
+  // Pedidos de hoy donde Piki le debe el envío al rider: promociones de envío
+  // gratis pagadas con Mercado Pago, donde el rider no toca plata en la puerta
+  // y su envío no viajó dentro del pago (delivery_charged_online = false).
+  //
+  // Ya NO se reintegra el descuento del cupón, y en efectivo tampoco se
+  // reintegra el envío. Los dos venían del modelo viejo, en el que el rider le
+  // entregaba al comercio el subtotal completo y ponía plata de su bolsillo.
+  // Con el modelo actual (mig. 88) el rider cobra `total` y se descuenta su
+  // envío en el acto — se lo dice la propia pantalla del pedido: "quedate con
+  // tu envío completo, el descuento lo pone Piki, no vos". Pagárselo de nuevo
+  // acá era darle dos veces la misma plata.
   const owedByRider = new Map<
     string,
     { name: string; freeDelivery: number; discount: number; count: number }
   >();
   for (const o of freeDeliveryRes.data ?? []) {
     if (!o.rider_id) continue;
-    const freeDeliveryDiff =
-      Number(o.rider_payout_delivery_fee ?? 0) - Number(o.delivery_fee ?? 0);
-    const discountReimbursement =
-      o.payment_method === "cash" ? Number(o.discount ?? 0) : 0;
+    const cobroEnLaPuerta = o.payment_method === "cash";
+    const freeDeliveryDiff = cobroEnLaPuerta
+      ? 0
+      : Number(o.rider_payout_delivery_fee ?? 0) - Number(o.delivery_fee ?? 0);
+    const discountReimbursement = 0;
     if (freeDeliveryDiff <= 0 && discountReimbursement <= 0) continue;
     const riderRow = Array.isArray(o.rider) ? o.rider[0] : o.rider;
     const profile = riderRow

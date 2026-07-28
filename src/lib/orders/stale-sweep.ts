@@ -101,7 +101,11 @@ export async function sweepStaleOrders(): Promise<SweepResult> {
         })
         .eq("status", "pending_business")
         .eq("is_scheduled", false)
-        .lt("created_at", minutesAgo(ACCEPT_DEADLINE_MIN))
+        // pending_business_at y no created_at: en Mercado Pago el pedido nace
+        // en pending_payment y llega al comercio recién con el webhook. Con
+        // created_at, un cliente que tardaba 25 min en pagar hacía que el
+        // comercio recibiera el pedido y su cancelación casi juntos.
+        .lt("pending_business_at", minutesAgo(ACCEPT_DEADLINE_MIN))
         .select(CANCEL_COLUMNS),
       "pending_business vencidos",
     ),

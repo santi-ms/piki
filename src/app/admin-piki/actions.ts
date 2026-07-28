@@ -165,6 +165,9 @@ export async function createBusinessAction(data: {
     p_number: data.number ?? null,
     p_neighborhood: data.neighborhood ?? null,
     p_description: data.description ?? null,
+    // Sin esto el comercio nacía con el pin en el centro de Oberá, sin importar
+    // su ciudad: la tarifa se calculaba desde ahí y el checkout rebotaba.
+    p_city_slug: data.citySlug,
   });
 
   if (bizError) {
@@ -314,9 +317,37 @@ export async function setExternalDeliveryAction(
   return { ok: true } as const;
 }
 
+// Los pedidos cuelgan de businesses con ON DELETE CASCADE, así que borrar un
+// comercio se lleva puesto TODO su historial de pedidos — incluidos los que
+// están en curso y los que se pagaron con Mercado Pago, que quedarían sin
+// mercadopago_payment_id con el que reembolsar. Se bloquea si hay pedidos
+// vivos; para el resto, el aviso dice cuántos se van a perder.
+const ESTADOS_VIVOS = [
+  "pending_payment",
+  "pending_business",
+  "preparing",
+  "ready_for_pickup",
+  "awaiting_rider",
+  "picked_up",
+  "in_transit",
+] as const;
+
 export async function deleteBusinessAction(businessId: string) {
   await assertAdmin();
   const supabase = getAdminClient();
+
+  const { count: vivos, error: countErr } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", businessId)
+    .in("status", ESTADOS_VIVOS);
+  if (countErr) return { error: countErr.message };
+  if (vivos && vivos > 0) {
+    return {
+      error: `Este comercio tiene ${vivos} pedido${vivos === 1 ? "" : "s"} en curso. Cerralos o cancelalos antes de borrarlo.`,
+    };
+  }
+
   const { error } = await supabase
     .from("businesses")
     .delete()
@@ -380,22 +411,26 @@ async function adminOrderRpc(
     | "business_accept_order"
     | "business_reject_order"
     | "business_mark_ready"
-    | "business_mark_delivered",
+    | "business_mark_delivered"
+    | "admin_cancel_order"
+    | "admin_release_order_rider",
   orderId: string,
   extra?: Record<string, unknown>,
 ): Promise<OrderActionResult> {
   await assertAdmin();
   const supabase = getAdminClient();
+  // `fn as never`: los tipos generados de Supabase se regeneran aparte y
+  // todavía no incluyen las RPCs de admin nuevas.
   const { data: order, error } = await supabase.rpc(
-    fn,
+    fn as never,
     { p_order_id: orderId, ...(extra ?? {}) } as never,
   );
   if (error) return { error: error.message };
-  if (fn === "business_reject_order" && order) {
+  if ((fn === "business_reject_order" || fn === "admin_cancel_order") && order) {
     try {
       await refundOrderIfPaid(order as never);
     } catch (err) {
-      console.error("[adminRejectOrder] refund:", err);
+      console.error(`[${fn}] refund:`, err);
     }
   }
   revalidatePath("/admin-piki/pedidos");
@@ -448,6 +483,38 @@ export async function adminMarkDeliveredAction(
   if ("ok" in r) {
     try { await notifyCustomer(orderId, "delivered"); }
     catch (err) { console.error("[adminMarkDelivered] notifyCustomer:", err); }
+  }
+  return r;
+}
+
+// Un rider toma un pedido y desaparece (se le muere el celular, se va a su
+// casa). Hasta ahora nadie podía destrabarlo: rider_return_order exige que sea
+// el propio rider. Esto lo devuelve al pool para que lo tome otro.
+export async function adminReleaseOrderRiderAction(
+  orderId: string,
+): Promise<OrderActionResult> {
+  const r = await adminOrderRpc("admin_release_order_rider", orderId);
+  if ("ok" in r) {
+    try { await notifyRidersNewPickup(orderId); }
+    catch (err) { console.error("[adminReleaseRider] notifyRiders:", err); }
+  }
+  return r;
+}
+
+// Cancelar un pedido ya aceptado. Antes no existía: desde 'preparing' el único
+// final posible era 'delivered', así que un pedido que no se podía completar
+// quedaba trabado o se marcaba entregado en falso. Si estaba pagado con
+// Mercado Pago, adminOrderRpc dispara el reembolso.
+export async function adminCancelOrderAction(
+  orderId: string,
+  reason?: string,
+): Promise<OrderActionResult> {
+  const r = await adminOrderRpc("admin_cancel_order", orderId, {
+    p_reason: reason ?? null,
+  });
+  if ("ok" in r) {
+    try { await notifyCustomer(orderId, "cancelled"); }
+    catch (err) { console.error("[adminCancelOrder] notifyCustomer:", err); }
   }
   return r;
 }

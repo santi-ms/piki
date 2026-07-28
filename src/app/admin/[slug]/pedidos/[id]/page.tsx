@@ -72,7 +72,7 @@ export default async function AdminOrderDetail(props: {
         <PendingOrderBanner
           slug={slug}
           orderId={order.id}
-          createdAt={order.created_at}
+          createdAt={order.pending_business_at ?? order.created_at}
           paymentStatus={order.payment_status as string}
           isScheduled={Boolean(order.is_scheduled)}
           scheduledFor={order.scheduled_for ?? null}

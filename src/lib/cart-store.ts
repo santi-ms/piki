@@ -81,6 +81,10 @@ export type CartState = {
   // anterior no matchea el nuevo user, limpia el cart. Excepción: un carrito
   // sin owner (armado sin sesión) lo adopta el user que se loguea.
   syncOwner: (userId: string | null) => void;
+  // Ciudad en la que se armó el carrito. Los comercios son de una sola ciudad,
+  // así que un carrito de Oberá no tiene sentido con El Dorado elegida.
+  citySlug: string | null;
+  syncCity: (citySlug: string | null) => void;
 };
 
 export const useCart = create<CartState>()(
@@ -202,6 +206,27 @@ export const useCart = create<CartState>()(
           businessName: business.name,
           businessSlug: business.slug,
           items: items.map(normalizeItem),
+        });
+      },
+      citySlug: null,
+      // Cambiar de ciudad dejaba el carrito intacto: el home pasaba a mostrar
+      // los comercios de la ciudad nueva pero el carrito flotante seguía con el
+      // pedido de la anterior, y dejaba avanzar hasta el checkout para morir
+      // recién en el control de cobertura.
+      syncCity: (citySlug) => {
+        const state = get();
+        if (state.citySlug === citySlug) return;
+        // Primera vez que se registra la ciudad (o carrito vacío): solo anotarla.
+        if (state.citySlug === null || state.items.length === 0) {
+          set({ citySlug });
+          return;
+        }
+        set({
+          businessId: null,
+          businessName: null,
+          businessSlug: null,
+          items: [],
+          citySlug,
         });
       },
       syncOwner: (userId) => {

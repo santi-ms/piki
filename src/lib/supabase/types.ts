@@ -755,6 +755,7 @@ export type Database = {
           mp_preference_id: string | null
           order_number: number
           payment_method: Database["public"]["Enums"]["payment_method"]
+          pending_business_at?: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
           picked_up_at: string | null
           ready_at: string | null
@@ -809,6 +810,7 @@ export type Database = {
           mp_preference_id?: string | null
           order_number?: number
           payment_method: Database["public"]["Enums"]["payment_method"]
+          pending_business_at?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           picked_up_at?: string | null
           ready_at?: string | null
