@@ -11,7 +11,11 @@ export default async function MenuPage(props: {
   const business = await getMyBusinessBySlug(slug);
   if (!business) notFound();
 
-  const { categories, products } = await getBusinessMenu(business.id);
+  // El editor ve también los productos pausados: es el único lugar desde donde
+  // se pueden volver a activar.
+  const { categories, products } = await getBusinessMenu(business.id, {
+    includePaused: true,
+  });
   const businessCategorySlug = Array.isArray(business.category)
     ? (business.category[0]?.slug ?? null)
     : (business.category?.slug ?? null);
