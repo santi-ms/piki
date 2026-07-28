@@ -216,6 +216,10 @@ export const useCart = create<CartState>()(
       syncCity: (citySlug) => {
         const state = get();
         if (state.citySlug === citySlug) return;
+        // Sin ciudad entrante no se puede concluir nada: pasa en cualquier
+        // pantalla que se renderice antes de que la cookie esté disponible.
+        // Vaciar acá le comería el carrito a alguien que no cambió de ciudad.
+        if (citySlug === null) return;
         // Primera vez que se registra la ciudad (o carrito vacío): solo anotarla.
         if (state.citySlug === null || state.items.length === 0) {
           set({ citySlug });
