@@ -12,6 +12,7 @@ import {
   X,
 } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
+import { isImageFile, toJpegIfHeic } from "@/lib/image-file";
 import { scanMenuAction, importScannedMenuAction } from "./scan-actions";
 
 const MAX_IMAGES = 5;
@@ -99,17 +100,50 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [scanning, setScanning] = useState(false);
+  // Convertir un HEIC grande tarda un momento perceptible: sin este estado, el
+  // comercio toca "elegir fotos", vuelve, y no ve nada durante un par de
+  // segundos.
+  const [converting, setConverting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<ReviewCategory[] | null>(null);
   const [importing, startImport] = useTransition();
 
-  const addFiles = (picked: FileList | null) => {
+  const addFiles = async (picked: FileList | null) => {
     if (!picked) return;
     setError(null);
-    const imgs = Array.from(picked).filter((f) => f.type.startsWith("image/"));
-    const next = [...files, ...imgs].slice(0, MAX_IMAGES);
-    setFiles(next);
-    setPreviews(next.map((f) => URL.createObjectURL(f)));
+
+    const chosen = Array.from(picked);
+    // isImageFile y no f.type: las fotos HEIC de iPhone llegan muchas veces con
+    // el type vacío. Este filtro las descartaba EN SILENCIO — el comercio
+    // elegía seis fotos de su carta, tocaba aceptar, y no pasaba nada.
+    const imgs = chosen.filter(isImageFile);
+
+    if (imgs.length === 0) {
+      setError(
+        chosen.length > 0
+          ? "Esos archivos no son fotos. Elegí imágenes de tu carta."
+          : null,
+      );
+      return;
+    }
+
+    setConverting(true);
+    try {
+      // Las HEIC pasan a JPEG antes de seguir: el resto del camino (la
+      // compresión y el escaneo) no las entiende.
+      const ready = await Promise.all(imgs.map(toJpegIfHeic));
+      const next = [...files, ...ready].slice(0, MAX_IMAGES);
+      setFiles(next);
+      setPreviews(next.map((f) => URL.createObjectURL(f)));
+      if (imgs.length < chosen.length) {
+        setError("Algunos archivos no eran fotos y quedaron afuera.");
+      }
+    } catch (err) {
+      console.error("[menu-scan] no se pudieron preparar las fotos", err);
+      setError("No pudimos leer esas fotos. Probá sacarlas de nuevo o elegir otras.");
+    } finally {
+      setConverting(false);
+    }
   };
 
   const removeFile = (i: number) => {
@@ -254,7 +288,10 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
               <input
                 ref={inputRef}
                 type="file"
-                accept="image/*"
+                // .heic/.heif explícitos además de image/*: algunos selectores
+                // no reconocen esos archivos como image/* y los muestran en
+                // gris, así que el comercio ni siquiera puede elegirlos.
+                accept="image/*,.heic,.heif"
                 multiple
                 className="hidden"
                 onChange={(e) => {
@@ -293,16 +330,27 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  disabled={scanning}
+                  disabled={scanning || converting}
                   className="w-full rounded-2xl border-2 border-dashed border-outline-variant/60 hover:border-primary bg-surface-container-low py-8 flex flex-col items-center justify-center gap-2 text-on-surface-variant disabled:opacity-60"
                 >
-                  <Camera className="size-7 text-primary" />
-                  <span className="text-body-md font-semibold text-on-surface">
-                    {files.length === 0 ? "Elegir fotos de la carta" : "Agregar otra foto"}
-                  </span>
-                  <span className="text-label-md">
-                    Hasta {MAX_IMAGES} fotos · JPG o PNG
-                  </span>
+                  {converting ? (
+                    <>
+                      <Loader2 className="size-7 text-primary animate-spin" />
+                      <span className="text-body-md font-semibold text-on-surface">
+                        Preparando las fotos…
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="size-7 text-primary" />
+                      <span className="text-body-md font-semibold text-on-surface">
+                        {files.length === 0 ? "Elegir fotos de la carta" : "Agregar otra foto"}
+                      </span>
+                      <span className="text-label-md">
+                        Hasta {MAX_IMAGES} fotos · desde el celular o la galería
+                      </span>
+                    </>
+                  )}
                 </button>
               )}
 
