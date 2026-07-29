@@ -54,6 +54,14 @@ const isPaused = (b: Business) => Boolean(b.admin_paused);
 const isAvailable = (b: Business) =>
   canReceivePayments(b) && hasProducts(b) && !isPaused(b);
 
+// Peso de un comercio sin sort_order asignado, que son la mayoría. Antes se
+// los mandaba al fondo (Infinity), y eso hacía imposible fijar un comercio
+// ÚLTIMO: cualquier número, por más alto que fuera, quedaba adelante de los
+// que no tenían ninguno. Con un valor intermedio, sort_order chico sube al
+// tope y sort_order grande baja al fondo, que es lo que uno espera de una
+// perilla de orden manual.
+const SORT_ORDER_DEFAULT = 1000;
+
 type SortKey = "rating" | "fastest" | "name";
 
 export function HomeClient({
@@ -121,9 +129,10 @@ export function HomeClient({
       const openDiff = Number(Boolean(b.is_open_now)) - Number(Boolean(a.is_open_now));
       if (openDiff !== 0) return openDiff;
       // Orden manual (menor primero) antes de aplicar rating/rapidez/nombre.
-      // Sin sort_order asignado queda al final del grupo.
-      const soA = a.sort_order ?? Infinity;
-      const soB = b.sort_order ?? Infinity;
+      // Sin sort_order asignado, peso intermedio: así se puede empujar un
+      // comercio al tope (valor chico) o al fondo (valor grande).
+      const soA = a.sort_order ?? SORT_ORDER_DEFAULT;
+      const soB = b.sort_order ?? SORT_ORDER_DEFAULT;
       if (soA !== soB) return soA - soB;
       if (sort === "rating") {
         const diff = Number(b.rating_avg ?? -1) - Number(a.rating_avg ?? -1);
