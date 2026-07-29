@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { isImageFile, toJpegIfHeic } from "@/lib/image-file";
 import { Loader2, X } from "@/components/icons";
 
 // Redimensiona y comprime en el cliente antes de subir. Ya no usamos el
@@ -51,22 +52,6 @@ async function compressImage(file: File): Promise<File> {
   }
 }
 
-async function toJpegIfHeic(file: File): Promise<File> {
-  const isHeic =
-    file.type === "image/heic" ||
-    file.type === "image/heif" ||
-    file.name.toLowerCase().endsWith(".heic") ||
-    file.name.toLowerCase().endsWith(".heif");
-  if (!isHeic) return file;
-  // Importación dinámica para no bundlear heic2any en todos los demás casos.
-  const heic2any = (await import("heic2any")).default;
-  const blob = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
-  const result = Array.isArray(blob) ? blob[0] : blob;
-  return new File([result], file.name.replace(/\.heic$/i, ".jpg").replace(/\.heif$/i, ".jpg"), {
-    type: "image/jpeg",
-  });
-}
-
 // Reusable image uploader. Uploads to the given Supabase Storage bucket
 // under `<folder>/<random-name>.<ext>`, returns the public URL, and stores
 // it via `onChange`. Used in: product editor, business cover/logo, avatar.
@@ -93,7 +78,12 @@ export function ImageUploader({
   const onPick = () => inputRef.current?.click();
 
   const handleFile = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
+    // isImageFile y no file.type: las fotos HEIC de iPhone llegan muchas veces
+    // con el type vacío, así que este guard las rechazaba con "Tiene que ser
+    // una imagen" ANTES de llegar a toJpegIfHeic, que existe justamente para
+    // convertirlas y que sí las reconoce por extensión. El conversor estaba
+    // escrito y era inalcanzable.
+    if (!isImageFile(file)) {
       toast.error("Tiene que ser una imagen.");
       return;
     }
@@ -143,7 +133,9 @@ export function ImageUploader({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        // .heic/.heif explícitos: algunos selectores no los reconocen como
+        // image/* y los muestran en gris, imposibles de elegir.
+        accept="image/*,.heic,.heif"
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
