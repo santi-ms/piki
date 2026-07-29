@@ -19,6 +19,13 @@ const config: CapacitorConfig = {
     // androidScheme: "https" keeps the origin consistent so localStorage,
     // cookies and service-worker registrations all match the web origin.
     androidScheme: "https",
+    // Como la app carga el sitio en vivo, un arranque sin red dejaba el
+    // WebView en blanco: ni cartel, ni botón, ni forma de entender qué pasó.
+    // Además de ser malo de usar, es motivo de rechazo por la guía 2.1 de App
+    // Review, que prueba las apps con la red cortada. errorPath se sirve desde
+    // webDir (public/), o sea del bundle local, así que aparece igual sin
+    // conexión.
+    errorPath: "offline.html",
   },
   plugins: {
     // Desactivados: estos plugins interceptan fetch/XHR para manejarlos con
