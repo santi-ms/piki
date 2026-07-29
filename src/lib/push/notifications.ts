@@ -482,35 +482,37 @@ export async function notifyRidersNewPickup(orderId: string) {
 
     // Solo avisamos a riders de la misma ciudad que el comercio. Si el
     // comercio no tiene ciudad asignada (datos legacy), no filtramos.
+    //
+    // El conteo y el envío van por separado a propósito:
+    //
+    // - Se ENVÍA a todos los riders activos de la ciudad, online u offline. La
+    //   presencia se apaga sola cuando la app deja de latir (celular en el
+    //   bolsillo, pantalla apagada, pestaña en segundo plano), así que filtrar
+    //   el push por 'online' dejaba afuera justo al rider al que la
+    //   notificación lo habría despertado. Una push a alguien que no está
+    //   trabajando cuesta nada; un pedido sin repartidor cuesta el pedido.
+    //
+    // - Se CUENTA solo a los online para decidir si Piki tiene que intervenir.
+    //   Ese número es el que responde "¿hay alguien laburando ahora?", que es
+    //   la pregunta que dispara el aviso de sin rider.
     let ridersQuery = admin
       .from("riders")
-      .select("user_id")
-      .eq("status", "active")
-      .eq("availability", "online");
+      .select("user_id, availability")
+      .eq("status", "active");
     if (biz?.city_id) ridersQuery = ridersQuery.eq("city_id", biz.city_id);
     const ridersRes = await ridersQuery;
     if (ridersRes.error) return;
-    const onlineRiders = ridersRes.data?.length ?? 0;
+    const onlineRiders = (ridersRes.data ?? []).filter(
+      (r) => r.availability === "online",
+    ).length;
 
     const fee = Number(orderRes.data.delivery_fee);
     const km = orderRes.data.distance_km
       ? Number(orderRes.data.distance_km).toFixed(1)
       : null;
 
-    // Sin riders online no hay a quién pushearle el pickup: avisamos al admin
-    // para que coordine una entrega externa. El aviso de "nuevo pedido" al
-    // admin ya salió al crearse el pedido (notifyBusinessOwnerNewOrder), así
-    // que acá sólo mandamos el crítico de "sin rider".
-    if (onlineRiders === 0) {
-      await notifyAdminNoRider(orderId, {
-        orderNumber: Number(orderRes.data.order_number),
-        businessName: biz?.name ?? "Un comercio",
-        deliveryFee: fee,
-        km,
-      });
-      return;
-    }
-
+    // El push sale igual aunque no haya nadie online: puede despertar a un
+    // rider que la app dio por offline sin que él dejara de trabajar.
     await sendPushToUsers(
       (ridersRes.data ?? []).map((r) => r.user_id),
       {
@@ -521,6 +523,27 @@ export async function notifyRidersNewPickup(orderId: string) {
         requireInteraction: true,
       },
     );
+
+    // Queda registrado para que el barrido sepa cuándo volver a ofrecerlo si
+    // sigue sin repartidor. Sin esta marca, el pedido se anunciaba una sola vez
+    // y el rider que se conectaba después no se enteraba nunca.
+    await admin
+      .from("orders")
+      .update({ last_offered_at: new Date().toISOString() })
+      .eq("id", orderId);
+
+    // Nadie marcado como online: además del push, se avisa a Piki para que
+    // coordine una entrega externa sin esperar a ver si alguien pica. El aviso
+    // de "nuevo pedido" al admin ya salió al crearse (notifyBusinessOwnerNewOrder),
+    // así que acá va sólo el crítico de "sin rider".
+    if (onlineRiders === 0) {
+      await notifyAdminNoRider(orderId, {
+        orderNumber: Number(orderRes.data.order_number),
+        businessName: biz?.name ?? "Un comercio",
+        deliveryFee: fee,
+        km,
+      });
+    }
   } catch (err) {
     console.error("notifyRidersNewPickup failed", err);
   }
