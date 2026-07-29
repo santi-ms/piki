@@ -1,13 +1,40 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 
 // El bucket `documents` es privado pero almacenamos en DB la "public URL"
 // que generó el cliente al subir (formato:
 // https://<proj>.supabase.co/storage/v1/object/public/documents/<path>).
 // Esa URL ya no resuelve. Esta helper toma una URL de ese formato y
-// devuelve una signed URL del mismo path, válida por 1 hora.
+// devuelve una signed URL del mismo path.
 
-const SIGNED_TTL_SECONDS = 60 * 60;
+// Firmamos por 2 horas pero reusamos cada firma sólo 100 minutos, así la URL
+// que entregamos siempre tiene al menos 20 minutos de vida por delante — el
+// admin puede dejar la pestaña abierta un rato antes de abrir el documento.
+const SIGNED_TTL_SECONDS = 60 * 120;
+const REUSE_MS = 100 * 60 * 1000;
+
+// Por qué se cachea: el token va en el query string, así que una firma nueva
+// es, para el navegador y para el CDN de Supabase, una URL distinta. Firmando
+// de nuevo en cada render, ninguna descarga previa se podía reutilizar y cada
+// carga del panel volvía a bajar los documentos desde el origen. Reusando la
+// misma URL dentro de su ventana, la segunda visita la sirve el caché.
+const signedCache = new Map<string, { url: string; until: number }>();
+
+// Tope defensivo: el proceso serverless se reusa entre requests y el mapa no
+// tiene quién lo limpie. Con ~150 documentos en total esto no se toca nunca,
+// pero evita que crezca sin límite si algún día son muchos más.
+const MAX_ENTRIES = 500;
+
+function remember(path: string, url: string) {
+  if (signedCache.size >= MAX_ENTRIES) {
+    const now = Date.now();
+    for (const [k, v] of signedCache) {
+      if (v.until <= now) signedCache.delete(k);
+    }
+    if (signedCache.size >= MAX_ENTRIES) signedCache.clear();
+  }
+  signedCache.set(path, { url, until: Date.now() + REUSE_MS });
+}
 
 function extractDocumentPath(url: string): string | null {
   // Coincide tanto con /public/documents/... como /documents/... (signed
@@ -29,7 +56,15 @@ export async function signDocumentUrl(
   if (!/^https?:\/\//i.test(rawUrl)) return null;
   const path = extractDocumentPath(rawUrl);
   if (!path) return rawUrl; // URL http que no es del bucket documents — passthrough
-  const supabase = await createClient();
+
+  const hit = signedCache.get(path);
+  if (hit && hit.until > Date.now()) return hit.url;
+
+  // Cliente service-role en vez del cliente con cookies: firmar no depende de
+  // quién mira (las dos páginas que llaman a esto ya están detrás del guard de
+  // admin en admin-piki/layout.tsx), y así la firma cacheada es la misma para
+  // cualquier request, que es lo que hace que el caché sirva de algo.
+  const supabase = getAdminClient();
   const { data, error } = await supabase.storage
     .from("documents")
     .createSignedUrl(path, SIGNED_TTL_SECONDS);
@@ -45,6 +80,7 @@ export async function signDocumentUrl(
     }
     return null;
   }
+  remember(path, data.signedUrl);
   return data.signedUrl;
 }
 

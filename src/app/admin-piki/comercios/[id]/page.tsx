@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { signDocumentUrl } from "@/lib/storage/sign";
@@ -122,21 +121,18 @@ export default async function AdminPikiBusinessDetail(props: {
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card space-y-4">
         <h2 className="text-headline-md font-semibold">DNI del responsable</h2>
         {signedDni ? (
-          <a href={signedDni} target="_blank" rel="noopener noreferrer" className="block group">
-            <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-surface-container-high max-w-sm">
-              <Image
-                src={signedDni}
-                alt="DNI del responsable"
-                fill
-                sizes="400px"
-                // URL firmada de Supabase (con ?token=...): el optimizador de
-                // esta versión de Next rechaza query strings con 400, dejando
-                // la imagen en blanco. Servimos el original directo.
-                unoptimized
-                className="object-cover group-hover:opacity-90 transition-opacity"
-              />
+          // El DNI se abre al tocarlo, no se incrusta. Al ser una URL firmada
+          // el optimizador de Next no la puede tocar (rechaza el query string
+          // con 400), así que incrustarla bajaba el archivo original —de hasta
+          // 5 MB— en CADA visita a esta ficha, incluso cuando el admin venía a
+          // mirar la comisión y no el documento.
+          <a href={signedDni} target="_blank" rel="noopener noreferrer" className="block group max-w-sm">
+            <div className="aspect-video w-full rounded-xl bg-surface-container flex flex-col items-center justify-center gap-1 text-body-sm text-on-surface-variant group-hover:bg-surface-container-high transition-colors">
+              <span className="text-2xl" aria-hidden>
+                🪪
+              </span>
+              <span>Ver el DNI ↗</span>
             </div>
-            <p className="text-label-md text-primary mt-1">Ver en tamaño completo ↗</p>
           </a>
         ) : (
           <p className="text-body-sm text-on-surface-variant">

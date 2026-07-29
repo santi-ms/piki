@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import type { Database } from "@/lib/supabase/types";
 
@@ -48,6 +49,9 @@ export async function upsertCouponAction(
   });
   if (error) return { error: error.message };
   revalidatePath("/admin-piki/cupones");
+  // La card de "tenés $2500 de bienvenida" del home lee si el cupón está
+  // activo, y eso va cacheado.
+  revalidateTag(CATALOG_TAGS.coupons, "max");
   const row = data as { id: string } | null;
   return { ok: true, id: row?.id ?? input.id ?? "" };
 }
@@ -60,5 +64,8 @@ export async function deleteCouponAction(
   const { error } = await supabase.rpc("admin_delete_coupon", { p_id: id });
   if (error) return { error: error.message };
   revalidatePath("/admin-piki/cupones");
+  // La card de "tenés $2500 de bienvenida" del home lee si el cupón está
+  // activo, y eso va cacheado.
+  revalidateTag(CATALOG_TAGS.coupons, "max");
   return { ok: true };
 }
