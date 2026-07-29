@@ -4,6 +4,7 @@ import { refundOrderIfPaid } from "@/lib/orders/refund";
 import {
   notifyBusinessOrderExpired,
   notifyCustomerAutoCancelled,
+  notifyRidersNewPickup,
 } from "@/lib/push/notifications";
 import { sendTelegramToAdmin } from "@/lib/telegram/notify";
 import { formatARS } from "@/lib/utils";
@@ -40,6 +41,10 @@ const PAYMENT_DEADLINE_MIN = 45;
 // hecha — pero avisamos a Piki para que alguien llame antes de que el
 // cliente se entere solo.
 const STUCK_ALERT_MIN = 45;
+// Cada cuánto se vuelve a anunciar un pedido que sigue sin repartidor, y hasta
+// cuándo. Pasados los 90 minutos deja de ser un problema de aviso.
+const REOFFER_EVERY_MIN = 10;
+const REOFFER_MAX_AGE_MIN = 90;
 
 const STUCK_STATUSES = [
   "preparing",
@@ -78,6 +83,7 @@ export type SweepResult = {
   refunded: number;
   refundFailed: number;
   stuckAlerted: number;
+  reoffered: number;
 };
 
 export async function sweepStaleOrders(): Promise<SweepResult> {
@@ -144,6 +150,7 @@ export async function sweepStaleOrders(): Promise<SweepResult> {
     refunded: 0,
     refundFailed: 0,
     stuckAlerted: 0,
+    reoffered: 0,
   };
 
   for (const order of [...expired, ...expiredScheduled]) {
@@ -164,8 +171,62 @@ export async function sweepStaleOrders(): Promise<SweepResult> {
   }
 
   result.stuckAlerted = await alertStuckOrders(admin, now);
+  result.reoffered = await reofferUnclaimedPickups(admin, now);
 
   return result;
+}
+
+/**
+ * Vuelve a anunciar a los riders los pedidos que siguen sin repartidor.
+ *
+ * El anuncio original sale una sola vez, cuando el comercio acepta. Eso deja
+ * dos huecos que en la práctica terminan en un pedido frío y una llamada:
+ *
+ *  - Los programados se anuncian el día que el comercio los acepta, cuando
+ *    todavía faltan días y nadie los puede tomar. Al llegar su hora, silencio.
+ *  - Si en ese momento no había ningún rider conectado, el aviso se perdió: el
+ *    que se conecta cinco minutos después no se entera nunca.
+ *
+ * El tope de 90 minutos es a propósito: pasado ese punto el problema ya no es
+ * que falte el aviso, y alertStuckOrders viene avisando a Piki desde los 45.
+ */
+async function reofferUnclaimedPickups(
+  admin: ReturnType<typeof getAdminClient>,
+  now: Date,
+): Promise<number> {
+  const reofferBefore = new Date(now.getTime() - REOFFER_EVERY_MIN * 60_000);
+  const giveUpBefore = new Date(now.getTime() - REOFFER_MAX_AGE_MIN * 60_000);
+  // Misma ventana que rider_claim_order: un programado recién se puede tomar
+  // dentro de las 2 horas previas a su horario.
+  const claimableUntil = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+
+  const { data, error } = await admin
+    .from("orders")
+    .select("id, is_scheduled, scheduled_for")
+    .in("status", ["preparing", "ready_for_pickup", "awaiting_rider"])
+    .is("rider_id", null)
+    .eq("external_delivery", false)
+    .lt("last_offered_at", reofferBefore.toISOString())
+    .gt("last_offered_at", giveUpBefore.toISOString())
+    .limit(20);
+
+  if (error) {
+    console.error("[sweepStaleOrders] re-ofrecer pickups:", error.message);
+    return 0;
+  }
+
+  const claimable = (data ?? []).filter(
+    (o) =>
+      !o.is_scheduled ||
+      (o.scheduled_for && new Date(o.scheduled_for) <= claimableUntil),
+  );
+
+  for (const order of claimable) {
+    // notifyRidersNewPickup vuelve a sellar last_offered_at, así que el
+    // intervalo se respeta solo.
+    await notifyRidersNewPickup(order.id);
+  }
+  return claimable.length;
 }
 
 async function claim(
@@ -238,7 +299,7 @@ async function alertStuckOrders(
   const { data, error } = await admin
     .from("orders")
     .select(
-      "id, order_number, status, accepted_at, ready_at, picked_up_at, business:businesses(name)",
+      "id, order_number, status, accepted_at, ready_at, picked_up_at, is_scheduled, scheduled_for, business:businesses(name)",
     )
     .in("status", STUCK_STATUSES)
     .is("stale_alerted_at", null)
@@ -251,6 +312,15 @@ async function alertStuckOrders(
   }
 
   const stuck = (data ?? []).filter((o) => {
+    // Un pedido programado no está trabado por seguir quieto: está esperando
+    // su horario. Antes esto disparaba la alarma a los 45 minutos de que el
+    // comercio lo aceptara —el martes, para un pedido del miércoles— y de paso
+    // quemaba stale_alerted_at, que es de un solo uso: si el miércoles se
+    // trababa de verdad, ya no avisaba.
+    if (o.is_scheduled && o.scheduled_for) {
+      const scheduled = new Date(o.scheduled_for).getTime();
+      if (scheduled > cutoff.getTime()) return false;
+    }
     // Contra el último movimiento real, no contra la aceptación: una cocina
     // lenta que igual va avanzando no es un pedido trabado.
     const lastMove = Math.max(
