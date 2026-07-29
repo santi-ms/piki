@@ -7,13 +7,65 @@ import { createClient } from "@/lib/supabase/client";
 import { isImageFile, toJpegIfHeic } from "@/lib/image-file";
 import { Loader2, X } from "@/components/icons";
 
+// Decodifica el archivo a algo dibujable en un canvas, probando en orden.
+//
+// Antes esto era un solo `createImageBitmap(file, { imageOrientation })` con
+// un catch que devolvía el original. El problema: Safari no aceptó el segundo
+// argumento hasta la 16.4 — tiraba TypeError, caía en el catch, y el archivo
+// se subía SIN comprimir. Por eso en el bucket conviven 109 documentos .jpg
+// de 1,5 MB promedio (los que subieron desde iPhone) con .webp de 136 KB.
+async function decodeImage(
+  file: File,
+): Promise<ImageBitmap | HTMLImageElement | null> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    // Sigue con el próximo intento.
+  }
+  try {
+    // Sin el bloque de opciones: pierde la corrección de orientación EXIF,
+    // pero comprime, que es lo que importa.
+    return await createImageBitmap(file);
+  } catch {
+    // Sigue con el próximo intento.
+  }
+  // Último recurso, soportado en cualquier navegador: decodificar con un
+  // <img>. window.Image y no Image a secas — en este archivo `Image` es el
+  // componente de next/image.
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
+function encode(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality: number,
+): Promise<Blob | null> {
+  return new Promise((res) => canvas.toBlob(res, type, quality));
+}
+
 // Redimensiona y comprime en el cliente antes de subir. Ya no usamos el
 // optimizador de Vercel (se agotaba su cuota y devolvía 402), así que las
 // imágenes se sirven tal cual desde el CDN de Supabase — conviene que salgan
 // livianas de acá. Exportamos a WebP (buena compresión + preserva la
 // transparencia de los logos). Si el navegador no puede decodificarla o el
 // resultado no pesa menos, subimos el original sin romper nada.
-async function compressImage(file: File): Promise<File> {
+async function compressImage(
+  file: File,
+  maxDim: number,
+  quality: number,
+): Promise<File> {
   // GIF (posible animación) y SVG (vectorial) se dejan intactos.
   if (
     !file.type.startsWith("image/") ||
@@ -22,33 +74,40 @@ async function compressImage(file: File): Promise<File> {
   ) {
     return file;
   }
-  const MAX_DIM = 1280;
-  const QUALITY = 0.8;
-  let bitmap: ImageBitmap;
+  const src = await decodeImage(file);
+  if (!src) return file;
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    return file;
-  }
-  try {
-    const scale = Math.min(1, MAX_DIM / Math.max(bitmap.width, bitmap.height));
-    const w = Math.max(1, Math.round(bitmap.width * scale));
-    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const sw = (src as HTMLImageElement).naturalWidth || src.width;
+    const sh = (src as HTMLImageElement).naturalHeight || src.height;
+    if (!sw || !sh) return file;
+    const scale = Math.min(1, maxDim / Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw * scale));
+    const h = Math.max(1, Math.round(sh * scale));
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     if (!ctx) return file;
-    ctx.drawImage(bitmap, 0, 0, w, h);
-    const blob = await new Promise<Blob | null>((res) =>
-      canvas.toBlob(res, "image/webp", QUALITY),
-    );
+    ctx.drawImage(src, 0, 0, w, h);
+
+    // Safari viejo no encodea WebP y, en vez de devolver null, devuelve un
+    // PNG — que para una foto pesa MÁS que el original. Por eso miramos el
+    // type del blob y no sólo si vino algo.
+    let blob = await encode(canvas, "image/webp", quality);
+    let ext = "webp";
+    if (!blob || blob.type !== "image/webp") {
+      const jpeg = await encode(canvas, "image/jpeg", quality);
+      if (jpeg && jpeg.type === "image/jpeg") {
+        blob = jpeg;
+        ext = "jpg";
+      }
+    }
     // Si no logramos comprimir o el resultado no es más liviano, original.
     if (!blob || blob.size >= file.size) return file;
-    const name = file.name.replace(/\.[^.]+$/, "") + ".webp";
-    return new File([blob], name, { type: "image/webp" });
+    const name = file.name.replace(/\.[^.]+$/, "") + "." + ext;
+    return new File([blob], name, { type: blob.type });
   } finally {
-    bitmap.close?.();
+    (src as ImageBitmap).close?.();
   }
 }
 
@@ -96,7 +155,12 @@ export function ImageUploader({
       // Convierte HEIC/HEIF (iPhone) a JPEG automáticamente antes de subir.
       file = await toJpegIfHeic(file);
       // Redimensiona + comprime para no subir (ni servir) imágenes pesadas.
-      file = await compressImage(file);
+      // Los documentos van con más resolución que las fotos de producto: hay
+      // que poder leer el número de DNI y la fecha de vencimiento. Aun así,
+      // 1600px en WebP deja un DNI en un par de cientos de KB contra el megabyte
+      // y medio que pesa la foto cruda del teléfono.
+      const isDoc = bucket === "documents";
+      file = await compressImage(file, isDoc ? 1600 : 1280, isDoc ? 0.82 : 0.8);
       const supabase = createClient();
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
       const path = `${folder}/${crypto.randomUUID()}.${ext}`;

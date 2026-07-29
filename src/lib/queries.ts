@@ -1,7 +1,17 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { getPublicClient } from "@/lib/supabase/public";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
+
+// Sobre unstable_cache: en esta versión de Next quedó reemplazado por la
+// directiva `use cache`, que necesita `cacheComponents: true` en la config.
+// Ese flag cambia el modelo de renderizado de TODAS las rutas de la app
+// (prerenderizado parcial + <Activity> en las navegaciones), así que no es
+// algo para activar de costado junto con esto. unstable_cache sigue soportado
+// y hace exactamente lo que hace falta acá; la migración es un cambio aparte.
 
 // Fallback histórico — usar getCityCenter(citySlug) para el centro real
 // de la ciudad activa del usuario.
@@ -22,53 +32,94 @@ export async function getCityCenter(
   return { ...OBERA_CENTER, name: "Oberá" };
 }
 
+// Las ciudades cambian cuando abrimos una nueva. Una hora de TTL, más la
+// invalidación explícita por tag desde el panel, es de sobra.
+const getCitiesCached = unstable_cache(
+  async () => {
+    const supabase = getPublicClient();
+    const { data, error } = await supabase
+      .from("cities")
+      .select("id, name, slug, is_pre_launch, center_lat, center_lng")
+      .eq("active", true)
+      .order("name");
+    if (error) throw error;
+    return data ?? [];
+  },
+  ["cities"],
+  { revalidate: 3600, tags: [CATALOG_TAGS.cities] },
+);
+
 export async function getCities() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("cities")
-    .select("id, name, slug, is_pre_launch, center_lat, center_lng")
-    .eq("active", true)
-    .order("name");
-  if (error) throw error;
-  return data ?? [];
+  return getCitiesCached();
 }
+
+const getPreLaunchModeCached = unstable_cache(
+  async (citySlug: string | null): Promise<boolean> => {
+    const supabase = getPublicClient();
+    if (citySlug) {
+      const { data } = await supabase
+        .from("cities")
+        .select("is_pre_launch")
+        .eq("slug", citySlug)
+        .maybeSingle();
+      if (data) return data.is_pre_launch;
+    }
+    // fallback al flag global
+    const { data } = await supabase
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "pre_launch_mode")
+      .maybeSingle();
+    return data?.value === true;
+  },
+  ["pre-launch-mode"],
+  { revalidate: 300, tags: [CATALOG_TAGS.cities] },
+);
 
 export async function getPreLaunchMode(citySlug?: string | null): Promise<boolean> {
-  const supabase = await createClient();
-  if (citySlug) {
-    const { data } = await supabase
-      .from("cities")
-      .select("is_pre_launch")
-      .eq("slug", citySlug)
-      .maybeSingle();
-    if (data) return data.is_pre_launch;
-  }
-  // fallback al flag global
-  const { data } = await supabase
-    .from("platform_settings")
-    .select("value")
-    .eq("key", "pre_launch_mode")
-    .maybeSingle();
-  return data?.value === true;
+  return getPreLaunchModeCached(citySlug ?? null);
 }
 
-// Nota: NO usar unstable_cache acá. createClient() lee cookies
-// internamente y Next no permite contexto dinámico (cookies/headers)
-// dentro de funciones cacheadas. Si volvemos a querer cache, usar un
-// admin/anon client sin cookies o cache a nivel page.
+// Las categorías son fijas: se tocan cuando sumamos un rubro nuevo.
+const getCategoriesCached = unstable_cache(
+  async () => {
+    const supabase = getPublicClient();
+    const { data, error } = await supabase
+      .from("categories")
+      .select("id, slug, name, icon, display_order")
+      .eq("is_active", true)
+      .order("display_order");
+    if (error) throw error;
+    return data ?? [];
+  },
+  ["categories"],
+  { revalidate: 3600, tags: [CATALOG_TAGS.categories] },
+);
+
 export async function getCategories() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, slug, name, icon, display_order")
-    .eq("is_active", true)
-    .order("display_order");
-  if (error) throw error;
-  return data;
+  return getCategoriesCached();
 }
 
 // Código del cupón de bienvenida (ver migración 47) — un uso por usuario.
 const WELCOME_COUPON_CODE = "Piki2500";
+
+// Que el cupón exista y esté activo es idéntico para todo el mundo, así que
+// esa mitad va cacheada. Si este usuario ya lo usó o no se consulta aparte,
+// con su sesión, abajo.
+const getActiveWelcomeCouponId = unstable_cache(
+  async (): Promise<string | null> => {
+    const supabase = getPublicClient();
+    const { data } = await supabase
+      .from("coupons")
+      .select("id")
+      .eq("code", WELCOME_COUPON_CODE)
+      .eq("is_active", true)
+      .maybeSingle();
+    return data?.id ?? null;
+  },
+  ["welcome-coupon"],
+  { revalidate: 300, tags: [CATALOG_TAGS.coupons] },
+);
 
 // Si mostrar o no la card de "tenés un cupón de bienvenida" en el home.
 // Lo primero es que el cupón exista y esté activo: antes se salteaba ese
@@ -77,62 +128,81 @@ const WELCOME_COUPON_CODE = "Piki2500";
 // todo el que entraba sin loguearse, que es justamente el público que la ve.
 // Recién después, con sesión, se oculta si ya lo usó.
 export async function hasAvailableWelcomeCoupon(): Promise<boolean> {
-  const supabase = await createClient();
-  const { data: coupon } = await supabase
-    .from("coupons")
-    .select("id")
-    .eq("code", WELCOME_COUPON_CODE)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (!coupon) return false;
+  const couponId = await getActiveWelcomeCouponId();
+  if (!couponId) return false;
 
   const user = await getCurrentUser();
   if (!user) return true;
 
+  const supabase = await createClient();
   const { data: usage } = await supabase
     .from("coupon_usages")
     .select("id")
-    .eq("coupon_id", coupon.id)
+    .eq("coupon_id", couponId)
     .eq("user_id", user.id)
     .maybeSingle();
 
   return !usage;
 }
 
+// El listado del catálogo. Un minuto de TTL: `is_open_now` lo recalcula un
+// cron de Postgres cada minuto, así que cachear más tiempo mostraría comercios
+// abiertos que ya cerraron. Cuando el propio comercio toca su interruptor de
+// abierto/cerrado no se espera ese minuto — la acción invalida el tag y el
+// cambio se ve enseguida (ver revalidateCatalogTag en las server actions).
+const getBusinessesCached = unstable_cache(
+  async (categorySlug: string | null, citySlug: string | null) => {
+    const supabase = getPublicClient();
+
+    let categoryId: string | undefined;
+    if (categorySlug) {
+      const { data: cat } = await supabase
+        .from("categories")
+        .select("id")
+        .eq("slug", categorySlug)
+        .maybeSingle();
+      if (!cat) return [];
+      categoryId = cat.id;
+    }
+
+    let cityId: string | undefined;
+    if (citySlug) {
+      const { data: city } = await supabase
+        .from("cities")
+        .select("id")
+        .eq("slug", citySlug)
+        .maybeSingle();
+      if (!city) return [];
+      cityId = city.id;
+    }
+
+    return runBusinessesQuery(supabase, categoryId, cityId);
+  },
+  ["businesses"],
+  { revalidate: 60, tags: [CATALOG_TAGS.businesses] },
+);
+
 export async function getBusinesses(opts: {
   categorySlug?: string;
   citySlug?: string | null;
 } = {}) {
-  const supabase = await createClient();
-
-  let categoryId: string | undefined;
-  if (opts.categorySlug) {
-    const { data: cat } = await supabase
-      .from("categories")
-      .select("id")
-      .eq("slug", opts.categorySlug)
-      .maybeSingle();
-    if (!cat) return [];
-    categoryId = cat.id;
-  }
-
   // Sin ciudad elegida todavía (primera visita, sin cookie) no mostramos
   // nada — mezclar comercios de Oberá y El Dorado sin que el usuario haya
   // elegido dónde está sería mostrarle zonas equivocadas. El CityPickerModal
-  // se encarga de pedirle que elija.
+  // se encarga de pedirle que elija. Va antes del caché: no tiene sentido
+  // guardar una lista vacía.
   if (opts.citySlug === null) return [];
+  return getBusinessesCached(
+    opts.categorySlug ?? null,
+    opts.citySlug ?? null,
+  );
+}
 
-  let cityId: string | undefined;
-  if (opts.citySlug) {
-    const { data: city } = await supabase
-      .from("cities")
-      .select("id")
-      .eq("slug", opts.citySlug)
-      .maybeSingle();
-    if (!city) return [];
-    cityId = city.id;
-  }
-
+async function runBusinessesQuery(
+  supabase: ReturnType<typeof getPublicClient>,
+  categoryId: string | undefined,
+  cityId: string | undefined,
+) {
   let query = supabase
     .from("businesses")
     .select(

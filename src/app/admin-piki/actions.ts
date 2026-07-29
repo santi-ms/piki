@@ -1,8 +1,9 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
 import { ADMIN_CITY_COOKIE } from "@/lib/admin-city";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { sendEmail } from "@/lib/email/send";
@@ -87,6 +88,8 @@ export async function setBusinessStatusAction(id: string, status: BizStatus) {
   }
 
   revalidatePath("/admin-piki");
+  // Aprobar o suspender cambia quien aparece en el home, que va cacheado.
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   return { ok: true } as const;
 }
 
@@ -104,6 +107,7 @@ export async function setBusinessAdminPausedAction(id: string, paused: boolean) 
   if (error) return { error: error.message };
   revalidatePath("/admin-piki");
   revalidatePath("/inicio");
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   return { ok: true } as const;
 }
 
@@ -230,6 +234,7 @@ export async function createBusinessAction(data: {
   }
 
   revalidatePath("/admin-piki");
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   if (warnings.length > 0) {
     return {
       ok: true,
@@ -355,6 +360,7 @@ export async function deleteBusinessAction(businessId: string) {
   if (error) return { error: error.message };
   revalidatePath("/admin-piki");
   revalidatePath("/inicio");
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   return { ok: true } as const;
 }
 

@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
 import {
   notifyCustomer,
   notifyCustomerPrepExtended,
@@ -133,6 +134,10 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
       .eq("owner_id", user.id);
     if (error) return { error: error.message };
     revalidatePath(`/admin/${slug}`);
+    // El catálogo del home está cacheado un minuto. Cuando el comercio se
+    // cierra a sí mismo no puede esperar ese minuto: tiene que dejar de
+    // recibir pedidos ya.
+    revalidateTag(CATALOG_TAGS.businesses, "max");
     return { ok: true } as const;
   }
 
@@ -150,6 +155,7 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
     .eq("owner_id", user.id);
   if (error) return { error: error.message };
   revalidatePath(`/admin/${slug}`);
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   return { ok: true } as const;
 }
 

@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 
 async function assertAdmin() {
@@ -24,6 +25,7 @@ export async function updateBusinessImagesAction(
   if (error) return { error: error.message };
   revalidatePath("/admin-piki/portadas");
   revalidatePath("/inicio");
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   revalidatePath(`/comercio/${slug}`);
   return { ok: true };
 }

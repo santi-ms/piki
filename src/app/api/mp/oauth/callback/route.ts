@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { exchangeOAuthCode } from "@/lib/mercadopago";
@@ -80,6 +82,10 @@ export async function GET(req: NextRequest) {
         `${SITE_URL}/admin/${business.slug}/configuracion?mp=error`,
       );
     }
+
+    // Recién conectado Mercado Pago el comercio pasa de "Próximamente" a
+    // pedible, y eso cambia dónde aparece en el home — que va cacheado.
+    revalidateTag(CATALOG_TAGS.businesses, "max");
 
     const res = NextResponse.redirect(
       `${SITE_URL}/admin/${business.slug}/configuracion?mp=ok`,

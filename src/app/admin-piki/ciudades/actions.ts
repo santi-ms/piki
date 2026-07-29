@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 
 async function assertAdmin() {
@@ -19,6 +20,10 @@ export async function setCityPreLaunchAction(cityId: string, isPreLaunch: boolea
   if (error) return { error: error.message };
   revalidatePath("/admin-piki/ciudades");
   revalidatePath("/inicio");
+  // La lista de ciudades y el modo pre-lanzamiento van cacheados (ver
+  // queries.ts). Sin esto, sacar una ciudad de pre-lanzamiento tardaba
+  // hasta cinco minutos en verse.
+  revalidateTag(CATALOG_TAGS.cities, "max");
   return { ok: true } as const;
 }
 
@@ -32,6 +37,7 @@ export async function setCityActiveAction(cityId: string, active: boolean) {
   if (error) return { error: error.message };
   revalidatePath("/admin-piki/ciudades");
   revalidatePath("/inicio");
+  revalidateTag(CATALOG_TAGS.cities, "max");
   return { ok: true } as const;
 }
 
@@ -53,5 +59,6 @@ export async function createCityAction(data: {
   });
   if (error) return { error: error.message };
   revalidatePath("/admin-piki/ciudades");
+  revalidateTag(CATALOG_TAGS.cities, "max");
   return { ok: true } as const;
 }

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { ApprovalRow } from "./approval-row";
 import { EmptyState } from "@/components/empty-state";
@@ -329,6 +328,17 @@ export default async function AdminPikiHome() {
   );
 }
 
+// Los documentos NO se muestran incrustados: se abren al tocarlos.
+//
+// Antes esto renderizaba un <Image unoptimized> con la foto del DNI. Como el
+// optimizador de Vercel no puede tocar una URL firmada (rechaza el query
+// string con 400), el navegador bajaba el archivo ORIGINAL —1,5 MB promedio,
+// hasta 5 MB— para mostrarlo en una miniatura de 200 píxeles. Con los
+// pendientes de un día normal eran ~13 MB por cada carga de esta página, y
+// nadie puede leer un DNI a ese tamaño: había que abrirlo igual.
+//
+// Ahora la miniatura es una tarjeta liviana y el archivo se descarga sólo
+// cuando el admin decide mirarlo.
 function DocPreview({ label, url }: { label: string; url: string }) {
   // Las URLs firmadas de Supabase tienen query params (?token=…), por lo
   // que endsWith(".pdf") siempre es false. Chequeamos el pathname.
@@ -349,27 +359,12 @@ function DocPreview({ label, url }: { label: string; url: string }) {
       <span className="text-label-md text-on-surface-variant mb-1 block">
         {label}
       </span>
-      {isPdf ? (
-        <div className="aspect-video w-full rounded-lg bg-surface-container flex items-center justify-center text-body-sm text-on-surface-variant group-hover:bg-surface-container-high">
-          📄 Ver PDF
-        </div>
-      ) : (
-        <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-surface-container-high">
-          <Image
-            src={url}
-            alt={label}
-            fill
-            sizes="200px"
-            // URL firmada de Supabase (privada, con ?token=...). En esta
-            // versión de Next el optimizador rechaza con 400 cualquier
-            // remotePattern que reciba query string, así que la imagen queda
-            // en blanco. Servimos el original directo (el doc recomienda
-            // unoptimized justo para imágenes con auth).
-            unoptimized
-            className="object-cover group-hover:opacity-90 transition-opacity"
-          />
-        </div>
-      )}
+      <div className="aspect-video w-full rounded-lg bg-surface-container flex flex-col items-center justify-center gap-1 text-body-sm text-on-surface-variant group-hover:bg-surface-container-high transition-colors">
+        <span className="text-xl" aria-hidden>
+          {isPdf ? "📄" : "🖼️"}
+        </span>
+        <span>{isPdf ? "Ver PDF" : "Ver foto"} ↗</span>
+      </div>
     </a>
   );
 }

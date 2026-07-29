@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { CATALOG_TAGS } from "@/lib/cache-tags";
 
 export type HourRow = {
   day_of_week: number; // 0 = Sunday, ..., 6 = Saturday (Postgres dow)
@@ -36,6 +37,9 @@ export async function updateBusinessHoursAction(
 
   revalidatePath(`/admin/${slug}/configuracion`);
   revalidatePath(`/comercio/${slug}`);
+  // Cambiar los horarios cambia si el comercio figura abierto en el home,
+  // que va cacheado un minuto.
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   return { ok: true } as const;
 }
 
@@ -106,5 +110,6 @@ export async function updateBusinessSettingsAction(
   revalidatePath(`/admin/${slug}/configuracion`);
   revalidatePath(`/comercio/${slug}`);
   revalidatePath("/");
+  revalidateTag(CATALOG_TAGS.businesses, "max");
   return { ok: true } as const;
 }
