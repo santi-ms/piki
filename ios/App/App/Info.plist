@@ -67,5 +67,22 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<!-- Permisos. iOS EXIGE una descripción para cada dato sensible que la app
+	     pide; sin la clave correspondiente, el pedido de permiso no llega a
+	     mostrarse. El texto se le muestra textual al usuario en el cartel del
+	     sistema, así que dice para qué se usa el dato y no una frase genérica
+	     (App Review rechaza las genéricas).
+
+	     Ubicación: el checkout la usa para ubicar la dirección de entrega en el
+	     mapa, y el alta de comercio para el pin del local. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Piki usa tu ubicación para marcar la dirección de entrega en el mapa y calcular el costo del envío.</string>
+	<!-- Cámara y fotos: los comercios suben la foto de sus productos, su
+	     portada y la carta para cargar el menú. Entra por un input de archivo,
+	     que en iOS puede abrir la cámara o el carrete. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Piki usa la cámara para que puedas sacarle una foto a tus productos, a tu local o a la carta.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Piki accede a tus fotos para que puedas elegir las imágenes de tus productos, tu local o tu carta.</string>
 </dict>
 </plist>

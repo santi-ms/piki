@@ -89,6 +89,26 @@ export async function sendFcmToUser(
                 tag: payload.tag,
               },
             },
+            // Sin este bloque iOS entrega la notificación en silencio: no suena
+            // ni vibra, y el usuario se entera recién cuando abre el teléfono.
+            // El equivalente de Android estaba desde el principio; el de Apple
+            // nunca se agregó, así que las push de iPhone llegaron mudas desde
+            // que existe la app.
+            apns: {
+              headers: {
+                // Entrega inmediata. Con prioridad menor iOS puede agrupar el
+                // envío y demorarlo, y acá el contenido es un pedido en curso.
+                "apns-priority": "10",
+              },
+              payload: {
+                aps: {
+                  sound: "default",
+                  // Agrupa las notificaciones del mismo pedido en un solo hilo,
+                  // igual que el `tag` de Android.
+                  "thread-id": payload.tag,
+                },
+              },
+            },
           });
           totals.sent += 1;
         } catch (err: unknown) {

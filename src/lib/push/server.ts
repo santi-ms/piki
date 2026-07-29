@@ -49,11 +49,16 @@ export async function sendPushToUser(
     });
   }
 
-  // FCM (app nativa Android) es independiente de las subscripciones de
-  // web-push — antes este método cortaba acá si el usuario no tenía
-  // ninguna, salteando el envío por FCM para cuentas que solo usan la app
-  // nativa (que nunca tienen fila en push_subscriptions).
-  _sendFcmToUser(userId, payload).catch((err) =>
+  // FCM (app nativa) es independiente de las subscripciones de web-push —
+  // antes este método cortaba acá si el usuario no tenía ninguna, salteando el
+  // envío por FCM para cuentas que solo usan la app nativa (que nunca tienen
+  // fila en push_subscriptions).
+  //
+  // El await no es opcional: sin él la promesa quedaba pendiente y la línea de
+  // abajo retornaba de inmediato para todo usuario de la app nativa. En Vercel
+  // el lambda se congela al responder, así que el envío a FCM moría a mitad de
+  // camino y la notificación no llegaba nunca.
+  await _sendFcmToUser(userId, payload).catch((err) =>
     console.error("[push] FCM side-channel failed", err),
   );
 
