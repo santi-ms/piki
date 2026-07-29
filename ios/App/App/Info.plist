@@ -84,5 +84,17 @@
 	<string>Piki usa la cámara para que puedas sacarle una foto a tus productos, a tu local o a la carta.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Piki accede a tus fotos para que puedas elegir las imágenes de tus productos, tu local o tu carta.</string>
+	<!-- Cumplimiento de exportación. Sin esta clave, App Store Connect pregunta
+	     por la encriptación en CADA build subido y lo deja trabado hasta que
+	     alguien entre a responder: no se puede asignar a un grupo de TestFlight
+	     ni enviar a revisión mientras tanto.
+
+	     false = la app no usa encriptación fuera de las exenciones estándar.
+	     Piki sólo usa HTTPS/TLS para hablar con su propio backend, con Supabase
+	     y con Mercado Pago, que es exactamente el caso exento: no implementa
+	     criptografía propia ni la usa para otra cosa que proteger el tránsito.
+	     Si algún día se agrega cifrado propio, esto hay que revisarlo. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
