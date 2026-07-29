@@ -22,6 +22,9 @@ export function OrdersWatcher({
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let ch: ReturnType<typeof supabase.channel> | null = null;
     let cancelled = false;
+    // Última vez que el canal dio señales de vida. Lo usa el poll de respaldo
+    // para no re-renderizar cuando el realtime está funcionando bien.
+    let lastSignal = Date.now();
     const requestRefresh = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
@@ -44,10 +47,14 @@ export function OrdersWatcher({
             table: "orders",
             ...(filter ? { filter } : {}),
           },
-          requestRefresh,
+          () => {
+            lastSignal = Date.now();
+            requestRefresh();
+          },
         )
         .subscribe((status) => {
           if (cancelled) return;
+          if (status === "SUBSCRIBED") lastSignal = Date.now();
           if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
             if (ch) supabase.removeChannel(ch);
             retryTimer = setTimeout(connect, 3000);
@@ -64,12 +71,20 @@ export function OrdersWatcher({
     document.addEventListener("visibilitychange", onVisible);
     // Red de seguridad: si el canal se muere en silencio (sin emitir error) con
     // la pestaña siempre en primer plano —caso típico de un comercio con el
-    // panel abierto todo el día— nada lo despertaría. Un refresh periódico
-    // garantiza que un pedido nuevo aparezca en <45s aunque el realtime falle.
-    // Solo con la pestaña visible, para no re-fetchear en segundo plano.
+    // panel abierto todo el día— nada lo despertaría.
+    //
+    // Antes esto refrescaba cada 45s SIEMPRE, aunque el canal estuviera sano:
+    // un render completo del servidor, con sus dos llamadas de auth y sus
+    // queries, cada 45 segundos por cada pestaña abierta y todo el día. Ahora
+    // solo entra si hace rato que el canal no da señales, que es el único caso
+    // que esta red de seguridad tenía que cubrir.
+    const SILENCE_MS = 120_000;
     pollTimer = setInterval(() => {
-      if (document.visibilityState === "visible") requestRefresh();
-    }, 45000);
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastSignal < SILENCE_MS) return;
+      lastSignal = Date.now();
+      requestRefresh();
+    }, 30_000);
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisible);

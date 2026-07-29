@@ -105,10 +105,18 @@ export default async function AdminPikiOrdersPage(props: {
 
   return (
     <div className="space-y-6">
-      {/* Sin filtro: como admin la policy orders_admin_all deja ver todos los
-          pedidos, así que nos suscribimos a cualquier cambio en orders y
-          refrescamos la lista en vivo cuando entra un pedido nuevo. */}
-      <OrdersWatcher channel="admin-piki-orders" />
+      {/* La policy orders_admin_all deja ver todos los pedidos, así que acá el
+          alcance es toda la tabla. Se excluye pending_payment: es el estado más
+          ruidoso (nace uno por cada checkout iniciado, y un cliente que
+          reintenta el pago genera varios seguidos) y no aporta nada operativo,
+          porque el comercio todavía no lo vio. Cuando el pago se acredita, el
+          pedido pasa a pending_business con un UPDATE que sí llega acá.
+          Importa más que en otras pantallas: este panel queda abierto todo el
+          día y cada evento dispara un render completo del servidor. */}
+      <OrdersWatcher
+        channel="admin-piki-orders"
+        filter="status=neq.pending_payment"
+      />
       <header className="flex items-baseline justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <h1 className="text-headline-lg font-bold">Pedidos</h1>

@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 
 // Extracts the best-available IP from the request. Vercel populates
 // x-forwarded-for (first hop is the client). If missing — local dev — we
@@ -28,7 +28,15 @@ export async function rateLimit(
   const ip = await getClientIp();
   const key = `${scope}:${ip}${extra ? `:${extra.toLowerCase()}` : ""}`;
 
-  const supabase = await createClient();
+  // Service role y no el cliente con sesión: así el EXECUTE sobre
+  // check_rate_limit se puede revocar a anon/authenticated. Mientras estaba
+  // abierto, cualquiera podía llamar la RPC directo y reiniciar su propio
+  // contador — las claves son `<scope>:<ip>[:<extra>]`, derivables sin esfuerzo.
+  //
+  // `max` y `windowSeconds` se siguen pasando por compatibilidad, pero los
+  // límites reales están fijos por scope dentro de la función (migración 102):
+  // eran justamente lo que el llamador podía manipular.
+  const supabase = getAdminClient();
   const { data, error } = await supabase.rpc("check_rate_limit", {
     p_key: key,
     p_max: max,

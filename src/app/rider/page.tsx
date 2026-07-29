@@ -98,7 +98,14 @@ export default async function RiderHome() {
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-3xl mx-auto">
-      <OrdersWatcher channel={`rider-home:${rider.id}`} />
+      {/* Los pedidos en pending_payment todavía no existen para el rider: el
+          comercio ni los vio. Sin este filtro, cada checkout iniciado en
+          cualquier ciudad le despertaba un render completo al rider — y un
+          cliente que reintenta el pago genera varios seguidos. */}
+      <OrdersWatcher
+        channel={`rider-home:${rider.id}`}
+        filter="status=neq.pending_payment"
+      />
       <NewPickupAlert count={pickups.length} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <PushToggle label="Avisarme cuando haya pedidos" />
