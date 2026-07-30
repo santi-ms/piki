@@ -250,7 +250,7 @@ function Btn({
       type="button"
       onClick={onClick}
       disabled={pending}
-      className={`${cls} font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60`}
+      className={`${cls} font-semibold px-5 min-h-[48px] rounded-full text-body-md flex items-center justify-center gap-2 disabled:opacity-60`}
     >
       {pending && <Loader2 className="size-4 animate-spin" />}
       {children}

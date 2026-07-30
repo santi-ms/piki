@@ -15,7 +15,7 @@ export function HeroIllustration() {
               <Bike className="size-5 text-primary" />
             </p>
           </div>
-          <div className="bg-success/15 text-success text-label-md font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+          <div className="bg-success-container text-on-success-container text-label-md font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-success" />
             12 min
           </div>

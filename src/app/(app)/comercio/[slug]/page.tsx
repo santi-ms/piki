@@ -197,7 +197,7 @@ export default async function BusinessPage(props: {
             <span
               className={`shrink-0 px-3 py-1.5 rounded-full text-label-md font-bold ${
                 business.is_open_now && !comingSoon
-                  ? "bg-success/15 text-success"
+                  ? "bg-success-container text-on-success-container"
                   : comingSoon
                     ? "bg-primary/15 text-primary"
                     : "bg-error-container text-on-error-container"

@@ -15,7 +15,7 @@ export default function SorteoPage() {
         <span className="inline-block bg-primary/10 text-primary text-label-md font-semibold px-3 py-1 rounded-full mb-3">
           Sorteo de lanzamiento
         </span>
-        <h1 className="text-display-sm font-black text-on-surface mb-2">
+        <h1 className="text-headline-xl text-on-surface mb-2">
           Bases y condiciones
         </h1>
         <p className="text-body-md text-on-surface-variant">
@@ -225,7 +225,7 @@ function Section({
 }) {
   return (
     <section>
-      <h2 className="text-title-lg font-bold text-on-surface mb-3">{title}</h2>
+      <h2 className="text-headline-md text-on-surface mb-3">{title}</h2>
       <div className="text-body-md text-on-surface leading-relaxed">{children}</div>
     </section>
   );

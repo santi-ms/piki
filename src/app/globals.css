@@ -57,7 +57,19 @@
   --color-on-error: #ffffff;
   --color-error-container: #FFE4E4;
   --color-on-error-container: #7F0000;
-  --color-success: #16A34A;
+  /* El verde era #16A34A, que como texto da 3,30:1 sobre blanco y 3,00:1 sobre
+     el fondo de la app — abajo del 4,5:1 que PRODUCT.md declara como piso. Y se
+     usa justo donde importa: el badge "Entregado", el "+$X" de cada entrega y
+     el estado online del repartidor. #15803D es el mismo verde un escalón más
+     oscuro: 5,02:1 sobre blanco, 4,56:1 sobre el fondo, y blanco encima llega a
+     5,02:1 para los badges rellenos.
+     Success era el único de los cuatro colores de feedback sin par
+     container/on-container, así que cada pantalla improvisaba con bg-success/15
+     y text-success, que juntos daban 2,56:1. */
+  --color-success: #15803D;
+  --color-on-success: #ffffff;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #166534;
 }
 
 @theme inline {
@@ -102,6 +114,9 @@
   --color-error-container: var(--color-error-container);
   --color-on-error-container: var(--color-on-error-container);
   --color-success: var(--color-success);
+  --color-on-success: var(--color-on-success);
+  --color-success-container: var(--color-success-container);
+  --color-on-success-container: var(--color-on-success-container);
 
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -229,6 +244,17 @@ button:not(:disabled) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+/* Un anillo naranja sobre una superficie naranja da 1:1 de contraste: no se ve.
+   La barra superior es bg-primary y contiene tres elementos focalizables (la
+   ciudad, la dirección y la campana), y el botón flotante del carrito también,
+   así que ahí la navegación por teclado no tenía foco visible. Sobre esas
+   superficies usamos el color de su propio texto, que por definición contrasta.
+   Se resuelve con outline-color y no con box-shadow para no pisar la sombra
+   que esos elementos ya tengan. */
+.bg-primary:focus-visible,
+.bg-primary :focus-visible {
+  outline-color: var(--color-on-primary);
+}
 /* Inputs tienen su propio borde de foco; usamos glow en lugar de outline */
 input:focus-visible,
 textarea:focus-visible,
@@ -241,7 +267,18 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    /* Sin esto, las animaciones `infinite` (animate-spin, animate-pulse y las 4
+       propias de este archivo) NO se detienen: siguen iterando, ahora a 0.01ms
+       por ciclo. El navegador las limita al framerate, así que un animate-pulse
+       pasa a ser un estroboscopio a 60 Hz — para alguien con trastorno
+       vestibular o epilepsia fotosensible, que es justamente quien activa esta
+       preferencia, el resultado era peor que no tener la media query. */
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    /* html { scroll-behavior: smooth } es global (ver más arriba). */
+    scroll-behavior: auto !important;
   }
 }
 

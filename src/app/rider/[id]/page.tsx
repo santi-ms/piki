@@ -117,7 +117,7 @@ export default async function RiderOrderDetail(props: {
           {order.business?.phone ? (
             <a
               href={`tel:${order.business.phone}`}
-              className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-3 py-1.5 rounded-full text-body-sm"
+              className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-4 min-h-[48px] rounded-full text-body-md"
             >
               <Phone className="size-4" />
               Llamar
@@ -128,7 +128,7 @@ export default async function RiderOrderDetail(props: {
               href={businessHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-body-sm"
+              className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-4 min-h-[48px] rounded-full text-body-md"
             >
               <Navigation className="size-4" />
               Cómo llegar
@@ -174,7 +174,7 @@ export default async function RiderOrderDetail(props: {
               order.status !== "cancelled" ? (
                 <a
                   href={`tel:${order.customer_phone ?? order.customer?.phone}`}
-                  className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-3 py-1.5 rounded-full text-body-sm"
+                  className="inline-flex items-center gap-1.5 bg-surface-container-high text-on-surface font-semibold px-4 min-h-[48px] rounded-full text-body-md"
                 >
                   <Phone className="size-4" />
                   Llamar
@@ -185,7 +185,7 @@ export default async function RiderOrderDetail(props: {
                   href={addressHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-body-sm"
+                  className="inline-flex items-center gap-1.5 bg-primary text-on-primary font-semibold px-4 min-h-[48px] rounded-full text-body-md"
                 >
                   <Navigation className="size-4" />
                   Cómo llegar

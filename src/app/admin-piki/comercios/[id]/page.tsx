@@ -184,7 +184,7 @@ export default async function AdminPikiBusinessDetail(props: {
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
     pending_approval: { label: "Pendiente", cls: "bg-tertiary-container/40 text-tertiary" },
-    active: { label: "Activo", cls: "bg-success/15 text-success" },
+    active: { label: "Activo", cls: "bg-success-container text-on-success-container" },
     suspended: { label: "Suspendido", cls: "bg-error-container text-on-error-container" },
     rejected: { label: "Rechazado", cls: "bg-error-container text-on-error-container" },
   };

@@ -91,7 +91,7 @@ export function CreateBusinessForm({
     <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card space-y-5 max-w-xl">
 
       <section className="space-y-4">
-        <h2 className="text-title-md font-semibold text-on-surface-variant border-b border-outline-variant/30 pb-2">
+        <h2 className="text-headline-md text-on-surface-variant border-b border-outline-variant/30 pb-2">
           Acceso del responsable
         </h2>
         <F label="Nombre completo *">
@@ -109,7 +109,7 @@ export function CreateBusinessForm({
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-title-md font-semibold text-on-surface-variant border-b border-outline-variant/30 pb-2">
+        <h2 className="text-headline-md text-on-surface-variant border-b border-outline-variant/30 pb-2">
           Datos del comercio
         </h2>
         <F label="Nombre del comercio *">

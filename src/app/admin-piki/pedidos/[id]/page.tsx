@@ -32,7 +32,7 @@ const STATUS_BADGE: Record<string, string> = {
   awaiting_rider: "bg-secondary-container/30 text-on-secondary-container",
   picked_up: "bg-tertiary-container/30 text-on-tertiary-container",
   in_transit: "bg-tertiary-container/30 text-on-tertiary-container",
-  delivered: "bg-success/15 text-success",
+  delivered: "bg-success-container text-on-success-container",
   cancelled: "bg-surface-container-high text-on-surface-variant",
   rejected_by_business: "bg-error-container text-on-error-container",
 };

@@ -509,7 +509,7 @@ function ProductRow({
           onClick={onToggle}
           className={`text-label-md font-semibold px-2.5 py-1 rounded-full ${
             product.is_available
-              ? "bg-success/15 text-success"
+              ? "bg-success-container text-on-success-container"
               : "bg-surface-container-high text-on-surface-variant"
           }`}
         >
