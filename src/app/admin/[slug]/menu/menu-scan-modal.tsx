@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { useModal } from "@/lib/use-modal";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -106,6 +107,18 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
   const [converting, setConverting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<ReviewCategory[] | null>(null);
+
+  // Tocar al costado cerraba el modal y tiraba la carta entera ya escaneada,
+  // con los precios corregidos a mano. Es el trabajo más largo de todo el
+  // onboarding de un comercio y se perdía con un toque al borde de la pantalla.
+  const hayTrabajo = files.length > 0 || review !== null || scanning;
+  // Sólo se ignora el toque en el fondo, que es el accidental. Escape, la X y
+  // Cancelar son acciones deliberadas y cierran siempre.
+  const cerrarDesdeElFondo = () => {
+    if (hayTrabajo) return;
+    onClose();
+  };
+  const panelRef = useModal(onClose);
   const [importing, startImport] = useTransition();
 
   const addFiles = async (picked: FileList | null) => {
@@ -242,13 +255,15 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
-      onClick={onClose}
+      onClick={cerrarDesdeElFondo}
       role="dialog"
       aria-modal="true"
       aria-label="Cargar carta desde foto"
     >
       <div
-        className="bg-surface-container-lowest w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-floating flex flex-col max-h-[92vh] sm:max-h-[88vh] animate-slide-up"
+        ref={panelRef}
+        tabIndex={-1}
+        className="bg-surface-container-lowest w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-floating flex flex-col max-h-[92vh] sm:max-h-[88vh] animate-slide-up outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

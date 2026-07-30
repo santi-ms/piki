@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, X, Loader2, Pencil, Sparkles } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
+import { useModal } from "@/lib/use-modal";
 import { ImageUploader } from "@/components/image-uploader";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import {
@@ -575,6 +576,7 @@ function ProductModal({
   onSave: (input: ProductInput, links: ProductGroupLink[]) => void;
   pending: boolean;
 }) {
+  const panelRef = useModal(onClose);
   const [name, setName] = useState(product?.name ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
   const [price, setPrice] = useState(String(product?.price ?? ""));
@@ -614,10 +616,15 @@ function ProductModal({
   return (
     <div
       className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-4"
-      onClick={onClose}
+      // El fondo no cierra: este formulario se llena a mano y un toque al
+      // costado tiraba todo lo escrito. Se sale por Cancelar o con Escape.
+      role="dialog"
+      aria-modal="true"
     >
       <div
-        className="bg-surface-container-lowest w-full max-w-md rounded-2xl p-5 shadow-floating max-h-[90dvh] overflow-y-auto"
+        ref={panelRef}
+        tabIndex={-1}
+        className="bg-surface-container-lowest w-full max-w-md rounded-2xl p-5 shadow-floating max-h-[90dvh] overflow-y-auto outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
