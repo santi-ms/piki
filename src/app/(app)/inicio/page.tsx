@@ -19,7 +19,7 @@ import { getActiveCitySlug } from "@/lib/city";
 export const metadata: Metadata = {
   title: "Inicio",
   description:
-    "Pedí comida, farmacia, supermercado y más en Oberá o El Dorado. Delivery local en 30 minutos.",
+    "Pedí comida, farmacia, supermercado y más en Oberá. Delivery local en 30 minutos.",
 };
 
 export default async function HomePage() {

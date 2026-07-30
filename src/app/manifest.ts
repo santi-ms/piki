@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Piki — Delivery en Misiones",
     short_name: "Piki",
     description:
-      "Pedí comida, farmacia, súper y más en Oberá y El Dorado. Listo en 30 minutos.",
+      "Pedí comida, farmacia, súper y más en Oberá. Listo en 30 minutos.",
     start_url: "/inicio",
     scope: "/",
     display: "standalone",

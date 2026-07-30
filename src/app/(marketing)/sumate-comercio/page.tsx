@@ -12,7 +12,7 @@ import {
 import { Reveal } from "../_components/reveal";
 
 export const metadata: Metadata = {
-  title: { absolute: "Sumá tu comercio a Piki — Delivery en Oberá y El Dorado" },
+  title: { absolute: "Sumá tu comercio a Piki — Delivery local en Oberá" },
   description:
     "Vendé más con el delivery local de tu ciudad. 10% bonificado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
@@ -37,7 +37,7 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá y El Dorado. 10% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá. Estamos abriendo en El Dorado. 10% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
@@ -49,15 +49,6 @@ const serviceJsonLd = {
     {
       "@type": "City",
       name: "Oberá",
-      address: {
-        "@type": "PostalAddress",
-        addressRegion: "Misiones",
-        addressCountry: "AR",
-      },
-    },
-    {
-      "@type": "City",
-      name: "El Dorado",
       address: {
         "@type": "PostalAddress",
         addressRegion: "Misiones",
@@ -594,7 +585,7 @@ function FinalCTA() {
             </div>
             <p className="relative text-label-md opacity-80 mt-6 flex items-center justify-center gap-1.5">
               <MapPin className="size-3.5" />
-              Oberá y El Dorado · Misiones
+              Oberá · Misiones
             </p>
           </div>
         </Reveal>
