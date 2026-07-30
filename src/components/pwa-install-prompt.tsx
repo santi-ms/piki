@@ -12,15 +12,14 @@ type BeforeInstallPromptEvent = Event & {
 const DISMISSED_KEY = "piki:pwa-install-dismissed-at";
 const DISMISSED_TTL_MS = 7 * 24 * 60 * 60 * 1000; // re-show after a week
 
-// Banner that replaces the browser's hidden 'Add to home screen' affordance
-// with a visible install CTA. Triggers on the `beforeinstallprompt` event
-// (Chrome / Edge / Android). Safari iOS doesn't fire it, so we fall back to
-// an instructive banner there.
+// Banner que reemplaza el "agregar a pantalla de inicio" escondido del
+// navegador por un botón de instalar visible. Sólo aparece cuando el navegador
+// dispara `beforeinstallprompt` (Chrome / Edge / Android), o sea cuando la
+// instalación es de un toque. En Safari de iOS no aparece nada.
 export function PwaInstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
     null,
   );
-  const [isIos, setIsIos] = useState(false);
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
@@ -43,13 +42,11 @@ export function PwaInstallPrompt() {
     const dismissedAt = Number(localStorage.getItem(DISMISSED_KEY) ?? 0);
     if (dismissedAt && Date.now() - dismissedAt < DISMISSED_TTL_MS) return;
 
-    const ua = navigator.userAgent.toLowerCase();
-    const safariIos = /iphone|ipad|ipod/.test(ua) && !/crios|fxios/.test(ua);
-    if (safariIos) {
-      setIsIos(true);
-      setHidden(false);
-      return;
-    }
+    // En Safari de iOS no mostramos nada. El navegador no dispara
+    // beforeinstallprompt, así que lo único que se podía hacer era un cartel
+    // explicando "tocá Compartir y elegí Agregar a inicio": una instrucción no
+    // pedida, encima de la pantalla, la primera vez que alguien entra. Además
+    // ya no hace falta — Piki está en la App Store.
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -87,27 +84,17 @@ export function PwaInstallPrompt() {
         <div className="text-3xl">📲</div>
         <div className="flex-1 min-w-0">
           <p className="text-body-md font-bold mb-1">Instalá Piki</p>
-          {isIos ? (
-            <p className="text-body-sm text-on-primary">
-              Tocá <strong>Compartir</strong> en Safari y elegí{" "}
-              <strong>&ldquo;Agregar a inicio&rdquo;</strong>. Vas a tener
-              Piki como una app, sin la barra del navegador.
-            </p>
-          ) : (
-            <p className="text-body-sm text-on-primary">
-              Tenela siempre a mano y recibí notificaciones aunque cierres
-              el navegador.
-            </p>
-          )}
-          {!isIos && (
-            <button
-              type="button"
-              onClick={install}
-              className="mt-3 bg-primary text-on-primary font-bold px-4 py-2 rounded-full text-body-sm"
-            >
-              Instalar ahora
-            </button>
-          )}
+          <p className="text-body-sm text-on-primary">
+            Tenela siempre a mano y recibí notificaciones aunque cierres el
+            navegador.
+          </p>
+          <button
+            type="button"
+            onClick={install}
+            className="mt-3 bg-primary text-on-primary font-bold px-4 py-2 rounded-full text-body-sm"
+          >
+            Instalar ahora
+          </button>
         </div>
         <button
           type="button"
