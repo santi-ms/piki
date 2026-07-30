@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useModal } from "@/lib/use-modal";
 import { Plus, Minus, X, Check } from "@/components/icons";
 import {
   useCart,
@@ -80,6 +81,17 @@ function ModalContent({
   });
   const [qty, setQty] = useState(1);
 
+  // Elegir tamaño y tres gustos y perderlo todo por rozar el backdrop es la
+  // forma más rápida de que alguien abandone el pedido. El fondo sólo cierra
+  // si todavía no eligió nada; Escape y el botón de cerrar, siempre.
+  const eligioAlgo =
+    qty !== 1 || Object.values(selected).some((v) => v.length > 0);
+  const cerrarDesdeElFondo = () => {
+    if (eligioAlgo) return;
+    onClose();
+  };
+  const panelRef = useModal(onClose);
+
   const toggle = (group: MenuOptionGroup, optionId: string) => {
     setSelected((prev) => {
       const cur = prev[group.id] ?? [];
@@ -146,13 +158,15 @@ function ModalContent({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
-      onClick={onClose}
+      onClick={cerrarDesdeElFondo}
       role="dialog"
       aria-modal="true"
       aria-label={`Opciones de ${product.name}`}
     >
       <div
-        className="bg-surface-container-lowest w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-floating flex flex-col max-h-[88vh] animate-slide-up"
+        ref={panelRef}
+        tabIndex={-1}
+        className="bg-surface-container-lowest w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-floating flex flex-col max-h-[88vh] animate-slide-up outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
