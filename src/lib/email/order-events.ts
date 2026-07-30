@@ -1,4 +1,5 @@
 import "server-only";
+import { orderCode } from "@/lib/order-code";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "./send";
 import { orderConfirmedEmail } from "./templates";
@@ -51,7 +52,7 @@ export async function emailCustomerOrderEvent(
     if (event === "confirmed") {
       tpl = orderConfirmedEmail(
         customerName,
-        Number(order.order_number),
+        orderCode(order.id),
         order.id,
         businessName,
         Number(order.total),

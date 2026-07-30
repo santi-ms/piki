@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -71,7 +72,7 @@ export default async function RiderOrderDetail(props: {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-headline-lg font-bold">
-              Pedido #{order.order_number}
+              Pedido #{orderCode(order.id)}
             </h1>
           </div>
           <p className="text-body-sm text-on-surface-variant">

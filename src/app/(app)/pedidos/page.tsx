@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import Image from "next/image";
 import { ListOrdered, ChevronRight } from "@/components/icons";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -228,7 +229,7 @@ function OrderCard({
             </span>
           </div>
           <p className="text-label-md text-on-surface-variant">
-            #{o.order_number}
+            #{orderCode(o.id)}
             {itemsLabel ? ` · ${itemsLabel}` : ""}
             {" · "}
             {formatDateTimeAR(o.created_at, {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -114,7 +115,7 @@ export default async function OrderDetailPage(props: {
         </Link>
         <p className="flex-1 min-w-0">
           <span className="block text-body-sm font-bold text-on-surface truncate">
-            Pedido #{order.order_number}
+            Pedido #{orderCode(order.id)}
           </span>
           {business?.name && (
             <span className="text-label-md text-primary font-semibold truncate block">

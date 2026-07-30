@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Bike, Wallet } from "@/components/icons";
 import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
@@ -62,7 +63,7 @@ export default async function AdminOrderDetail(props: {
         </Link>
         <div>
           <h1 className="text-headline-lg font-bold">
-            Pedido #{order.order_number}
+            Pedido #{orderCode(order.id)}
           </h1>
           <p className="text-body-sm text-on-surface-variant">
             {formatDateTimeAR(order.created_at, {

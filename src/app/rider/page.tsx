@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import { redirect } from "next/navigation";
 import { Bike, BookOpen, Clock, MapPin, Wallet, X, Ban } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
@@ -160,7 +161,7 @@ export default async function RiderHome() {
                 >
                   <div className="flex items-center justify-between mb-1">
                     <p className="text-body-md font-semibold">
-                      Pedido #{o.order_number}
+                      Pedido #{orderCode(o.id)}
                     </p>
                     <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-primary text-on-primary">
                       {o.status === "picked_up" ? "Retirado" : "En camino"}
@@ -204,7 +205,7 @@ export default async function RiderHome() {
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <div className="min-w-0">
                       <p className="text-body-md font-semibold">
-                        Pedido #{o.order_number}
+                        Pedido #{orderCode(o.id)}
                       </p>
                       {/* El método de pago cambia el viaje: en efectivo cobrás
                           en la puerta y después volvés al comercio a dejar la
