@@ -80,7 +80,7 @@ export function CreateBusinessForm({
       if ("warning" in result) {
         toast.warning(result.warning);
       } else {
-        toast.success("Comercio creado y activado con tarifa bonificada (10%).");
+        toast.success("Comercio creado y activado con comisión del 10%.");
       }
       router.push("/admin-piki");
       router.refresh();
