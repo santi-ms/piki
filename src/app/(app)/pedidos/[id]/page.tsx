@@ -497,9 +497,16 @@ function RiderCard({
         </p>
       </div>
       {chatHref ? (
+        // Este botón está en la tarjeta del rider pero baja al chat del pedido,
+        // que es cliente <-> comercio: el rider no tiene chat en ninguna
+        // pantalla de la app. Decía "Enviar mensaje a {nombre del rider}", así
+        // que el cliente creía escribirle al que le trae el pedido y en
+        // realidad le escribía al local. Mientras no exista chat con el rider,
+        // la etiqueta dice lo que el botón hace de verdad.
         <a
           href={chatHref}
-          aria-label={`Enviar mensaje a ${name}`}
+          aria-label="Escribirle al comercio sobre este pedido"
+          title="Escribirle al comercio"
           className="size-12 rounded-full bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface shrink-0"
         >
           <MessageCircle className="size-5" />

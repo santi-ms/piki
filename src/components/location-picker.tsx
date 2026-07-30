@@ -165,7 +165,7 @@ export function LocationPicker({
       if (!businessMarkerRef.current) {
         const businessIcon = L.divIcon({
           className: "",
-          html: `<div style="background:#ea580c;color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid #fff">🏪</div>`,
+          html: `<div style="background:#F04E00;color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid #fff">🏪</div>`,
           iconSize: [34, 34],
           iconAnchor: [17, 17],
         });
@@ -179,7 +179,7 @@ export function LocationPicker({
 
       if (!routeRef.current) {
         routeRef.current = L.polyline([businessPos, customerPos], {
-          color: "#ea580c",
+          color: "#F04E00",
           weight: 2,
           opacity: 0.5,
           dashArray: "6, 8",
