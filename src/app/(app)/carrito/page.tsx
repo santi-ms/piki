@@ -29,8 +29,12 @@ export default function CartPage() {
   const dec = useCart((s) => s.dec);
   const remove = useCart((s) => s.remove);
   const clear = useCart((s) => s.clear);
+  const minOrder = useCart((s) => s.businessMinOrder);
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
+  // El mínimo se compara contra el subtotal de productos, igual que lo hace
+  // create_order en la base — no contra el total con envío.
+  const falta = minOrder && minOrder > subtotal ? minOrder - subtotal : 0;
 
   /* ── Skeleton mientras hidrata ── */
   if (!hydrated) {
@@ -245,22 +249,44 @@ export default function CartPage() {
               {formatARS(subtotal)}
             </span>
           </div>
+
+          {/* El mínimo se validaba sólo en la base, así que el cliente cargaba
+              el pedido, escribía el teléfono, marcaba el pin en el mapa y se
+              enteraba en el último tap con el número crudo sin formato. */}
+          {falta > 0 && (
+            <p className="mt-3 text-body-sm bg-error-container text-on-error-container rounded-xl px-3 py-2">
+              Te faltan <strong>{formatARS(falta)}</strong> para el mínimo de{" "}
+              {businessName ?? "este comercio"}, que es {formatARS(minOrder ?? 0)}.
+            </p>
+          )}
         </div>
       </div>
 
       {/* ── CTA fijo abajo ── */}
       <div className="fixed bottom-20 md:bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:pb-3">
         <div className="max-w-2xl mx-auto">
-          <Link
-            href="/checkout"
-            className="flex items-center justify-between bg-primary text-on-primary rounded-2xl px-5 py-4 shadow-floating"
-          >
-            <span className="text-body-md font-bold">Ir al checkout</span>
-            <span className="flex items-center gap-2 text-body-md font-black">
-              {formatARS(subtotal)}
-              <ChevronRight className="size-5" />
-            </span>
-          </Link>
+          {falta > 0 ? (
+            <div
+              aria-disabled
+              className="flex items-center justify-between bg-surface-container-high text-on-surface-variant rounded-2xl px-5 py-4"
+            >
+              <span className="text-body-md font-bold">
+                Te faltan {formatARS(falta)}
+              </span>
+              <span className="text-body-md font-black">{formatARS(subtotal)}</span>
+            </div>
+          ) : (
+            <Link
+              href="/checkout"
+              className="flex items-center justify-between bg-primary text-on-primary rounded-2xl px-5 py-4 shadow-floating"
+            >
+              <span className="text-body-md font-bold">Ir al checkout</span>
+              <span className="flex items-center gap-2 text-body-md font-black">
+                {formatARS(subtotal)}
+                <ChevronRight className="size-5" />
+              </span>
+            </Link>
+          )}
         </div>
       </div>
 

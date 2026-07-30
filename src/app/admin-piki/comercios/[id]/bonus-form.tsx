@@ -52,8 +52,24 @@ export function BonusForm({
     submit(iso);
   }
 
+  // Los presets EXTIENDEN desde el vencimiento actual, no desde hoy.
+  //
+  // Antes partían de `new Date()`, así que "+1 mes" sobre un comercio con la
+  // bonificación vigente hasta dentro de tres meses se la RECORTABA dos. Con los
+  // vencimientos de hoy, apretar "+1 mes" le acortaba la bonificación a 18 de
+  // los 22 comercios, y al peor le sacaba 59 días — o sea que pasaba a la tarifa
+  // estándar dos meses antes de lo pactado, desde un botón que dice "extender".
+  //
+  // Si la bonificación ya venció (o no tenía), extender desde una fecha pasada
+  // daría un plazo que ya arranca corrido: en ese caso sí se cuenta desde hoy.
   function preset(months: number) {
-    const d = new Date();
+    const ahora = new Date();
+    const actual = value ? new Date(`${value}T23:59:59`) : null;
+    const base =
+      actual && !Number.isNaN(actual.getTime()) && actual > ahora
+        ? actual
+        : ahora;
+    const d = new Date(base);
     d.setMonth(d.getMonth() + months);
     setValue(toInputDate(d.toISOString()));
   }

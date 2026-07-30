@@ -74,6 +74,7 @@ export default async function AdminPikiBusinessDetail(props: {
           <ApprovalRow
             kind="business"
             id={b.id}
+            name={b.name}
             onApprove="active"
             onReject="rejected"
           />

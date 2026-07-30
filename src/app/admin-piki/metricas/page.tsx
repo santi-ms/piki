@@ -102,6 +102,42 @@ export default async function MetricasPage() {
   const [todayOrders, weekOrders, bizActive, ridersOnline, ordersActive] =
     await Promise.all([todayQ, weekQ, bizActiveQ, ridersOnlineQ, ordersActiveQ]);
 
+  // Mismo motivo que en liquidación: con `?? []`, una consulta caída da todos
+  // los tiles en cero, que es indistinguible de un día sin ventas. Acá es peor
+  // que en liquidación, porque la única razón para abrir esta pantalla es
+  // comparar contra lo normal — y un cero falso parece una caída del negocio.
+  const fallas: string[] = [
+    ["pedidos de hoy", todayOrders.error],
+    ["pedidos de la semana", weekOrders.error],
+    ["comercios activos", bizActive.error],
+    ["riders online", ridersOnline.error],
+    ["pedidos en curso", ordersActive.error],
+  ]
+    .filter(([, err]) => err)
+    .map(([nombre, err]) => `${nombre}: ${(err as { message: string }).message}`);
+
+  if (fallas.length > 0) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-headline-lg font-bold">Métricas</h1>
+        <div className="bg-error-container text-on-error-container rounded-2xl p-5 space-y-2">
+          <p className="font-bold">No pudimos cargar las métricas.</p>
+          <p className="text-body-sm">
+            Los números que falten se verían como cero, o sea como un día sin
+            ventas. Recargá antes de sacar conclusiones.
+          </p>
+          <ul className="text-body-sm list-disc pl-5">
+            {fallas.map((f) => (
+              <li key={f} className="font-mono">
+                {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
   const today = aggregate((todayOrders.data ?? []) as OrderRow[]);
   const week = aggregate((weekOrders.data ?? []) as OrderRow[]);
 

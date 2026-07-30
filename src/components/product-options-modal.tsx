@@ -2,7 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Plus, Minus, X, Check } from "@/components/icons";
-import { useCart, type SelectedOption } from "@/lib/cart-store";
+import {
+  useCart,
+  type CartBusiness,
+  type SelectedOption,
+} from "@/lib/cart-store";
 import type { MenuOptionGroup } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 
@@ -33,7 +37,7 @@ export function ProductOptionsModal({
 }: {
   open: boolean;
   onClose: () => void;
-  business: { id: string; name: string; slug: string };
+  business: CartBusiness;
   product: ModalProduct;
   groups: MenuOptionGroup[];
 }) {
@@ -55,7 +59,7 @@ function ModalContent({
   groups,
 }: {
   onClose: () => void;
-  business: { id: string; name: string; slug: string };
+  business: CartBusiness;
   product: ModalProduct;
   groups: MenuOptionGroup[];
 }) {

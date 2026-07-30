@@ -87,6 +87,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
   const businessName = useCart((s) => s.businessName);
   const businessSlug = useCart((s) => s.businessSlug);
   const clear = useCart((s) => s.clear);
+  const minOrder = useCart((s) => s.businessMinOrder);
 
   // Trackeamos InitiateCheckout una vez cuando el cliente entra al checkout
   // con items en el carrito. Sirve para Meta Pixel optimization.
@@ -619,8 +620,19 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
   // El rider necesita poder contactar al cliente si no encuentra la
   // dirección — muchas cuentas nunca cargaron teléfono al registrarse.
   const phoneValid = phone.trim().length >= 6;
+  // El mínimo del comercio se comparaba SÓLO en create_order, así que el pedido
+  // moría en el último tap con el mensaje crudo de Postgres ("El monto mínimo de
+  // este comercio es 8000.00", sin signo peso ni separador de miles). Se compara
+  // contra el subtotal, igual que la base.
+  const faltaParaMinimo =
+    minOrder && minOrder > subtotal ? minOrder - subtotal : 0;
   const canSubmit =
-    !pending && newAddressValid && !savedAtCenter && phoneValid && quoteReady;
+    !pending &&
+    newAddressValid &&
+    !savedAtCenter &&
+    phoneValid &&
+    quoteReady &&
+    faltaParaMinimo === 0;
 
   const etaMinutes =
     quote.status === "ok"
@@ -1189,7 +1201,11 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
           disabled={pending}
           onClick={() => {
             if (!canSubmit) {
-              if (!phoneValid) {
+              if (faltaParaMinimo > 0) {
+                toast.error(
+                  `Te faltan ${formatARS(faltaParaMinimo)} para el mínimo de ${businessName ?? "este comercio"}.`,
+                );
+              } else if (!phoneValid) {
                 toast.error("Ingresá un teléfono de contacto para continuar.");
               } else if (savedAtCenter) {
                 toast.error(
@@ -1218,7 +1234,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
               Confirmando…
             </>
           ) : !canSubmit ? (
-            !phoneValid
+            faltaParaMinimo > 0
+              ? `Te faltan ${formatARS(faltaParaMinimo)}`
+              : !phoneValid
               ? "Ingresá tu teléfono"
               : savedAtCenter
                 ? "Elegí otra dirección"

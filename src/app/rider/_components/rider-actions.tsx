@@ -26,6 +26,7 @@ export function RiderActions({
   const [error, setError] = useState<string | null>(null);
   const [showReturn, setShowReturn] = useState(false);
   const [reason, setReason] = useState("");
+  const [confirmarEntrega, setConfirmarEntrega] = useState(false);
 
   if (status === "delivered" || status === "cancelled") {
     return (
@@ -107,22 +108,61 @@ export function RiderActions({
             Salgo a entregar
           </Btn>
         )}
-        {(status === "picked_up" || status === "in_transit") && (
-          <Btn
-            primary={status === "in_transit"}
-            ghost={status === "picked_up"}
-            onClick={() =>
-              run(
-                () => markRiderDeliveredAction(orderId),
-                "¡Entrega marcada como completada!",
-              )
-            }
-            pending={pending}
-          >
-            Marcar entregado
-          </Btn>
-        )}
       </div>
+
+      {/* El paso final va separado del resto y pide confirmación.
+          Antes compartía la misma fila `gap-2` que "Salgo a entregar": dos
+          botones de 36px a 8px de distancia, uno reversible y el otro no. Marcar
+          entregado dispara el aviso al cliente, cierra el pedido y acredita el
+          envío — no hay pantalla en la app para revertirlo, hay que llamar a
+          soporte con el casco puesto. */}
+      {(status === "picked_up" || status === "in_transit") && (
+        <div className="mt-5 pt-4 border-t border-primary/20">
+          {confirmarEntrega ? (
+            <div className="space-y-2">
+              <p className="text-body-sm font-bold">
+                ¿Ya se lo diste en la mano al cliente?
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                Esto cierra el pedido y no se puede deshacer desde la app.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    run(
+                      () => markRiderDeliveredAction(orderId),
+                      "¡Entrega marcada como completada!",
+                    )
+                  }
+                  className="bg-primary text-on-primary font-semibold px-5 min-h-[48px] rounded-full text-body-md inline-flex items-center gap-2 disabled:opacity-60"
+                >
+                  {pending && <Loader2 className="size-4 animate-spin" />}
+                  Sí, ya la entregué
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setConfirmarEntrega(false)}
+                  className="bg-surface-container text-on-surface-variant font-semibold px-5 min-h-[48px] rounded-full text-body-md disabled:opacity-60"
+                >
+                  Todavía no
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setConfirmarEntrega(true)}
+              className="w-full bg-primary text-on-primary font-semibold min-h-[56px] rounded-full text-body-md flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              Marcar entregado
+            </button>
+          )}
+        </div>
+      )}
       {error && (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-3">
           {error}

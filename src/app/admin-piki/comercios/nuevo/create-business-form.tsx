@@ -8,7 +8,17 @@ import { createBusinessAction } from "@/app/admin-piki/actions";
 type Category = { id: string; slug: string; name: string };
 type City = { id: string; slug: string; name: string };
 
-export function CreateBusinessForm({ categories, cities }: { categories: Category[]; cities: City[] }) {
+export function CreateBusinessForm({
+  categories,
+  cities,
+  defaultCitySlug,
+}: {
+  categories: Category[];
+  cities: City[];
+  // Ciudad del filtro global del panel. null = "Todas": ahí NO preseleccionamos
+  // nada y el select obliga a elegir.
+  defaultCitySlug: string | null;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -19,7 +29,12 @@ export function CreateBusinessForm({ categories, cities }: { categories: Categor
     businessName: "",
     phone: "",
     categorySlug: categories[0]?.slug ?? "comida",
-    citySlug: cities[0]?.slug ?? "obera",
+    // Antes esto era cities[0], y como la lista viene ordenada por nombre,
+    // cities[0] es El Dorado. El operador filtraba el panel en Oberá, entraba a
+    // crear un comercio de Oberá, y el select ya venía en El Dorado. El comercio
+    // se crea y se activa solo, con el pin en el centro de la ciudad equivocada:
+    // la tarifa de envío se calcula desde ahí y el checkout rebota.
+    citySlug: defaultCitySlug ?? "",
     street: "",
     number: "",
     neighborhood: "",
@@ -36,6 +51,12 @@ export function CreateBusinessForm({ categories, cities }: { categories: Categor
     }
     if (form.password.length < 8) {
       toast.error("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    // Sin ciudad no se puede crear: el pin, la tarifa de envío y la cobertura
+    // salen todos de ahí.
+    if (!form.citySlug) {
+      toast.error("Elegí la ciudad del comercio.");
       return;
     }
     startTransition(async () => {
@@ -107,7 +128,8 @@ export function CreateBusinessForm({ categories, cities }: { categories: Categor
           </select>
         </F>
         <F label="Ciudad *">
-          <select className="input" value={form.citySlug} onChange={set("citySlug")}>
+          <select className="input" value={form.citySlug} onChange={set("citySlug")} required>
+            {!form.citySlug && <option value="">Elegí una ciudad…</option>}
             {cities.map((c) => (
               <option key={c.slug} value={c.slug}>{c.name}</option>
             ))}

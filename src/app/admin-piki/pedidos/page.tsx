@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { formatARS, formatDateTimeAR, orderTotalCharged } from "@/lib/utils";
 import { getAdminCityBusinessIds } from "@/lib/admin-city";
 import { AdminCityBadge } from "../_components/admin-city-badge";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
@@ -79,7 +79,7 @@ export default async function AdminPikiOrdersPage(props: {
   let query = admin
     .from("orders")
     .select(
-      "id, order_number, status, total, payment_method, payment_status, created_at, business_id, external_delivery, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
+      "id, order_number, status, total, subtotal, payment_method, payment_status, created_at, business_id, external_delivery, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
     )
     .order("created_at", { ascending: false });
 
@@ -254,7 +254,7 @@ export default async function AdminPikiOrdersPage(props: {
                       </Td>
                       <Td className="text-right font-semibold">
                         <Link href={orderHref} className="block hover:underline">
-                          {formatARS(Number(o.total))}
+                          {formatARS(orderTotalCharged(o))}
                         </Link>
                       </Td>
                       <Td>

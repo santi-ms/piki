@@ -33,17 +33,33 @@ export function BusinessDepositButton({
   const [paidAt, setPaidAt] = useState(localNowForInput);
   const [pending, startTransition] = useTransition();
 
+  // Aviso de sobrepago. No bloquea —a veces se paga de más a propósito— pero
+  // tiene que verse ANTES de apretar: el servidor sólo valida que sea positivo,
+  // y un monto de más deja el saldo negativo y saca la fila de la lista (está
+  // filtrada por balance > 0), o sea que no queda rastro en pantalla.
+  const excedeSaldo =
+    balance > 0 && Number(amount) > balance ? Number(amount) - balance : 0;
+
   const submit = () => {
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) {
       toast.error("Ingresá un monto positivo.");
       return;
     }
+    const fecha = new Date(paidAt);
+    if (!paidAt || Number.isNaN(fecha.getTime())) {
+      toast.error("Poné la fecha del pago.");
+      return;
+    }
+    if (fecha.getTime() > Date.now() + 60_000) {
+      toast.error("La fecha del pago no puede estar en el futuro.");
+      return;
+    }
     startTransition(async () => {
       const r = await registerBusinessDepositAction({
         businessId,
         amount: value,
-        paidAt: new Date(paidAt).toISOString(),
+        paidAt: fecha.toISOString(),
         reference: reference.trim() || undefined,
       });
       if (r && "error" in r) {
@@ -87,6 +103,13 @@ export function BusinessDepositButton({
             className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md mt-1"
           />
         </label>
+
+        {excedeSaldo > 0 && (
+          <p className="text-body-sm bg-error-container text-on-error-container rounded-xl px-3 py-2 mb-3">
+            Son {formatARS(excedeSaldo)} más que el saldo. El saldo va a quedar
+            en negativo.
+          </p>
+        )}
 
         <label className="block mb-3">
           <span className="text-label-md text-on-surface-variant">Fecha del pago</span>

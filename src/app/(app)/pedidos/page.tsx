@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ListOrdered, ChevronRight } from "@/components/icons";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyOrders } from "@/lib/queries";
-import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { formatARS, formatDateTimeAR, orderTotalCharged } from "@/lib/utils";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { RepeatOrderButton } from "./[id]/_client";
 
@@ -237,7 +237,7 @@ function OrderCard({
             })}
           </p>
           <p className="text-body-md font-black text-primary mt-1">
-            {formatARS(Number(o.total))}
+            {formatARS(orderTotalCharged(o))}
           </p>
         </div>
 
