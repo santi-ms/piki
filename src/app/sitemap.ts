@@ -23,10 +23,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = await createClient();
+    // Sólo comercios de ciudades que ya operan. Los de una ciudad en
+    // pre-lanzamiento muestran "Próximamente" y no pueden recibir pedidos:
+    // mandarle esas páginas a Google es mandarle gente a una puerta cerrada,
+    // y además compite con las páginas que sí venden.
     const { data } = await supabase
       .from("businesses")
-      .select("slug, updated_at")
-      .eq("status", "active");
+      .select("slug, updated_at, city:cities!inner ( is_pre_launch )")
+      .eq("status", "active")
+      .eq("cities.is_pre_launch", false);
     const businessUrls: MetadataRoute.Sitemap = (data ?? []).map((b) => ({
       url: `${SITE_URL}/comercio/${b.slug}`,
       lastModified: b.updated_at ? new Date(b.updated_at) : undefined,

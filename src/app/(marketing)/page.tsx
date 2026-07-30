@@ -26,7 +26,14 @@ import { NativeHomeRedirect } from "./native-home-redirect";
 export default async function LandingPage() {
   const [user, cities] = await Promise.all([getCurrentUser(), getCities()]);
   const isLoggedIn = Boolean(user);
-  const cityNames = cities.length > 0 ? cities.map((c) => c.name) : ["Oberá", "El Dorado"];
+  // getCities() devuelve todas las ciudades activas, incluidas las que están
+  // en pre-lanzamiento. Usarlas todas hacía que la landing dijera "Ya estamos
+  // en El Dorado, Oberá y Paso de los Libres" cuando en dos de las tres no se
+  // puede pedir: el visitante entra, elige su ciudad y se encuentra con que
+  // ningún comercio le vende. Acá sólo van las que operan de verdad.
+  const operativas = cities.filter((c) => !c.is_pre_launch).map((c) => c.name);
+  const cityNames = operativas.length > 0 ? operativas : ["Oberá"];
+  const proximas = cities.filter((c) => c.is_pre_launch).map((c) => c.name);
 
   return (
     <main>
@@ -38,7 +45,7 @@ export default async function LandingPage() {
       <HowItWorks />
       <ForBusinesses />
       <ForRiders />
-      <Coverage cityNames={cityNames} />
+      <Coverage cityNames={cityNames} proximas={proximas} />
       <FAQSection />
       <FinalCTA />
     </main>
@@ -557,7 +564,13 @@ function RiderMockup() {
 
 /* ────────────────────────────── COVERAGE ────────────────────────────── */
 
-function Coverage({ cityNames }: { cityNames: string[] }) {
+function Coverage({
+  cityNames,
+  proximas,
+}: {
+  cityNames: string[];
+  proximas: string[];
+}) {
   return (
     <section className="py-20">
       <div className="max-w-7xl mx-auto px-4 md:px-8 grid md:grid-cols-2 gap-12 items-center">
@@ -565,12 +578,15 @@ function Coverage({ cityNames }: { cityNames: string[] }) {
           <div>
             <h2 className="text-headline-lg md:text-headline-xl font-bold mb-4 leading-tight">
               Ya estamos en {joinNatural(cityNames)}.{" "}
-              <span className="text-primary">Pronto, más ciudades.</span>
+              <span className="text-primary">
+                {proximas.length > 0
+                  ? `Estamos abriendo en ${joinNatural(proximas)}.`
+                  : "Pronto, más ciudades."}
+              </span>
             </h2>
             <p className="text-body-lg text-on-surface-variant mb-6">
-              Estamos en el centro y en la mayoría de los barrios de cada
-              ciudad. Si tu casa todavía no entra, escribinos y te contamos
-              cuándo llegamos a tu zona.
+              Cubrimos el centro y la mayoría de los barrios. Si tu casa todavía
+              no entra, escribinos y te contamos cuándo llegamos a tu zona.
             </p>
             <Link
               href="/contacto"

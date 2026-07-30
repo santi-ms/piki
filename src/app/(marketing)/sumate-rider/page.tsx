@@ -11,9 +11,9 @@ import {
 import { Reveal } from "../_components/reveal";
 
 export const metadata: Metadata = {
-  title: { absolute: "Sumate como rider de Piki — Delivery en Oberá y El Dorado" },
+  title: { absolute: "Sumate como rider de Piki — Delivery local en Oberá" },
   description:
-    "Trabajá cuando quieras repartiendo en tu ciudad (Oberá o El Dorado). Cobrás en efectivo en cada entrega, vos elegís el horario, sin turnos mínimos.",
+    "Trabajá cuando quieras repartiendo en Oberá. Cobrás en efectivo en cada entrega, vos elegís el horario, sin turnos mínimos.",
   alternates: { canonical: "/sumate-rider" },
   openGraph: {
     title: "Sumate como rider de Piki",
@@ -36,7 +36,7 @@ const jobPostingJsonLd = {
   "@type": "JobPosting",
   title: "Repartidor / Rider de delivery — Piki",
   description:
-    "Sumate como repartidor independiente a Piki, la plataforma local de delivery en Oberá y El Dorado. Trabajás cuando querés, cobrás en efectivo en cada entrega, sin turnos mínimos.",
+    "Sumate como repartidor independiente a Piki, la plataforma local de delivery en Oberá. Trabajás cuando querés, cobrás en efectivo en cada entrega, sin turnos mínimos.",
   identifier: {
     "@type": "PropertyValue",
     name: "Piki",
@@ -59,15 +59,6 @@ const jobPostingJsonLd = {
       address: {
         "@type": "PostalAddress",
         addressLocality: "Oberá",
-        addressRegion: "Misiones",
-        addressCountry: "AR",
-      },
-    },
-    {
-      "@type": "Place",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "El Dorado",
         addressRegion: "Misiones",
         addressCountry: "AR",
       },
@@ -638,7 +629,7 @@ function FinalCTA() {
             </div>
             <p className="relative text-label-md opacity-80 mt-6 flex items-center justify-center gap-1.5">
               <MapPin className="size-3.5" />
-              Oberá y El Dorado · Misiones
+              Oberá · Misiones
             </p>
           </div>
         </Reveal>

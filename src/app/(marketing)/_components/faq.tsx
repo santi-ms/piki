@@ -26,7 +26,7 @@ const items = [
   },
   {
     q: "¿En qué barrios reparten?",
-    a: "Ahora cubrimos Oberá y El Dorado (centro y la mayoría de los barrios de cada ciudad). Si tu casa todavía no entra, escribinos y te contamos cuándo llegamos a tu zona.",
+    a: "Por ahora sólo Oberá: el centro y la mayoría de los barrios. Estamos abriendo en El Dorado, y te avisamos apenas puedas pedir. Si tu casa todavía no entra, escribinos.",
   },
 ];
 
