@@ -58,8 +58,11 @@ export default async function BusinessIncomePage(props: {
               .
             </p>
             <p className="text-body-sm text-on-surface-variant">
-              Después pasa a {standardRate}% (tarifa estándar). Si necesitás
-              más tiempo o tenés dudas, escribinos a soporte.
+              {bonusRate !== standardRate
+                ? `Después pasa a ${standardRate}% (tarifa estándar). `
+                : "Después queda igual: la tarifa estándar también es " +
+                  `${standardRate}%. `}
+              Si tenés dudas, escribinos a soporte.
             </p>
           </>
         ) : (
