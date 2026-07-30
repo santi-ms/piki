@@ -162,7 +162,11 @@ export default async function AdminPikiBusinessDetail(props: {
                 day: "2-digit",
                 month: "2-digit",
                 year: "numeric",
-              })}. Después pasa a ${standardRate}%.`
+              })}. ${
+                bonusRate !== standardRate
+                  ? `Después pasa a ${standardRate}%.`
+                  : `La estándar también es ${standardRate}%, así que no cambia.`
+              }`
             : bonusUntil
               ? `Bonificación finalizada el ${formatDateAR(bonusUntil, {
                   day: "2-digit",
