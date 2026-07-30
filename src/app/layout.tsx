@@ -95,10 +95,15 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ea580c",
+  // El naranja de la marca, no el de Tailwind: la barra del navegador mostraba
+  // #ea580c, que es un naranja distinto al --color-primary del sistema.
+  themeColor: "#F04E00",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // Sin maximumScale a propósito. Estaba en 1, lo que le prohíbe el zoom con
+  // pinza a todo el mundo — incluido quien lo necesita para leer una dirección
+  // o un monto. Es lo que pide WCAG 1.4.4 y lo que PRODUCT.md se compromete a
+  // cumplir. El layout es responsive, así que el zoom no rompe nada.
   viewportFit: "cover",
 };
 
