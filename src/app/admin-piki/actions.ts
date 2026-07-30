@@ -300,9 +300,18 @@ export async function markCouponReimbursedAction(businessId: string) {
 // (rider tercerizado), con nota y costo opcionales.
 export async function setExternalDeliveryAction(
   orderId: string,
-  data: { external: boolean; note?: string; cost?: number | null },
+  data: {
+    external: boolean;
+    name?: string;
+    phone?: string;
+    note?: string;
+    cost?: number | null;
+  },
 ) {
   await assertAdmin();
+  if (data.cost != null && (!Number.isFinite(data.cost) || data.cost < 0)) {
+    return { error: "El costo del repartidor no puede ser negativo." };
+  }
   const supabase = getAdminClient();
   const { error } = await supabase
     .from("orders")
@@ -312,11 +321,42 @@ export async function setExternalDeliveryAction(
       // que despacha el comercio con su propio repartidor. Sin la marca, al
       // comercio le aparecían controles sobre una entrega que no maneja.
       external_delivery_by: data.external ? "piki" : null,
+      // Nombre y teléfono existían en la tabla y sólo los cargaba el comercio.
+      // Sin ellos, desde el panel no había forma de llamar al repartidor que
+      // vos mismo conseguiste cuando el cliente pregunta dónde está su pedido.
+      external_delivery_name: data.external ? (data.name?.trim() || null) : null,
+      external_delivery_phone: data.external
+        ? (data.phone?.trim() || null)
+        : null,
       external_delivery_note: data.external ? (data.note?.trim() || null) : null,
       external_delivery_cost: data.external ? (data.cost ?? null) : null,
+      external_delivery_assigned_at: data.external ? new Date().toISOString() : null,
     })
     .eq("id", orderId);
   if (error) return { error: error.message };
+  revalidatePath(`/admin-piki/pedidos/${orderId}`);
+  revalidatePath("/admin-piki/pedidos");
+  return { ok: true } as const;
+}
+
+// "Retiró el pedido": el externo salió del local y va camino al cliente.
+//
+// Reusa la misma función que usa el comercio. Desde la migración 108 acepta que
+// el externo lo haya conseguido Piki y no sólo el comercio — antes, un pedido
+// despachado por vos quedaba clavado hasta que alguien lo marcaba entregado de
+// una, y el cliente se perdía todo el tramo de "va en camino".
+export async function adminMarkExternalPickedUpAction(orderId: string) {
+  await assertAdmin();
+  const supabase = getAdminClient();
+  const { error } = await supabase.rpc("business_mark_external_picked_up", {
+    p_order_id: orderId,
+  });
+  if (error) return { error: error.message };
+  try {
+    await notifyCustomer(orderId, "in_transit");
+  } catch (err) {
+    console.error("[adminMarkExternalPickedUp] notifyCustomer:", err);
+  }
   revalidatePath(`/admin-piki/pedidos/${orderId}`);
   revalidatePath("/admin-piki/pedidos");
   return { ok: true } as const;
