@@ -1,4 +1,5 @@
 import { AlertCircle, Ban, CheckCircle2, Wallet } from "@/components/icons";
+import { orderCode } from "@/lib/order-code";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import type { BusinessBalance } from "@/lib/owner-queries";
 
@@ -124,7 +125,7 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
                 <CheckCircle2 className="size-4 text-success shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-body-sm font-semibold">
-                    Pedido #{r.order_number}
+                    Pedido #{orderCode(r.id)}
                   </p>
                   {r.paid_at && (
                     <p className="text-label-md text-on-surface-variant">

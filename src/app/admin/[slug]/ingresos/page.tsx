@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import { notFound } from "next/navigation";
 import { Wallet, TrendingUp, Receipt } from "@/components/icons";
 import {
@@ -150,7 +151,7 @@ export default async function BusinessIncomePage(props: {
                         href={`/admin/${slug}/pedidos/${o.id}`}
                         className="hover:text-primary"
                       >
-                        #{o.order_number}
+                        #{orderCode(o.id)}
                       </Link>
                     </td>
                     <td className="py-2 pr-3 text-on-surface-variant whitespace-nowrap">

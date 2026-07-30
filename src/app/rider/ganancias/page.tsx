@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Wallet, TrendingUp, Receipt } from "@/components/icons";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
@@ -205,7 +206,7 @@ export default async function RiderEarningsPage() {
                     href={`/rider/${d.id}`}
                     className="text-body-md font-semibold line-clamp-1 hover:text-primary"
                   >
-                    Pedido #{d.order_number}
+                    Pedido #{orderCode(d.id)}
                     {d.business_name ? ` · ${d.business_name}` : ""}
                   </Link>
                   <p className="text-label-md text-on-surface-variant">

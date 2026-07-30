@@ -161,7 +161,7 @@ type OrderItem = {
 
 export function orderConfirmedEmail(
   customerName: string,
-  orderNumber: number,
+  orderNumber: string,
   orderId: string,
   businessName: string,
   total: number,

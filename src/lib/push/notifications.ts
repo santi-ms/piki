@@ -1,4 +1,5 @@
 import "server-only";
+import { orderCode } from "@/lib/order-code";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser, sendPushToUsers } from "./server";
 import { sendTelegramToAdmin } from "@/lib/telegram/notify";
@@ -19,7 +20,7 @@ type OrderEvent =
 
 const CUSTOMER_COPY: Record<
   Exclude<OrderEvent, "awaiting_rider" | "prep_extended">,
-  (orderNum: number, businessName: string) => { title: string; body: string }
+  (codigo: string, businessName: string) => { title: string; body: string }
 > = {
   accepted: (n, b) => ({
     title: `Pedido #${n} aceptado`,
@@ -86,7 +87,7 @@ export async function notifyCustomer(
       ? data.business[0]
       : data.business;
     const businessName = biz?.name ?? "el comercio";
-    const copy = CUSTOMER_COPY[event](Number(data.order_number), businessName);
+    const copy = CUSTOMER_COPY[event](orderCode(orderId), businessName);
 
     // Cuando lo lleva el repartidor del comercio no hay ningún rider de Piki:
     // prometerle "tu rider" al cliente lo deja esperando a la persona
@@ -140,7 +141,7 @@ export async function notifyCustomerPrepExtended(
       .maybeSingle();
     if (error || !data) return;
     await sendPushToUser(data.customer_id, {
-      title: `Pedido #${data.order_number}: más demora`,
+      title: `Pedido #${orderCode(orderId)}: más demora`,
       body: `El comercio te avisó que va a tardar ${extraMinutes} min más.`,
       url: `/pedidos/${orderId}`,
       tag: `order:${orderId}`,
@@ -185,7 +186,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
 
     await Promise.allSettled([
       sendPushToUser(biz.owner_id, {
-        title: `Nuevo pedido #${data.order_number}`,
+        title: `Nuevo pedido #${orderCode(orderId)}`,
         body: `Total ${formatARS(Number(data.total))} — confirmá para empezar.`,
         url: adminUrl,
         tag: `new-order:${orderId}`,
@@ -193,7 +194,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
       }),
       notifyBusinessOwnerNewOrderWhatsApp(biz.phone, {
         businessName: biz.name,
-        orderNumber: Number(data.order_number),
+        orderNumber: orderCode(orderId),
         total: Number(data.total),
         adminUrl,
       }),
@@ -251,7 +252,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
 // notifyBusinessOwnerNewOrder.
 async function notifyBusinessOwnerNewOrderWhatsApp(
   businessPhone: string | null | undefined,
-  input: { businessName: string; orderNumber: number; total: number; adminUrl: string },
+  input: { businessName: string; orderNumber: string; total: number; adminUrl: string },
 ): Promise<void> {
   const webhookUrl = process.env.N8N_NEW_ORDER_WEBHOOK_URL;
   if (!webhookUrl || !businessPhone) return;
@@ -297,7 +298,7 @@ export async function notifyBusinessOwnerCancelled(orderId: string) {
     const biz = Array.isArray(data.business) ? data.business[0] : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
     await sendPushToUser(biz.owner_id, {
-      title: `Pedido #${data.order_number} cancelado`,
+      title: `Pedido #${orderCode(orderId)} cancelado`,
       body: `El cliente canceló este pedido.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
       tag: `cancel:${orderId}`,
@@ -337,7 +338,7 @@ export async function notifyCustomerAutoCancelled(orderId: string) {
     }
 
     await sendPushToUser(data.customer_id, {
-      title: `Pedido #${data.order_number} cancelado`,
+      title: `Pedido #${orderCode(orderId)} cancelado`,
       body: `${businessName} no lo confirmó a tiempo. ${tail}`,
       url: `/pedidos/${orderId}`,
       tag: `order:${orderId}`,
@@ -369,7 +370,7 @@ export async function notifyBusinessOrderExpired(orderId: string) {
       (data.payment_status === "refunded" || data.payment_status === "paid");
 
     await sendPushToUser(biz.owner_id, {
-      title: `Perdiste el pedido #${data.order_number}`,
+      title: `Perdiste el pedido #${orderCode(orderId)}`,
       body: refunded
         ? "Se canceló solo porque no lo confirmaste a tiempo y le devolvimos la plata al cliente."
         : "Se canceló solo porque no lo confirmaste a tiempo.",
@@ -404,7 +405,7 @@ export async function notifyBusinessRiderClaimed(orderId: string) {
       : null;
     const name = riderUser?.full_name ?? "Un rider";
     await sendPushToUser(biz.owner_id, {
-      title: `Pedido #${data.order_number}: rider asignado`,
+      title: `Pedido #${orderCode(orderId)}: rider asignado`,
       body: `${name} va a pasar a retirarlo.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
       tag: `rider-claim:${orderId}`,
@@ -429,7 +430,7 @@ export async function notifyBusinessOwnerRiderReturned(orderId: string) {
     const biz = Array.isArray(data.business) ? data.business[0] : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
     await sendPushToUser(biz.owner_id, {
-      title: `Pedido #${data.order_number}: el rider lo devolvió`,
+      title: `Pedido #${orderCode(orderId)}: el rider lo devolvió`,
       body: `Estamos buscando otro rider. Te avisamos apenas alguien lo tome.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
       tag: `rider-returned:${orderId}`,
@@ -453,7 +454,7 @@ export async function notifyBusinessRiderArrived(orderId: string) {
     const biz = Array.isArray(data.business) ? data.business[0] : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
     await sendPushToUser(biz.owner_id, {
-      title: `Pedido #${data.order_number}: el rider llegó`,
+      title: `Pedido #${orderCode(orderId)}: el rider llegó`,
       body: `Apenas esté listo, entregáselo.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
       tag: `rider-arrived:${orderId}`,
@@ -772,7 +773,7 @@ export async function notifyChatMessage(
       ? `/admin/${biz.slug}/pedidos/${conv.order_id}`
       : `/pedidos/${conv.order_id}`;
     const title = senderIsCustomer
-      ? `Nuevo mensaje · Pedido #${order.order_number}`
+      ? `Nuevo mensaje · Pedido #${orderCode(conv.order_id)}`
       : `${biz.name} te escribió`;
     await sendPushToUser(recipientId, {
       title,

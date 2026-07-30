@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderCode } from "@/lib/order-code";
 import { notFound } from "next/navigation";
 import {
   getMyBusinessBySlug,
@@ -87,7 +88,7 @@ export default async function AdminOrdersPage(props: {
                 >
                   <div className="flex items-center justify-between gap-3 mb-1">
                     <p className="text-body-md font-semibold">
-                      Pedido #{o.order_number}
+                      Pedido #{orderCode(o.id)}
                       <span className="text-on-surface-variant font-normal">
                         {" "}
                         · {o.customer?.full_name ?? "Cliente"}
