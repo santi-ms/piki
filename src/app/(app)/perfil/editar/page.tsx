@@ -17,7 +17,7 @@ export default async function EditProfilePage() {
     .maybeSingle();
 
   return (
-    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-5 pb-10">
+    <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
       <div className="flex items-center gap-3 mb-5 animate-fade-up">
         <Link
           href="/perfil"

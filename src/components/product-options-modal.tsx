@@ -191,7 +191,7 @@ function ModalContent({
                       g.min_select >= 1
                         ? incomplete
                           ? "bg-error-container text-on-error-container"
-                          : "bg-success/15 text-success"
+                          : "bg-success-container text-on-success-container"
                         : "bg-surface-container text-on-surface-variant"
                     }`}
                   >

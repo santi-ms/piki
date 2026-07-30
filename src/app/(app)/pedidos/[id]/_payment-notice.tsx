@@ -94,7 +94,7 @@ function Card({
     >
       <div
         className={`size-10 rounded-full flex items-center justify-center shrink-0 ${
-          paid ? "bg-success/20 text-success" : "bg-tertiary/20 text-tertiary"
+          paid ? "bg-success-container text-on-success-container" : "bg-tertiary/20 text-tertiary"
         }`}
       >
         <Wallet className="size-5" />

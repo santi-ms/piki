@@ -77,7 +77,7 @@ function CityRow({ city }: { city: City }) {
                 Próximamente
               </span>
             ) : (
-              <span className="text-label-md bg-success/15 text-success px-2.5 py-1 rounded-full font-semibold">
+              <span className="text-label-md bg-success-container text-on-success-container px-2.5 py-1 rounded-full font-semibold">
                 Lanzada
               </span>
             )}

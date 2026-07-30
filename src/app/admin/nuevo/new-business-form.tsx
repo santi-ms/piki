@@ -576,7 +576,7 @@ function StepIndicator({ current }: { current: number }) {
               <div
                 className={`size-7 rounded-full flex items-center justify-center text-label-sm font-bold transition-all duration-300 ${
                   done
-                    ? "bg-success/15 text-success"
+                    ? "bg-success-container text-on-success-container"
                     : active
                       ? "bg-primary text-on-primary"
                       : "bg-surface-container-high text-on-surface-variant"

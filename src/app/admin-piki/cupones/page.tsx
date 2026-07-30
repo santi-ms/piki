@@ -64,7 +64,7 @@ export default async function CuponesPage() {
                   <span
                     className={`text-label-md px-2 py-0.5 rounded-full font-semibold ${
                       c.is_active
-                        ? "bg-success/15 text-success"
+                        ? "bg-success-container text-on-success-container"
                         : "bg-surface-container text-on-surface-variant"
                     }`}
                   >

@@ -50,7 +50,7 @@ const STATUS_BADGE: Record<string, { label: string; cls: string; dot: string }> 
   },
   delivered: {
     label: "Entregado",
-    cls: "bg-success/15 text-success",
+    cls: "bg-success-container text-on-success-container",
     dot: "bg-success",
   },
   cancelled: {

@@ -15,7 +15,7 @@ export function LegalShell({
           Última actualización: {updatedAt}
         </p>
       )}
-      <div className="prose-piki space-y-6 text-body-md">{children}</div>
+      <div className="space-y-6 text-body-md">{children}</div>
     </main>
   );
 }

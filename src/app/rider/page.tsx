@@ -111,14 +111,14 @@ export default async function RiderHome() {
         <PushToggle label="Avisarme cuando haya pedidos" />
         <Link
           href="/rider/ganancias"
-          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-3 py-1.5 rounded-full"
+          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-4 min-h-[44px] rounded-full"
         >
           <Wallet className="size-4" />
           Mis ganancias
         </Link>
         <Link
           href="/rider/ayuda"
-          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-3 py-1.5 rounded-full"
+          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-4 min-h-[44px] rounded-full"
         >
           <BookOpen className="size-4" />
           Cómo funciona

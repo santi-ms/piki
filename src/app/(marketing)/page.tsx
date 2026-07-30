@@ -314,7 +314,7 @@ function HowItWorks() {
             <Reveal key={s.n} delay={i * 120}>
               <div className="text-center md:text-left">
                 <div className="flex items-center justify-center md:justify-start gap-3 mb-4">
-                  <span className="text-label-lg font-black text-primary">
+                  <span className="text-headline-md text-primary">
                     {s.n}
                   </span>
                   <s.Icon className="size-6 text-primary" />
@@ -396,7 +396,7 @@ function DashboardMockup() {
             </p>
             <p className="text-headline-md font-bold">La Esquina Pizzería</p>
           </div>
-          <div className="bg-success/15 text-success text-label-md font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+          <div className="bg-success-container text-on-success-container text-label-md font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-success" />
             Abierto
           </div>
@@ -508,7 +508,7 @@ function RiderMockup() {
               42 entregas · Moto AB123CD
             </p>
           </div>
-          <div className="bg-success/15 text-success text-label-md font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+          <div className="bg-success-container text-on-success-container text-label-md font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-success" />
             Disponible
           </div>

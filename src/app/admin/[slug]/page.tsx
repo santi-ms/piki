@@ -223,7 +223,7 @@ export default async function AdminDashboard(props: {
           <span
             className={`shrink-0 mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md font-semibold ${
               business.is_open_now && !preLaunch
-                ? "bg-success/15 text-success"
+                ? "bg-success-container text-on-success-container"
                 : "bg-error-container text-on-error-container"
             }`}
           >
@@ -436,7 +436,7 @@ const STATUS_BADGE: Record<string, string> = {
   awaiting_rider: "bg-tertiary-container/40 text-on-tertiary-container",
   picked_up: "bg-tertiary-container/40 text-on-tertiary-container",
   in_transit: "bg-tertiary-container/40 text-on-tertiary-container",
-  delivered: "bg-success/15 text-success",
+  delivered: "bg-success-container text-on-success-container",
   cancelled: "bg-surface-container-high text-on-surface-variant",
   rejected_by_business: "bg-error-container text-on-error-container",
 };
@@ -508,7 +508,7 @@ function SetupItem({
       <span
         className={`size-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
           done
-            ? "bg-success/15 text-success"
+            ? "bg-success-container text-on-success-container"
             : "border-2 border-outline-variant/60"
         }`}
       >

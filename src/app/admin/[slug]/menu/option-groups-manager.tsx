@@ -301,7 +301,7 @@ function OptionRow({
         }
         className={`text-label-md font-semibold px-2 py-0.5 rounded-full ${
           option.is_available
-            ? "bg-success/15 text-success"
+            ? "bg-success-container text-on-success-container"
             : "bg-surface-container-high text-on-surface-variant"
         }`}
       >
