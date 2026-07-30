@@ -97,7 +97,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // El naranja de la marca, no el de Tailwind: la barra del navegador mostraba
   // #ea580c, que es un naranja distinto al --color-primary del sistema.
-  themeColor: "#F04E00",
+  themeColor: "#C43E00",
   width: "device-width",
   initialScale: 1,
   // Sin maximumScale a propósito. Estaba en 1, lo que le prohíbe el zoom con

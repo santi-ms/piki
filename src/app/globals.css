@@ -28,14 +28,21 @@
   --color-outline-variant: #E0E0E5;
 
   /* Primary — vibrant Piki orange */
-  --color-primary: #F04E00;
+  /* Era #F04E00, que con texto blanco encima da 3,62:1 — abajo del 4,5:1 que
+     PRODUCT.md declara como piso, y justo en el botón de confirmar pedido.
+     #C43E00 es el mismo naranja más profundo: 5,20:1 con blanco encima y
+     4,73:1 como texto sobre el fondo de la app.
+     Queda un caso sin resolver: como texto sobre surface-container-high da
+     4,25 y sobre primary-container 3,64. Ningún naranja legible pasa sobre un
+     durazno claro — ahí va --color-on-primary-container, que existe para eso. */
+  --color-primary: #C43E00;
   --color-on-primary: #ffffff;
   --color-primary-container: #FFCDB8;
   --color-on-primary-container: #3A1300;
   --color-inverse-primary: #FFB896;
 
   /* Secondary */
-  --color-secondary: #F04E00;
+  --color-secondary: #C43E00;
   --color-on-secondary: #ffffff;
   --color-secondary-container: #FFCDB8;
   --color-on-secondary-container: #3A1300;
@@ -159,7 +166,7 @@ body {
 }
 
 .shadow-card { box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.07), 0px 0px 1px rgba(0, 0, 0, 0.06); }
-.shadow-floating { box-shadow: 0px 10px 28px rgba(240, 78, 0, 0.30); }
+.shadow-floating { box-shadow: 0px 10px 28px rgba(196, 62, 0, 0.30); }
 
 html { scroll-behavior: smooth; }
 

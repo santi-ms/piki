@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "portrait",
     background_color: "#fff8f6",
-    theme_color: "#F04E00",
+    theme_color: "#C43E00",
     lang: "es-AR",
     icons: [
       {

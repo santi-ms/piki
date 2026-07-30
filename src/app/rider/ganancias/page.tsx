@@ -257,7 +257,7 @@ function EarningCard({
       <div
         className={
           "flex items-center gap-2 mb-2 " +
-          (highlight ? "text-on-primary/90" : "text-on-surface-variant")
+          (highlight ? "text-on-primary" : "text-on-surface-variant")
         }
       >
         {icon}
@@ -276,7 +276,7 @@ function EarningCard({
       <p
         className={
           "text-label-md " +
-          (highlight ? "text-on-primary/80" : "text-on-surface-variant")
+          (highlight ? "text-on-primary" : "text-on-surface-variant")
         }
       >
         {deliveries} {deliveries === 1 ? "entrega" : "entregas"}

@@ -88,13 +88,13 @@ export function PwaInstallPrompt() {
         <div className="flex-1 min-w-0">
           <p className="text-body-md font-bold mb-1">Instalá Piki</p>
           {isIos ? (
-            <p className="text-body-sm text-on-primary/80">
+            <p className="text-body-sm text-on-primary">
               Tocá <strong>Compartir</strong> en Safari y elegí{" "}
               <strong>&ldquo;Agregar a inicio&rdquo;</strong>. Vas a tener
               Piki como una app, sin la barra del navegador.
             </p>
           ) : (
-            <p className="text-body-sm text-on-primary/80">
+            <p className="text-body-sm text-on-primary">
               Tenela siempre a mano y recibí notificaciones aunque cierres
               el navegador.
             </p>
@@ -113,7 +113,7 @@ export function PwaInstallPrompt() {
           type="button"
           onClick={dismiss}
           aria-label="Cerrar"
-          className="text-on-primary/70 hover:text-on-primary -mt-1 -mr-1 p-1"
+          className="text-on-primary hover:text-on-primary -mt-1 -mr-1 p-1"
         >
           <X className="size-4" />
         </button>

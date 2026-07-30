@@ -12,7 +12,7 @@ export function CityBadge({ cityName }: { cityName?: string }) {
 
   if (!cityName) {
     return (
-      <span className="text-on-primary/75 text-label-md font-medium">
+      <span className="text-on-primary text-label-md font-medium">
         Piki Delivery
       </span>
     );
@@ -29,7 +29,7 @@ export function CityBadge({ cityName }: { cityName?: string }) {
           router.refresh();
         })
       }
-      className="text-on-primary/75 text-label-md font-medium hover:text-on-primary transition-colors disabled:opacity-60"
+      className="text-on-primary text-label-md font-medium hover:text-on-primary transition-colors disabled:opacity-60"
     >
       Piki {cityName} <span className="underline underline-offset-2">· cambiar</span>
     </button>

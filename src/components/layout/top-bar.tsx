@@ -20,7 +20,7 @@ export function TopBar({ address, cityName }: TopBarProps) {
             <span className="text-on-primary font-bold text-body-md truncate max-w-[240px]">
               {hasAddress ? displayAddress : "¿Dónde entregamos?"}
             </span>
-            <ChevronDown className="size-4 text-on-primary/80 shrink-0" />
+            <ChevronDown className="size-4 text-on-primary shrink-0" />
           </Link>
         </div>
 

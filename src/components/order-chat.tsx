@@ -235,7 +235,7 @@ export function OrderChat({
                   {m.content}
                   <span
                     className={`block text-label-md mt-1 ${
-                      mine ? "text-on-primary/70" : "text-on-surface-variant"
+                      mine ? "text-on-primary" : "text-on-surface-variant"
                     }`}
                   >
                     {formatTimeAR(m.created_at, {
