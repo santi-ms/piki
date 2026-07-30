@@ -43,7 +43,12 @@ export function SideDrawer({
                 className={cn(
                   "flex items-center gap-3 px-4 py-2.5 rounded-lg text-body-md transition-colors",
                   active
-                    ? "bg-primary-container/20 text-primary font-semibold"
+                    // El fondo era bg-primary-container/20, un tinte durazno:
+                    // el naranja encima daba 4,03 y el tinte en sí sólo se
+                    // despegaba 1,29 del fondo del menú, o sea que casi no se
+                    // veía. Sobre un gris neutro el mismo naranja llega a 4,61
+                    // y la píldora se distingue.
+                    ? "bg-surface-container text-primary font-semibold"
                     : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
                 )}
               >

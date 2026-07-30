@@ -118,7 +118,7 @@ export function OrderRouteMap({
           });
 
         L.marker([business.lat, business.lng], {
-          icon: pin("#F04E00", "🏪"),
+          icon: pin("#C43E00", "🏪"),
           title: businessName,
           interactive: false,
           keyboard: false,
@@ -135,7 +135,7 @@ export function OrderRouteMap({
             [business.lat, business.lng],
             [address.lat, address.lng],
           ],
-          { color: "#F04E00", weight: 3, opacity: 0.5, dashArray: "6, 8" },
+          { color: "#C43E00", weight: 3, opacity: 0.5, dashArray: "6, 8" },
         ).addTo(map);
 
         mapRef.current = map;
