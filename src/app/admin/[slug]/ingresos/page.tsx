@@ -25,8 +25,8 @@ export default async function BusinessIncomePage(props: {
     ? new Date(business.commission_rate_bonus_until)
     : null;
   const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
-  const standardRate = Number(business.commission_rate ?? 15);
-  const bonusRate = Number(business.commission_rate_bonus ?? 8);
+  const standardRate = Number(business.commission_rate ?? 10);
+  const bonusRate = Number(business.commission_rate_bonus ?? 10);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-4xl mx-auto">

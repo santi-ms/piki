@@ -31,7 +31,7 @@ export default async function BusinessHelpPage(props: {
   const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
   const rate = bonusActive
     ? Number(business.commission_rate_bonus ?? 10)
-    : Number(business.commission_rate ?? 15);
+    : Number(business.commission_rate ?? 10);
 
   // Ejemplo con números redondos: es mucho más fácil seguir una cuenta que
   // una fórmula, y así el comercio puede comparar contra su propio pedido.
