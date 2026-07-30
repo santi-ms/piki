@@ -255,7 +255,7 @@ export async function getBusinessBySlug(slug: string) {
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
       is_open_now, status, return_policy, mp_user_id, settles_via_platform, admin_paused,
       category:categories ( slug, name ),
-      city:cities ( slug, is_pre_launch )
+      cityRef:cities ( slug, is_pre_launch )
     `,
     )
     .eq("slug", slug)

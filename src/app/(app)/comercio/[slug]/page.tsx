@@ -58,9 +58,13 @@ export default async function BusinessPage(props: {
   // ciudad todavía no lanzada y verlo "Abierto", armar el pedido, y recién
   // rebotar en el checkout — y al revés, alguien parado en una ciudad sin
   // lanzar veía "Próximamente" en comercios que sí están operando.
-  const businessCity = Array.isArray(business.city)
-    ? business.city[0]
-    : business.city;
+  // cityRef es el join con la tabla cities; business.city es la columna de
+  // texto con el nombre. Antes el join se llamaba igual que la columna y la
+  // pisaba, así que el nombre de la ciudad se perdía y el título de la página
+  // salía "Delivery en [object Object]".
+  const businessCity = Array.isArray(business.cityRef)
+    ? business.cityRef[0]
+    : business.cityRef;
   const preLaunch = businessCity
     ? businessCity.is_pre_launch
     : await getPreLaunchMode(null);
