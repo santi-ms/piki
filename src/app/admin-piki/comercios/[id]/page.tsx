@@ -42,8 +42,8 @@ export default async function AdminPikiBusinessDetail(props: {
     ? new Date(b.commission_rate_bonus_until)
     : null;
   const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
-  const standardRate = Number(b.commission_rate ?? 15);
-  const bonusRate = Number(b.commission_rate_bonus ?? 8);
+  const standardRate = Number(b.commission_rate ?? 10);
+  const bonusRate = Number(b.commission_rate_bonus ?? 10);
   const isPending = b.status === "pending_approval";
 
   return (
