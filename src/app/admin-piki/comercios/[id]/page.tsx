@@ -152,7 +152,13 @@ export default async function AdminPikiBusinessDetail(props: {
           <Stat label="Tarifa estándar" value={`${standardRate}%`} />
           <Stat
             label="Tarifa actual"
-            value={bonusActive ? `${bonusRate}% (bonificada)` : `${standardRate}%`}
+            value={
+              bonusActive
+                ? bonusRate < standardRate
+                  ? `${bonusRate}% (bonificada)`
+                  : `${bonusRate}% (congelada)`
+                : `${standardRate}%`
+            }
             highlight={bonusActive}
           />
         </div>

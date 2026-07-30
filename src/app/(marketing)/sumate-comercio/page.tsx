@@ -14,12 +14,12 @@ import { Reveal } from "../_components/reveal";
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery local en Oberá" },
   description:
-    "Vendé más con el delivery local de tu ciudad. 10% bonificado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
+    "Vendé más con el delivery local de tu ciudad. 10% de comisión, congelado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
   openGraph: {
     title: "Sumá tu comercio a Piki",
     description:
-      "10% bonificado los primeros 3 meses · Cobrás directo en Mercado Pago · Sin permanencia",
+      "10% congelado los primeros 3 meses · Cobrás directo en Mercado Pago · Sin permanencia",
     type: "website",
   },
 };
@@ -37,7 +37,7 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá. Estamos abriendo en El Dorado. 10% de comisión bonificada los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá. Estamos abriendo en El Dorado. 10% de comisión, congelado los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
@@ -66,7 +66,7 @@ const serviceJsonLd = {
       unitText: "porcentaje del subtotal",
     },
     description:
-      "10% bonificada los primeros 3 meses desde la activación.",
+      "10% sobre el subtotal, congelado los primeros 3 meses desde la activación.",
     url: `${SITE_URL}/sumate-comercio`,
   },
   url: `${SITE_URL}/sumate-comercio`,
@@ -215,7 +215,7 @@ function DashboardMockup() {
 
 function Numbers() {
   const stats = [
-    { v: "10%", l: "Comisión los primeros 3 meses" },
+    { v: "10%", l: "Comisión, congelada 3 meses" },
     { v: "$0", l: "Costo de alta" },
     { v: "30 min", l: "Tiempo medio de entrega" },
     { v: "24-48h", l: "Revisión de tu solicitud" },
@@ -311,7 +311,7 @@ function WhyPiki() {
   const items = [
     {
       title: "Comisión clara, sin sorpresas",
-      desc: "10% bonificado los primeros 3 meses. Sin letra chica, sin recargos ocultos. Si en algún momento cambia, te avisamos con 30 días.",
+      desc: "10% sobre el subtotal, congelado los primeros 3 meses. Después sigue igual: no tenemos previsto aumentarlo. Y si algún día pasara, te avisamos con un mes de anticipación.",
       icon: <Receipt className="size-6 text-primary" />,
     },
     {
@@ -375,7 +375,7 @@ function Commission() {
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
-            10% bonificado los primeros 3 meses.
+            10% congelado los primeros 3 meses.
           </h2>
         </Reveal>
         <Reveal delay={120}>
@@ -389,7 +389,7 @@ function Commission() {
           <Reveal>
             <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-3xl p-8 text-center">
               <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-1">
-                Comisión bonificada
+                Comisión
               </p>
               <p className="text-[72px] font-black text-tertiary leading-none">
                 10%
@@ -485,7 +485,7 @@ function FAQ() {
     },
     {
       q: "¿Cuánto cobran de comisión?",
-      a: "10% sobre el subtotal de cada pedido entregado, durante los primeros 3 meses desde la activación. No cobramos alta ni mantenimiento mensual.",
+      a: "10% sobre el subtotal de cada pedido entregado. Congelado los primeros 3 meses desde la activación, y después sigue igual — no tenemos previsto aumentarlo. Si alguna vez cambiara, te avisamos con un mes de anticipación. No cobramos alta ni mantenimiento mensual.",
     },
     {
       q: "¿Cuándo cobro lo que vendo?",

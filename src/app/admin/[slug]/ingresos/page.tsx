@@ -49,7 +49,10 @@ export default async function BusinessIncomePage(props: {
         {bonusActive && bonusUntil ? (
           <>
             <p className="text-body-md font-bold mb-1">
-              Comisión bonificada del {bonusRate}% hasta el{" "}
+              {bonusRate < standardRate
+                ? `Comisión bonificada del ${bonusRate}%`
+                : `Comisión del ${bonusRate}%, congelada`}{" "}
+              hasta el{" "}
               {formatDateAR(bonusUntil, {
                 day: "2-digit",
                 month: "2-digit",
@@ -59,9 +62,9 @@ export default async function BusinessIncomePage(props: {
             </p>
             <p className="text-body-sm text-on-surface-variant">
               {bonusRate !== standardRate
-                ? `Después pasa a ${standardRate}% (tarifa estándar). `
-                : "Después queda igual: la tarifa estándar también es " +
-                  `${standardRate}%. `}
+                ? `Después pasa a ${standardRate}%, que es la tarifa estándar. `
+                : "Después sigue igual: no tenemos previsto aumentarla, y si " +
+                  "alguna vez cambiara te avisamos con un mes de anticipación. "}
               Si tenés dudas, escribinos a soporte.
             </p>
           </>

@@ -33,7 +33,7 @@ export default async function NewBusinessPage() {
         activo.
       </p>
 
-      {/* Comisión bonificada — destacado al inicio */}
+      {/* Comisión congelada — destacado al inicio */}
       <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 mb-5">
         <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
           🎉 Oferta de lanzamiento
@@ -41,7 +41,7 @@ export default async function NewBusinessPage() {
         <div className="flex items-end gap-4 mb-3">
           <div>
             <p className="text-[52px] font-black text-tertiary leading-none">10%</p>
-            <p className="text-body-sm font-bold text-tertiary">bonificado los primeros 3 meses</p>
+            <p className="text-body-sm font-bold text-tertiary">congelado los primeros 3 meses</p>
           </div>
         </div>
         <p className="text-body-sm text-on-surface-variant">

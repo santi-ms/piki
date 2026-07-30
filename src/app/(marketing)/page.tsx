@@ -341,7 +341,7 @@ function HowItWorks() {
 
 function ForBusinesses() {
   const benefits = [
-    "10% bonificado los primeros 3 meses",
+    "10% congelado los primeros 3 meses",
     "Cobrás en efectivo al toque, neto de comisión",
     "Panel para gestionar menú, pedidos y horarios",
     "Soporte humano local",

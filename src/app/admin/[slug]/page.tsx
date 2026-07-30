@@ -89,8 +89,9 @@ export default async function AdminDashboard(props: {
             <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/40 space-y-1">
               <p>
                 <strong className="text-on-surface">Comisión:</strong>{" "}
-                {Number(business.commission_rate_bonus ?? 10)}% bonificado
-                durante los primeros 3 meses desde la activación.
+                {Number(business.commission_rate_bonus ?? 10)}% sobre el
+                subtotal, congelado durante los primeros 3 meses desde la
+                activación.
               </p>
               <p>
                 <strong className="text-on-surface">Cobros:</strong> los pedidos
