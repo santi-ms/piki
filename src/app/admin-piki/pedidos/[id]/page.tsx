@@ -71,6 +71,7 @@ export default async function AdminPikiOrderDetail(props: {
        mercadopago_payment_id, mp_preference_id,
        refund_failed_at, refund_failure_reason,
        external_delivery, external_delivery_note, external_delivery_cost,
+       external_delivery_name, external_delivery_phone,
        customer:profiles!orders_customer_id_fkey(id, full_name, phone),
        business:businesses(id, name, slug, phone),
        rider:riders(id, vehicle_type, vehicle_plate, rating_avg,
@@ -217,7 +218,10 @@ export default async function AdminPikiOrderDetail(props: {
           )}
           <ExternalDeliveryToggle
             orderId={o.id}
+            status={o.status as string}
             initialExternal={Boolean(o.external_delivery)}
+            initialName={o.external_delivery_name ?? null}
+            initialPhone={o.external_delivery_phone ?? null}
             initialNote={o.external_delivery_note ?? null}
             initialCost={
               o.external_delivery_cost != null
