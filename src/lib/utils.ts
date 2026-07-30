@@ -31,6 +31,31 @@ export function mpServiceFee(subtotal: number): number {
   return Math.round(subtotal * MP_SERVICE_FEE_RATE);
 }
 
+// Lo que realmente se le cobró al cliente por un pedido. Usar SIEMPRE esto para
+// mostrar un "Total", en vez de leer order.total.
+//
+// El cargo de servicio entra distinto según el método de pago:
+//   · Mercado Pago → total = subtotal + envío − descuento. El cargo queda AFUERA
+//     y hay que sumarlo para llegar a lo que se le cobró.
+//   · Efectivo      → el cargo ya está ADENTRO del total, y además queda
+//     registrado aparte en cash_service_fee.
+// Verificado sobre los pedidos entregados de producción: los 9 de Mercado Pago
+// cierran sin el cargo, los 3 de efectivo cierran con el cargo.
+//
+// Antes esta regla vivía sólo en el comentario de arriba, que le pedía a cada
+// pantalla que la aplicara a mano. El detalle del pedido la aplicaba; la lista
+// de pedidos del cliente no. Resultado: el mismo pedido mostraba un total en la
+// lista y otro adentro, con una diferencia de casi mil pesos.
+export function orderTotalCharged(order: {
+  total: number | string;
+  subtotal: number | string;
+  payment_method: string | null;
+}): number {
+  const total = Number(order.total);
+  if (order.payment_method !== "mercadopago") return total;
+  return total + mpServiceFee(Number(order.subtotal));
+}
+
 // Piki solo opera en Argentina (UTC-3, sin horario de verano) — hay que fijar
 // esta timeZone explícitamente porque los Server Components renderizan en el
 // runtime de Vercel (UTC), no en la del navegador del usuario. Sin esto, toda

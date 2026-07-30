@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { optionsLabel } from "@/lib/order-options";
-import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
+import {
+  formatARS,
+  formatDateTimeAR,
+  mpServiceFee,
+  orderTotalCharged,
+} from "@/lib/utils";
 import { ExternalDeliveryToggle } from "./external-delivery-toggle";
 import { AdminOrderActions } from "./admin-order-actions";
 
@@ -92,9 +97,7 @@ export default async function AdminPikiOrderDetail(props: {
   // Cargo de servicio (8% del subtotal) — en MP va a Piki, en efectivo al
   // rider. orders.total ya incluye el de efectivo; el de MP se suma al mostrar.
   const serviceFee = mpServiceFee(Number(o.subtotal));
-  const displayTotal =
-    Number(o.total) +
-    (o.payment_method === "mercadopago" ? serviceFee : 0);
+  const displayTotal = orderTotalCharged(o);
 
   return (
     <div className="space-y-6">

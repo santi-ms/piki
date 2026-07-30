@@ -87,7 +87,15 @@ export default async function BusinessPage(props: {
     preLaunch ||
     Boolean(business.admin_paused) ||
     !(business.mp_user_id || business.settles_via_platform);
-  const businessLite = { id: business.id, name: business.name, slug: business.slug };
+  // minOrderAmount viaja al carrito para poder avisar cuánto falta antes de
+  // llegar al checkout (ver CartBusiness en cart-store.ts).
+  const businessLite = {
+    id: business.id,
+    name: business.name,
+    slug: business.slug,
+    minOrderAmount:
+      business.min_order_amount != null ? Number(business.min_order_amount) : null,
+  };
   const businessCategorySlug = Array.isArray(business.category)
     ? business.category[0]?.slug
     : business.category?.slug;

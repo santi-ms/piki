@@ -55,17 +55,29 @@ function normalizeItem(item: Omit<CartItem, "lineId"> & { lineId?: string }): Ca
   };
 }
 
+// Los datos del comercio que el carrito necesita recordar. El mínimo viaja acá
+// porque el carrito tiene que poder avisar cuánto falta sin volver a consultar
+// el comercio: antes el mínimo sólo se validaba en la base, y el cliente se
+// enteraba en el último tap del checkout con el número crudo sin formato.
+export type CartBusiness = {
+  id: string;
+  name: string;
+  slug: string;
+  minOrderAmount: number | null;
+};
+
 export type CartState = {
   businessId: string | null;
   businessName: string | null;
   businessSlug: string | null;
+  businessMinOrder: number | null;
   items: CartItem[];
   // owner del carrito: id del user que lo creó. El cart vive en
   // localStorage; sin esto, dos usuarios distintos en el mismo browser
   // comparten el carrito (privacidad / pedido mezclado).
   ownerId: string | null;
   add: (
-    business: { id: string; name: string; slug: string },
+    business: CartBusiness,
     item: CartLineInput,
     quantity?: number,
   ) => void;
@@ -74,7 +86,7 @@ export type CartState = {
   remove: (lineId: string) => void;
   clear: () => void;
   replaceWith: (
-    business: { id: string; name: string; slug: string },
+    business: CartBusiness,
     items: (Omit<CartItem, "lineId"> & { lineId?: string })[],
   ) => void;
   // Llamado por <CartOwnerGuard> cuando cambia la sesión. Si el owner
@@ -93,6 +105,7 @@ export const useCart = create<CartState>()(
       businessId: null,
       businessName: null,
       businessSlug: null,
+      businessMinOrder: null,
       items: [],
       ownerId: null,
       add: (business, item, quantity = 1) => {
@@ -110,6 +123,7 @@ export const useCart = create<CartState>()(
             businessId: business.id,
             businessName: business.name,
             businessSlug: business.slug,
+            businessMinOrder: business.minOrderAmount,
             items: [{ ...item, lineId, quantity: qty }],
           });
           trackPixelEvent("AddToCart", {
@@ -135,6 +149,7 @@ export const useCart = create<CartState>()(
             businessId: business.id,
             businessName: business.name,
             businessSlug: business.slug,
+            businessMinOrder: business.minOrderAmount,
             items: [...state.items, { ...item, lineId, quantity: qty }],
           });
           trackPixelEvent("AddToCart", {
@@ -164,7 +179,7 @@ export const useCart = create<CartState>()(
           return {
             items: next,
             ...(next.length === 0
-              ? { businessId: null, businessName: null, businessSlug: null }
+              ? { businessId: null, businessName: null, businessSlug: null, businessMinOrder: null }
               : {}),
           };
         }),
@@ -174,7 +189,7 @@ export const useCart = create<CartState>()(
           return {
             items: next,
             ...(next.length === 0
-              ? { businessId: null, businessName: null, businessSlug: null }
+              ? { businessId: null, businessName: null, businessSlug: null, businessMinOrder: null }
               : {}),
           };
         }),
@@ -183,6 +198,7 @@ export const useCart = create<CartState>()(
           businessId: null,
           businessName: null,
           businessSlug: null,
+          businessMinOrder: null,
           items: [],
         }),
       replaceWith: (business, items) => {
@@ -205,6 +221,7 @@ export const useCart = create<CartState>()(
           businessId: business.id,
           businessName: business.name,
           businessSlug: business.slug,
+          businessMinOrder: business.minOrderAmount,
           items: items.map(normalizeItem),
         });
       },
@@ -229,6 +246,7 @@ export const useCart = create<CartState>()(
           businessId: null,
           businessName: null,
           businessSlug: null,
+          businessMinOrder: null,
           items: [],
           citySlug,
         });
@@ -250,6 +268,7 @@ export const useCart = create<CartState>()(
           businessId: null,
           businessName: null,
           businessSlug: null,
+          businessMinOrder: null,
           items: [],
           ownerId: userId,
         });

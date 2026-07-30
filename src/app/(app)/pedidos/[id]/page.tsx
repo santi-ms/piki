@@ -17,6 +17,7 @@ import {
   formatARS,
   formatDateTimeAR,
   mpServiceFee,
+  orderTotalCharged,
 } from "@/lib/utils";
 import { OrderChat } from "@/components/order-chat";
 import { OrderRouteMap } from "@/components/order-route-map";
@@ -129,7 +130,7 @@ export default async function OrderDetailPage(props: {
       <NewOrderBanner
         show={Boolean(nuevo)}
         orderId={order.id}
-        total={Number(order.total)}
+        total={orderTotalCharged(order)}
       />
       <MpPaymentBanner pago={pago} />
 
@@ -146,6 +147,7 @@ export default async function OrderDetailPage(props: {
         status={order.status as string}
         createdAt={order.created_at}
         acceptedAt={order.accepted_at}
+        pickedUpAt={order.picked_up_at}
         prepTimeMinutes={business?.avg_prep_time_minutes ?? null}
         distanceKm={order.distance_km ? Number(order.distance_km) : null}
         extraPrepMinutes={order.extra_prep_minutes ?? 0}
@@ -327,12 +329,7 @@ export default async function OrderDetailPage(props: {
             label={<span className="font-bold">Total</span>}
             value={
               <span className="font-bold text-primary">
-                {formatARS(
-                  Number(order.total) +
-                    (order.payment_method === "mercadopago"
-                      ? mpServiceFee(Number(order.subtotal))
-                      : 0),
-                )}
+                {formatARS(orderTotalCharged(order))}
               </span>
             }
           />

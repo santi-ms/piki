@@ -317,7 +317,7 @@ export async function getMyOrders() {
       subtotal, delivery_fee, total, distance_km,
       created_at, delivered_at, cancelled_at, customer_notes, rider_id,
       external_delivery,
-      business:businesses ( id, slug, name, cover_url ),
+      business:businesses ( id, slug, name, cover_url, min_order_amount ),
       items:order_items ( id, product_id, product_name, quantity, unit_price, product_image_url, selected_options )
     `,
     )
@@ -360,7 +360,7 @@ export async function getMyOrder(orderId: string) {
       is_scheduled, scheduled_for, extra_prep_minutes,
       created_at, accepted_at, ready_at, picked_up_at, delivered_at, cancelled_at,
       rider_arrived_at_business_at,
-      business:businesses ( id, slug, name, phone, cover_url, avg_prep_time_minutes ),
+      business:businesses ( id, slug, name, phone, cover_url, avg_prep_time_minutes, min_order_amount ),
       rider:riders ( id, vehicle_type, vehicle_plate, rating_avg,
         user:profiles!riders_user_id_fkey ( full_name, avatar_url )
       ),

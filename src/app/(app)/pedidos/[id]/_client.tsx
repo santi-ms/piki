@@ -254,10 +254,31 @@ function stageIndex(status: string): number {
 // Hero de seguimiento: titular cálido y personalizado + ETA grande + barra
 // de progreso de 3 etapas. Reemplaza al viejo OrderEta y a la tarjeta de
 // estado: concentra el momento emocional del tracking en un solo bloque.
+// Un pedido que se pasó del tiempo estimado no puede seguir mostrando un
+// número: hay que decir que se pasó. Antes de este umbral decimos "está por
+// llegar"; después, que se está demorando.
+const DEMORA_MIN = 10;
+
+// Traduce "minutos que faltan" en un texto que no miente.
+//
+// Antes cada rama hacía Math.max(1, ...), o sea que un pedido atrasado mostraba
+// "Llega en aprox. 1 min" indefinidamente — el número más frustrante posible,
+// porque no se mueve nunca y el cliente lo mira cada dos minutos.
+function etaLine(
+  remaining: number,
+  aTiempo: (mins: number) => string,
+  inminente: string,
+): string {
+  if (remaining > 1) return aTiempo(remaining);
+  if (remaining > -DEMORA_MIN) return inminente;
+  return "Se está demorando más de lo previsto";
+}
+
 export function TrackingHero({
   status,
   createdAt,
   acceptedAt,
+  pickedUpAt,
   prepTimeMinutes,
   distanceKm,
   extraPrepMinutes,
@@ -269,6 +290,9 @@ export function TrackingHero({
   status: string;
   createdAt: string;
   acceptedAt: string | null;
+  // Desde cuándo el pedido está en la calle. Sin esto el ETA de "en camino" no
+  // puede descontar el tiempo transcurrido y queda congelado.
+  pickedUpAt: string | null;
   prepTimeMinutes: number | null;
   distanceKm: number | null;
   extraPrepMinutes: number;
@@ -321,8 +345,11 @@ export function TrackingHero({
         ? new Date(acceptedAt).getTime()
         : new Date(createdAt).getTime();
       const elapsed = (now - start) / 60000;
-      const remaining = Math.max(1, prep + deliveryMins - elapsed);
-      eta = `Llega en aprox. ${formatMins(remaining)}`;
+      eta = etaLine(
+        prep + deliveryMins - elapsed,
+        (m) => `Llega en aprox. ${formatMins(m)}`,
+        "Está por salir del comercio",
+      );
     }
   } else if (status === "ready_for_pickup" || status === "awaiting_rider") {
     // Mismo motivo: "awaiting_rider" no significa "sin rider todavía" una
@@ -339,18 +366,33 @@ export function TrackingHero({
       headline = "Buscando un rider para vos";
       sub = "Normalmente conseguimos rider en 2 a 5 minutos.";
     }
-  } else if (status === "picked_up") {
-    headline = firstName
-      ? `${firstName} ya tiene tu pedido`
-      : "Tu pedido fue retirado";
-    if (now) eta = `Llega en ~${formatMins(Math.max(1, deliveryMins / 2))}`;
-  } else if (status === "in_transit") {
-    headline = firstName
-      ? `${firstName} va camino a tu casa`
-      : externalDelivery
-        ? "El repartidor va camino a tu casa"
-        : "Tu pedido va en camino";
-    if (now) eta = `Llega en ~${formatMins(Math.max(1, deliveryMins / 2))}`;
+  } else if (status === "picked_up" || status === "in_transit") {
+    if (status === "picked_up") {
+      headline = firstName
+        ? `${firstName} ya tiene tu pedido`
+        : "Tu pedido fue retirado";
+    } else {
+      headline = firstName
+        ? `${firstName} va camino a tu casa`
+        : externalDelivery
+          ? "El repartidor va camino a tu casa"
+          : "Tu pedido va en camino";
+    }
+    if (now) {
+      // La mitad del tiempo de viaje es la estimación de siempre; lo que
+      // faltaba era descontarle lo que ya pasó desde que salió del comercio.
+      // Sin pickedUpAt (no debería pasar en estos estados) no descontamos
+      // nada, que es exactamente el comportamiento anterior.
+      const viaje = deliveryMins / 2;
+      const enLaCalle = pickedUpAt
+        ? (now - new Date(pickedUpAt).getTime()) / 60000
+        : 0;
+      const faltan = viaje - enLaCalle;
+      eta = etaLine(faltan, (m) => `Llega en ~${formatMins(m)}`, "Está por llegar");
+      if (faltan <= -DEMORA_MIN) {
+        sub = "Si no llega en los próximos minutos, escribinos por soporte.";
+      }
+    }
   } else if (status === "delivered") {
     headline = "¡Pedido entregado!";
     sub = "Esperamos que lo hayas disfrutado.";
@@ -428,7 +470,7 @@ export function RepeatOrderButton({
   variant = "primary",
   className = "",
 }: {
-  business: { id: string; slug: string; name: string };
+  business: { id: string; slug: string; name: string; min_order_amount?: number | string | null };
   items: { product_id: string | null; product_name: string; unit_price: number; quantity: number; product_image_url: string | null }[];
   variant?: "primary" | "ghost";
   className?: string;
@@ -451,7 +493,15 @@ export function RepeatOrderButton({
       return;
     }
     replaceWith(
-      { id: business.id, name: business.name, slug: business.slug },
+      {
+        id: business.id,
+        name: business.name,
+        slug: business.slug,
+        minOrderAmount:
+          business.min_order_amount != null
+            ? Number(business.min_order_amount)
+            : null,
+      },
       cartItems,
     );
     toast.success("Productos cargados en tu carrito");

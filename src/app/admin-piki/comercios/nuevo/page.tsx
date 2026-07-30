@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { getAdminCitySlug } from "@/lib/admin-city";
+import { AdminCityBadge } from "../../_components/admin-city-badge";
 import { CreateBusinessForm } from "./create-business-form";
 
 export default async function NuevoComercioPage() {
   const supabase = getAdminClient();
+  // La ciudad del filtro global del panel, para preseleccionarla.
+  const adminCity = await getAdminCitySlug();
   const [{ data: categories }, { data: cities }] = await Promise.all([
     supabase
       .from("categories")
@@ -27,8 +31,13 @@ export default async function NuevoComercioPage() {
           ← Volver
         </Link>
         <h1 className="text-headline-lg font-bold">Nuevo comercio</h1>
+        <AdminCityBadge />
       </div>
-      <CreateBusinessForm categories={categories ?? []} cities={cities ?? []} />
+      <CreateBusinessForm
+        categories={categories ?? []}
+        cities={cities ?? []}
+        defaultCitySlug={adminCity}
+      />
     </div>
   );
 }

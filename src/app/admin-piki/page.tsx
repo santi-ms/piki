@@ -198,6 +198,7 @@ export default async function AdminPikiHome() {
                     <ApprovalRow
                       kind="business"
                       id={b.id}
+                      name={b.name}
                       onApprove="active"
                       onReject="rejected"
                     />
@@ -255,6 +256,7 @@ export default async function AdminPikiHome() {
                     <ApprovalRow
                       kind="rider"
                       id={r.id}
+                      name={profile?.full_name ?? undefined}
                       onApprove="active"
                       onReject="rejected"
                     />

@@ -6,7 +6,7 @@ import {
   getBusinessOrders,
 } from "@/lib/owner-queries";
 import { getPreLaunchMode } from "@/lib/queries";
-import { formatARS } from "@/lib/utils";
+import { formatARS, orderTotalCharged } from "@/lib/utils";
 import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
@@ -309,7 +309,7 @@ export default async function AdminDashboard(props: {
                     {o.items?.length ?? 0} producto(s) · {minsAgo(o.created_at)}
                   </p>
                   <p className="text-body-md font-bold text-primary mt-1 mb-3">
-                    {formatARS(Number(o.total))}
+                    {formatARS(orderTotalCharged(o))}
                   </p>
                   {/* Progreso del pedido (pendiente → entregado) */}
                   <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Plus, Minus } from "@/components/icons";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
 import { ProductOptionsModal } from "@/components/product-options-modal";
-import { useCart } from "@/lib/cart-store";
+import { useCart, type CartBusiness } from "@/lib/cart-store";
 import type { MenuOptionGroup } from "@/lib/queries";
 import { formatARS } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ type ProductCardProps = {
     price: number;
     image_url?: string | null;
   };
-  business: { id: string; name: string; slug: string };
+  business: CartBusiness;
   categorySlug?: string | null;
   isOpen?: boolean;
   // Grupos de opciones asignados a este producto (tamaños, gustos, agregados…).

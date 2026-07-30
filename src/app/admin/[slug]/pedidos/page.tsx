@@ -6,7 +6,7 @@ import {
   getBusinessOrdersPaged,
   ORDERS_PAGE_SIZE,
 } from "@/lib/owner-queries";
-import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { formatARS, formatDateTimeAR, orderTotalCharged } from "@/lib/utils";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { EmptyState } from "@/components/empty-state";
 import { ChevronLeft, ChevronRight, Receipt } from "@/components/icons";
@@ -124,7 +124,7 @@ export default async function AdminOrdersPage(props: {
                     />
                   </p>
                   <p className="text-body-md font-bold text-primary mt-1">
-                    {formatARS(Number(o.total))}
+                    {formatARS(orderTotalCharged(o))}
                   </p>
                 </Link>
               </li>

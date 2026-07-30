@@ -101,6 +101,62 @@ export default async function LiquidacionPage() {
         .select("rider_id, earned, paid, balance"),
     ]);
 
+  // Si alguna de las nueve consultas falla, cortamos acá.
+  //
+  // Antes todas caían en `?? []` o en un valor por defecto, y como las secciones
+  // de deuda están condicionadas a `length > 0`, una consulta caída se veía
+  // EXACTAMENTE igual que no deberle nada a nadie: la sección desaparecía y la
+  // página quedaba limpia. El operador cerraba el mes concluyendo que estaba al
+  // día. En una pantalla de plata, "no sé" y "cero" no pueden verse igual.
+  //
+  // Ojo con maybeSingle(): cuando no hay fila devuelve data null SIN error, así
+  // que un umbral no configurado no dispara este corte — sigue usando su default.
+  const fallas: string[] = [
+    ["saldos de riders", balancesRes.error],
+    ["riders", ridersRes.error],
+    ["umbral de deuda de riders", settingsRes.error],
+    ["facturación por comercio", businessesRes.error],
+    ["envíos gratis de hoy", freeDeliveryRes.error],
+    ["reintegros de cupón", bizReimbRes.error],
+    ["saldos de comercios", bizBalancesRes.error],
+    ["umbral de deuda de comercios", bizThresholdRes.error],
+    ["envíos de Mercado Pago pendientes", riderPayoutsRes.error],
+  ]
+    .filter(([, err]) => err)
+    .map(([nombre, err]) => `${nombre}: ${(err as { message: string }).message}`);
+
+  if (fallas.length > 0) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin-piki"
+            className="size-10 rounded-full bg-surface-container-low flex items-center justify-center"
+            aria-label="Volver"
+          >
+            <ArrowLeft className="size-5" />
+          </Link>
+          <h1 className="text-headline-lg font-bold">Liquidación</h1>
+        </div>
+        <div className="bg-error-container text-on-error-container rounded-2xl p-5 space-y-2">
+          <p className="font-bold">No pudimos cargar los saldos.</p>
+          <p className="text-body-sm">
+            No confíes en esta pantalla hasta que cargue bien: los números que
+            falten se verían como deuda cero. Recargá, y si sigue igual, revisá
+            la base antes de pagar nada.
+          </p>
+          <ul className="text-body-sm list-disc pl-5">
+            {fallas.map((f) => (
+              <li key={f} className="font-mono">
+                {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
   const balances = balancesRes.data ?? [];
   const riders = ridersRes.data ?? [];
   const threshold = Number(settingsRes.data?.value ?? 10000);
