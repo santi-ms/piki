@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { pedirUbicacion } from "@/lib/geolocate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-store";
@@ -480,18 +481,16 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
     );
   }
 
-  const useMyLocation = () => {
-    if (!("geolocation" in navigator)) return;
+  const useMyLocation = async () => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setCoordsFromGeocode(false);
-        setLocating(false);
-      },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 8000 },
-    );
+    const r = await pedirUbicacion("Podés arrastrar el pin en el mapa.");
+    setLocating(false);
+    if (!r.ok) {
+      toast.error(r.mensaje);
+      return;
+    }
+    setCoords(r.coords);
+    setCoordsFromGeocode(false);
   };
 
   const usingDefaultCoords =

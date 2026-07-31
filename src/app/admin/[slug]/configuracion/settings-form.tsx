@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef } from "react";
+import { pedirUbicacion } from "@/lib/geolocate";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -116,17 +117,15 @@ export function SettingsForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.street, b.number]);
 
-  const useMyLocation = () => {
-    if (!("geolocation" in navigator)) return;
+  const useMyLocation = async () => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocating(false);
-      },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 8000 },
-    );
+    const r = await pedirUbicacion("Podés marcar tu local arrastrando el pin.");
+    setLocating(false);
+    if (!r.ok) {
+      toast.error(r.mensaje);
+      return;
+    }
+    setCoords(r.coords);
   };
 
   const submit = () => {
