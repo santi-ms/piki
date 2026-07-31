@@ -65,7 +65,21 @@ export async function addAddressAction(_prev: unknown, formData: FormData) {
 export async function deleteAddressAction(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("addresses").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) {
+    // orders.delivery_address_id referencia esta tabla con NO ACTION, así que
+    // una dirección ya usada en un pedido no se puede borrar: la base rechaza
+    // el DELETE. Sin este mapeo, el usuario veía el texto crudo de Postgres:
+    //   update or delete on table "addresses" violates foreign key constraint
+    //   "orders_delivery_address_id_fkey" on table "orders"
+    // 23503 = foreign_key_violation.
+    if (error.code === "23503") {
+      return {
+        error:
+          "No podemos borrar esta dirección porque la usaste en un pedido. Podés cambiarle el nombre o dejar de usarla.",
+      };
+    }
+    return { error: error.message };
+  }
   revalidatePath("/perfil/direcciones");
   return { ok: true } as const;
 }

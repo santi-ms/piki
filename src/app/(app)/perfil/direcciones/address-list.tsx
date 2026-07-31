@@ -68,10 +68,14 @@ export function AddressList({ addresses }: { addresses: Address[] }) {
               {a.at_center && (
                 <div className="mt-2 flex items-start gap-2 bg-error-container/60 rounded-lg px-3 py-2">
                   <AlertCircle className="size-4 text-on-error-container shrink-0 mt-0.5" />
+                  {/* Antes decía "eliminala y agregala de nuevo", pero si esta
+                      dirección se usó en algún pedido la base no deja borrarla:
+                      les pedíamos justo lo único que no podían hacer. Agregar
+                      una nueva funciona siempre. */}
                   <p className="text-label-md text-on-error-container">
                     Esta dirección no tiene la ubicación marcada en el mapa, así
-                    que no vas a poder usarla para pedir. Eliminala y agregala de
-                    nuevo marcando el punto exacto.
+                    que no vas a poder usarla para pedir. Agregá tu dirección de
+                    nuevo marcando el punto en el mapa, y usá esa.
                   </p>
                 </div>
               )}
