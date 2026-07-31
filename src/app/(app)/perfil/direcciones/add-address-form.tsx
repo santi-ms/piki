@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { pedirUbicacion } from "@/lib/geolocate";
 import dynamic from "next/dynamic";
 import { addAddressAction } from "./actions";
 import { Loader2, MapPin } from "@/components/icons";
@@ -100,19 +102,17 @@ export function AddAddressForm({
     };
   }, [street, number, coordsFromGeocode, defaultLat, defaultLng, cityName]);
 
-  const useMyLocation = () => {
-    if (!navigator.geolocation) return;
+  const useMyLocation = async () => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setCoordsFromGeocode(false);
-        setGeocodeMiss(false);
-        setLocating(false);
-      },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 8000 },
-    );
+    const r = await pedirUbicacion("Podés arrastrar el pin en el mapa.");
+    setLocating(false);
+    if (!r.ok) {
+      toast.error(r.mensaje);
+      return;
+    }
+    setCoords(r.coords);
+    setCoordsFromGeocode(false);
+    setGeocodeMiss(false);
   };
 
   // El pin sigue en el centro de la ciudad y el cliente no lo movió ni lo

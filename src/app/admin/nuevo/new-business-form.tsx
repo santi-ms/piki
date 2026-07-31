@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { pedirUbicacion } from "@/lib/geolocate";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -155,19 +156,17 @@ export function NewBusinessForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [street, number, citySlug]);
 
-  const useMyLocation = () => {
-    if (!("geolocation" in navigator)) return;
+  const useMyLocation = async () => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setCoordsFromGeocode(false);
-        setCoordsTouched(true);
-        setLocating(false);
-      },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 8000 },
-    );
+    const r = await pedirUbicacion("Podés marcar tu local arrastrando el pin.");
+    setLocating(false);
+    if (!r.ok) {
+      toast.error(r.mensaje);
+      return;
+    }
+    setCoords(r.coords);
+    setCoordsFromGeocode(false);
+    setCoordsTouched(true);
   };
 
   const validateStep = (s: number): string | null => {

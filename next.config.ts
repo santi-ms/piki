@@ -18,7 +18,12 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://*.supabase.co https://unpkg.com https://www.facebook.com https://tile.openstreetmap.org",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://accounts.google.com https://vitals.vercel-insights.com",
+  // nominatim.openstreetmap.org es el buscador de direcciones: el checkout y
+  // el alta de direcciones le pegan desde el navegador para convertir la calle
+  // escrita en un punto del mapa. Faltaba en esta lista, así que el día que
+  // este header deje de ser Report-Only y empiece a bloquear de verdad, buscar
+  // una dirección iba a dejar de funcionar sin ningún error visible.
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org https://www.facebook.com https://accounts.google.com https://vitals.vercel-insights.com",
   "frame-src 'self' https://accounts.google.com",
   "object-src 'none'",
   "base-uri 'self'",
