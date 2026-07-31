@@ -58,7 +58,9 @@ const serviceJsonLd = {
   ],
   offers: {
     "@type": "Offer",
-    price: "8",
+    // Decía 8 mientras la página visible decía 10: es el número que Google lee
+    // como dato duro de cuánto cobrás. La descripción de abajo ya decía 10.
+    price: "10",
     priceCurrency: "ARS",
     priceSpecification: {
       "@type": "UnitPriceSpecification",
