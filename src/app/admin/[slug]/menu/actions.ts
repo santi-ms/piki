@@ -70,6 +70,7 @@ export type ProductInput = {
   description?: string;
   price: number;
   image_url?: string;
+  image_thumb_url?: string | null;
   product_category_id?: string | null;
 };
 
@@ -99,6 +100,7 @@ export async function createProductAction(
       description: input.description?.trim() || null,
       price: input.price,
       image_url: input.image_url?.trim() || null,
+      image_thumb_url: input.image_thumb_url?.trim() || null,
       product_category_id: input.product_category_id ?? null,
       is_available: true,
       display_order: nextOrder,
@@ -123,6 +125,7 @@ export async function updateProductAction(
       description: input.description?.trim() || null,
       price: input.price,
       image_url: input.image_url?.trim() || null,
+      image_thumb_url: input.image_thumb_url?.trim() || null,
       product_category_id: input.product_category_id ?? null,
     })
     .eq("id", productId);
