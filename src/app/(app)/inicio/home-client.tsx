@@ -7,6 +7,7 @@ import { BusinessCard } from "@/components/business-card";
 import { categoryIcons } from "@/components/icons";
 import { SorteoBanner } from "@/components/sorteo-banner";
 import { WelcomeCouponBanner } from "@/components/welcome-coupon-banner";
+import { FreeDeliveryBanner } from "@/components/free-delivery-banner";
 import { searchByProductServerAction } from "@/components/business-search-action";
 import { cn } from "@/lib/utils";
 
@@ -70,12 +71,16 @@ export function HomeClient({
   favoriteIds,
   preLaunch = false,
   showWelcomeCoupon = false,
+  freeDelivery = false,
+  cityName = null,
 }: {
   businesses: Business[];
   categories: Category[];
   favoriteIds?: string[];
   preLaunch?: boolean;
   showWelcomeCoupon?: boolean;
+  freeDelivery?: boolean;
+  cityName?: string | null;
 }) {
   const favSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
   const [q, setQ] = useState("");
@@ -169,6 +174,9 @@ export function HomeClient({
       </div>
 
       {/* Cupón de bienvenida + sorteo (solo si no hay búsqueda activa) */}
+      {/* Antes que el cupón: es lo que hace que alguien que no pensaba pedir,
+          pida. El cupón sólo aplica a quien nunca compró. */}
+      {showingAll && freeDelivery && <FreeDeliveryBanner cityName={cityName} />}
       {showingAll && showWelcomeCoupon && <WelcomeCouponBanner />}
       {showingAll && <SorteoBanner />}
 
