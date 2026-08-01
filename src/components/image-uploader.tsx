@@ -121,14 +121,20 @@ export function ImageUploader({
   onChange,
   label,
   aspect = "square",
+  thumbWidth,
   className = "",
 }: {
   bucket: "products" | "businesses" | "avatars" | "documents";
   folder: string;
   value: string | null;
-  onChange: (url: string | null) => void;
+  // El segundo argumento sólo llega cuando se pidió miniatura (ver thumbWidth).
+  onChange: (url: string | null, thumbUrl?: string | null) => void;
   label: string;
   aspect?: "square" | "wide";
+  // Si se pasa, además de la original sube una versión de este ancho y la
+  // devuelve como segundo argumento de onChange. Se usa para las fotos de
+  // producto: la lista del menú las muestra en 96px y bajaba la de 1280.
+  thumbWidth?: number;
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -176,7 +182,29 @@ export function ImageUploader({
         return;
       }
       const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-      onChange(data.publicUrl);
+
+      // Miniatura. Si algo falla, seguimos con la original: la lista cae en
+      // ella y se ve igual, sólo pesa más. No vale romper una subida por esto.
+      let thumbUrl: string | null = null;
+      if (thumbWidth) {
+        try {
+          const chica = await compressImage(file, thumbWidth, 0.78);
+          if (chica.size < file.size) {
+            const thumbPath = path.replace(/\.[^.]+$/, "") + `_${thumbWidth}.webp`;
+            const { error: thumbErr } = await supabase.storage
+              .from(bucket)
+              .upload(thumbPath, chica, { cacheControl: "31536000", upsert: true });
+            if (!thumbErr) {
+              thumbUrl = supabase.storage.from(bucket).getPublicUrl(thumbPath)
+                .data.publicUrl;
+            }
+          }
+        } catch {
+          // sin miniatura, se usa la original
+        }
+      }
+
+      onChange(data.publicUrl, thumbUrl);
       toast.success("Imagen subida.");
     } finally {
       setUploading(false);
@@ -184,7 +212,7 @@ export function ImageUploader({
   };
 
   const remove = () => {
-    onChange(null);
+    onChange(null, null);
   };
 
   const aspectCls = aspect === "wide" ? "aspect-video" : "aspect-square";

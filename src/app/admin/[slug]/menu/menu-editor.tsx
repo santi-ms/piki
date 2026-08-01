@@ -35,6 +35,7 @@ type Product = {
   description: string | null;
   price: number;
   image_url: string | null;
+  image_thumb_url: string | null;
   is_available: boolean;
 };
 
@@ -581,6 +582,9 @@ function ProductModal({
   const [description, setDescription] = useState(product?.description ?? "");
   const [price, setPrice] = useState(String(product?.price ?? ""));
   const [imageUrl, setImageUrl] = useState(product?.image_url ?? "");
+  const [imageThumbUrl, setImageThumbUrl] = useState<string | null>(
+    product?.image_thumb_url ?? null,
+  );
   const [categoryId, setCategoryId] = useState<string | "">(
     (defaultCategoryId ?? product?.product_category_id ?? "") as string,
   );
@@ -694,7 +698,13 @@ function ProductModal({
             bucket="products"
             folder={businessId}
             value={imageUrl || null}
-            onChange={(url) => setImageUrl(url ?? "")}
+            // 320px: la lista del menú muestra la foto en un cuadro de 96,
+            // que en pantalla de alta densidad son unos 288 reales.
+            thumbWidth={320}
+            onChange={(url, thumb) => {
+              setImageUrl(url ?? "");
+              setImageThumbUrl(thumb ?? null);
+            }}
             label="Foto del producto (opcional)"
             aspect="square"
           />
@@ -784,6 +794,7 @@ function ProductModal({
                   description,
                   price: priceValue,
                   image_url: imageUrl,
+                  image_thumb_url: imageThumbUrl,
                   product_category_id: categoryId || null,
                 },
                 links,
