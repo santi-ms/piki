@@ -431,7 +431,7 @@ export async function getBusinessMenu(
   let prodsQuery = supabase
     .from("products")
     .select(
-      "id, product_category_id, name, description, price, image_url, is_available, display_order",
+      "id, product_category_id, name, description, price, image_url, image_thumb_url, is_available, display_order",
     )
     .eq("business_id", businessId)
     .order("display_order");

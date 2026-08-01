@@ -16,6 +16,9 @@ type ProductCardProps = {
     description?: string | null;
     price: number;
     image_url?: string | null;
+    // Versión de 320px para la lista. La original se sigue usando en el modal,
+    // donde la foto se ve grande.
+    image_thumb_url?: string | null;
   };
   business: CartBusiness;
   categorySlug?: string | null;
@@ -101,8 +104,13 @@ export function ProductCard({
         <div className="relative size-24 rounded-2xl overflow-hidden bg-surface-container-high">
           {product.image_url ? (
             <>
+              {/* El cuadro mide 96px, o sea unos 288 reales en una pantalla de
+                  alta densidad. La original tiene 1280 de ancho: cuatro veces
+                  más de lo que se puede mostrar acá, y esos bytes el teléfono
+                  los descarta al dibujar. Cuando hay miniatura la usamos; si
+                  todavía no se generó, cae en la original y se ve igual. */}
               <Image
-                src={product.image_url}
+                src={product.image_thumb_url || product.image_url}
                 alt={product.name}
                 fill
                 sizes="96px"
