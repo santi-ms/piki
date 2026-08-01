@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getMyBusinessBySlug } from "@/lib/owner-queries";
-import { formatARS } from "@/lib/utils";
+import { formatARS, MP_SERVICE_FEE_RATE } from "@/lib/utils";
 
 /**
  * Cómo funciona Piki, para el comercio.
@@ -37,7 +37,7 @@ export default async function BusinessHelpPage(props: {
   // una fórmula, y así el comercio puede comparar contra su propio pedido.
   const ej = { subtotal: 10000, envio: 3000 };
   const ejComision = Math.round((ej.subtotal * rate) / 100);
-  const ejCargo = Math.round(ej.subtotal * 0.08);
+  const ejCargo = Math.round(ej.subtotal * MP_SERVICE_FEE_RATE);
   const ejPayout = ej.subtotal - ejComision;
 
   return (
@@ -128,7 +128,7 @@ export default async function BusinessHelpPage(props: {
         </p>
         <p className="mt-2">
           Aparte, al cliente se le cobra un <Strong>cargo de servicio</Strong>{" "}
-          del 8% por usar la plataforma. Ese cargo es de Piki y lo paga el
+          del 10% por usar la plataforma. Ese cargo es de Piki y lo paga el
           cliente: no sale de lo tuyo.
         </p>
       </Block>
