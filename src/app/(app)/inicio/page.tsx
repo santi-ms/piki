@@ -12,6 +12,7 @@ import {
   getPreLaunchMode,
   getCities,
   hasAvailableWelcomeCoupon,
+  isFreeDeliveryPromoActive,
 } from "@/lib/queries";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { getActiveCitySlug } from "@/lib/city";
@@ -33,7 +34,16 @@ export default async function HomePage() {
 
   const citySlug = await getActiveCitySlug();
 
-  const [preLaunch, addresses, favIds, categories, businesses, cities, showWelcomeCoupon] =
+  const [
+    preLaunch,
+    addresses,
+    favIds,
+    categories,
+    businesses,
+    cities,
+    showWelcomeCoupon,
+    freeDelivery,
+  ] =
     await Promise.all([
       getPreLaunchMode(citySlug),
       getMyAddresses().catch(() => [] as Awaited<ReturnType<typeof getMyAddresses>>),
@@ -42,6 +52,7 @@ export default async function HomePage() {
       getBusinesses({ citySlug }),
       getCities(),
       hasAvailableWelcomeCoupon().catch(() => false),
+      isFreeDeliveryPromoActive().catch(() => false),
     ]);
 
   const defaultAddr = addresses.find((a) => a.is_default) ?? addresses[0];
@@ -63,6 +74,8 @@ export default async function HomePage() {
           favoriteIds={favoriteIds}
           preLaunch={preLaunch}
           showWelcomeCoupon={showWelcomeCoupon}
+          freeDelivery={freeDelivery}
+          cityName={activeCity?.name ?? null}
         />
       </Suspense>
     </div>

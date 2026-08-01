@@ -7,4 +7,5 @@ export const CATALOG_TAGS = {
   categories: "catalog:categories",
   cities: "catalog:cities",
   coupons: "catalog:coupons",
+  settings: "catalog:settings",
 } as const;

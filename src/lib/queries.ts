@@ -145,6 +145,36 @@ export async function hasAvailableWelcomeCoupon(): Promise<boolean> {
   return !usage;
 }
 
+// Hasta qué día dura la promo de envío gratis. Se cachea la FECHA y no el
+// "está activa": si guardáramos el booleano, la promo seguiría mostrándose
+// hasta cinco minutos después de medianoche. Comparando la fecha en cada
+// render, se apaga puntual.
+const getFreeDeliveryUntil = unstable_cache(
+  async (): Promise<string | null> => {
+    const supabase = getPublicClient();
+    const { data } = await supabase
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "free_delivery_until_date")
+      .maybeSingle();
+    return typeof data?.value === "string" ? data.value : null;
+  },
+  ["free-delivery-until"],
+  { revalidate: 300, tags: [CATALOG_TAGS.settings] },
+);
+
+export async function isFreeDeliveryPromoActive(): Promise<boolean> {
+  const until = await getFreeDeliveryUntil();
+  if (!until) return false;
+  // "en-CA" da YYYY-MM-DD, que se puede comparar como texto. La zona horaria
+  // es la misma que usa is_free_delivery_promo_active() en la base, para que
+  // el cartel y el precio real nunca se contradigan.
+  const hoy = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+  return until >= hoy;
+}
+
 // El listado del catálogo. Un minuto de TTL: `is_open_now` lo recalcula un
 // cron de Postgres cada minuto, así que cachear más tiempo mostraría comercios
 // abiertos que ya cerraron. Cuando el propio comercio toca su interruptor de
