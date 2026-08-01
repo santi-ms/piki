@@ -124,7 +124,7 @@ export default function TerminosPage() {
           sea regularizado; el resto de los medios de pago sigue disponible.
         </li>
         <li>
-          Piki aplica un <strong>cargo de servicio del 8%</strong> sobre el
+          Piki aplica un <strong>cargo de servicio del 10%</strong> sobre el
           subtotal, a cargo del cliente y por el uso de la plataforma, en
           ambos medios de pago.
         </li>
@@ -150,7 +150,7 @@ export default function TerminosPage() {
       <ul className="list-disc pl-5 space-y-2">
         <li>
           El <strong>cliente</strong> paga el subtotal de los productos más el
-          costo de envío, más un cargo de servicio del 8% sobre el subtotal.
+          costo de envío, más un cargo de servicio del 10% sobre el subtotal.
         </li>
         <li>
           El <strong>rider</strong> percibe el costo de envío por cada entrega
