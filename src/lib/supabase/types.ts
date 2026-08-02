@@ -1580,6 +1580,9 @@ export type Database = {
           updated_at: string
           user_id: string
           vehicle_photo_url: string | null
+          payout_alias: string | null
+          payout_cbu: string | null
+          payout_holder: string | null
           vehicle_plate: string | null
           vehicle_type: Database["public"]["Enums"]["vehicle_type"]
         }
@@ -1602,6 +1605,9 @@ export type Database = {
           updated_at?: string
           user_id: string
           vehicle_photo_url?: string | null
+          payout_alias?: string | null
+          payout_cbu?: string | null
+          payout_holder?: string | null
           vehicle_plate?: string | null
           vehicle_type: Database["public"]["Enums"]["vehicle_type"]
         }
@@ -1624,6 +1630,9 @@ export type Database = {
           updated_at?: string
           user_id?: string
           vehicle_photo_url?: string | null
+          payout_alias?: string | null
+          payout_cbu?: string | null
+          payout_holder?: string | null
           vehicle_plate?: string | null
           vehicle_type?: Database["public"]["Enums"]["vehicle_type"]
         }
@@ -2634,6 +2643,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      business_cash_blocked: {
+        Args: { p_business_id: string }
+        Returns: boolean
       }
       business_recoverable_debt: {
         Args: { p_business_id: string; p_exclude_order_id?: string }

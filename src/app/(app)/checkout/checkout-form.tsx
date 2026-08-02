@@ -264,14 +264,29 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
       .select("avg_prep_time_minutes, accepts_scheduled, accepts_cash")
       .eq("id", businessId)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (cancelled) return;
         setPrepMinutes(data?.avg_prep_time_minutes ?? null);
         setAcceptsScheduled(data?.accepts_scheduled ?? false);
+        // Dos motivos para no ofrecer efectivo: que el comercio lo haya
+        // apagado, o que su deuda con Piki pase el tope. Lo segundo lo decide
+        // business_cash_blocked() en la base, que es la MISMA función que
+        // valida create_order — si acá mostráramos otra cosa, el cliente
+        // armaría todo el pedido para que el servidor se lo rechace al final.
         const cashOk = data?.accepts_cash ?? true;
-        setAcceptsCash(cashOk);
-        // Si el comercio no acepta efectivo, forzamos MP (por si venía elegido).
-        if (!cashOk) setPaymentMethod("mercadopago");
+        let blocked = false;
+        if (cashOk) {
+          const { data: isBlocked } = await supabase.rpc(
+            "business_cash_blocked",
+            { p_business_id: businessId },
+          );
+          blocked = Boolean(isBlocked);
+        }
+        if (cancelled) return;
+        const cashAvailable = cashOk && !blocked;
+        setAcceptsCash(cashAvailable);
+        // Si el efectivo no está disponible, forzamos MP (por si venía elegido).
+        if (!cashAvailable) setPaymentMethod("mercadopago");
       });
     supabase
       .rpc("get_business_location", { p_business_id: businessId })

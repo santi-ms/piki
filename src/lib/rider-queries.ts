@@ -9,7 +9,7 @@ export async function getMyRider() {
   const { data, error } = await supabase
     .from("riders")
     .select(
-      "id, dni, vehicle_type, vehicle_plate, status, availability, total_deliveries, rating_avg, rating_count, city_id",
+      "id, dni, vehicle_type, vehicle_plate, status, availability, total_deliveries, rating_avg, rating_count, city_id, payout_alias, payout_cbu, payout_holder",
     )
     .eq("user_id", user.id)
     .maybeSingle();

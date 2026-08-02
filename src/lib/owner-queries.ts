@@ -408,6 +408,62 @@ export async function getBusinessTodayStats(businessId: string) {
 // del marketplace_fee de los siguientes pedidos con Mercado Pago; los
 // depósitos manuales son la vía de escape (y la única para los comercios
 // settles_via_platform, donde no hay fee que inflar).
+// Reglas de plata que valen para todos y viven en platform_settings. Existe
+// porque las pantallas de ayuda las tenían escritas a mano y se
+// desactualizaron: el 01/08 el radio del envío pasó de 1 km a 3 km y la guía
+// del comercio siguió diciendo 1 km. Un número que se explica mal es peor que
+// no explicarlo, así que ahora sale del mismo lugar que lo cobra.
+export type PlatformRules = {
+  deliveryBase: number;
+  deliveryBaseRadiusKm: number;
+  deliveryPerKm: number;
+  // Cada cuánto sube el envío pasado el radio incluido (0.1 = cada 100 m).
+  deliveryStepKm: number;
+  // Lo que cuesta cada escalón, ya calculado: es lo que se dice en las guías.
+  deliveryPerStep: number;
+  debtThreshold: number;
+};
+
+export async function getPlatformRules(): Promise<PlatformRules> {
+  const supabase = getAdminClient();
+  const { data } = await supabase
+    .from("platform_settings")
+    .select("key, value")
+    .in("key", [
+      "delivery_fee_base",
+      "delivery_fee_base_radius_km",
+      "delivery_fee_per_km",
+      "delivery_fee_step_km",
+      "business_debt_block_threshold",
+    ]);
+  const get = (key: string, fallback: number) => {
+    const raw = data?.find((r) => r.key === key)?.value;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  // Los fallbacks son los mismos defaults que usa calc_delivery_fee en la base.
+  const perKm = get("delivery_fee_per_km", 500);
+  const stepKm = get("delivery_fee_step_km", 1);
+  return {
+    deliveryBase: get("delivery_fee_base", 3000),
+    deliveryBaseRadiusKm: get("delivery_fee_base_radius_km", 1),
+    deliveryPerKm: perKm,
+    deliveryStepKm: stepKm,
+    deliveryPerStep: perKm * stepKm,
+    debtThreshold: get("business_debt_block_threshold", 25000),
+  };
+}
+
+// "cada 100 m" / "cada 500 m" / "por kilómetro", según el escalón configurado.
+// Decirlo en metros es lo que entiende quien lee, y evita que la guía hable de
+// kilómetros cuando el envío sube de a cien metros.
+export function stepLabel(stepKm: number): string {
+  if (stepKm >= 1) {
+    return stepKm === 1 ? "kilómetro" : `${stepKm} km`;
+  }
+  return `${Math.round(stepKm * 1000)} m`;
+}
+
 export type BusinessBalance = {
   commissionOwed: number;
   recoveredViaMp: number;

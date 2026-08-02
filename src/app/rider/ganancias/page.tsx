@@ -10,6 +10,7 @@ import {
   getMyRiderPayoutBalance,
 } from "@/lib/rider-queries";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { PayoutDataForm } from "./payout-data-form";
 
 export default async function RiderEarningsPage() {
   const { user, role } = await getCurrentUserWithRole();
@@ -98,6 +99,12 @@ export default async function RiderEarningsPage() {
           </p>
         </section>
       )}
+
+      <PayoutDataForm
+        initialAlias={rider.payout_alias}
+        initialCbu={rider.payout_cbu}
+        initialHolder={rider.payout_holder}
+      />
 
       <section className="bg-primary-container/15 border border-primary/25 rounded-2xl p-4 mb-6">
         <p className="text-body-md font-bold mb-1">

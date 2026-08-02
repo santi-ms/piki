@@ -42,6 +42,7 @@ export default async function AdminPikiRiderDetail(props: {
       `id, dni, vehicle_type, vehicle_plate, status, availability,
        last_seen_at, rating_avg, rating_count, total_deliveries, created_at,
        dni_front_url, dni_back_url, license_url, vehicle_photo_url,
+       payout_alias, payout_cbu, payout_holder,
        profile:profiles!riders_user_id_fkey(full_name, phone),
        city:cities(name)`,
     )
@@ -156,6 +157,27 @@ export default async function AdminPikiRiderDetail(props: {
             }
           />
         </dl>
+      </section>
+
+      {/* Dónde transferirle. Lo carga el repartidor desde su app; antes había
+          que pedírselo por WhatsApp en cada liquidación. */}
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+        <h2 className="text-headline-md font-semibold mb-3">Dónde cobra</h2>
+        {rider.payout_alias ? (
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-body-sm">
+            <Dato label="Alias" value={rider.payout_alias} />
+            <Dato label="CBU / CVU" value={rider.payout_cbu || "—"} />
+            <Dato
+              label="Titular"
+              value={rider.payout_holder || profile?.full_name || "—"}
+            />
+          </dl>
+        ) : (
+          <p className="text-body-sm text-on-surface-variant">
+            Todavía no cargó sus datos. Los carga él desde{" "}
+            <span className="font-semibold">Mis ganancias</span> en su app.
+          </p>
+        )}
       </section>
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
