@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { toast } from "sonner";
 import { pedirUbicacion } from "@/lib/geolocate";
 import dynamic from "next/dynamic";
 import { addAddressAction } from "./actions";
 import { Loader2, MapPin } from "@/components/icons";
-import { cityBounds, cityNominatimViewbox } from "@/lib/geo";
+import { cityBounds } from "@/lib/geo";
+import { AddressAutocomplete } from "@/components/address-autocomplete";
+import type { PlaceLocation } from "@/lib/places";
 
 // Leaflet toca `window` al importar y solo hace falta en este formulario, así
 // que lo cargamos lazy (igual que en el checkout).
@@ -30,83 +32,25 @@ export function AddAddressForm({
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
   const [coords, setCoords] = useState({ lat: defaultLat, lng: defaultLng });
-  const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
-  // Ver checkout-form: una vez que el cliente marcó el pin a mano, el geocoding
-  // no vuelve a moverlo. Escribir la calle después de marcar el punto le
-  // corría la ubicación por cuadras.
+  // De dónde salió el punto que se va a guardar. Antes esto lo decidía un
+  // geocoding contra Nominatim que corría solo mientras el cliente escribía:
+  // como no interpola alturas, cuando el número no estaba mapeado devolvía el
+  // centro de la calle y eso quedaba guardado como la casa. Ahora el punto sólo
+  // puede venir de que el cliente elija una dirección de la lista de Google, de
+  // que arrastre el pin, o de su GPS. Nunca de adivinar.
+  const [coordsFromGoogle, setCoordsFromGoogle] = useState(false);
   const [coordsManual, setCoordsManual] = useState(false);
-  const [geocoding, setGeocoding] = useState(false);
-  const [geocodeMiss, setGeocodeMiss] = useState(false);
   const [locating, setLocating] = useState(false);
 
-  // Geocoding de la dirección escrita vía Nominatim, acotado a la ciudad
-  // activa, para no obligar al cliente a arrastrar el pin. Debounced. Si ya
-  // eligió coords a mano (mapa / "usar mi ubicación") no lo pisamos salvo que
-  // cambie calle/número. Mismo patrón que el checkout.
-  useEffect(() => {
-    // El pin puesto a mano gana: no lo pisamos por más que sigan escribiendo.
-    if (coordsManual) return;
-    const s = street.trim();
-    const n = number.trim();
-    if (s.length < 3) {
-      if (coordsFromGeocode) {
-        setCoords({ lat: defaultLat, lng: defaultLng });
-        setCoordsFromGeocode(false);
-        setGeocodeMiss(false);
-      }
-      return;
-    }
-    let cancelled = false;
-    const t = setTimeout(async () => {
-      if (cancelled) return;
-      setGeocoding(true);
-      setGeocodeMiss(false);
-      const viewbox = cityNominatimViewbox(defaultLat, defaultLng);
-      const tryQuery = async (q: string) => {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(
-            q,
-          )}`,
-          { headers: { "Accept-Language": "es-AR" } },
-        );
-        const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-        return data?.[0] ?? null;
-      };
-      try {
-        const variants = [
-          `${s}${n ? ` ${n}` : ""}, ${cityName}`,
-          `Avenida ${s}${n ? ` ${n}` : ""}, ${cityName}`,
-          `Calle ${s}${n ? ` ${n}` : ""}, ${cityName}`,
-          `${s}, ${cityName}`,
-        ];
-        let hit: { lat: string; lon: string } | null = null;
-        for (const v of variants) {
-          hit = await tryQuery(v);
-          if (hit) break;
-        }
-        if (cancelled) return;
-        if (hit) {
-          const lat = Number(hit.lat);
-          const lng = Number(hit.lon);
-          if (Number.isFinite(lat) && Number.isFinite(lng)) {
-            setCoords({ lat, lng });
-            setCoordsFromGeocode(true);
-            setGeocodeMiss(false);
-            return;
-          }
-        }
-        setGeocodeMiss(true);
-      } catch {
-        if (!cancelled) setGeocodeMiss(true);
-      } finally {
-        if (!cancelled) setGeocoding(false);
-      }
-    }, 600);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [street, number, coordsFromGeocode, coordsManual, defaultLat, defaultLng, cityName]);
+  const onPickPlace = (place: PlaceLocation) => {
+    setCoords({ lat: place.lat, lng: place.lng });
+    setCoordsFromGoogle(true);
+    setCoordsManual(false);
+    // Google devuelve calle y altura por separado: llenamos los campos que ya
+    // se envían al servidor en vez de pedirle al cliente que los reescriba.
+    if (place.street) setStreet(place.street);
+    if (place.number) setNumber(place.number);
+  };
 
   const useMyLocation = async () => {
     setLocating(true);
@@ -117,15 +61,15 @@ export function AddAddressForm({
       return;
     }
     setCoords(r.coords);
-    setCoordsFromGeocode(false);
+    setCoordsFromGoogle(false);
     setCoordsManual(true);
-    setGeocodeMiss(false);
   };
 
-  // El pin sigue en el centro de la ciudad y el cliente no lo movió ni lo
-  // geocodeamos — no hay ubicación real todavía, no dejamos guardar.
+  // Sin dirección elegida ni pin movido, el punto sigue siendo el centro de la
+  // ciudad: no es la casa de nadie y no se deja guardar.
   const usingDefaultCoords =
-    !coordsFromGeocode &&
+    !coordsFromGoogle &&
+    !coordsManual &&
     Math.abs(coords.lat - defaultLat) < 0.0001 &&
     Math.abs(coords.lng - defaultLng) < 0.0001;
 
@@ -140,6 +84,16 @@ export function AddAddressForm({
       <div>
         <Field label="Etiqueta" name="label" placeholder="Casa, Trabajo…" />
       </div>
+
+      {/* Buscador de Google. Elegir de la lista llena calle y altura y deja el
+          pin en la puerta; los campos de abajo quedan por si hay que corregir
+          algo (una casa sin número, un barrio que Google no conoce). */}
+      <AddressAutocomplete
+        center={{ lat: defaultLat, lng: defaultLng }}
+        onPick={onPickPlace}
+        label="Buscá tu dirección"
+        placeholder={`Ej: San Martín 1234, ${cityName}`}
+      />
       <div className="grid grid-cols-3 gap-3">
         <label className="block col-span-2">
           <span className="text-label-md text-on-surface-variant">
@@ -181,15 +135,11 @@ export function AddAddressForm({
           <div className="flex items-center gap-2 text-body-sm min-w-0">
             <MapPin className="size-4 text-primary shrink-0" />
             <span className="truncate">
-              {geocoding
-                ? "Buscando ubicación…"
-                : coordsFromGeocode
-                  ? "Ubicación detectada"
-                  : geocodeMiss
-                    ? "No encontramos esa dirección"
-                    : usingDefaultCoords
-                      ? "Sin ubicación todavía"
-                      : "Ubicación lista"}
+              {coordsManual
+                ? "Marcaste el punto"
+                : coordsFromGoogle
+                  ? "Ubicación encontrada"
+                  : "Sin ubicación todavía"}
             </span>
           </div>
           <button
@@ -201,19 +151,14 @@ export function AddAddressForm({
             {locating ? "Localizando…" : "Usar mi ubicación"}
           </button>
         </div>
-        {coordsFromGeocode && !geocoding && (
+        {coordsFromGoogle && (
           <p className="text-label-md text-success mt-1">
-            Si el pin no está exacto, arrastralo en el mapa.
+            Revisá que el pin esté en tu puerta. Si no, arrastralo.
           </p>
         )}
-        {geocodeMiss && !geocoding && (
-          <p className="text-label-md text-on-error-container mt-1">
-            Arrastrá el pin en el mapa o tocá &ldquo;Usar mi ubicación&rdquo;.
-          </p>
-        )}
-        {usingDefaultCoords && !geocoding && !geocodeMiss && (
+        {usingDefaultCoords && (
           <p className="text-label-md text-on-surface-variant mt-1">
-            Escribí calle y número, arrastrá el pin o tocá &ldquo;Usar mi
+            Buscá tu dirección arriba, arrastrá el pin o tocá &ldquo;Usar mi
             ubicación&rdquo; para marcar dónde entregar.
           </p>
         )}
@@ -224,9 +169,8 @@ export function AddAddressForm({
         bounds={cityBounds(defaultLat, defaultLng)}
         onChange={(p) => {
           setCoords(p);
-          setCoordsFromGeocode(false);
+          setCoordsFromGoogle(false);
           setCoordsManual(true);
-          setGeocodeMiss(false);
         }}
       />
 
