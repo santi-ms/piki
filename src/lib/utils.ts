@@ -76,6 +76,72 @@ export function orderTotalCharged(order: {
 // repartidor se cobra el envío del efectivo; con delivery externo se pasa de
 // largo por el costo del rider. Pedido #90: el panel decía $5.400 cuando la
 // base iba a cobrar $2.100.
+// Cuánto gana Piki con un pedido, desglosado.
+//
+// Hasta acá el panel mostraba la comisión como si fuera la ganancia, y no lo
+// es: el cargo de servicio suele ser MÁS plata que la comisión, y el envío
+// puede dar negativo cuando el repartidor cobra más de lo que se le cobró al
+// cliente. En el pedido #105 la comisión era $1.360 y la ganancia real
+// $2.010 — menos de la mitad de lo que estaba pasando.
+//
+// La identidad de fondo es simple:
+//
+//   neto = lo que pagó el cliente − lo que se queda el comercio − el repartidor
+//
+// y equivale a comisión + cargo de servicio + envío − descuento − repartidor,
+// que es como se muestra porque es lo que se puede leer de un vistazo.
+//
+// El descuento resta: el cupón lo pone Piki y al comercio se le paga completo.
+//
+// Ojo con los pedidos en efectivo viejos: external_delivery_cost se cargaba
+// con "lo que el repartidor sacó del efectivo" y no con lo que costó, así que
+// en esos el costo del repartidor queda corto. Desde el flujo nuevo (el
+// repartidor deja total − su envío) el campo ya es el costo real.
+export type OrderMargin = {
+  charged: number;
+  commission: number;
+  serviceFee: number;
+  deliveryFee: number;
+  discount: number;
+  riderCost: number;
+  net: number;
+};
+
+export function orderMargin(order: {
+  total: number | string;
+  subtotal: number | string;
+  payment_method: string | null;
+  delivery_fee: number | string | null;
+  discount: number | string | null;
+  cash_service_fee: number | string | null;
+  commission_amount: number | string | null;
+  business_payout: number | string | null;
+  external_delivery: boolean | null;
+  external_delivery_cost: number | string | null;
+  rider_payout_delivery_fee: number | string | null;
+}): OrderMargin {
+  const charged = orderTotalCharged(order);
+  const commission = Number(order.commission_amount ?? 0);
+  const serviceFee =
+    order.payment_method === "cash"
+      ? Number(order.cash_service_fee ?? 0)
+      : mpServiceFee(Number(order.subtotal));
+  const deliveryFee = Number(order.delivery_fee ?? 0);
+  const discount = Number(order.discount ?? 0);
+  const riderCost = order.external_delivery
+    ? Number(order.external_delivery_cost ?? 0)
+    : Number(order.rider_payout_delivery_fee ?? 0);
+  return {
+    charged,
+    commission,
+    serviceFee,
+    deliveryFee,
+    discount,
+    riderCost,
+    net: commission + serviceFee + deliveryFee - discount - riderCost,
+  };
+}
+
 // Cuánto efectivo le deja el repartidor externo al comercio cuando retira el
 // pedido, en los pedidos en efectivo que despacha Piki con un externo.
 //

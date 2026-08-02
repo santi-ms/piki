@@ -7,6 +7,7 @@ import {
   formatARS,
   formatDateTimeAR,
   mpServiceFee,
+  orderMargin,
   orderTotalCharged,
 } from "@/lib/utils";
 import { ExternalDeliveryToggle } from "./external-delivery-toggle";
@@ -66,6 +67,8 @@ export default async function AdminPikiOrderDetail(props: {
     .select(
       `id, order_number, status, payment_method, payment_status,
        subtotal, delivery_fee, total, discount, distance_km,
+       cash_service_fee, commission_amount, business_payout,
+       rider_payout_delivery_fee,
        created_at, accepted_at, ready_at, rider_arrived_at_business_at,
        picked_up_at, delivered_at, cancelled_at, rejection_reason,
        customer_notes, customer_phone, cash_change_for, delivery_address_snapshot,
@@ -100,6 +103,7 @@ export default async function AdminPikiOrderDetail(props: {
   // rider. orders.total ya incluye el de efectivo; el de MP se suma al mostrar.
   const serviceFee = mpServiceFee(Number(o.subtotal));
   const displayTotal = orderTotalCharged(o);
+  const margin = orderMargin(o);
 
   return (
     <div className="space-y-6">
@@ -317,6 +321,53 @@ export default async function AdminPikiOrderDetail(props: {
           )}
           <Row label="Total" bold value={formatARS(displayTotal)} />
         </div>
+      </section>
+
+      {/* Lo que gana Piki con este pedido. Antes había que sacarlo a mano: la
+          pantalla mostraba lo que paga el cliente y la comisión, que es menos
+          de la mitad de la ganancia real. Con el envío externo puede dar
+          negativo, y eso es justo lo que hay que poder ver. */}
+      <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+        <h2 className="text-headline-md font-semibold mb-3">Tu ganancia</h2>
+        <div className="space-y-1 text-body-sm">
+          <Row label="Comisión" value={formatARS(margin.commission)} />
+          <Row label="Cargo de servicio" value={formatARS(margin.serviceFee)} />
+          <Row label="Envío cobrado" value={formatARS(margin.deliveryFee)} />
+          {margin.discount > 0 && (
+            <Row
+              label="Cupón (lo ponés vos)"
+              value={`−${formatARS(margin.discount)}`}
+            />
+          )}
+          <Row
+            label="Pago al repartidor"
+            value={`−${formatARS(margin.riderCost)}`}
+          />
+          <div className="border-t border-outline-variant/40 pt-2 mt-2">
+            <div className="flex justify-between text-body-md">
+              <span className="font-semibold">Te queda</span>
+              <span
+                className={`font-bold ${
+                  margin.net < 0 ? "text-error" : "text-success"
+                }`}
+              >
+                {formatARS(margin.net)}
+              </span>
+            </div>
+          </div>
+        </div>
+        {margin.net < 0 && (
+          <p className="text-label-md text-on-error-container bg-error-container rounded-lg px-3 py-2 mt-3">
+            Este pedido te costó plata: el repartidor salió más caro que lo que
+            dejó el pedido.
+          </p>
+        )}
+        {o.payment_method === "cash" && o.external_delivery && (
+          <p className="text-label-md text-on-surface-variant mt-3">
+            En efectivo, esta cuenta usa el costo del repartidor que cargaste
+            arriba. Si le pagaste algo aparte, no está contemplado acá.
+          </p>
+        )}
       </section>
 
       {/* Entrega */}

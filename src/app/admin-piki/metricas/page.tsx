@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/types";
-import { formatARS } from "@/lib/utils";
+import { formatARS, orderMargin } from "@/lib/utils";
 import { getAdminCityId, getAdminCityBusinessIds } from "@/lib/admin-city";
 import { AdminCityBadge } from "../_components/admin-city-badge";
 
@@ -28,13 +28,27 @@ function startOfTodayAR(): Date {
 type OrderRow = {
   status: string;
   total: number;
+  subtotal: number;
+  payment_method: string | null;
+  delivery_fee: number | null;
+  discount: number | null;
+  cash_service_fee: number | null;
   commission_amount: number;
   business_payout: number;
+  external_delivery: boolean | null;
+  external_delivery_cost: number | null;
+  rider_payout_delivery_fee: number | null;
   distance_km: number | null;
   delivered_at: string | null;
   cancelled_at: string | null;
 };
 
+// La comisión sola NO es la ganancia: el cargo de servicio suele ser más plata
+// que ella, y el envío puede dar negativo cuando el repartidor cobra más de lo
+// que se le cobró al cliente. Esta pantalla mostraba únicamente la comisión, o
+// sea menos de la mitad de lo que entra, y no descontaba nada de lo que sale.
+// Ahora suma las cuatro puntas con orderMargin(), la misma cuenta que se ve en
+// cada pedido — así el total de acá es la suma de los que se ven allá.
 function aggregate(rows: OrderRow[]) {
   let created = 0;
   let delivered = 0;
@@ -43,19 +57,46 @@ function aggregate(rows: OrderRow[]) {
   let commission = 0;
   let payout = 0;
   let distance = 0;
+  let serviceFee = 0;
+  let deliveryFee = 0;
+  let discount = 0;
+  let riderCost = 0;
+  let net = 0;
+  let perdidos = 0;
   for (const r of rows) {
     created++;
     if (r.status === "delivered") {
       delivered++;
       gmv += Number(r.total) || 0;
-      commission += Number(r.commission_amount) || 0;
       payout += Number(r.business_payout) || 0;
       distance += Number(r.distance_km) || 0;
+      const m = orderMargin(r);
+      commission += m.commission;
+      serviceFee += m.serviceFee;
+      deliveryFee += m.deliveryFee;
+      discount += m.discount;
+      riderCost += m.riderCost;
+      net += m.net;
+      if (m.net < 0) perdidos++;
     } else if (r.status === "cancelled" || r.status === "rejected_by_business") {
       cancelled++;
     }
   }
-  return { created, delivered, cancelled, gmv, commission, payout, distance };
+  return {
+    created,
+    delivered,
+    cancelled,
+    gmv,
+    commission,
+    payout,
+    distance,
+    serviceFee,
+    deliveryFee,
+    discount,
+    riderCost,
+    net,
+    perdidos,
+  };
 }
 
 export default async function MetricasPage() {
@@ -63,17 +104,26 @@ export default async function MetricasPage() {
 
   const todayStart = startOfTodayAR();
   const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+  // Mes calendario, no "últimos 30 días": lo que se compara contra los gastos
+  // fijos y contra el mes anterior es el mes corrido.
+  const monthStart = (() => {
+    const ar = new Date(todayStart.getTime() - 3 * 60 * 60 * 1000);
+    return new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), 1, 3, 0, 0));
+  })();
 
   // Filtro de ciudad global. Los pedidos se filtran por sus comercios; los
   // comercios y riders por city_id. null = todas las ciudades.
   const cityId = await getAdminCityId();
   const cityBizIds = await getAdminCityBusinessIds();
 
+  // En una sola línea a propósito: supabase-js infiere las columnas del texto
+  // literal, y partirlo en una concatenación le hace perder los tipos.
   const orderCols =
-    "status, total, commission_amount, business_payout, distance_km, delivered_at, cancelled_at";
+    "status, total, subtotal, payment_method, delivery_fee, discount, cash_service_fee, commission_amount, business_payout, external_delivery, external_delivery_cost, rider_payout_delivery_fee, distance_km, delivered_at, cancelled_at";
 
   let todayQ = admin.from("orders").select(orderCols).gte("created_at", todayStart.toISOString());
   let weekQ = admin.from("orders").select(orderCols).gte("created_at", weekStart.toISOString());
+  let monthQ = admin.from("orders").select(orderCols).gte("created_at", monthStart.toISOString());
   let bizActiveQ = admin
     .from("businesses")
     .select("id", { count: "exact", head: true })
@@ -92,6 +142,7 @@ export default async function MetricasPage() {
   if (cityBizIds) {
     todayQ = todayQ.in("business_id", cityBizIds);
     weekQ = weekQ.in("business_id", cityBizIds);
+    monthQ = monthQ.in("business_id", cityBizIds);
     ordersActiveQ = ordersActiveQ.in("business_id", cityBizIds);
   }
   if (cityId) {
@@ -99,8 +150,8 @@ export default async function MetricasPage() {
     ridersOnlineQ = ridersOnlineQ.eq("city_id", cityId);
   }
 
-  const [todayOrders, weekOrders, bizActive, ridersOnline, ordersActive] =
-    await Promise.all([todayQ, weekQ, bizActiveQ, ridersOnlineQ, ordersActiveQ]);
+  const [todayOrders, weekOrders, monthOrders, bizActive, ridersOnline, ordersActive] =
+    await Promise.all([todayQ, weekQ, monthQ, bizActiveQ, ridersOnlineQ, ordersActiveQ]);
 
   // Mismo motivo que en liquidación: con `?? []`, una consulta caída da todos
   // los tiles en cero, que es indistinguible de un día sin ventas. Acá es peor
@@ -109,6 +160,7 @@ export default async function MetricasPage() {
   const fallas: string[] = [
     ["pedidos de hoy", todayOrders.error],
     ["pedidos de la semana", weekOrders.error],
+    ["pedidos del mes", monthOrders.error],
     ["comercios activos", bizActive.error],
     ["riders online", ridersOnline.error],
     ["pedidos en curso", ordersActive.error],
@@ -140,6 +192,7 @@ export default async function MetricasPage() {
 
   const today = aggregate((todayOrders.data ?? []) as OrderRow[]);
   const week = aggregate((weekOrders.data ?? []) as OrderRow[]);
+  const month = aggregate((monthOrders.data ?? []) as OrderRow[]);
 
   return (
     <div className="space-y-10">
@@ -155,6 +208,22 @@ export default async function MetricasPage() {
           ← Volver
         </Link>
       </header>
+
+      {/* Lo primero de la pantalla: cuánto se gana. Antes había que deducirlo
+          de "Comisiones Piki", que ni suma el cargo de servicio ni resta lo que
+          se le paga al repartidor. */}
+      <section>
+        <h2 className="text-headline-md font-bold mb-3">Tu ganancia</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <Ganancia label="Hoy" data={today} />
+          <Ganancia label="Últimos 7 días" data={week} />
+          <Ganancia label="Este mes" data={month} />
+        </div>
+        <p className="text-label-md text-on-surface-variant mt-2">
+          Comisión + cargo de servicio + envío cobrado − cupones − lo que se le
+          paga al repartidor. Cuenta sólo pedidos entregados.
+        </p>
+      </section>
 
       <section>
         <h2 className="text-headline-md font-bold mb-3">Activos ahora</h2>
@@ -237,6 +306,85 @@ function Stat({
         {label}
       </p>
       <p className="text-headline-lg font-bold">{value}</p>
+    </div>
+  );
+}
+
+// Tarjeta de ganancia de una ventana de tiempo. Muestra el neto grande y
+// debajo de dónde sale, porque el número solo no dice si hay que cambiar algo:
+// un neto flojo con envío muy negativo se arregla distinto que uno con pocas
+// ventas.
+function Ganancia({
+  label,
+  data,
+}: {
+  label: string;
+  data: {
+    net: number;
+    commission: number;
+    serviceFee: number;
+    deliveryFee: number;
+    discount: number;
+    riderCost: number;
+    delivered: number;
+    perdidos: number;
+  };
+}) {
+  const envioNeto = data.deliveryFee - data.riderCost;
+  return (
+    <div className="rounded-2xl p-5 shadow-card bg-surface-container-lowest">
+      <p className="text-label-md text-on-surface-variant">{label}</p>
+      <p
+        className={`text-headline-lg font-bold ${
+          data.net < 0 ? "text-error" : "text-on-surface"
+        }`}
+      >
+        {formatARS(data.net)}
+      </p>
+      <p className="text-label-md text-on-surface-variant mb-3">
+        {data.delivered} {data.delivered === 1 ? "entrega" : "entregas"}
+      </p>
+      <dl className="space-y-1 text-body-sm border-t border-outline-variant/40 pt-2">
+        <Fila label="Comisión" value={formatARS(data.commission)} />
+        <Fila label="Cargo de servicio" value={formatARS(data.serviceFee)} />
+        <Fila
+          label="Envío (cobrado − pagado)"
+          value={formatARS(envioNeto)}
+          negativo={envioNeto < 0}
+        />
+        {data.discount > 0 && (
+          <Fila
+            label="Cupones"
+            value={`−${formatARS(data.discount)}`}
+            negativo
+          />
+        )}
+      </dl>
+      {data.perdidos > 0 && (
+        <p className="text-label-md text-on-error-container bg-error-container rounded-lg px-2 py-1 mt-3">
+          {data.perdidos}{" "}
+          {data.perdidos === 1 ? "pedido dio" : "pedidos dieron"} pérdida
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Fila({
+  label,
+  value,
+  negativo,
+}: {
+  label: string;
+  value: string;
+  negativo?: boolean;
+}) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-on-surface-variant">{label}</dt>
+      <dd className={`font-semibold ${negativo ? "text-error" : ""}`}>
+        {value}
+      </dd>
     </div>
   );
 }
