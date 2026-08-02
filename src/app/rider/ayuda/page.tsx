@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { getMyRider, getMyRiderBalance } from "@/lib/rider-queries";
+import { getPlatformRules, stepLabel } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
 
 /**
@@ -22,6 +23,14 @@ export default async function RiderHelpPage() {
   const hasLegacyDebt = rider
     ? (await getMyRiderBalance(rider.id)).balance > 0
     : false;
+  // La escala del envío sale de la base y no escrita acá: cuando cambió el
+  // radio de 1 km a 3 km, esta guía siguió prometiendo la escala vieja y con
+  // ejemplos que ya no daban.
+  const rules = await getPlatformRules();
+  // Ejemplos apenas por encima y por debajo del radio, para que se entienda
+  // dónde empieza a sumar. Salen de la misma escala, así que no se despegan.
+  const ejCorto = rules.deliveryBase;
+  const ejLargo = rules.deliveryBase + rules.deliveryPerKm;
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto">
@@ -92,10 +101,12 @@ export default async function RiderHelpPage() {
 
       <Block title="Cuánto se paga el envío">
         <p>
-          <Strong>{formatARS(3000)}</Strong> hasta 1 km, y{" "}
-          <Strong>{formatARS(500)}</Strong> más por cada kilómetro empezado.
-          Así, un viaje de 1,2 km paga {formatARS(3500)} y uno de 2,5 km paga{" "}
-          {formatARS(4000)}.
+          <Strong>{formatARS(rules.deliveryBase)}</Strong> hasta{" "}
+          {rules.deliveryBaseRadiusKm} km, y{" "}
+          <Strong>{formatARS(rules.deliveryPerStep)}</Strong> más por cada{" "}
+          {stepLabel(rules.deliveryStepKm)}. Así, un viaje de{" "}
+          {rules.deliveryBaseRadiusKm} km paga {formatARS(ejCorto)} y uno de{" "}
+          {rules.deliveryBaseRadiusKm + 1} km paga {formatARS(ejLargo)}.
         </p>
         <p className="mt-2">
           El monto de cada pedido lo ves antes de tomarlo, con la distancia al

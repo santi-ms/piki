@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -205,5 +204,47 @@ export async function markRiderDeliveredAction(orderId: string) {
   revalidatePath(`/rider/${orderId}`);
   revalidatePath("/rider");
   await notifyCustomer(orderId, "delivered");
+  return { ok: true } as const;
+}
+
+// Datos bancarios para cobrar los envíos de Mercado Pago. No existían: había
+// que pedirle el alias por WhatsApp cada vez que se liquidaba, y con varios
+// repartidores eso es buscar en el chat y arriesgarse a transferirle al alias
+// equivocado sin registro de a quién correspondía.
+//
+// Se guardan en riders (RLS: riders_own_update deja al repartidor editar su
+// propia fila). El CBU es opcional porque para transferir alcanza el alias, y
+// el titular también: sólo hace falta cuando la cuenta no está a su nombre.
+export async function saveRiderPayoutDataAction(input: {
+  alias: string;
+  cbu?: string;
+  holder?: string;
+}) {
+  const alias = input.alias.trim();
+  if (!alias) return { error: "Ingresá tu alias." };
+  if (alias.length > 60) return { error: "El alias es demasiado largo." };
+
+  const cbu = (input.cbu ?? "").replace(/\s/g, "");
+  // Un CBU tiene 22 dígitos y un CVU también; si escribió algo, que sea válido
+  // antes de guardarlo, porque un dígito de menos manda la plata a la nada.
+  if (cbu && !/^\d{22}$/.test(cbu)) {
+    return { error: "El CBU/CVU tiene que tener 22 números." };
+  }
+
+  const supabase = await createClient();
+  const user = await getCurrentUser();
+  if (!user) return { error: "Iniciá sesión de nuevo." };
+
+  const { error } = await supabase
+    .from("riders")
+    .update({
+      payout_alias: alias,
+      payout_cbu: cbu || null,
+      payout_holder: (input.holder ?? "").trim() || null,
+    })
+    .eq("user_id", user.id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/rider/ganancias");
   return { ok: true } as const;
 }

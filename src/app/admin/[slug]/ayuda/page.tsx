@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getMyBusinessBySlug } from "@/lib/owner-queries";
+import { getMyBusinessBySlug, getPlatformRules, stepLabel } from "@/lib/owner-queries";
 import { formatARS, MP_SERVICE_FEE_RATE } from "@/lib/utils";
 
 /**
@@ -18,7 +18,10 @@ export default async function BusinessHelpPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const business = await getMyBusinessBySlug(slug);
+  const [business, rules] = await Promise.all([
+    getMyBusinessBySlug(slug),
+    getPlatformRules(),
+  ]);
   if (!business) notFound();
 
   // Espeja effective_commission_rate() de la base. No se dice hasta cuándo
@@ -177,8 +180,8 @@ export default async function BusinessHelpPage(props: {
           solo con cada pedido de Mercado Pago.
         </p>
         <p className="mt-2">
-          Si pasa de <Strong>{formatARS(25000)}</Strong> dejás de recibir
-          pedidos en efectivo hasta que baje. Los de Mercado Pago siguen
+          Si pasa de <Strong>{formatARS(rules.debtThreshold)}</Strong> dejás de
+          recibir pedidos en efectivo hasta que baje. Los de Mercado Pago siguen
           normal, y con cada uno el saldo baja hasta destrabarse solo.
         </p>
         <p className="mt-2">
@@ -190,21 +193,62 @@ export default async function BusinessHelpPage(props: {
 
       <Block title="El envío">
         <p>
-          Arranca en <Strong>{formatARS(3000)}</Strong> hasta 1 km y suma{" "}
-          <Strong>{formatARS(500)}</Strong> por cada kilómetro empezado. Lo
-          cobra Piki y se le paga a quien entrega, así que no entra ni en tu
-          comisión ni en tu liquidación.
+          Arranca en <Strong>{formatARS(rules.deliveryBase)}</Strong> hasta{" "}
+          {rules.deliveryBaseRadiusKm} km y suma{" "}
+          <Strong>{formatARS(rules.deliveryPerStep)}</Strong> por cada{" "}
+          {stepLabel(rules.deliveryStepKm)}. Lo cobra Piki y se le paga a quien
+          entrega, así que no entra ni en tu comisión ni en tu liquidación.
         </p>
       </Block>
 
-      <Block title="Mandar tu propio repartidor">
+      <Block title="Quién entrega y qué tenés que hacer">
         <p>
-          Si no aparece ningún rider de Piki, en el pedido tenés el botón{" "}
-          <Strong>&ldquo;Mando mi repartidor&rdquo;</Strong>. Apenas lo usás,
-          el pedido sale del pool y ningún rider nuestro lo va a tomar.
+          Según quién lleve el pedido cambia quién marca los estados y por
+          dónde pasa la plata. Son tres casos.
+        </p>
+
+        <p className="font-semibold text-on-surface mt-4">
+          Un rider de Piki
+        </p>
+        <p>
+          Vos solo marcás <Strong>&ldquo;Listo para retirar&rdquo;</Strong>. De
+          ahí en adelante lo maneja él desde su celular: avisa cuando lo retira,
+          cuando sale y cuando entrega. No toques nada más.
         </p>
         <p className="mt-2">
-          Te pedimos cuánto te cobra tu repartidor porque{" "}
+          En efectivo cobra el total al cliente, se queda con el envío y te deja
+          el resto al pasar por el local. Por Mercado Pago no maneja plata: ya
+          cobraste por el split.
+        </p>
+
+        <p className="font-semibold text-on-surface mt-4">
+          Un repartidor externo que conseguimos nosotros
+        </p>
+        <p>
+          Pasa cuando no hay riders disponibles. Vos no tenés botones en ese
+          pedido: lo coordinamos y lo cerramos nosotros. Te avisamos cuando
+          pasan a retirar.
+        </p>
+        <p className="mt-2">
+          <Strong>En efectivo te paga en el momento de retirar</Strong>, para no
+          volver después. En el pedido te decimos el monto exacto que tiene que
+          dejarte. Después él le cobra el total al cliente y la diferencia es su
+          envío: <Strong>no le pongas plata vos</Strong>. Por Mercado Pago no
+          hay efectivo de por medio y no cambia nada para vos.
+        </p>
+
+        <p className="font-semibold text-on-surface mt-4">
+          Tu propio repartidor
+        </p>
+        <p>
+          Si no aparece ningún rider de Piki, en el pedido tenés el botón{" "}
+          <Strong>&ldquo;Mando mi repartidor&rdquo;</Strong>. Apenas lo usás, el
+          pedido sale del pool y ningún rider nuestro lo va a tomar. Los estados
+          los marcás vos: cuando sale y cuando entrega.
+        </p>
+        <p className="mt-2">
+          Acá el flujo es al revés: tu repartidor cobra el total al cliente y
+          vos le pagás lo suyo. Cargá cuánto te cobra, porque{" "}
           <Strong>eso es lo que te reintegramos</Strong>. Si al final te cobró
           otra cosa, lo podés corregir desde el mismo pedido, incluso después de
           entregarlo. Si lo dejás vacío contamos $0 y el envío que cobraste te
