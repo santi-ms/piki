@@ -60,6 +60,36 @@ export function orderTotalCharged(order: {
   return total + mpServiceFee(Number(order.subtotal));
 }
 
+// Lo que el comercio le queda debiendo a Piki por un pedido en EFECTIVO.
+//
+// Tiene que dar exactamente lo mismo que la vista `business_balances` de la
+// base, porque ese es el saldo que después cobra `business_recoverable_debt()`
+// cuando al comercio le entra un pedido por Mercado Pago. Si los dos números no
+// coinciden, el panel le anuncia un descuento y el sistema le cobra otro.
+//
+//   deuda = total − lo que se llevó el repartidor − business_payout
+//
+// Lo del repartidor sale del mismo efectivo que juntó: en delivery externo es
+// external_delivery_cost, y con un rider de la plataforma es el envío que cobra.
+//
+// NO es (comisión + cargo de servicio). Esa cuenta solo cierra cuando el
+// repartidor se cobra el envío del efectivo; con delivery externo se pasa de
+// largo por el costo del rider. Pedido #90: el panel decía $5.400 cuando la
+// base iba a cobrar $2.100.
+export function businessCashDebt(order: {
+  total: number | string;
+  business_payout: number | string | null;
+  delivery_fee: number | string | null;
+  rider_payout_delivery_fee: number | string | null;
+  external_delivery: boolean | null;
+  external_delivery_cost: number | string | null;
+}): number {
+  const riderCut = order.external_delivery
+    ? Number(order.external_delivery_cost ?? 0)
+    : Number(order.rider_payout_delivery_fee ?? order.delivery_fee ?? 0);
+  return Number(order.total) - riderCut - Number(order.business_payout ?? 0);
+}
+
 // Piki solo opera en Argentina (UTC-3, sin horario de verano) — hay que fijar
 // esta timeZone explícitamente porque los Server Components renderizan en el
 // runtime de Vercel (UTC), no en la del navegador del usuario. Sin esto, toda
