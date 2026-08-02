@@ -142,6 +142,18 @@ export const ORDERS_PAGE_SIZE = 25;
  * Usa `.range()` + `count: "exact"` para que el caller pueda renderizar
  * la navegación sin una segunda query de conteo.
  */
+// Historial paginado del comercio. Excluye `pending_payment`: son checkouts de
+// Mercado Pago que el cliente abrió y nunca terminó de pagar, así que todavía no
+// son un pedido. El tablero de activos ya los dejaba afuera (no están en
+// ACTIVE_STATUSES), pero esta lista los mostraba igual y el comercio veía un
+// pedido que no puede aceptar — el botón no aparece hasta `pending_business`.
+//
+// El cron los cancela recién a los ~45 min, así que quedaban toda la noche a la
+// vista mezclados con los reales. Pasó en La reina el 01/08: el #91 (sin pagar,
+// 19:34) siguió en pantalla hasta las 20:20 y se solapó con el #92 (19:59, el
+// bueno); el dueño avisó que "no podía aceptar el pedido".
+//
+// Los `cancelled` sí se siguen mostrando: eso es historial real.
 export async function getBusinessOrdersPaged(
   businessId: string,
   page: number,
@@ -163,6 +175,7 @@ export async function getBusinessOrdersPaged(
       { count: "exact" },
     )
     .eq("business_id", businessId)
+    .neq("status", "pending_payment")
     .order("created_at", { ascending: false })
     .range(from, to);
   if (error) throw error;

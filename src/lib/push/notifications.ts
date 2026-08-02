@@ -4,6 +4,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser, sendPushToUsers } from "./server";
 import { sendTelegramToAdmin } from "@/lib/telegram/notify";
 import { optionsLabel } from "@/lib/order-options";
+import { mpServiceFee, orderTotalCharged } from "@/lib/utils";
 
 type OrderEvent =
   | "accepted"
@@ -209,12 +210,25 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
             data.cash_change_for != null ? Number(data.cash_change_for) : null,
           subtotal: Number(data.subtotal),
           deliveryFee: Number(data.delivery_fee),
-          // En efectivo el cargo va dentro de total; en MP el cliente lo paga
-          // online y orders.total no lo incluye, así que ahí no se lista para
-          // que las líneas sigan sumando al total que se muestra.
-          serviceFee: Number(data.cash_service_fee ?? 0),
+          // El cargo de servicio se lista SIEMPRE, en efectivo y en MP.
+          //
+          // En efectivo ya viene dentro de orders.total y queda registrado en
+          // cash_service_fee. En MP el cliente también lo paga, pero por fuera
+          // de orders.total, así que hay que calcularlo con mpServiceFee() y
+          // mostrar el total con orderTotalCharged() — si no, el aviso anuncia
+          // menos plata de la que Mercado Pago realmente cobró (pedido #92:
+          // decía $9.300 cuando el cliente pagó $10.230) y parece que el cargo
+          // no se cobró. Listando las dos cosas las líneas siguen sumando.
+          serviceFee:
+            data.payment_method === "cash"
+              ? Number(data.cash_service_fee ?? 0)
+              : mpServiceFee(Number(data.subtotal)),
           discount: Number(data.discount ?? 0),
-          total: Number(data.total),
+          total: orderTotalCharged({
+            total: data.total,
+            subtotal: data.subtotal,
+            payment_method: data.payment_method,
+          }),
           customerNotes: data.customer_notes ?? null,
           customerName: customer?.full_name ?? "Cliente",
           // El teléfono del pedido (snapshot al checkout) primero; el del

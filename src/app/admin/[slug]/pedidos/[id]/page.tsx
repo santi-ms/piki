@@ -6,6 +6,7 @@ import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { optionsLabel } from "@/lib/order-options";
 import {
+  businessCashDebt,
   formatARS,
   formatDateTimeAR,
   mpServiceFee,
@@ -276,22 +277,23 @@ export default async function AdminOrderDetail(props: {
                   cuando pasa por el local.
                 </p>
               )}
-              {order.commission_debtor === "business" && (
-                <p className="text-on-surface-variant mt-2">
-                  De eso te quedan{" "}
-                  <strong className="text-on-surface">
-                    {formatARS(Number(order.business_payout))}
-                  </strong>
-                  . Los{" "}
-                  {formatARS(
-                    Number(order.commission_amount ?? 0) +
-                      Number(order.cash_service_fee ?? 0),
-                  )}{" "}
-                  restantes son de Piki (comisión + cargo de servicio): no se
-                  los des al repartidor, te los descontamos de tu próximo pedido
-                  con Mercado Pago.
-                </p>
-              )}
+              {/* El monto sale de businessCashDebt() y NO de (comisión + cargo
+                  de servicio): con delivery externo el repartidor ya se llevó
+                  lo suyo del efectivo, así que sumar las dos puntas le anunciaba
+                  al comercio más deuda de la que la base le iba a cobrar. */}
+              {order.commission_debtor === "business" &&
+                businessCashDebt(order) > 0 && (
+                  <p className="text-on-surface-variant mt-2">
+                    De eso te quedan{" "}
+                    <strong className="text-on-surface">
+                      {formatARS(Number(order.business_payout))}
+                    </strong>
+                    . Los {formatARS(businessCashDebt(order))} restantes son de
+                    Piki (comisión + cargo de servicio, descontando el envío del
+                    repartidor): no se los des al repartidor, te los descontamos
+                    de tu próximo pedido con Mercado Pago.
+                  </p>
+                )}
             </div>
           </div>
         )}
