@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { optionsLabel } from "@/lib/order-options";
 import {
+  externalRiderDropoff,
   formatARS,
   formatDateTimeAR,
   mpServiceFee,
@@ -208,9 +209,41 @@ export default async function AdminPikiOrderDetail(props: {
               </p>
             </>
           ) : o.external_delivery ? (
-            <p className="text-body-sm text-on-surface-variant">
-              Sin rider de la app — entrega tercerizada.
-            </p>
+            <>
+              <p className="text-body-sm text-on-surface-variant">
+                Sin rider de la app — entrega tercerizada.
+              </p>
+              {/* La instrucción para pasarle al repartidor, ya calculada. Paga
+                  en el local al retirar y cobra el total al cliente: si deja
+                  (total − su envío), se autofinancia y no hay que transferirle
+                  ninguna diferencia después. El envío que paga el cliente y lo
+                  que cobra el repartidor son números distintos, y hacer esta
+                  cuenta a mano en pleno servicio era donde se enredaba todo. */}
+              {o.payment_method === "cash" && (
+                <div className="mt-3 bg-tertiary-container/30 rounded-xl px-4 py-3 text-body-sm">
+                  {o.external_delivery_cost != null ? (
+                    <>
+                      <p>
+                        Decile que le deje al local{" "}
+                        <strong>{formatARS(externalRiderDropoff(o))}</strong> y
+                        que le cobre{" "}
+                        <strong>{formatARS(Number(o.total))}</strong> al cliente.
+                      </p>
+                      <p className="text-on-surface-variant mt-1">
+                        Se queda con sus{" "}
+                        {formatARS(Number(o.external_delivery_cost))} de la
+                        diferencia — no le transfieras nada aparte.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-on-surface-variant">
+                      Cargá cuánto cobra el repartidor y acá te digo cuánto
+                      tiene que dejarle al local.
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
           ) : (
             <p className="text-body-sm text-on-surface-variant">
               Todavía no se asignó ningún rider.

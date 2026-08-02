@@ -76,6 +76,34 @@ export function orderTotalCharged(order: {
 // repartidor se cobra el envío del efectivo; con delivery externo se pasa de
 // largo por el costo del rider. Pedido #90: el panel decía $5.400 cuando la
 // base iba a cobrar $2.100.
+// Cuánto efectivo le deja el repartidor externo al comercio cuando retira el
+// pedido, en los pedidos en efectivo que despacha Piki con un externo.
+//
+// El repartidor le paga al local en el momento del retiro para no volver, y
+// después le cobra el total al cliente. Para que se autofinancie —sin que Piki
+// le transfiera una diferencia después— tiene que dejar exactamente lo que va a
+// cobrar menos lo suyo:
+//
+//   deja = total del pedido − lo que cobra por el envío
+//
+// Ojo que lo que cobra el repartidor NO es el envío que paga el cliente: son
+// dos números distintos y de ahí venía la confusión. Por eso sale de
+// external_delivery_cost, que es lo que se le paga a ese repartidor.
+//
+// Lo que queda por encima del business_payout es de Piki y se lo cobra al
+// comercio (ver businessCashDebt): la deuda queda del lado del comercio, que es
+// a quien el sistema le descuenta solo en su próximo pedido por Mercado Pago.
+// Del repartidor habría que ir a cobrarla a mano.
+export function externalRiderDropoff(order: {
+  total: number | string;
+  external_delivery_cost: number | string | null;
+}): number {
+  return Math.max(
+    0,
+    Number(order.total) - Number(order.external_delivery_cost ?? 0),
+  );
+}
+
 export function businessCashDebt(order: {
   total: number | string;
   business_payout: number | string | null;

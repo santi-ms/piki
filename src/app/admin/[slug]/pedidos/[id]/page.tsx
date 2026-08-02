@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { optionsLabel } from "@/lib/order-options";
 import {
   businessCashDebt,
+  externalRiderDropoff,
   formatARS,
   formatDateTimeAR,
   mpServiceFee,
@@ -250,7 +251,28 @@ export default async function AdminOrderDetail(props: {
                 repartidor en su pantalla al entregar la plata (/rider/[id]).
                 Si difieren, la discusión pasa en el mostrador. */}
             <div className="text-body-sm text-on-surface">
-              {order.external_delivery ? (
+              {order.external_delivery &&
+              order.external_delivery_by !== "business" ? (
+                /* Repartidor externo puesto por Piki: paga en el local al
+                   retirar (para no volver) y después le cobra el total al
+                   cliente. Le decimos al comercio cuánto tiene que recibir,
+                   que es lo único que necesita controlar en el mostrador. */
+                order.external_delivery_cost != null ? (
+                  <p>
+                    El repartidor te deja{" "}
+                    <strong>{formatARS(externalRiderDropoff(order))}</strong> en
+                    efectivo cuando retira el pedido. Después le cobra{" "}
+                    {formatARS(Number(order.total))} al cliente: la diferencia es
+                    su envío, no la pongas vos.
+                  </p>
+                ) : (
+                  <p>
+                    Lo retira un repartidor externo, que te paga en el momento.
+                    En cuanto cerremos con él cuánto cobra por el viaje, acá te
+                    aparece el monto exacto que tiene que dejarte.
+                  </p>
+                )
+              ) : order.external_delivery ? (
                 <p>
                   Tu repartidor cobra{" "}
                   <strong>{formatARS(Number(order.total))}</strong> en efectivo
