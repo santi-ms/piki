@@ -134,6 +134,13 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
   });
   const [coords, setCoords] = useState({ lat: defaultLat, lng: defaultLng });
   const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
+  // El cliente puso el pin él mismo (lo arrastró o usó "mi ubicación"). Desde
+  // ese momento el geocoding no vuelve a tocar las coords: lo que marcó a mano
+  // es más confiable que adivinar la calle contra Nominatim, que en Oberá suele
+  // errarle por cuadras. Sin esto, escribir la dirección después de marcar el
+  // punto le movía el pin y el pedido quedaba en otro lado (reporte de una
+  // clienta el 01/08, que terminó cancelando el pedido).
+  const [coordsManual, setCoordsManual] = useState(false);
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeMiss, setGeocodeMiss] = useState(false);
@@ -247,6 +254,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
   // geolocation we don't override unless street/number change.
   useEffect(() => {
     if (addressMode !== "new") return;
+    // El pin puesto a mano gana: no lo pisamos por más que sigan escribiendo.
+    if (coordsManual) return;
     const street = na.street.trim();
     const number = na.number.trim();
     if (street.length < 3) {
@@ -318,7 +327,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
       cancelled = true;
       clearTimeout(t);
     };
-  }, [addressMode, na.street, na.number, coordsFromGeocode, defaultLat, defaultLng, cityName]);
+  }, [addressMode, na.street, na.number, coordsFromGeocode, coordsManual, defaultLat, defaultLng, cityName]);
 
   // Fetch business prep time + accepts_scheduled + location once we know
   // the business id. Location is rendered as a fixed pin on the map so the
@@ -491,6 +500,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
     }
     setCoords(r.coords);
     setCoordsFromGeocode(false);
+    setCoordsManual(true);
   };
 
   const usingDefaultCoords =
@@ -831,6 +841,7 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
               onChange={(p) => {
                 setCoords(p);
                 setCoordsFromGeocode(false);
+                setCoordsManual(true);
                 setGeocodeMiss(false);
               }}
             />

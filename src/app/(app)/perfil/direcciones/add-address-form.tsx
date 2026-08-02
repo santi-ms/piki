@@ -31,6 +31,10 @@ export function AddAddressForm({
   const [number, setNumber] = useState("");
   const [coords, setCoords] = useState({ lat: defaultLat, lng: defaultLng });
   const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
+  // Ver checkout-form: una vez que el cliente marcó el pin a mano, el geocoding
+  // no vuelve a moverlo. Escribir la calle después de marcar el punto le
+  // corría la ubicación por cuadras.
+  const [coordsManual, setCoordsManual] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geocodeMiss, setGeocodeMiss] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -40,6 +44,8 @@ export function AddAddressForm({
   // eligió coords a mano (mapa / "usar mi ubicación") no lo pisamos salvo que
   // cambie calle/número. Mismo patrón que el checkout.
   useEffect(() => {
+    // El pin puesto a mano gana: no lo pisamos por más que sigan escribiendo.
+    if (coordsManual) return;
     const s = street.trim();
     const n = number.trim();
     if (s.length < 3) {
@@ -100,7 +106,7 @@ export function AddAddressForm({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [street, number, coordsFromGeocode, defaultLat, defaultLng, cityName]);
+  }, [street, number, coordsFromGeocode, coordsManual, defaultLat, defaultLng, cityName]);
 
   const useMyLocation = async () => {
     setLocating(true);
@@ -112,6 +118,7 @@ export function AddAddressForm({
     }
     setCoords(r.coords);
     setCoordsFromGeocode(false);
+    setCoordsManual(true);
     setGeocodeMiss(false);
   };
 
@@ -218,6 +225,7 @@ export function AddAddressForm({
         onChange={(p) => {
           setCoords(p);
           setCoordsFromGeocode(false);
+          setCoordsManual(true);
           setGeocodeMiss(false);
         }}
       />
