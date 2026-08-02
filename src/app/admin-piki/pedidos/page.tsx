@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { formatARS, formatDateTimeAR, orderTotalCharged } from "@/lib/utils";
-import { getAdminCityBusinessIds } from "@/lib/admin-city";
+import { getAdminCityBusinessIds, getAdminCityId } from "@/lib/admin-city";
 import { AdminCityBadge } from "../_components/admin-city-badge";
+import { RidersOnlineBadge } from "../_components/riders-online-badge";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 
 type Scope = "hoy" | "semana" | "todos";
@@ -103,6 +104,24 @@ export default async function AdminPikiOrdersPage(props: {
   const { data, error } = await query;
   const rows = data ?? [];
 
+  // Conteo inicial de repartidores conectados. Se calcula en el servidor para
+  // que el badge no arranque vacío y parpadee; después se mantiene solo por
+  // realtime (ver RidersOnlineBadge). Se filtra por la ciudad elegida en el
+  // panel: mostrar riders de otra ciudad no dice nada sobre si estos pedidos
+  // se van a poder despachar.
+  const cityId = await getAdminCityId();
+  let ridersQuery = admin
+    .from("riders")
+    .select("availability")
+    .eq("status", "active")
+    .in("availability", ["online", "on_delivery"]);
+  if (cityId) ridersQuery = ridersQuery.eq("city_id", cityId);
+  const { data: ridersData } = await ridersQuery;
+  const ridersOnline =
+    ridersData?.filter((r) => r.availability === "online").length ?? 0;
+  const ridersOnDelivery =
+    ridersData?.filter((r) => r.availability === "on_delivery").length ?? 0;
+
   return (
     <div className="space-y-6">
       {/* La policy orders_admin_all deja ver todos los pedidos, así que acá el
@@ -118,8 +137,13 @@ export default async function AdminPikiOrdersPage(props: {
         filter="status=neq.pending_payment"
       />
       <header className="flex items-baseline justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <h1 className="text-headline-lg font-bold">Pedidos</h1>
+          <RidersOnlineBadge
+            initialOnline={ridersOnline}
+            initialOnDelivery={ridersOnDelivery}
+            cityId={cityId}
+          />
           <AdminCityBadge />
         </div>
         <Link

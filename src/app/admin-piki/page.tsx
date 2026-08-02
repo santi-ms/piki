@@ -7,6 +7,7 @@ import { signDocumentUrl } from "@/lib/storage/sign";
 import { getCities } from "@/lib/queries";
 import { getAdminCityId } from "@/lib/admin-city";
 import { AdminCityBadge } from "./_components/admin-city-badge";
+import { DocPreview } from "./_components/doc-preview";
 
 export default async function AdminPikiHome() {
   const supabase = getAdminClient();
@@ -311,16 +312,18 @@ export default async function AdminPikiHome() {
           {(ridersActive.data ?? []).map((r) => {
             const profile = Array.isArray(r.profile) ? r.profile[0] : r.profile;
             return (
-              <li
-                key={r.id}
-                className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-xl px-4 py-3 shadow-card"
-              >
-                <span className="text-body-md">
-                  {profile?.full_name ?? "?"}
-                </span>
-                <span className="text-label-md text-on-surface-variant">
-                  {r.vehicle_type} · {r.status}
-                </span>
+              <li key={r.id}>
+                <Link
+                  href={`/admin-piki/riders/${r.id}`}
+                  className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-xl px-4 py-3 shadow-card hover:bg-surface-container"
+                >
+                  <span className="text-body-md">
+                    {profile?.full_name ?? "?"}
+                  </span>
+                  <span className="text-label-md text-on-surface-variant">
+                    {r.vehicle_type} · {r.status}
+                  </span>
+                </Link>
               </li>
             );
           })}
@@ -330,43 +333,3 @@ export default async function AdminPikiHome() {
   );
 }
 
-// Los documentos NO se muestran incrustados: se abren al tocarlos.
-//
-// Antes esto renderizaba un <Image unoptimized> con la foto del DNI. Como el
-// optimizador de Vercel no puede tocar una URL firmada (rechaza el query
-// string con 400), el navegador bajaba el archivo ORIGINAL —1,5 MB promedio,
-// hasta 5 MB— para mostrarlo en una miniatura de 200 píxeles. Con los
-// pendientes de un día normal eran ~13 MB por cada carga de esta página, y
-// nadie puede leer un DNI a ese tamaño: había que abrirlo igual.
-//
-// Ahora la miniatura es una tarjeta liviana y el archivo se descarga sólo
-// cuando el admin decide mirarlo.
-function DocPreview({ label, url }: { label: string; url: string }) {
-  // Las URLs firmadas de Supabase tienen query params (?token=…), por lo
-  // que endsWith(".pdf") siempre es false. Chequeamos el pathname.
-  const isPdf = (() => {
-    try {
-      return new URL(url).pathname.toLowerCase().endsWith(".pdf");
-    } catch {
-      return url.toLowerCase().includes(".pdf");
-    }
-  })();
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="block group"
-    >
-      <span className="text-label-md text-on-surface-variant mb-1 block">
-        {label}
-      </span>
-      <div className="aspect-video w-full rounded-lg bg-surface-container flex flex-col items-center justify-center gap-1 text-body-sm text-on-surface-variant group-hover:bg-surface-container-high transition-colors">
-        <span className="text-xl" aria-hidden>
-          {isPdf ? "📄" : "🖼️"}
-        </span>
-        <span>{isPdf ? "Ver PDF" : "Ver foto"} ↗</span>
-      </div>
-    </a>
-  );
-}
