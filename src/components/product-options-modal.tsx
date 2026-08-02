@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useModal } from "@/lib/use-modal";
 import { Plus, Minus, X, Check } from "@/components/icons";
 import {
@@ -42,14 +43,31 @@ export function ProductOptionsModal({
   product: ModalProduct;
   groups: MenuOptionGroup[];
 }) {
-  if (!open) return null;
-  return (
+  // Montado en el <body> y no donde vive la tarjeta del producto.
+  //
+  // El overlay usa `fixed inset-0`, pero un `position: fixed` deja de medirse
+  // contra la pantalla si CUALQUIER ancestro tiene transform: pasa a medirse
+  // contra ese ancestro. La lista del menú está envuelta en `animate-fade-up`,
+  // que termina en `transform: translateY(0)` y con `forwards` ese transform
+  // queda aplicado para siempre. Resultado: el modal se dibujaba metido dentro
+  // de la tarjeta, con el resto de la página encima y abajo (reporte del 02/08
+  // al agregar una hamburguesa: quedaba intercalado con el menú).
+  //
+  // El portal lo saca de ese árbol, así que no hay ancestro con transform y el
+  // fixed vuelve a ser la pantalla. No cambia nada del diseño ni del flujo.
+  // El chequeo de `document` alcanza y no hace falta un estado de "montado":
+  // `open` arranca siempre en false y sólo se prende cuando el cliente toca el
+  // producto, que ya es en el navegador. Así no hay diferencia entre lo que
+  // dibuja el servidor y el primer render del cliente.
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
     <ModalContent
       onClose={onClose}
       business={business}
       product={product}
       groups={groups}
-    />
+    />,
+    document.body,
   );
 }
 
