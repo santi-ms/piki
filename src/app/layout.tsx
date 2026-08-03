@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "sonner";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { MetaPixel } from "@/components/meta-pixel";
@@ -176,7 +175,10 @@ export default function RootLayout({
         <PwaInstallPrompt />
         <MetaPixel />
         <Analytics />
-        <SpeedInsights />
+        {/* SpeedInsights sacado: 41K puntos contra un tope de 10K en el plan,
+            cuatro veces pasado y el peor excedido de la cuenta. Es telemetría
+            de rendimiento que no mira nadie, así que era el corte más barato.
+            Volver a montarlo es agregar el componente de nuevo. */}
       </body>
     </html>
   );
