@@ -29,6 +29,11 @@ export function PwaInstallPrompt() {
     // user-agent dice iPhone/Safari, así que sin este chequeo caía en la rama
     // de iOS y le explicaba a alguien que ya tiene la app cómo instalarla.
     if (Capacitor.isNativePlatform()) return;
+    // En Android ya existe la app de verdad en Google Play, y AndroidAppBanner
+    // la ofrece desde el mismo lugar de la pantalla. Dos carteles apilados
+    // compitiendo por el mismo toque no ayudan a ninguno de los dos, y entre
+    // "agregar a pantalla de inicio" y la app nativa gana la nativa.
+    if (/Android/i.test(navigator.userAgent)) return;
     // Ya instalada como PWA. En iOS el display-mode no siempre alcanza:
     // navigator.standalone es la señal histórica de "agregada a inicio".
     const nav = navigator as Navigator & { standalone?: boolean };

@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { Bike, ChevronLeft } from "@/components/icons";
 import { RiderPresenceHeartbeat } from "./_components/presence-heartbeat";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
+import { AndroidAppBanner } from "@/components/android-app-banner";
 
 export default async function RiderLayout({
   children,
@@ -17,6 +18,12 @@ export default async function RiderLayout({
     <div className="min-h-dvh bg-background flex flex-col">
       {/* Inicia FCM push en la app Android (no-op en navegador) */}
       <CapacitorPushInit />
+      {/* Los pedidos avisan por push, y el push de verdad está en la app. Sólo
+          a los Gmail: son los que entraron en la lista de la prueba cerrada. */}
+      <AndroidAppBanner
+        variant="rider"
+        enabled={Boolean(user.email?.toLowerCase().endsWith("@gmail.com"))}
+      />
       <RiderPresenceHeartbeat />
       <header className="sticky top-0 z-30 bg-surface-container-low border-b border-outline-variant/40 px-4 md:px-8 pb-3 pt-safe-3 flex items-center justify-between">
         <Link
