@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { headers } from "next/headers";
 import { DescargarBotones } from "./descargar-botones";
+import { detectarEntorno } from "./plataforma";
 
 /**
  * Destino corto para los links que se comparten por fuera de la web: el
@@ -22,7 +24,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function DescargarAppPage() {
+export default async function DescargarAppPage() {
+  // Leer la cabecera vuelve la página dinámica en vez de prerenderizada. Es el
+  // precio de que el botón salga correcto desde el primer byte, y en una
+  // página de este tamaño no se nota.
+  const entorno = detectarEntorno((await headers()).get("user-agent"));
+
   return (
     <main className="min-h-dvh bg-background flex flex-col items-center justify-center text-center px-6 py-16 gap-5">
       <Image
@@ -43,7 +50,7 @@ export default function DescargarAppPage() {
       </p>
 
       <div className="w-full max-w-sm flex flex-col items-center gap-4 mt-2">
-        <DescargarBotones />
+        <DescargarBotones {...entorno} />
       </div>
 
       {/* Mientras la prueba sea cerrada, Play sólo muestra la app a los correos
