@@ -5,6 +5,8 @@ import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { LogoutForm } from "@/components/logout-form";
 import { PushToggle } from "@/components/push-toggle";
 import { DeleteAccountButton } from "./delete-account-button";
+import { AndroidAppRow } from "@/components/android-app-banner";
+import { shouldInviteToAndroidApp } from "@/lib/native-app";
 import {
   LogOut,
   User,
@@ -125,6 +127,9 @@ export default async function PerfilPage() {
         </div>
         <PushToggle label="Avisarme del estado de mis pedidos" />
       </div>
+
+      {/* ── Descarga de la app ── */}
+      <AndroidAppRow enabled={await shouldInviteToAndroidApp(user)} />
 
       {/* ── Soporte ── */}
       <Link
