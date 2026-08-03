@@ -2,30 +2,26 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { Capacitor } from "@capacitor/core";
-import { X } from "@/components/icons";
+import { X, ChevronRight } from "@/components/icons";
 
 const PLAY_URL =
   process.env.NEXT_PUBLIC_PLAY_STORE_URL ??
   "https://play.google.com/store/apps/details?id=ar.piki.app";
 
 const DISMISSED_KEY = "piki:android-app-dismissed-at";
+const DISMISS_COUNT_KEY = "piki:android-app-dismissed-count";
 // Más corto que el de la PWA (7 días) a propósito: mientras dure la prueba
 // cerrada necesitamos que la gente efectivamente instale, y con una semana de
 // silencio la mayoría no vuelve a ver el cartel nunca.
 const DISMISSED_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+// Tres "no" alcanzan para entender la respuesta. A partir del cuarto el cartel
+// no vuelve más; el enlace sigue disponible en Perfil para el que se arrepienta
+// (ver AndroidAppRow). Sin este tope, insistir cada 3 días no tiene final.
+const MAX_DISMISSALS = 3;
 
-/**
- * Invita a instalar la app de Android desde Google Play.
- *
- * Mientras Piki esté en prueba cerrada, la ficha de Play sólo abre para quien
- * tiene su correo en la lista de verificadores — y esa lista se armó con los
- * Gmail de `auth.users`. Por eso el layout decide `enabled` mirando el mail de
- * la sesión: mostrarle esto a alguien que no está en la lista lo manda a un
- * "no se encontró la app" y queda peor que no invitarlo.
- */
-// Si mostrar el cartel depende de cosas que sólo existen en el navegador
-// (userAgent, Capacitor, localStorage) y el servidor renderiza siempre "no".
-// Con useState + useEffect eso es un setState dentro del efecto, que el lint
+// Mostrar o no depende de cosas que sólo existen en el navegador (userAgent,
+// Capacitor, localStorage) mientras que el servidor renderiza siempre "no".
+// Con useState + useEffect eso es un setState dentro de un efecto, que el lint
 // rechaza; useSyncExternalStore es la vía prevista: React usa el snapshot del
 // servidor durante la hidratación y recién después consulta el del cliente,
 // así que tampoco hay desajuste de hidratación.
@@ -41,12 +37,21 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function shouldShow(): boolean {
-  if (dismissedNow) return false;
+// Android y por navegador. Que además convenga invitarlo (Gmail, y que no la
+// tenga instalada ya) lo decide el servidor y llega como `enabled`.
+function isAndroidBrowser(): boolean {
   // Ya está usando la app nativa: no tiene nada que instalar.
   if (Capacitor.isNativePlatform()) return false;
-  if (!/Android/i.test(navigator.userAgent)) return false;
+  return /Android/i.test(navigator.userAgent);
+}
+
+function shouldShowBanner(): boolean {
+  if (dismissedNow) return false;
+  if (!isAndroidBrowser()) return false;
   try {
+    if (Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0) >= MAX_DISMISSALS) {
+      return false;
+    }
     const dismissedAt = Number(localStorage.getItem(DISMISSED_KEY) ?? 0);
     return !dismissedAt || Date.now() - dismissedAt >= DISMISSED_TTL_MS;
   } catch {
@@ -63,6 +68,10 @@ const COPY = {
     title: "La app del rider en Android",
     body: "Instalala y te avisa de los pedidos nuevos al toque, aunque tengas el celular bloqueado.",
   },
+  business: {
+    title: "Piki en tu celular",
+    body: "Instalá la app y te suena cada pedido nuevo, aunque tengas el panel cerrado.",
+  },
 } as const;
 
 export function AndroidAppBanner({
@@ -70,13 +79,17 @@ export function AndroidAppBanner({
   variant = "customer",
 }: {
   enabled: boolean;
-  // El panel del rider no tiene barra inferior, así que el cartel baja hasta
-  // el borde en vez de dejar el hueco de la nav.
+  // El panel del rider no tiene barra inferior, así que ahí el cartel baja
+  // hasta el borde en vez de dejar el hueco de la nav.
   variant?: keyof typeof COPY;
 }) {
-  const visible = useSyncExternalStore(subscribe, shouldShow, () => false);
+  const visible = useSyncExternalStore(subscribe, shouldShowBanner, () => false);
 
-  const dismiss = useCallback(() => {
+  // Tocar "Instalar" no es un "no": esconde el cartel por los 3 días de
+  // siempre pero no gasta uno de los tres rechazos. Si la instalación se
+  // concreta el cartel ya no vuelve por otro lado — al abrir la app nativa
+  // queda el token de FCM y el servidor deja de mandar `enabled`.
+  const postpone = useCallback(() => {
     dismissedNow = true;
     try {
       localStorage.setItem(DISMISSED_KEY, Date.now().toString());
@@ -86,6 +99,16 @@ export function AndroidAppBanner({
     }
     for (const onChange of listeners) onChange();
   }, []);
+
+  const dismiss = useCallback(() => {
+    try {
+      const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
+      localStorage.setItem(DISMISS_COUNT_KEY, String(count + 1));
+    } catch {
+      // idem
+    }
+    postpone();
+  }, [postpone]);
 
   if (!enabled || !visible) return null;
 
@@ -104,7 +127,7 @@ export function AndroidAppBanner({
             href={PLAY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={dismiss}
+            onClick={postpone}
             className="mt-3 inline-flex items-center bg-primary text-on-primary font-bold px-4 py-2 rounded-full text-body-sm"
           >
             Instalar desde Google Play
@@ -127,6 +150,49 @@ export function AndroidAppBanner({
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * La casa fija del enlace, para la pantalla de Perfil.
+ *
+ * El cartel se puede cerrar y después de tres veces no vuelve nunca más. Sin
+ * esto, quien lo cerró y más adelante quiere la app no tiene de dónde sacarla:
+ * la ficha de Play no se puede buscar mientras la prueba sea cerrada, sólo se
+ * llega por el link directo. Acá no hay X ni contador — está y punto.
+ */
+export function AndroidAppRow({ enabled }: { enabled: boolean }) {
+  const isAndroid = useSyncExternalStore(
+    subscribe,
+    isAndroidBrowser,
+    () => false,
+  );
+
+  if (!enabled || !isAndroid) return null;
+
+  return (
+    <a
+      href={PLAY_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-2xl px-5 py-4 shadow-card mb-4 animate-slide-up"
+      style={{ animationDelay: "160ms" }}
+    >
+      <span className="flex items-center gap-3">
+        <span className="size-9 rounded-full bg-primary/10 flex items-center justify-center">
+          <PlayLogo className="size-5" />
+        </span>
+        <span>
+          <span className="block text-body-md font-bold text-on-surface">
+            Descargá la app
+          </span>
+          <span className="block text-label-md text-on-surface-variant">
+            Entrá a Google Play con la misma cuenta que usás en Piki
+          </span>
+        </span>
+      </span>
+      <ChevronRight className="size-4 text-on-surface-variant shrink-0" />
+    </a>
   );
 }
 

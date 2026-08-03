@@ -5,6 +5,7 @@ import { CartFab } from "@/components/layout/cart-fab";
 import { CartOwnerGuard } from "@/components/cart-owner-guard";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
 import { AndroidAppBanner } from "@/components/android-app-banner";
+import { shouldInviteToAndroidApp } from "@/lib/native-app";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { getActiveCitySlug } from "@/lib/city";
@@ -20,6 +21,7 @@ export default async function AppLayout({
     getActiveCitySlug(),
     getCities(),
   ]);
+  const invitarAppAndroid = await shouldInviteToAndroidApp(user);
   const isOwner = role === "business";
   const isAdmin = role === "admin";
   const isRider = role === "rider";
@@ -30,12 +32,9 @@ export default async function AppLayout({
       <CartOwnerGuard userId={user?.id ?? null} citySlug={citySlug} />
       {/* Inicia FCM push en la app Android (no-op en navegador) */}
       <CapacitorPushInit />
-      {/* Invita a instalar la app de Play. Sólo a los Gmail: la prueba cerrada
-          se armó con los correos de auth.users y con otro dominio la ficha da
-          error (ver AndroidAppBanner). */}
-      <AndroidAppBanner
-        enabled={Boolean(user?.email?.toLowerCase().endsWith("@gmail.com"))}
-      />
+      {/* Invita a instalar la app de Play (ver shouldInviteToAndroidApp para
+          a quién y por qué). */}
+      <AndroidAppBanner enabled={invitarAppAndroid} />
       {/* Bienvenida one-time para clientes nuevos */}
       {role === "customer" && (
         <WelcomeScreen userName={user?.user_metadata?.full_name as string | undefined ?? null} />
