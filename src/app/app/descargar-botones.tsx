@@ -25,6 +25,14 @@ const ANDROID_INTENT =
   "intent://details?id=ar.piki.app#Intent;scheme=market;package=com.android.vending;" +
   `S.browser_fallback_url=${encodeURIComponent(PLAY_URL)};end`;
 
+// iOS tiene el mismo problema que Android por otro camino: si a la dirección
+// https de la App Store la pide un iPhone, Apple responde un 301 hacia
+// itms-appss://, o sea que igual termina en un esquema propio que el navegador
+// embebido puede bloquear. Apuntar directo al esquema ahorra el rebote y le da
+// la mejor chance al toque del usuario, que es la navegación que los WebView
+// menos filtran.
+const IOS_SCHEME = "itms-apps://apps.apple.com/ar/app/id6792893418";
+
 export function DescargarBotones({ plataforma, embebido }: Entorno) {
   const [copiado, setCopiado] = useState(false);
 
@@ -41,22 +49,29 @@ export function DescargarBotones({ plataforma, embebido }: Entorno) {
 
   const esAndroid = plataforma === "android";
   const esIOS = plataforma === "ios";
+  const esEscritorio = plataforma === "escritorio";
 
   return (
     <>
-      {/* Sólo molesta a quien le sirve: en iOS la App Store se abre sin
-          problema desde el navegador embebido, el bloqueo es cosa de Android. */}
-      {embebido && esAndroid && (
+      {/* Las dos plataformas terminan en un esquema propio para abrir la
+          tienda —intent:// en Android, itms-apps:// en iOS, adonde Apple
+          redirige sola su propia dirección https— y el navegador embebido
+          puede cortar ese último salto en cualquiera de las dos. */}
+      {embebido && !esEscritorio && (
         <div className="w-full rounded-2xl bg-primary-container text-on-primary-container px-5 py-4 text-left">
           <p className="text-label-lg font-bold mb-2">
-            Si el botón no te abre la Play Store
+            Si el botón no abre la tienda
           </p>
           <p className="text-body-sm mb-3">
             Estás dentro del navegador de Instagram y a veces no deja salir.
             Tocá los tres puntitos{" "}
-            <MoreVertical className="inline size-4 -mt-0.5" /> arriba a la
-            derecha y elegí <b>&laquo;Abrir en Chrome&raquo;</b>, o copiá el
-            enlace y pegalo ahí.
+            <MoreVertical className="inline size-4 -mt-0.5" /> y elegí{" "}
+            <b>
+              {esIOS
+                ? "«Abrir en el navegador»"
+                : "«Abrir en Chrome»"}
+            </b>
+            , o copiá el enlace y pegalo ahí.
           </p>
           <button
             type="button"
@@ -70,13 +85,24 @@ export function DescargarBotones({ plataforma, embebido }: Entorno) {
       )}
 
       {esIOS ? (
-        <a
-          href={APP_STORE_URL}
-          className="w-full inline-flex items-center justify-center gap-3 bg-on-surface text-on-primary font-bold py-5 px-8 rounded-full text-body-lg shadow-card"
-        >
-          <AppleLogo className="size-6 shrink-0" />
-          Descargar para iPhone
-        </a>
+        <>
+          <a
+            href={IOS_SCHEME}
+            className="w-full inline-flex items-center justify-center gap-3 bg-on-surface text-on-primary font-bold py-5 px-8 rounded-full text-body-lg shadow-card"
+          >
+            <AppleLogo className="size-6 shrink-0" />
+            Descargar para iPhone
+          </a>
+          {/* Si el esquema queda bloqueado no pasa nada al tocar, y sin esta
+              salida la página parece rota. La dirección https al menos deja
+              ver la ficha. */}
+          <a
+            href={APP_STORE_URL}
+            className="text-label-lg text-on-surface-variant underline underline-offset-4"
+          >
+            ¿No se abrió? Probá con este otro enlace
+          </a>
+        </>
       ) : (
         <a
           href={esAndroid ? ANDROID_INTENT : PLAY_URL}
