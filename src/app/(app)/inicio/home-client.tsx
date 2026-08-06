@@ -72,6 +72,7 @@ export function HomeClient({
   preLaunch = false,
   showWelcomeCoupon = false,
   freeDelivery = false,
+  freeDeliveryMinSubtotal = null,
   cityName = null,
 }: {
   businesses: Business[];
@@ -80,6 +81,7 @@ export function HomeClient({
   preLaunch?: boolean;
   showWelcomeCoupon?: boolean;
   freeDelivery?: boolean;
+  freeDeliveryMinSubtotal?: number | null;
   cityName?: string | null;
 }) {
   const favSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
@@ -176,7 +178,12 @@ export function HomeClient({
       {/* Cupón de bienvenida + sorteo (solo si no hay búsqueda activa) */}
       {/* Antes que el cupón: es lo que hace que alguien que no pensaba pedir,
           pida. El cupón sólo aplica a quien nunca compró. */}
-      {showingAll && freeDelivery && <FreeDeliveryBanner cityName={cityName} />}
+      {showingAll && freeDelivery && (
+        <FreeDeliveryBanner
+          cityName={cityName}
+          minSubtotal={freeDeliveryMinSubtotal}
+        />
+      )}
       {showingAll && showWelcomeCoupon && <WelcomeCouponBanner />}
       {showingAll && <SorteoBanner />}
 

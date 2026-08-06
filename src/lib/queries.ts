@@ -175,6 +175,42 @@ export async function isFreeDeliveryPromoActive(): Promise<boolean> {
   return until >= hoy;
 }
 
+// Espejo de is_free_delivery_now() (migración 112). Los valores se repiten acá
+// porque el banner se arma en el server sin un pedido en la mano, y la función
+// de la base necesita el subtotal para poder decidir. Si allá cambia el día o
+// el mínimo, hay que cambiarlo también acá — si no, el cartel promete algo que
+// el checkout después no cobra.
+const FREE_DELIVERY_WEEKDAY = 4; // jueves, mismo criterio ISO que EXTRACT(ISODOW)
+const FREE_DELIVERY_MIN_SUBTOTAL = 10000;
+
+export type FreeDeliveryPromo = {
+  active: boolean;
+  /** Subtotal mínimo para que aplique, o null si aplica a cualquier monto. */
+  minSubtotal: number | null;
+};
+
+// Qué promo de envío gratis anunciar en el home. Son dos, y no dicen lo mismo:
+// la de fecha va sin mínimo, la del jueves arranca en $10.000. Devolver sólo un
+// booleano obligaba al banner a elegir un texto para las dos, y con la del
+// jueves el cartel mentía a quien pedía menos de ese monto.
+export async function getFreeDeliveryPromo(): Promise<FreeDeliveryPromo> {
+  if (await isFreeDeliveryPromoActive()) {
+    return { active: true, minSubtotal: null };
+  }
+  // getDay() del server puede estar en otra zona horaria (Vercel corre en UTC),
+  // así que el día sale de la fecha ya convertida a hora argentina.
+  const hoyAR = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+  // Mediodía UTC para que el Date no se corra de día al parsear.
+  const diaSemana = new Date(`${hoyAR}T12:00:00Z`).getUTCDay();
+  const isoDow = diaSemana === 0 ? 7 : diaSemana; // domingo = 7, como ISODOW
+  if (isoDow === FREE_DELIVERY_WEEKDAY) {
+    return { active: true, minSubtotal: FREE_DELIVERY_MIN_SUBTOTAL };
+  }
+  return { active: false, minSubtotal: null };
+}
+
 // El listado del catálogo. Un minuto de TTL: `is_open_now` lo recalcula un
 // cron de Postgres cada minuto, así que cachear más tiempo mostraría comercios
 // abiertos que ya cerraron. Cuando el propio comercio toca su interruptor de
