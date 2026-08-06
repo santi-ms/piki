@@ -18,6 +18,7 @@ import {
   Camera,
   MapPin,
   AlertCircle,
+  Bell,
 } from "@/components/icons";
 import { LogoutForm } from "@/components/logout-form";
 import { AdminCitySelector } from "./admin-city-selector";
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { href: "/admin-piki/reembolsos", label: "Reembolsos", icon: AlertCircle, exact: false },
   { href: "/admin-piki/portadas", label: "Portadas", icon: Camera, exact: false },
   { href: "/admin-piki/ciudades", label: "Ciudades", icon: MapPin, exact: false },
+  { href: "/admin-piki/lista-de-espera", label: "Lista de espera", icon: Bell, exact: false },
   { href: "/admin-piki/cupones", label: "Cupones", icon: Sparkles, exact: false },
   { href: "/admin-piki/soporte", label: "Soporte", icon: LifeBuoy, exact: false },
   { href: "/admin-piki/settings", label: "Configuración", icon: Pencil, exact: false },
