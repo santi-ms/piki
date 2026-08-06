@@ -323,14 +323,23 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
       Math.abs(coords.lng - defaultLng) < 0.0001 &&
       !coordsFromGoogle &&
       !coordsManual;
+    // p_subtotal va siempre: el envío gratis de los jueves pide un mínimo, y
+    // sin este dato el preview cobraría el envío que create_order después no
+    // cobra — el cliente vería un precio y pagaría otro.
     let args:
-      | { p_business_id: string; p_address_id: string }
-      | { p_business_id: string; p_lat: number; p_lng: number }
+      | { p_business_id: string; p_address_id: string; p_subtotal: number }
+      | { p_business_id: string; p_lat: number; p_lng: number; p_subtotal: number }
       | null = null;
     if (addressMode === "saved") {
-      if (savedId) args = { p_business_id: businessId, p_address_id: savedId };
+      if (savedId)
+        args = { p_business_id: businessId, p_address_id: savedId, p_subtotal: subtotal };
     } else if (!isDefaultCoords) {
-      args = { p_business_id: businessId, p_lat: coords.lat, p_lng: coords.lng };
+      args = {
+        p_business_id: businessId,
+        p_lat: coords.lat,
+        p_lng: coords.lng,
+        p_subtotal: subtotal,
+      };
     }
     if (!args) {
       setQuote({ status: "idle" });
@@ -388,6 +397,9 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
     coordsManual,
     defaultLat,
     defaultLng,
+    // Sin esto, agregar un producto que cruza los $10.000 del jueves no volvía
+    // a pedir la cotización: el envío seguía mostrándose cobrado.
+    subtotal,
   ]);
 
   if (!hydrated) {
