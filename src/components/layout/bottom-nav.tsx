@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ListOrdered, Heart, User } from "@/components/icons";
+import { Home, ListOrdered, Heart, User, Gift } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/pedidos", label: "Pedidos", icon: ListOrdered },
+  { href: "/ruleta", label: "Ruleta", icon: Gift },
   { href: "/favoritos", label: "Favoritos", icon: Heart },
   { href: "/perfil", label: "Perfil", icon: User },
 ];
@@ -16,7 +17,7 @@ export function BottomNav() {
   const pathname = usePathname();
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest border-t border-outline-variant pb-[env(safe-area-inset-bottom)]">
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {items.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/inicio" ? pathname === "/inicio" : pathname.startsWith(href);

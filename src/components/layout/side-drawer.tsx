@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ListOrdered, Heart, User, Store, Bike } from "@/components/icons";
+import { Home, ListOrdered, Heart, User, Store, Bike, Gift } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/pedidos", label: "Pedidos", icon: ListOrdered },
+  { href: "/ruleta", label: "Ruleta", icon: Gift },
   { href: "/favoritos", label: "Favoritos", icon: Heart },
   { href: "/perfil", label: "Perfil", icon: User },
 ];
