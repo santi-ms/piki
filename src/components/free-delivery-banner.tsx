@@ -1,4 +1,5 @@
 import { Bike } from "@/components/icons";
+import { formatARS } from "@/lib/utils";
 
 /**
  * Aviso de envío gratis en el home.
@@ -13,7 +14,14 @@ import { Bike } from "@/components/icons";
  * lateral propio (px-4 md:px-12), que es lo que la alinea con el resto del
  * catálogo — sin eso queda pegada a los bordes de la pantalla.
  */
-export function FreeDeliveryBanner({ cityName }: { cityName?: string | null }) {
+export function FreeDeliveryBanner({
+  cityName,
+  minSubtotal = null,
+}: {
+  cityName?: string | null;
+  /** Subtotal mínimo para que aplique. null = sin mínimo. */
+  minSubtotal?: number | null;
+}) {
   return (
     <div className="px-4 md:px-12 mb-6">
       <div
@@ -32,8 +40,10 @@ export function FreeDeliveryBanner({ cityName }: { cityName?: string | null }) {
               Envío gratis
             </p>
             <p className="text-body-sm text-on-primary mt-0.5">
-              En todos los comercios{cityName ? ` de ${cityName}` : ""} · hasta
-              las 23:59
+              {minSubtotal
+                ? `En pedidos desde ${formatARS(minSubtotal)}`
+                : `En todos los comercios${cityName ? ` de ${cityName}` : ""}`}
+              {" · hasta las 23:59"}
             </p>
           </div>
         </div>
