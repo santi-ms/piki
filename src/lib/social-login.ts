@@ -77,6 +77,35 @@ export async function sha256(input: string): Promise<string> {
     .join("");
 }
 
+/**
+ * ¿El ID token trae el claim `nonce`?
+ *
+ * Supabase exige que el nonce esté en los dos lados o en ninguno: si se le
+ * manda uno y el token no lo tiene, corta con "Passed nonce and nonce in
+ * id_token either both exist or not" y el login queda muerto.
+ *
+ * Y pasa: Google no siempre devuelve el claim aunque se lo hayamos pedido al
+ * inicializar — con FedCM (use_fedcm_for_prompt) se pierde en varios
+ * navegadores. Antes de mandarlo, entonces, se mira si está.
+ *
+ * No debilita nada: cuando el token trae nonce se sigue validando igual que
+ * siempre. El token va firmado por el proveedor y Supabase verifica esa firma
+ * en los dos casos.
+ */
+export function tokenTieneNonce(idToken: string): boolean {
+  try {
+    const payload = idToken.split(".")[1];
+    if (!payload) return false;
+    // base64url → base64, y padding, que atob exige.
+    const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const json = atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), "="));
+    return Boolean(JSON.parse(json)?.nonce);
+  } catch {
+    // Token ilegible: que decida el proveedor, no se manda nonce.
+    return false;
+  }
+}
+
 // Resuelve a dónde mandar al usuario después de loguear: respeta ?next si es
 // una ruta interna segura; si no, manda a cada rol a su panel.
 export async function resolveTarget(

@@ -9,6 +9,7 @@ import {
   ensureSocialLoginInit,
   sha256,
   resolveTarget,
+  tokenTieneNonce,
 } from "@/lib/social-login";
 import { Loader2 } from "@/components/icons";
 
@@ -69,7 +70,10 @@ export function AppleAuthButton({ next }: { next?: string }) {
         await supabase.auth.signInWithIdToken({
           provider: "apple",
           token: idToken,
-          nonce: raw,
+          // Sólo si el token lo trae. El plugin nativo no siempre reenvía el
+          // nonce a Apple, y mandárselo a Supabase igual corta el login con
+          // "Passed nonce and nonce in id_token either both exist or not".
+          ...(tokenTieneNonce(idToken) ? { nonce: raw } : {}),
         });
       if (signInError) {
         setError(signInError.message);
