@@ -38,7 +38,7 @@ export default async function RuletaPage() {
               Los premios quedan guardados en tu cuenta.
             </p>
             <Link
-              href="/login"
+              href="/iniciar-sesion?next=/ruleta"
               className="inline-block bg-primary text-on-primary font-bold px-6 py-3 rounded-full text-body-md"
             >
               Entrar
