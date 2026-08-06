@@ -10,6 +10,7 @@ import {
   ensureSocialLoginInit,
   sha256,
   resolveTarget,
+  tokenTieneNonce,
 } from "@/lib/social-login";
 import { Loader2 } from "@/components/icons";
 
@@ -132,7 +133,10 @@ export function GoogleAuthButton({ next }: { next?: string }) {
           await supabase.auth.signInWithIdToken({
             provider: "google",
             token,
-            nonce,
+            // Sólo si el token lo trae: Google no siempre lo devuelve con
+            // FedCM, y mandarlo igual rompe el login entero (ver
+            // tokenTieneNonce).
+            ...(nonce && tokenTieneNonce(token) ? { nonce } : {}),
           });
         if (signInError) {
           setError(signInError.message);
