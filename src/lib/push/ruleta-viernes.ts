@@ -27,7 +27,11 @@ export async function notificarRuletaViernes(): Promise<{
 
   const res = await sendPushToUsers(ids, {
     title: "Es viernes: tenés un giro gratis",
-    body: "Girá la ruleta y llevate un descuento o el envío gratis para tu próximo pedido.",
+    // "hasta las 12 de la noche" no es un apuro inventado para que pidan: el
+    // cupón que sale de la rueda de los viernes vence a la medianoche de ese
+    // mismo día (ver wheel_spin). Sin decirlo, mucha gente lo guardaría para
+    // el fin de semana y se le vencería sin usarlo.
+    body: "Girá y llevate un descuento o el envío gratis. Vale para pedir hasta las 12 de la noche.",
     url: "/ruleta",
     // Sin tag propio, un aviso viejo sin abrir quedaría al lado del nuevo. Con
     // tag fijo el del viernes siguiente reemplaza al anterior.
