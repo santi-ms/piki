@@ -89,12 +89,15 @@ export function RuletaViernesAviso({ disponible }: { disponible: boolean }) {
         </div>
 
         <div className="px-6 pt-5 pb-6 text-center">
-          {/* "o envío gratis" no es adorno: es uno de los cinco premios de la
-              rueda de los viernes. Prometer sólo descuentos dejaría a uno de
-              cada siete girando para algo que no se le anunció. */}
+          {/* Dos precisiones que no son adorno. "O el envío gratis" porque es
+              uno de los cinco premios de la rueda, y prometer sólo descuentos
+              dejaría a uno de cada siete girando para algo que no se anunció.
+              Y el vencimiento porque el cupón del viernes muere a la
+              medianoche de ese mismo día (ver wheel_spin): decir "tu próximo
+              pedido" invitaba a guardarlo hasta que se venciera. */}
           <p className="text-body-md text-on-surface-variant">
-            Girá y llevate un descuento o el envío gratis para tu próximo
-            pedido. Es un giro por semana.
+            Girá y llevate un descuento o el envío gratis. Lo podés usar hoy
+            hasta las 12 de la noche.
           </p>
           <Link
             href="/ruleta"
