@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "crypto";
-import { getAdminClient } from "@/lib/supabase/admin";
+import { verificarCron } from "@/lib/cron/verify";
 import { sweepStaleOrders } from "@/lib/orders/stale-sweep";
 
 /**
@@ -12,11 +11,8 @@ import { sweepStaleOrders } from "@/lib/orders/stale-sweep";
  * circunstancia, así que no hay forma de que una respuesta vieja quede
  * servida desde el edge y el barrido deje de correr en silencio.
  *
- * El secreto compartido no vive en una env var: vive en `piki_cron_config`,
- * que sólo lee `service_role` (RLS prendida, cero policies). Postgres lo lee
- * para firmar el request y la app lo lee para verificarlo, así que rotarlo
- * es un UPDATE y no un redeploy. `CRON_SECRET` sigue funcionando como
- * override para probar a mano.
+ * La verificación del secreto vive en @/lib/cron/verify, compartida con el
+ * resto de los endpoints de cron.
  */
 
 // Máximo de Vercel en el plan Hobby. El barrido es proporcional a la cantidad
@@ -24,47 +20,13 @@ import { sweepStaleOrders } from "@/lib/orders/stale-sweep";
 export const maxDuration = 60;
 
 const SECRET_KEY = "stale_orders_secret";
-const SECRET_TTL_MS = 5 * 60_000;
-let cachedSecret: { value: string; expires: number } | null = null;
-
-async function expectedSecret(): Promise<string | null> {
-  if (process.env.CRON_SECRET) return process.env.CRON_SECRET;
-  if (cachedSecret && cachedSecret.expires > Date.now()) {
-    return cachedSecret.value;
-  }
-  const { data, error } = await getAdminClient()
-    .from("piki_cron_config")
-    .select("value")
-    .eq("key", SECRET_KEY)
-    .maybeSingle();
-  if (error || !data?.value) {
-    console.error(
-      "[cron/stale-orders] no se pudo leer el secreto:",
-      error?.message ?? "sin fila",
-    );
-    return null;
-  }
-  cachedSecret = { value: data.value, expires: Date.now() + SECRET_TTL_MS };
-  return data.value;
-}
-
-function matches(token: string, secret: string): boolean {
-  const a = Buffer.from(token);
-  const b = Buffer.from(secret);
-  // timingSafeEqual explota si difieren los largos, así que el chequeo de
-  // largo va antes y el de contenido en tiempo constante después.
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 export async function POST(req: NextRequest) {
-  const secret = await expectedSecret();
-  if (!secret) {
+  const auth = await verificarCron(req, SECRET_KEY);
+  if (auth === "not_configured") {
     return NextResponse.json({ error: "not_configured" }, { status: 503 });
   }
-
-  const header = req.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!matches(token, secret)) {
+  if (auth === "unauthorized") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
