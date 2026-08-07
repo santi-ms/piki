@@ -6,6 +6,8 @@ import { CartOwnerGuard } from "@/components/cart-owner-guard";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
 import { AndroidAppBanner } from "@/components/android-app-banner";
 import { shouldInviteToAndroidApp } from "@/lib/native-app";
+import { RuletaViernesAviso } from "@/components/ruleta-viernes-aviso";
+import { getEstadoRuleta } from "@/lib/ruleta-actions";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { getActiveCitySlug } from "@/lib/city";
@@ -22,6 +24,19 @@ export default async function AppLayout({
     getCities(),
   ]);
   const invitarAppAndroid = await shouldInviteToAndroidApp(user);
+
+  // El día se mira acá antes de consultar nada: wheel_status es una RPC y
+  // esto corre en cada pantalla de la app. Seis días de cada siete la
+  // pregunta ya está contestada y no vale gastarle una llamada a la base.
+  const esViernes =
+    new Date().toLocaleDateString("en-US", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      weekday: "short",
+    }) === "Fri";
+  const giroDeViernes =
+    esViernes && user
+      ? Boolean((await getEstadoRuleta()).viernes?.disponible)
+      : false;
   const isOwner = role === "business";
   const isAdmin = role === "admin";
   const isRider = role === "rider";
@@ -39,6 +54,9 @@ export default async function AppLayout({
       {role === "customer" && (
         <WelcomeScreen userName={user?.user_metadata?.full_name as string | undefined ?? null} />
       )}
+      {/* Giro gratis de los viernes. Se muestra una vez por viernes y se
+          apaga solo apenas la persona gira (lo decide wheel_status). */}
+      <RuletaViernesAviso disponible={giroDeViernes} />
       <SideDrawer isOwner={isOwner} isAdmin={isAdmin} isRider={isRider} cityName={cityName} />
       <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
         <div className="flex-1">{children}</div>

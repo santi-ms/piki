@@ -1,0 +1,117 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useSyncExternalStore } from "react";
+import { Gift, X } from "@/components/icons";
+
+const VISTO_KEY = "piki:ruleta-viernes-visto";
+// La misma clave que usa WelcomeScreen. Si todavía no está puesta, esa
+// pantalla va a aparecer en este mismo render, y dos modales apilados no los
+// lee nadie: el aviso de la ruleta espera al próximo ingreso, que en un
+// viernes va a llegar igual.
+const BIENVENIDA_KEY = "piki-welcomed-v1";
+
+const listeners = new Set<() => void>();
+let cerradoAhora = false;
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  return () => {
+    listeners.delete(onChange);
+  };
+}
+
+// La fecha en hora argentina, que es la que usa wheel_status para decidir qué
+// día es. Con la fecha del dispositivo, alguien de viaje vería el aviso el
+// jueves a la noche y la ruleta le diría que todavía no.
+function hoyArgentina() {
+  return new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+}
+
+function debeMostrar(): boolean {
+  if (cerradoAhora) return false;
+  try {
+    if (!localStorage.getItem(BIENVENIDA_KEY)) return false;
+    // Una vez por viernes: guardamos la fecha, no un booleano, así el próximo
+    // viernes vuelve solo sin necesidad de limpiar nada.
+    return localStorage.getItem(VISTO_KEY) !== hoyArgentina();
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Avisa que hay un giro gratis en la ruleta.
+ *
+ * `disponible` lo calcula el servidor con wheel_status: ya contempla que sea
+ * viernes en hora argentina y que la persona no haya girado esta semana. O
+ * sea que apenas gira, el aviso desaparece solo sin tener que avisarle nada
+ * desde acá.
+ */
+export function RuletaViernesAviso({ disponible }: { disponible: boolean }) {
+  const mostrar = useSyncExternalStore(subscribe, debeMostrar, () => false);
+
+  const cerrar = useCallback(() => {
+    cerradoAhora = true;
+    try {
+      localStorage.setItem(VISTO_KEY, hoyArgentina());
+    } catch {
+      // Sin storage no se recuerda entre recargas, pero al menos se cierra.
+    }
+    for (const onChange of listeners) onChange();
+  }, []);
+
+  if (!disponible || !mostrar) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-surface-container-lowest rounded-3xl shadow-floating w-full max-w-sm animate-fade-up overflow-hidden">
+        <div className="relative bg-primary px-6 pt-8 pb-7 text-on-primary text-center">
+          <button
+            type="button"
+            onClick={cerrar}
+            aria-label="Cerrar"
+            className="absolute top-4 right-4 size-8 rounded-full bg-on-primary/10 flex items-center justify-center hover:bg-on-primary/20 transition-colors"
+          >
+            <X className="size-4" />
+          </button>
+          <div className="size-16 rounded-full bg-on-primary/15 flex items-center justify-center mx-auto mb-4">
+            <Gift className="size-8" />
+          </div>
+          <p className="text-label-md font-semibold opacity-80 mb-1">
+            Es viernes
+          </p>
+          <h2 className="text-headline-lg font-black leading-tight">
+            Tenés un giro gratis
+          </h2>
+        </div>
+
+        <div className="px-6 pt-5 pb-6 text-center">
+          {/* "o envío gratis" no es adorno: es uno de los cinco premios de la
+              rueda de los viernes. Prometer sólo descuentos dejaría a uno de
+              cada siete girando para algo que no se le anunció. */}
+          <p className="text-body-md text-on-surface-variant">
+            Girá y llevate un descuento o el envío gratis para tu próximo
+            pedido. Es un giro por semana.
+          </p>
+          <Link
+            href="/ruleta"
+            onClick={cerrar}
+            className="mt-5 block w-full bg-primary text-on-primary font-bold py-3.5 rounded-full text-body-md"
+          >
+            Girar la ruleta
+          </Link>
+          <button
+            type="button"
+            onClick={cerrar}
+            className="mt-3 text-label-lg font-semibold text-on-surface-variant"
+          >
+            Ahora no
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
