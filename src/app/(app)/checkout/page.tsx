@@ -3,16 +3,18 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyAddresses, getMyPhone, getCityCenter } from "@/lib/queries";
 import { getActiveCitySlug } from "@/lib/city";
 import { CheckoutForm } from "./checkout-form";
+import { getMisCupones } from "@/lib/cupones";
 
 export default async function CheckoutPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/iniciar-sesion?next=/checkout");
 
   const citySlug = await getActiveCitySlug();
-  const [addresses, center, phone] = await Promise.all([
+  const [addresses, center, phone, misCupones] = await Promise.all([
     getMyAddresses(),
     getCityCenter(citySlug),
     getMyPhone(),
+    getMisCupones(),
   ]);
 
   // Las direcciones guardadas no tienen ciudad: se listaban todas, así que
@@ -48,6 +50,7 @@ export default async function CheckoutPage() {
       defaultLng={center.lng}
       cityName={center.name}
       initialPhone={phone ?? ""}
+      misCupones={misCupones}
     />
   );
 }
