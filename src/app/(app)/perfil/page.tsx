@@ -7,6 +7,8 @@ import { PushToggle } from "@/components/push-toggle";
 import { DeleteAccountButton } from "./delete-account-button";
 import { AndroidAppRow } from "@/components/android-app-banner";
 import { shouldInviteToAndroidApp } from "@/lib/native-app";
+import { getMisCupones } from "@/lib/cupones";
+import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
 import {
   LogOut,
   User,
@@ -17,6 +19,7 @@ import {
   ChevronRight,
   LifeBuoy,
   Bell,
+  Gift,
 } from "@/components/icons";
 
 export default async function PerfilPage() {
@@ -59,6 +62,7 @@ export default async function PerfilPage() {
 
   const name = profile?.full_name ?? "Sin nombre";
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
+  const misCupones = await getMisCupones();
 
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
@@ -127,6 +131,46 @@ export default async function PerfilPage() {
         </div>
         <PushToggle label="Avisarme del estado de mis pedidos" />
       </div>
+
+      {/* ── Cupones ──
+          Sólo aparece si tiene alguno: una sección vacía que dice "todavía no
+          ganaste nada" es ruido permanente para quien nunca gira. */}
+      {misCupones.length > 0 && (
+        <div
+          className="bg-surface-container-lowest rounded-2xl shadow-card p-5 mb-4 animate-slide-up"
+          style={{ animationDelay: "150ms" }}
+        >
+          <div className="flex items-center gap-3 mb-3">
+            <Gift className="size-4 text-primary" />
+            <p className="text-body-md font-bold text-on-surface">Mis cupones</p>
+          </div>
+          <ul className="space-y-2">
+            {misCupones.map((c) => (
+              <li
+                key={c.code}
+                className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary-container/10 px-3 py-2.5"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-body-md font-semibold text-on-surface">
+                    {c.description ?? etiquetaCupon(c)}
+                  </p>
+                  <p className="text-label-md text-on-surface-variant">
+                    {vencimientoCupon(c.valid_until)}
+                  </p>
+                </div>
+                {/* El código sigue a la vista para quien prefiera copiarlo,
+                    pero ya no hace falta: se aplica de un toque en el carrito. */}
+                <span className="text-label-md font-black tracking-wider text-primary shrink-0">
+                  {c.code}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-label-md text-on-surface-variant mt-3">
+            Se aplican solos desde el carrito, antes de pagar.
+          </p>
+        </div>
+      )}
 
       {/* ── Descarga de la app ── */}
       <AndroidAppRow enabled={await shouldInviteToAndroidApp(user)} />

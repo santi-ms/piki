@@ -9,11 +9,13 @@ import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { checkoutAction, validateCouponAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
-import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag, Wallet } from "@/components/icons";
+import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag, Wallet, Gift } from "@/components/icons";
 import { toast } from "sonner";
 import { cityBounds } from "@/lib/geo";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
 import type { PlaceLocation } from "@/lib/places";
+import type { CuponPropio } from "@/lib/cupones";
+import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
 
 // Leaflet touches `window` at import time and is only needed when the
 // 'Nueva dirección' tab is in use, so lazy-load it.
@@ -78,9 +80,19 @@ type Props = {
   defaultLng: number;
   cityName: string;
   initialPhone: string;
+  // Los cupones que la persona ya tiene ganados. Van como prop y no se piden
+  // desde el cliente porque la lista no cambia mientras dura el checkout.
+  misCupones: CuponPropio[];
 };
 
-export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, initialPhone }: Props) {
+export function CheckoutForm({
+  addresses,
+  defaultLat,
+  defaultLng,
+  cityName,
+  initialPhone,
+  misCupones,
+}: Props) {
   const router = useRouter();
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -187,8 +199,8 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
   );
   const [couponLoading, setCouponLoading] = useState(false);
 
-  const applyCoupon = async () => {
-    const code = couponInput.trim();
+  const applyCoupon = async (codigo?: string) => {
+    const code = (codigo ?? couponInput).trim();
     if (!code) return;
     setCouponLoading(true);
     try {
@@ -886,23 +898,66 @@ export function CheckoutForm({ addresses, defaultLat, defaultLng, cityName, init
             </button>
           </div>
         ) : (
-          <div className="flex items-stretch gap-2">
-            <input
-              type="text"
-              value={couponInput}
-              onChange={(e) => setCouponInput(e.target.value)}
-              placeholder="Ej: PIKI10"
-              className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md uppercase"
-            />
-            <button
-              type="button"
-              onClick={applyCoupon}
-              disabled={couponLoading || !couponInput.trim()}
-              className="px-4 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50 flex items-center gap-2"
-            >
-              {couponLoading && <Loader2 className="size-4 animate-spin" />}
-              Aplicar
-            </button>
+          <div className="space-y-3">
+            {/* Los cupones ganados en la ruleta, tocables. Antes el código se
+                mostraba una sola vez —en la pantalla siguiente al giro— y
+                después no había dónde volver a verlo: para usarlo había que
+                haber memorizado ocho caracteres al azar y tipearlos acá. El
+                viernes 7/8 eso dio 28 giros y 0 canjes. */}
+            {misCupones.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-label-md text-on-surface-variant">
+                  {misCupones.length === 1
+                    ? "Tenés un cupón"
+                    : `Tenés ${misCupones.length} cupones`}
+                </p>
+                {misCupones.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => applyCoupon(c.code)}
+                    disabled={couponLoading}
+                    className="w-full flex items-center gap-3 p-3 rounded-xl border border-primary/40 bg-primary-container/10 text-left disabled:opacity-50"
+                  >
+                    <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <Gift className="size-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-body-md font-semibold text-on-surface">
+                        {c.description ?? etiquetaCupon(c)}
+                      </p>
+                      <p className="text-label-md text-on-surface-variant">
+                        {vencimientoCupon(c.valid_until)}
+                      </p>
+                    </div>
+                    <span className="text-label-md font-bold text-primary shrink-0">
+                      Usar
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-stretch gap-2">
+              <input
+                type="text"
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value)}
+                placeholder={
+                  misCupones.length > 0 ? "¿Tenés otro código?" : "Ej: PIKI10"
+                }
+                className="flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md uppercase"
+              />
+              <button
+                type="button"
+                onClick={() => applyCoupon()}
+                disabled={couponLoading || !couponInput.trim()}
+                className="px-4 rounded-xl bg-primary text-on-primary font-semibold disabled:opacity-50 flex items-center gap-2"
+              >
+                {couponLoading && <Loader2 className="size-4 animate-spin" />}
+                Aplicar
+              </button>
+            </div>
           </div>
         )}
       </Section>
