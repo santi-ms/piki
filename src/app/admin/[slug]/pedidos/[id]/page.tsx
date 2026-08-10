@@ -256,22 +256,17 @@ export default async function AdminOrderDetail(props: {
                 /* Repartidor externo puesto por Piki: paga en el local al
                    retirar (para no volver) y después le cobra el total al
                    cliente. Le decimos al comercio cuánto tiene que recibir,
-                   que es lo único que necesita controlar en el mostrador. */
-                order.external_delivery_cost != null ? (
-                  <p>
-                    El repartidor te deja{" "}
-                    <strong>{formatARS(externalRiderDropoff(order))}</strong> en
-                    efectivo cuando retira el pedido. Después le cobra{" "}
-                    {formatARS(Number(order.total))} al cliente: la diferencia es
-                    su envío, no la pongas vos.
-                  </p>
-                ) : (
-                  <p>
-                    Lo retira un repartidor externo, que te paga en el momento.
-                    En cuanto cerremos con él cuánto cobra por el viaje, acá te
-                    aparece el monto exacto que tiene que dejarte.
-                  </p>
-                )
+                   que es lo único que necesita controlar en el mostrador.
+                   Desde el 10/08 deja el total completo — su precio se cierra
+                   al terminar el viaje, así que Piki le paga por afuera y no
+                   hay nada que descontar en el mostrador. */
+                <p>
+                  El repartidor te deja{" "}
+                  <strong>{formatARS(externalRiderDropoff(order))}</strong> en
+                  efectivo cuando retira el pedido, y después le cobra{" "}
+                  {formatARS(Number(order.total))} al cliente. Su envío lo paga
+                  Piki: no le pongas nada vos.
+                </p>
               ) : order.external_delivery ? (
                 <p>
                   Tu repartidor cobra{" "}

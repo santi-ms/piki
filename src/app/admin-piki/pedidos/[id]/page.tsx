@@ -75,7 +75,7 @@ export default async function AdminPikiOrderDetail(props: {
        mercadopago_payment_id, mp_preference_id,
        refund_failed_at, refund_failure_reason,
        external_delivery, external_delivery_note, external_delivery_cost,
-       external_delivery_name, external_delivery_phone,
+       external_delivery_name, external_delivery_phone, external_delivery_by,
        customer:profiles!orders_customer_id_fkey(id, full_name, phone),
        business:businesses(id, name, slug, phone),
        rider:riders(id, vehicle_type, vehicle_plate, rating_avg,
@@ -225,7 +225,35 @@ export default async function AdminPikiOrderDetail(props: {
                   cuenta a mano en pleno servicio era donde se enredaba todo. */}
               {o.payment_method === "cash" && (
                 <div className="mt-3 bg-tertiary-container/30 rounded-xl px-4 py-3 text-body-sm">
-                  {o.external_delivery_cost != null ? (
+                  {o.external_delivery_by === "piki" ? (
+                    /* El repartidor que conseguimos nosotros cobra recién al
+                       terminar el viaje, así que al retirar no tiene con qué
+                       descontarse: deja el total y le pagamos por afuera. */
+                    <>
+                      <p>
+                        Decile que le deje al local{" "}
+                        <strong>{formatARS(externalRiderDropoff(o))}</strong> y
+                        que le cobre{" "}
+                        <strong>{formatARS(Number(o.total))}</strong> al cliente.
+                      </p>
+                      <p className="text-on-surface-variant mt-1">
+                        {o.external_delivery_cost != null &&
+                        Number(o.external_delivery_cost) > 0 ? (
+                          <>
+                            Le pagás vos sus{" "}
+                            {formatARS(Number(o.external_delivery_cost))} por
+                            afuera. El comercio te queda debiendo el resto.
+                          </>
+                        ) : (
+                          <>
+                            Le pagás vos por afuera. Cuando sepas cuánto te
+                            cobró, cargalo acá para que la ganancia del pedido
+                            salga bien.
+                          </>
+                        )}
+                      </p>
+                    </>
+                  ) : o.external_delivery_cost != null ? (
                     <>
                       <p>
                         Decile que le deje al local{" "}
