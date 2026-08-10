@@ -142,15 +142,34 @@ export function orderMargin(order: {
   };
 }
 
+// Desde cuándo el externo que consigue Piki deja el total completo en el
+// local. Antes de esta fecha se operaba al revés —se descontaba lo suyo al
+// retirar— y esos pedidos quedan con la cuenta vieja para no moverle la deuda
+// a comercios que ya cerraron. Tiene que dar exactamente lo mismo que el corte
+// de la vista business_balances (migración 115).
+const EXTERNO_PIKI_DEJA_EL_TOTAL_DESDE = Date.parse("2026-08-10T00:00:00-03:00");
+
+function externoDePikiDejaElTotal(order: {
+  external_delivery_by?: string | null;
+  created_at?: string | null;
+}): boolean {
+  if (order.external_delivery_by !== "piki") return false;
+  if (!order.created_at) return true; // pedido nuevo sin fecha a mano: regla nueva
+  return Date.parse(order.created_at) >= EXTERNO_PIKI_DEJA_EL_TOTAL_DESDE;
+}
+
 // Cuánto efectivo le deja el repartidor externo al comercio cuando retira el
-// pedido, en los pedidos en efectivo que despacha Piki con un externo.
+// pedido, en los pedidos en efectivo que despacha con un externo.
 //
-// El repartidor le paga al local en el momento del retiro para no volver, y
-// después le cobra el total al cliente. Para que se autofinancie —sin que Piki
-// le transfiera una diferencia después— tiene que dejar exactamente lo que va a
-// cobrar menos lo suyo:
+// Hay dos casos y dependen de quién consiguió al repartidor:
 //
-//   deja = total del pedido − lo que cobra por el envío
+//   · Externo del COMERCIO: se autofinancia. Deja el total menos lo suyo, y
+//     después le cobra el total al cliente, así nadie le transfiere nada
+//     después.
+//
+//   · Externo de PIKI: deja el TOTAL completo. Su precio se sabe recién cuando
+//     el viaje termina, así que al retirar no hay número con el que
+//     descontarse. Piki le paga por afuera y se lo cobra al comercio.
 //
 // Ojo que lo que cobra el repartidor NO es el envío que paga el cliente: son
 // dos números distintos y de ahí venía la confusión. Por eso sale de
@@ -159,11 +178,13 @@ export function orderMargin(order: {
 // Lo que queda por encima del business_payout es de Piki y se lo cobra al
 // comercio (ver businessCashDebt): la deuda queda del lado del comercio, que es
 // a quien el sistema le descuenta solo en su próximo pedido por Mercado Pago.
-// Del repartidor habría que ir a cobrarla a mano.
 export function externalRiderDropoff(order: {
   total: number | string;
   external_delivery_cost: number | string | null;
+  external_delivery_by?: string | null;
+  created_at?: string | null;
 }): number {
+  if (externoDePikiDejaElTotal(order)) return Number(order.total);
   return Math.max(
     0,
     Number(order.total) - Number(order.external_delivery_cost ?? 0),
@@ -177,10 +198,17 @@ export function businessCashDebt(order: {
   rider_payout_delivery_fee: number | string | null;
   external_delivery: boolean | null;
   external_delivery_cost: number | string | null;
+  external_delivery_by?: string | null;
+  created_at?: string | null;
 }): number {
-  const riderCut = order.external_delivery
-    ? Number(order.external_delivery_cost ?? 0)
-    : Number(order.rider_payout_delivery_fee ?? order.delivery_fee ?? 0);
+  // El externo de Piki no se descuenta nada en la puerta, así que el comercio
+  // recibe el total y lo debe entero. Lo que Piki le paga a ese repartidor sale
+  // de la ganancia de Piki (ver orderMargin), no de esta deuda.
+  const riderCut = externoDePikiDejaElTotal(order)
+    ? 0
+    : order.external_delivery
+      ? Number(order.external_delivery_cost ?? 0)
+      : Number(order.rider_payout_delivery_fee ?? order.delivery_fee ?? 0);
   return Number(order.total) - riderCut - Number(order.business_payout ?? 0);
 }
 
