@@ -206,9 +206,9 @@ function PromoDeLanzamiento({ city }: { city: City }) {
             {pending && <Loader2 className="size-4 animate-spin text-on-surface-variant mb-3" />}
           </div>
           {!city.is_pre_launch && city.launch_commission_until === null && (
-            <p className="text-label-md text-error">
-              Esta ciudad ya está lanzada: configurar la promo ahora no la activa. El
-              reloj sólo arranca al pasar de &ldquo;Próximamente&rdquo; a lanzada.
+            <p className="text-label-md text-on-surface-variant">
+              Esta ciudad ya está lanzada, así que la promo arranca apenas guardes y
+              se termina {dias || "30"} días después.
             </p>
           )}
           <div className="flex items-center gap-2">
