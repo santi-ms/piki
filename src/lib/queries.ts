@@ -40,7 +40,7 @@ const getCitiesCached = unstable_cache(
     const { data, error } = await supabase
       .from("cities")
       .select(
-        "id, name, slug, is_pre_launch, center_lat, center_lng, wheel_enabled, free_delivery_enabled",
+        "id, name, slug, province, is_pre_launch, center_lat, center_lng, wheel_enabled, free_delivery_enabled",
       )
       .eq("active", true)
       .order("name")
@@ -52,6 +52,7 @@ const getCitiesCached = unstable_cache(
           id: string;
           name: string;
           slug: string;
+          province: string;
           is_pre_launch: boolean;
           center_lat: number;
           center_lng: number;

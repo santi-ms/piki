@@ -42,6 +42,7 @@ export default async function AppLayout({
   const isRider = role === "rider";
   const ciudad = cities.find((c) => c.slug === citySlug);
   const cityName = ciudad?.name;
+  const cityProvince = ciudad?.province;
   // La ruleta corre solo en las ciudades habilitadas. Sale de getCities(), que
   // ya viene cacheada, así que decidirlo acá no cuesta una consulta más — y en
   // las demás pantallas evita ofrecer una pestaña que no lleva a ningún lado.
@@ -68,6 +69,7 @@ export default async function AppLayout({
         isAdmin={isAdmin}
         isRider={isRider}
         cityName={cityName}
+        cityProvince={cityProvince}
         conRuleta={conRuleta}
       />
       <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
