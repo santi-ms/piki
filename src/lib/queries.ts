@@ -40,7 +40,9 @@ const getCitiesCached = unstable_cache(
     const { data, error } = await supabase
       .from("cities")
       .select(
-        "id, name, slug, province, is_pre_launch, center_lat, center_lng, wheel_enabled, free_delivery_enabled",
+        `id, name, slug, province, is_pre_launch, center_lat, center_lng,
+         wheel_enabled, free_delivery_enabled,
+         launch_commission_rate, launch_commission_days, launch_commission_until`,
       )
       .eq("active", true)
       .order("name")
@@ -58,6 +60,11 @@ const getCitiesCached = unstable_cache(
           center_lng: number;
           wheel_enabled: boolean;
           free_delivery_enabled: boolean;
+          // numeric de Postgres viaja como texto en el JSON de PostgREST, así
+          // que nunca hay que compararlo contra un número sin convertirlo.
+          launch_commission_rate: string | number | null;
+          launch_commission_days: number;
+          launch_commission_until: string | null;
         }[]
       >();
     if (error) throw error;

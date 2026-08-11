@@ -10,6 +10,7 @@ import {
   Mail,
 } from "@/components/icons";
 import { Reveal } from "../_components/reveal";
+import { getCities } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery local en Oberá" },
@@ -74,7 +75,25 @@ const serviceJsonLd = {
   url: `${SITE_URL}/sumate-comercio`,
 };
 
-export default function SumateComercioPage() {
+export default async function SumateComercioPage() {
+  // Ciudades que abren con la comisión bonificada. Entran las que todavía no
+  // se lanzaron (la promo les arranca el día del lanzamiento) y las que la
+  // tienen corriendo: en las dos, el que se registra hoy la aprovecha. Cuando
+  // se vence, la ciudad sale sola de la lista y la franja desaparece.
+  //
+  // Los números se validan en vez de darse por buenos: la lista de ciudades va
+  // cacheada una hora, así que justo después de un deploy puede venir una
+  // entrada vieja sin estas columnas. Sin este control, la franja anunciaba
+  // "0% por undefined días" hasta que el caché se renovara.
+  const ahora = new Date();
+  const conPromo = (await getCities()).filter((c) => {
+    if (c.launch_commission_rate == null) return false;
+    if (!Number.isFinite(Number(c.launch_commission_rate))) return false;
+    if (!Number.isFinite(Number(c.launch_commission_days))) return false;
+    if (!c.launch_commission_until) return true; // todavía no se lanzó
+    return new Date(c.launch_commission_until) > ahora;
+  });
+
   return (
     <main>
       <script
@@ -83,6 +102,7 @@ export default function SumateComercioPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }}
       />
       <Hero />
+      <PromoDeLanzamiento ciudades={conPromo} />
       <Numbers />
       <HowItWorks />
       <WhyPiki />
@@ -92,6 +112,69 @@ export default function SumateComercioPage() {
       <FinalCTA />
     </main>
   );
+}
+
+/* ─────────────────── PROMO DE LANZAMIENTO POR CIUDAD ─────────────────── */
+
+// El resto de la página dice 10%, que es la tarifa real y tiene que verse. Lo
+// que faltaba era que la bonificación de apertura se viera ANTES: el comercio
+// llega acá después de que le prometimos 0% por WhatsApp, y si lo primero que
+// lee es 10% piensa que le vendimos humo.
+//
+// Sale de la base y no está escrita a mano: cuando la promo de una ciudad se
+// vence, esa ciudad desaparece de acá sola.
+type CiudadConPromo = {
+  name: string;
+  launch_commission_rate: string | number | null;
+  launch_commission_days: number;
+};
+
+function PromoDeLanzamiento({ ciudades }: { ciudades: CiudadConPromo[] }) {
+  if (ciudades.length === 0) return null;
+
+  // Se agrupa por tasa y duración para no prometer un número que no le
+  // corresponde a alguna de las ciudades si alguna vez difieren.
+  const grupos = new Map<string, { rate: number; dias: number; nombres: string[] }>();
+  for (const c of ciudades) {
+    const rate = Number(c.launch_commission_rate ?? 0);
+    const clave = `${rate}-${c.launch_commission_days}`;
+    const g = grupos.get(clave) ?? { rate, dias: c.launch_commission_days, nombres: [] };
+    g.nombres.push(c.name);
+    grupos.set(clave, g);
+  }
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 md:px-8 -mt-8 md:-mt-14 mb-14 md:mb-20">
+      <div className="rounded-3xl border border-primary/30 bg-primary-container/25 px-5 py-6 md:px-9 md:py-8 space-y-5">
+        {[...grupos.values()].map((g) => (
+          <div
+            key={`${g.rate}-${g.dias}`}
+            className="flex flex-col md:flex-row md:items-center gap-3 md:gap-7"
+          >
+            <p className="text-[38px] md:text-[52px] leading-none font-black text-primary shrink-0">
+              {g.rate}%
+            </p>
+            <div>
+              <p className="text-body-lg font-bold text-on-surface">
+                Estamos por abrir en {enumerar(g.nombres)}
+              </p>
+              <p className="text-body-sm text-on-surface-variant mt-1 max-w-2xl">
+                Si tu comercio es de {g.nombres.length > 1 ? "alguna de esas ciudades" : "ahí"},
+                no pagás comisión durante los primeros {g.dias} días desde que
+                abrimos. Los días se cuentan desde el lanzamiento, así que
+                registrarte ahora no te gasta ninguno.
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function enumerar(nombres: string[]): string {
+  if (nombres.length === 1) return nombres[0];
+  return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
 }
 
 /* ────────────────────────────── HERO ────────────────────────────── */
