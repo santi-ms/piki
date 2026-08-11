@@ -18,12 +18,17 @@ export function SideDrawer({
   isAdmin = false,
   isRider = false,
   cityName,
+  cityProvince,
   conRuleta = true,
 }: {
   isOwner?: boolean;
   isAdmin?: boolean;
   isRider?: boolean;
   cityName?: string;
+  // La provincia sale de la ciudad y no está escrita fija: Goya y Paso de los
+  // Libres son de Corrientes, y decirles "Misiones" es lo primero que nota
+  // alguien de ahí.
+  cityProvince?: string;
   // Igual que en la barra de abajo: en una ciudad sin ruleta no se muestra.
   conRuleta?: boolean;
 }) {
@@ -34,7 +39,9 @@ export function SideDrawer({
       <div className="px-4 mb-6">
         <h1 className="text-headline-xl text-primary font-black">Piki</h1>
         <p className="text-body-sm text-on-surface-variant mt-1">
-          {cityName ? `${cityName}, Misiones` : "Misiones, Argentina"}
+          {cityName
+            ? `${cityName}${cityProvince ? `, ${cityProvince}` : ""}`
+            : "Argentina"}
         </p>
       </div>
       <ul className="flex-1 space-y-1">

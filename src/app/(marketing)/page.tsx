@@ -34,12 +34,20 @@ export default async function LandingPage() {
   const operativas = cities.filter((c) => !c.is_pre_launch).map((c) => c.name);
   const cityNames = operativas.length > 0 ? operativas : ["Oberá"];
   const proximas = cities.filter((c) => c.is_pre_launch).map((c) => c.name);
+  // La provincia sale de las ciudades donde se opera. Estaba escrita "Misiones"
+  // fija, y con Goya o Paso de los Libres —que son de Corrientes— la portada
+  // habría mandado a media zona a la provincia equivocada. Cuando hay más de
+  // una, se dice "Argentina" y no una lista larga arriba del logo.
+  const provincias = [
+    ...new Set(cities.filter((c) => !c.is_pre_launch).map((c) => c.province)),
+  ];
+  const region = provincias.length === 1 ? provincias[0] : "Argentina";
 
   return (
     <main>
       {/* En la app nativa redirige al catálogo (/inicio); en web no hace nada */}
       <NativeHomeRedirect />
-      <Hero isLoggedIn={isLoggedIn} cityNames={cityNames} />
+      <Hero isLoggedIn={isLoggedIn} cityNames={cityNames} region={region} />
       <StatsBar />
       <Categories isLoggedIn={isLoggedIn} />
       <HowItWorks />
@@ -60,7 +68,15 @@ function joinNatural(names: string[]): string {
 
 /* ────────────────────────────── HERO ────────────────────────────── */
 
-function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: string[] }) {
+function Hero({
+  isLoggedIn,
+  cityNames,
+  region,
+}: {
+  isLoggedIn: boolean;
+  cityNames: string[];
+  region: string;
+}) {
   const ctaHref = isLoggedIn ? "/inicio" : "/registro?tipo=cliente";
   const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
 
@@ -83,7 +99,7 @@ function Hero({ isLoggedIn, cityNames }: { isLoggedIn: boolean; cityNames: strin
           piki
         </p>
         <p className="text-label-md md:text-body-md text-on-surface-variant mt-1">
-          {joinNatural(cityNames)} · Misiones
+          {joinNatural(cityNames)} · {region}
         </p>
       </div>
 
