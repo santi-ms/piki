@@ -18,13 +18,17 @@ export function SideDrawer({
   isAdmin = false,
   isRider = false,
   cityName,
+  conRuleta = true,
 }: {
   isOwner?: boolean;
   isAdmin?: boolean;
   isRider?: boolean;
   cityName?: string;
+  // Igual que en la barra de abajo: en una ciudad sin ruleta no se muestra.
+  conRuleta?: boolean;
 }) {
   const pathname = usePathname();
+  const visibles = conRuleta ? items : items.filter((i) => i.href !== "/ruleta");
   return (
     <nav className="hidden md:flex flex-col h-screen sticky top-0 w-72 shrink-0 bg-surface-container-low border-r border-outline-variant/60 py-6 px-3 z-40">
       <div className="px-4 mb-6">
@@ -34,7 +38,7 @@ export function SideDrawer({
         </p>
       </div>
       <ul className="flex-1 space-y-1">
-        {items.map(({ href, label, icon: Icon }) => {
+        {visibles.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/inicio" ? pathname === "/inicio" : pathname.startsWith(href);
           return (
