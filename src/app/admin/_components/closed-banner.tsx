@@ -13,10 +13,20 @@ export function ClosedBanner({
   slug,
   businessId,
   preLaunch = false,
+  promoRate = null,
+  promoDias,
+  ciudad,
 }: {
   slug: string;
   businessId: string;
   preLaunch?: boolean;
+  // Comisión bonificada que le espera a este comercio cuando abra su ciudad.
+  // Va acá porque es lo que se le prometió al invitarlo: si se registra por esa
+  // promesa y después el panel no la menciona, el comercio queda pensando que
+  // no se la aplicaron.
+  promoRate?: number | null;
+  promoDias?: number;
+  ciudad?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -44,6 +54,14 @@ export function ClosedBanner({
           <p className="text-body-sm text-on-surface-variant leading-tight">
             Aprovechá para cargar tu menú y configurar todo. El botón para abrir estará disponible el día de la inauguración.
           </p>
+          {promoRate !== null && (
+            <p className="text-body-sm text-primary font-semibold leading-tight mt-1.5">
+              🎁 Tenés {promoRate}% de comisión durante los primeros{" "}
+              {promoDias ?? 30} días desde que abramos
+              {ciudad ? ` en ${ciudad}` : ""}. Los días se cuentan desde el
+              lanzamiento, así que registrarte antes no te gasta ninguno.
+            </p>
+          )}
         </div>
       </section>
     );
