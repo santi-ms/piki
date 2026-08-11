@@ -31,7 +31,7 @@ export async function getMyBusinessBySlug(slug: string) {
        min_order_amount, avg_prep_time_minutes, rating_avg, rating_count,
        delivery_radius_km, return_policy,
        category:categories ( slug, name ),
-       city_ref:cities ( slug )`,
+       city_ref:cities ( slug, name, launch_commission_rate, launch_commission_days, launch_commission_until )`,
     )
     .eq("owner_id", user.id)
     .eq("slug", slug)
@@ -44,6 +44,17 @@ export async function getMyBusinessBySlug(slug: string) {
   const coords = loc as { lat?: number; lng?: number } | null;
   return {
     ...data,
+    // Las columnas de la promo de lanzamiento son más nuevas que los tipos
+    // generados de Supabase, así que el embed de cities sale como error de
+    // tipo. Se declara la forma acá, una sola vez, en vez de en cada pantalla
+    // del panel que la consume.
+    city_ref: data.city_ref as unknown as {
+      slug: string;
+      name: string;
+      launch_commission_rate: number | null;
+      launch_commission_days: number;
+      launch_commission_until: string | null;
+    } | null,
     lat: coords?.lat ?? null,
     lng: coords?.lng ?? null,
   };

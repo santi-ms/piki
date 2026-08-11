@@ -41,6 +41,32 @@ export async function setCityActiveAction(cityId: string, active: boolean) {
   return { ok: true } as const;
 }
 
+// Comisión bonificada para abrir la ciudad. El reloj NO arranca acá: lo
+// estampa la base cuando se lanza la ciudad (trigger cities_stamp_launch_commission),
+// así todos los comercios tienen la misma ventana sin importar cuándo se
+// registraron. Con rate en null la ciudad no tiene promo.
+export async function setCityLaunchCommissionAction(
+  cityId: string,
+  rate: number | null,
+  days: number,
+) {
+  await assertAdmin();
+  if (rate !== null && (!Number.isFinite(rate) || rate < 0 || rate > 100)) {
+    return { error: "La comisión tiene que estar entre 0 y 100." };
+  }
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    return { error: "Los días tienen que ser un número entre 1 y 365." };
+  }
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("cities")
+    .update({ launch_commission_rate: rate, launch_commission_days: days } as never)
+    .eq("id", cityId);
+  if (error) return { error: error.message };
+  revalidatePath("/admin-piki/ciudades");
+  return { ok: true } as const;
+}
+
 export async function createCityAction(data: {
   name: string;
   slug: string;

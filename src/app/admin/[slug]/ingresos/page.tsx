@@ -8,6 +8,7 @@ import {
   getBusinessBalance,
 } from "@/lib/owner-queries";
 import { formatARS, formatDateAR, formatDateTimeAR } from "@/lib/utils";
+import { comisionEfectiva } from "@/lib/commission";
 import { BusinessBalanceCard } from "./_balance";
 
 export default async function BusinessIncomePage(props: {
@@ -22,12 +23,17 @@ export default async function BusinessIncomePage(props: {
     getBusinessBalance(business.id),
   ]);
 
-  const bonusUntil = business.commission_rate_bonus_until
+  const comision = comisionEfectiva(business);
+  const standardRate = comision.standardRate;
+  const bonusRate = comision.rate;
+  // Puede haber dos beneficios a la vez: el propio del comercio y la promo de
+  // lanzamiento de su ciudad. Manda la fecha del que está rigiendo el precio,
+  // que es lo único que el comercio necesita saber.
+  const bonusPropioHasta = business.commission_rate_bonus_until
     ? new Date(business.commission_rate_bonus_until)
     : null;
-  const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
-  const standardRate = Number(business.commission_rate ?? 10);
-  const bonusRate = Number(business.commission_rate_bonus ?? 10);
+  const bonusUntil = comision.promoCiudadHasta ?? bonusPropioHasta;
+  const bonusActive = bonusUntil !== null && bonusUntil > new Date();
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-4xl mx-auto">
@@ -49,9 +55,11 @@ export default async function BusinessIncomePage(props: {
         {bonusActive && bonusUntil ? (
           <>
             <p className="text-body-md font-bold mb-1">
-              {bonusRate < standardRate
-                ? `Comisión bonificada del ${bonusRate}%`
-                : `Comisión del ${bonusRate}%, congelada`}{" "}
+              {bonusRate === 0
+                ? "Sin comisión"
+                : bonusRate < standardRate
+                  ? `Comisión bonificada del ${bonusRate}%`
+                  : `Comisión del ${bonusRate}%, congelada`}{" "}
               hasta el{" "}
               {formatDateAR(bonusUntil, {
                 day: "2-digit",
@@ -74,13 +82,21 @@ export default async function BusinessIncomePage(props: {
               Comisión actual: {standardRate}% sobre el subtotal.
             </p>
             <p className="text-body-sm text-on-surface-variant">
-              {bonusUntil
-                ? `Tu bonificación del ${bonusRate}% finalizó el ${formatDateAR(bonusUntil, {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                  })}.`
-                : `Se aplicará una bonificación del ${bonusRate}% durante los primeros 3 meses desde la activación.`}
+              {comision.promoCiudadPendiente
+                ? `Cuando Piki abra en tu ciudad vas a tener ${
+                    comision.promoCiudadRate === 0
+                      ? "0% de comisión"
+                      : `${comision.promoCiudadRate}% de comisión`
+                  } durante los primeros ${
+                    business.city_ref?.launch_commission_days ?? 30
+                  } días.`
+                : bonusUntil
+                  ? `Tu bonificación finalizó el ${formatDateAR(bonusUntil, {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    })}.`
+                  : `Se aplicará una bonificación durante los primeros 3 meses desde la activación.`}
             </p>
           </>
         )}
