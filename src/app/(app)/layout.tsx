@@ -40,7 +40,13 @@ export default async function AppLayout({
   const isOwner = role === "business";
   const isAdmin = role === "admin";
   const isRider = role === "rider";
-  const cityName = cities.find((c) => c.slug === citySlug)?.name;
+  const ciudad = cities.find((c) => c.slug === citySlug);
+  const cityName = ciudad?.name;
+  // La ruleta corre solo en las ciudades habilitadas. Sale de getCities(), que
+  // ya viene cacheada, así que decidirlo acá no cuesta una consulta más — y en
+  // las demás pantallas evita ofrecer una pestaña que no lleva a ningún lado.
+  // Sin ciudad elegida se muestra: el resto de la app también asume Oberá.
+  const conRuleta = citySlug ? Boolean(ciudad?.wheel_enabled) : true;
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
@@ -57,12 +63,18 @@ export default async function AppLayout({
       {/* Giro gratis de los viernes. Se muestra una vez por viernes y se
           apaga solo apenas la persona gira (lo decide wheel_status). */}
       <RuletaViernesAviso disponible={giroDeViernes} />
-      <SideDrawer isOwner={isOwner} isAdmin={isAdmin} isRider={isRider} cityName={cityName} />
+      <SideDrawer
+        isOwner={isOwner}
+        isAdmin={isAdmin}
+        isRider={isRider}
+        cityName={cityName}
+        conRuleta={conRuleta}
+      />
       <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
         <div className="flex-1">{children}</div>
         <AppFooter />
       </main>
-      <BottomNav />
+      <BottomNav conRuleta={conRuleta} />
       <CartFab />
     </div>
   );

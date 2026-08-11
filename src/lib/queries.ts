@@ -39,9 +39,23 @@ const getCitiesCached = unstable_cache(
     const supabase = getPublicClient();
     const { data, error } = await supabase
       .from("cities")
-      .select("id, name, slug, is_pre_launch, center_lat, center_lng")
+      .select("id, name, slug, is_pre_launch, center_lat, center_lng, wheel_enabled")
       .eq("active", true)
-      .order("name");
+      .order("name")
+      // wheel_enabled es más nueva que los tipos generados de Supabase. Sin
+      // declarar la forma acá, el select entero queda como error de tipo y se
+      // rompen todas las pantallas que usan getCities().
+      .returns<
+        {
+          id: string;
+          name: string;
+          slug: string;
+          is_pre_launch: boolean;
+          center_lat: number;
+          center_lng: number;
+          wheel_enabled: boolean;
+        }[]
+      >();
     if (error) throw error;
     return data ?? [];
   },

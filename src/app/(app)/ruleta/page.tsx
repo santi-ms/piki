@@ -28,7 +28,26 @@ export default async function RuletaPage() {
           por créditos para usar en la app.
         </p>
 
-        {!user ? (
+        {user && estado.ciudad_ok === false ? (
+          // La ruleta corre solo donde Piki cobra comisión: sin ella no hay con
+          // qué pagar los premios. Se dice sin prometer fecha.
+          <div className="bg-surface-container rounded-2xl p-8 text-center">
+            <span className="text-4xl block mb-3">📍</span>
+            <p className="text-body-md text-on-surface font-semibold mb-1">
+              Todavía no llegó a tu ciudad
+            </p>
+            <p className="text-body-sm text-on-surface-variant mb-5">
+              Por ahora la ruleta funciona solo en Oberá. Vamos a ir sumando las
+              demás ciudades de a poco.
+            </p>
+            <Link
+              href="/inicio"
+              className="inline-block bg-primary text-on-primary font-bold px-6 py-3 rounded-full text-body-md"
+            >
+              Ver comercios
+            </Link>
+          </div>
+        ) : !user ? (
           <div className="bg-surface-container rounded-2xl p-8 text-center">
             <span className="text-4xl block mb-3">🎁</span>
             <p className="text-body-md text-on-surface font-semibold mb-1">

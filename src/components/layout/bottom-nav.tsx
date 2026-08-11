@@ -13,12 +13,17 @@ const items = [
   { href: "/perfil", label: "Perfil", icon: User },
 ];
 
-export function BottomNav() {
+// `conRuleta` viene del layout, que ya sabe la ciudad elegida: en una ciudad sin
+// ruleta la pestaña no se muestra, para no ofrecer algo que al tocarlo avisa que
+// no está disponible. La pantalla igual se defiende sola por si entran de una
+// URL guardada.
+export function BottomNav({ conRuleta = true }: { conRuleta?: boolean }) {
   const pathname = usePathname();
+  const visibles = conRuleta ? items : items.filter((i) => i.href !== "/ruleta");
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest border-t border-outline-variant pb-[env(safe-area-inset-bottom)]">
-      <ul className="grid grid-cols-5">
-        {items.map(({ href, label, icon: Icon }) => {
+      <ul className={cn("grid", visibles.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
+        {visibles.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/inicio" ? pathname === "/inicio" : pathname.startsWith(href);
           return (
