@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getMyBusinessBySlug, getPlatformRules, stepLabel } from "@/lib/owner-queries";
 import { formatARS, MP_SERVICE_FEE_RATE } from "@/lib/utils";
+import { comisionEfectiva } from "@/lib/commission";
 
 /**
  * Cómo funciona Piki, para el comercio.
@@ -24,17 +25,12 @@ export default async function BusinessHelpPage(props: {
   ]);
   if (!business) notFound();
 
-  // Espeja effective_commission_rate() de la base. No se dice hasta cuándo
-  // dura la bonificación ni a cuánto sube después: la fecha existe en la
-  // base, pero anunciar el salto sería comprometer un precio futuro que
-  // todavía no está decidido.
-  const bonusUntil = business.commission_rate_bonus_until
-    ? new Date(business.commission_rate_bonus_until)
-    : null;
-  const bonusActive = bonusUntil ? bonusUntil > new Date() : false;
-  const rate = bonusActive
-    ? Number(business.commission_rate_bonus ?? 10)
-    : Number(business.commission_rate ?? 10);
+  // Acá se muestra sólo lo que paga HOY. No se dice hasta cuándo dura la
+  // bonificación ni a cuánto sube después: la fecha existe en la base, pero
+  // anunciar el salto sería comprometer un precio futuro que todavía no está
+  // decidido. Las fechas sí se muestran en Ingresos, que es donde el comercio
+  // va a mirar su plata.
+  const { rate } = comisionEfectiva(business);
 
   // Ejemplo con números redondos: es mucho más fácil seguir una cuenta que
   // una fórmula, y así el comercio puede comparar contra su propio pedido.

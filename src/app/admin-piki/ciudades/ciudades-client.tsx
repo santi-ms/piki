@@ -5,9 +5,11 @@ import { toast } from "sonner";
 import {
   setCityPreLaunchAction,
   setCityActiveAction,
+  setCityLaunchCommissionAction,
   createCityAction,
 } from "./actions";
 import { Loader2 } from "@/components/icons";
+import { formatDateAR } from "@/lib/utils";
 
 type City = {
   id: string;
@@ -15,6 +17,13 @@ type City = {
   slug: string;
   active: boolean;
   is_pre_launch: boolean;
+  launch_commission_rate: number | null;
+  launch_commission_days: number;
+  launch_commission_until: string | null;
+  // Los resuelve el server component: comparar contra el reloj durante el
+  // render rompe la regla de pureza de React.
+  promoVigente: boolean;
+  promoDiasRestantes: number;
   businessCount: number;
   riderCount: number;
 };
@@ -104,7 +113,149 @@ function CityRow({ city }: { city: City }) {
           </button>
         </div>
       </div>
+
+      <PromoDeLanzamiento city={city} />
     </li>
+  );
+}
+
+// Comisión bonificada para abrir la ciudad. Se muestra siempre —también cuando
+// no hay promo— porque olvidarse de configurarla antes de lanzar es el error
+// que más caro sale: una vez lanzada, el reloj ya arrancó.
+function PromoDeLanzamiento({ city }: { city: City }) {
+  const [editando, setEditando] = useState(false);
+  const [pending, start] = useTransition();
+  const [tasa, setTasa] = useState(String(city.launch_commission_rate ?? 0));
+  const [dias, setDias] = useState(String(city.launch_commission_days));
+
+  const guardar = (rate: number | null) => {
+    start(async () => {
+      const r = await setCityLaunchCommissionAction(city.id, rate, Number(dias));
+      if (r && "error" in r) {
+        toast.error(r.error);
+        return;
+      }
+      toast.success(rate === null ? "Promo quitada." : "Promo guardada.");
+      setEditando(false);
+    });
+  };
+
+  const vence = city.launch_commission_until
+    ? new Date(city.launch_commission_until)
+    : null;
+  const vigente = city.promoVigente;
+  const diasRestantes = city.promoDiasRestantes;
+
+  let estado: React.ReactNode;
+  if (city.launch_commission_rate === null) {
+    estado = <span className="text-on-surface-variant">Sin promo de lanzamiento</span>;
+  } else if (vence === null) {
+    estado = (
+      <span className="text-on-surface">
+        <strong>{city.launch_commission_rate}% de comisión</strong> los primeros{" "}
+        {city.launch_commission_days} días — el reloj arranca al lanzar la ciudad
+      </span>
+    );
+  } else if (vigente) {
+    estado = (
+      <span className="text-on-surface">
+        <strong>{city.launch_commission_rate}% de comisión</strong> hasta el{" "}
+        {formatDateAR(vence, { day: "2-digit", month: "2-digit", year: "numeric" })} —
+        {" "}
+        {diasRestantes === 1 ? "queda 1 día" : `quedan ${diasRestantes} días`}
+      </span>
+    );
+  } else {
+    estado = (
+      <span className="text-on-surface-variant">
+        Promo terminada el{" "}
+        {formatDateAR(vence, { day: "2-digit", month: "2-digit", year: "numeric" })} — pagan
+        la tarifa normal
+      </span>
+    );
+  }
+
+  return (
+    <div className="mt-4 pt-4 border-t border-outline-variant/40">
+      {editando ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="text-label-md text-on-surface-variant">Comisión (%)</span>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                value={tasa}
+                onChange={(e) => setTasa(e.target.value)}
+                className="mt-1 w-28 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-sm"
+              />
+            </label>
+            <label className="block">
+              <span className="text-label-md text-on-surface-variant">Duración (días)</span>
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={dias}
+                onChange={(e) => setDias(e.target.value)}
+                className="mt-1 w-28 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-sm"
+              />
+            </label>
+            {pending && <Loader2 className="size-4 animate-spin text-on-surface-variant mb-3" />}
+          </div>
+          {!city.is_pre_launch && city.launch_commission_until === null && (
+            <p className="text-label-md text-error">
+              Esta ciudad ya está lanzada: configurar la promo ahora no la activa. El
+              reloj sólo arranca al pasar de &ldquo;Próximamente&rdquo; a lanzada.
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEditando(false)}
+              disabled={pending}
+              className="px-3 py-1.5 rounded-full text-label-md font-semibold text-on-surface-variant hover:bg-surface-container disabled:opacity-60"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => guardar(Number(tasa))}
+              disabled={pending}
+              className="px-3 py-1.5 rounded-full text-label-md font-bold bg-primary text-on-primary hover:opacity-90 disabled:opacity-60"
+            >
+              Guardar
+            </button>
+            {city.launch_commission_rate !== null && (
+              <button
+                type="button"
+                onClick={() => guardar(null)}
+                disabled={pending}
+                className="px-3 py-1.5 rounded-full text-label-md font-semibold text-error hover:bg-error-container/30 disabled:opacity-60"
+              >
+                Quitar promo
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-label-md">
+            <span className="text-on-surface-variant">Comisión de lanzamiento: </span>
+            {estado}
+          </p>
+          <button
+            type="button"
+            onClick={() => setEditando(true)}
+            className="px-3 py-1.5 rounded-full text-label-md font-semibold border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container shrink-0"
+          >
+            {city.launch_commission_rate === null ? "Configurar" : "Editar"}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

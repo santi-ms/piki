@@ -7,7 +7,8 @@ import {
   getBusinessOrders,
 } from "@/lib/owner-queries";
 import { getPreLaunchMode } from "@/lib/queries";
-import { formatARS, orderTotalCharged } from "@/lib/utils";
+import { formatARS, formatDateAR, orderTotalCharged } from "@/lib/utils";
+import { comisionEfectiva } from "@/lib/commission";
 import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
@@ -26,6 +27,7 @@ export default async function AdminDashboard(props: {
   const isPending = business.status === "pending_approval";
   const isRejected = business.status === "rejected";
   const isSuspended = business.status === "suspended";
+  const comision = comisionEfectiva(business);
 
   if (isPending || isRejected || isSuspended) {
     return (
@@ -89,9 +91,30 @@ export default async function AdminDashboard(props: {
             <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/40 space-y-1">
               <p>
                 <strong className="text-on-surface">Comisión:</strong>{" "}
-                {Number(business.commission_rate_bonus ?? 10)}% sobre el
-                subtotal, congelado durante los primeros 3 meses desde la
-                activación.
+                {comision.promoCiudadPendiente ? (
+                  <>
+                    {comision.promoCiudadRate}% sobre el subtotal durante los
+                    primeros {business.city_ref?.launch_commission_days ?? 30}{" "}
+                    días desde que Piki abra en{" "}
+                    {business.city_ref?.name ?? "tu ciudad"}. Después,{" "}
+                    {comision.standardRate}%.
+                  </>
+                ) : comision.promoCiudadHasta ? (
+                  <>
+                    {comision.rate}% sobre el subtotal hasta el{" "}
+                    {formatDateAR(comision.promoCiudadHasta, {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    })}
+                    . Después, {comision.standardRate}%.
+                  </>
+                ) : (
+                  <>
+                    {comision.rate}% sobre el subtotal, congelado durante los
+                    primeros 3 meses desde la activación.
+                  </>
+                )}
               </p>
               <p>
                 <strong className="text-on-surface">Cobros:</strong> los pedidos
