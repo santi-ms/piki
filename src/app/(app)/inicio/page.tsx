@@ -52,7 +52,7 @@ export default async function HomePage() {
       getBusinesses({ citySlug }),
       getCities(),
       hasAvailableWelcomeCoupon().catch(() => false),
-      getFreeDeliveryPromo().catch(
+      getFreeDeliveryPromo(citySlug).catch(
         () => ({ active: false, minSubtotal: null }) as const,
       ),
     ]);

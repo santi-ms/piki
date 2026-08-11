@@ -39,7 +39,9 @@ const getCitiesCached = unstable_cache(
     const supabase = getPublicClient();
     const { data, error } = await supabase
       .from("cities")
-      .select("id, name, slug, is_pre_launch, center_lat, center_lng, wheel_enabled")
+      .select(
+        "id, name, slug, is_pre_launch, center_lat, center_lng, wheel_enabled, free_delivery_enabled",
+      )
       .eq("active", true)
       .order("name")
       // wheel_enabled es más nueva que los tipos generados de Supabase. Sin
@@ -54,6 +56,7 @@ const getCitiesCached = unstable_cache(
           center_lat: number;
           center_lng: number;
           wheel_enabled: boolean;
+          free_delivery_enabled: boolean;
         }[]
       >();
     if (error) throw error;
@@ -207,7 +210,17 @@ export type FreeDeliveryPromo = {
 // la de fecha va sin mínimo, la del jueves arranca en $10.000. Devolver sólo un
 // booleano obligaba al banner a elegir un texto para las dos, y con la del
 // jueves el cartel mentía a quien pedía menos de ese monto.
-export async function getFreeDeliveryPromo(): Promise<FreeDeliveryPromo> {
+export async function getFreeDeliveryPromo(
+  citySlug: string | null,
+): Promise<FreeDeliveryPromo> {
+  // El envío gratis corre solo en las ciudades habilitadas (migración 121).
+  // Sin este corte el cartel prometía envío gratis en ciudades donde la
+  // comisión está bonificada y el checkout después lo cobraba igual.
+  // Sin ciudad elegida se asume la de siempre, como el resto de la app.
+  if (citySlug) {
+    const ciudad = (await getCities()).find((c) => c.slug === citySlug);
+    if (!ciudad?.free_delivery_enabled) return { active: false, minSubtotal: null };
+  }
   if (await isFreeDeliveryPromoActive()) {
     return { active: true, minSubtotal: null };
   }
