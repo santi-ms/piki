@@ -183,6 +183,9 @@ export default async function AdminDashboard(props: {
           slug={business.slug}
           businessId={business.id}
           preLaunch={preLaunch}
+          promoRate={comision.promoCiudadPendiente ? comision.promoCiudadRate : null}
+          promoDias={cityRef?.launch_commission_days}
+          ciudad={cityRef?.name}
         />
       ) : null}
 

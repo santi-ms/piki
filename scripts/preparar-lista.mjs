@@ -25,10 +25,12 @@ const rubros = argv.includes('--rubros')
   : null;
 // Ciudad donde Piki todavía no arrancó: cambia el mensaje (ver mensajeDe).
 const prelanzamiento = argv.includes('--prelanzamiento');
-// Lo que ya hay en la ciudad destino. Al comercio le pesa mucho más "acá ya
-// somos 200" que la cifra de otra ciudad, así que si se pasan van al mensaje.
-const usuarios = argv.includes('--usuarios') ? argv[argv.indexOf('--usuarios') + 1] : null;
-const locales = argv.includes('--locales') ? argv[argv.indexOf('--locales') + 1] : null;
+// Días sin comisión al abrir una ciudad. Sólo se anuncia en prelanzamiento y
+// tiene que coincidir con launch_commission_days de esa ciudad en la base
+// (migración 119): si acá dice 30 y allá 15, el mensaje promete de más.
+const diasSinComision = argv.includes('--sin-comision')
+  ? argv[argv.indexOf('--sin-comision') + 1]
+  : null;
 // Instagram de la ciudad, que va como firma al final. Cambia por ciudad
 // (@piki.eldo para Eldorado), así que se pasa por parámetro.
 const instagram = argv.includes('--instagram') ? argv[argv.indexOf('--instagram') + 1] : null;
@@ -69,28 +71,32 @@ const lista = datos
 // que funciona y lo que ya hay en su ciudad es el argumento.
 // Oberá es la ciudad de referencia: es la única con operación real, así que es
 // la prueba de que la app funciona. Van por lo bajo a propósito.
-const OBERA_USUARIOS = 600;
-const OBERA_COMERCIOS = 10;
+// Lo que hay hoy en la operación. Van por lo bajo a propósito: al 11/08/2026
+// son 1.114 usuarios registrados y 23 comercios (18 activos). Se habla de la
+// provincia y no de Oberá porque a un correntino "Oberá" no le dice nada,
+// y "Misiones" ubica igual de bien sin sonar a pueblo.
+const PIKI_REGION = 'Misiones';
+const PIKI_USUARIOS = 1000;
+const PIKI_COMERCIOS = 20;
 
 const mensajeDe = () => {
-  // Lo que ya hay en SU ciudad. Si no se pasan los números, se omite la frase
-  // en vez de inventar cifras.
-  const enSuCiudad =
-    usuarios && locales
-      ? `Ahora estamos por lanzar en ${ciudad}, donde ya contamos con más de ` +
-        `${usuarios} usuarios y ${locales} comercios adheridos.\n`
-      : `Ahora estamos por lanzar en ${ciudad}.\n`;
-
   const cabecera = prelanzamiento
     ? `¡Hola! 👋 Te escribo de Piki, la app de delivery local que ya está ` +
-      `funcionando en Oberá con más de ${OBERA_USUARIOS} usuarios y ` +
-      `${OBERA_COMERCIOS} comercios adheridos.\n\n` +
-      enSuCiudad +
+      `funcionando en ${PIKI_REGION} con más de ${PIKI_USUARIOS} usuarios y ` +
+      `${PIKI_COMERCIOS} comercios adheridos.\n\n` +
+      `Ahora estamos por lanzar en ${ciudad}.\n` +
       `Queremos invitarte a que tu comercio sea de los primeros en sumarse en la zona!`
     : `¡Hola! 👋 Te escribo de Piki, la app de delivery local que ya está ` +
-      `funcionando en ${ciudad} con más de ${OBERA_USUARIOS} usuarios y ` +
-      `${OBERA_COMERCIOS} comercios adheridos.\n\n` +
+      `funcionando en ${ciudad} con más de ${PIKI_USUARIOS} usuarios y ` +
+      `${PIKI_COMERCIOS} comercios adheridos.\n\n` +
       `Queremos invitarte a que tu comercio se sume!`;
+
+  // El renglón de la comisión bonificada va último en la lista a propósito: es
+  // el argumento más fuerte y el que conviene que quede fresco antes del cierre.
+  const sinComision = diasSinComision
+    ? `🎁 0% de comisión los primeros ${diasSinComision} días desde que lanzamos ` +
+      `en ${ciudad} para todos los comercios registrados antes del lanzamiento.\n`
+    : '';
 
   return (
     `${cabecera}\n\n` +
@@ -98,8 +104,9 @@ const mensajeDe = () => {
     `📲 App para IOS y para Android\n` +
     `🛵 Repartidores propios — no necesitás tener tu propio delivery, nosotros ponemos el rider.\n` +
     `👨🏻‍💻Panel simple desde el celular para manejar tus pedidos, con avisos en tiempo real cuando entra uno.\n` +
-    `💳 Cobrás por Mercado Pago / Efectivo, todo integrado.\n\n` +
-    `¿Te interesa? Contame y te paso toda la info para registrarte 🧡` +
+    `💳 Cobrás por Mercado Pago / Efectivo, todo integrado.\n` +
+    sinComision +
+    `\n¿Te interesa? Contame y te paso toda la info para registrarte 🧡` +
     (instagram ? `\n\n${instagram}` : '')
   );
 };
