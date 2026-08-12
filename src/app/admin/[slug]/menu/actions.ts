@@ -308,3 +308,52 @@ export async function setProductOptionGroupsAction(
   guard(slug);
   return { ok: true } as const;
 }
+
+// ===== Aumento de precios por porcentaje =====
+
+export type BulkPriceInput = {
+  /** null = todo el menú. */
+  categoryId: string | null;
+  /** Positivo aumenta, negativo baja. */
+  percent: number;
+  /** 1 = sin redondear. Sólo 1, 10, 50 o 100. */
+  roundTo: number;
+};
+
+export type BulkPriceResult = { ok: true; updated: number } | { error: string };
+
+// La cuenta la hace la base (business_bulk_update_prices, migración 124) y no
+// este action: son 120 productos o más y así va en un solo viaje y de forma
+// atómica. Acá sólo se validan los datos para dar un error entendible antes de
+// molestar a la base — los mismos límites están replicados allá, que es donde
+// de verdad se hacen cumplir.
+export async function bulkPriceUpdateAction(
+  slug: string,
+  businessId: string,
+  input: BulkPriceInput,
+): Promise<BulkPriceResult> {
+  if (!Number.isFinite(input.percent) || input.percent === 0) {
+    return { error: "Poné un porcentaje distinto de cero." };
+  }
+  if (input.percent < -90 || input.percent > 200) {
+    return { error: "El porcentaje tiene que estar entre -90 y 200." };
+  }
+  if (![1, 10, 50, 100].includes(input.roundTo)) {
+    return { error: "Redondeo no válido." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(
+    "business_bulk_update_prices" as never,
+    {
+      p_business_id: businessId,
+      p_category_id: input.categoryId,
+      p_percent: input.percent,
+      p_round_to: input.roundTo,
+    } as never,
+  );
+  if (error) return { error: error.message };
+
+  guard(slug);
+  return { ok: true, updated: Number(data ?? 0) };
+}
