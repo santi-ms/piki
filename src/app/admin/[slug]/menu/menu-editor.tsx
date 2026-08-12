@@ -26,6 +26,7 @@ import {
   type OptionGroup,
 } from "./option-groups-manager";
 import { MenuScanModal } from "./menu-scan-modal";
+import { BulkPriceModal } from "./bulk-price-modal";
 
 type Category = { id: string; name: string; display_order: number };
 type Product = {
@@ -72,6 +73,7 @@ export function MenuEditor({
   const [newProductCat, setNewProductCat] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
   const [scanOpen, setScanOpen] = useState(false);
+  const [preciosOpen, setPreciosOpen] = useState(false);
 
   const grouped = categories.map((c) => ({
     ...c,
@@ -109,6 +111,15 @@ export function MenuEditor({
         slug={slug}
         open={scanOpen}
         onClose={() => setScanOpen(false)}
+      />
+
+      <BulkPriceModal
+        slug={slug}
+        businessId={businessId}
+        open={preciosOpen}
+        onClose={() => setPreciosOpen(false)}
+        categorias={categories}
+        productos={products}
       />
 
       {menuIsEmpty ? (
@@ -172,6 +183,28 @@ export function MenuEditor({
               </span>
             </span>
           </button>
+
+          {/* Aumento por porcentaje. Con los aumentos mensuales que hay, tocar
+              120 precios de a uno es media hora por mes. */}
+          {products.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPreciosOpen(true)}
+              className="w-full mb-4 bg-surface-container-lowest border border-outline-variant/60 hover:border-primary rounded-2xl p-4 flex items-center gap-3 text-left transition-colors shadow-card"
+            >
+              <span className="size-10 rounded-full bg-tertiary-container/40 flex items-center justify-center shrink-0 text-tertiary font-black">
+                %
+              </span>
+              <span className="min-w-0">
+                <span className="block text-body-md font-bold text-on-surface">
+                  Cambiar precios en bloque
+                </span>
+                <span className="block text-body-sm text-on-surface-variant">
+                  Subí o bajá un porcentaje a todo el menú o a una categoría.
+                </span>
+              </span>
+            </button>
+          )}
 
           <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card mb-4 flex gap-2">
             <input
