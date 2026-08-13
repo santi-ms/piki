@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { placesAutocomplete, placeDetails } from "@/lib/places";
+import { rateLimit } from "@/lib/rate-limit";
 
 // Proxy del autocompletado de Google. Existe para que la clave no salga del
 // servidor: si la mandáramos al navegador, cualquiera podría copiarla y gastar
@@ -16,6 +17,19 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  // Cada llamada a Google se factura, y registrarse es libre: sin tope,
+  // cualquiera crea una cuenta y en un bucle quema la cuota del mes. 60 por
+  // usuario cada 5 minutos es holgado para escribir una dirección con
+  // correcciones —el autocompletado dispara una por tecleo, con debounce— y
+  // corta el bucle.
+  const rl = await rateLimit("places", 60, 300, user.id);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "Demasiadas búsquedas seguidas. Esperá un momento." },
+      { status: 429 },
+    );
   }
 
   let body: {

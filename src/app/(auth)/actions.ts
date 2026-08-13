@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
 
 function safeNext(raw: string | null | undefined, fallback: string): string {
@@ -172,11 +173,22 @@ export async function signupAction(_prev: unknown, formData: FormData) {
   // Usamos un RPC security-definer porque la RLS de profiles ya no
   // permite leer filas de otros usuarios desde el cliente.
   if (phone) {
-    const supabaseCheck = await createClient();
+    // Con la clave de servicio y no con la del navegador: phone_is_taken ya no
+    // es ejecutable por `anon` (migración 125). Abierta permitía recorrer la
+    // numeración de la zona por RPC y armar la lista de quién tiene cuenta en
+    // Piki, sin límite de intentos. Acá adentro queda detrás del tope de 5
+    // registros por IP cada 10 minutos que se aplicó unas líneas más arriba.
     const normPhone = phone.replace(/\s+/g, "");
-    const { data: taken } = await supabaseCheck.rpc("phone_is_taken", {
-      p_phone: normPhone,
-    });
+    const { data: taken, error: takenErr } = await getAdminClient().rpc(
+      "phone_is_taken",
+      { p_phone: normPhone },
+    );
+    if (takenErr) {
+      // Si la comprobación falla, no se deja pasar en silencio: el teléfono
+      // único es lo que evita comercios y riders fantasma con el mismo número.
+      console.error("[signup] phone_is_taken falló:", takenErr.message);
+      return { error: "No pudimos validar tu teléfono. Probá de nuevo." };
+    }
     if (taken === true) {
       return {
         error: "Ya hay una cuenta registrada con ese teléfono.",
