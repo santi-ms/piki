@@ -211,7 +211,10 @@ export function PushToggle({
           onClick={() => {
             startTransition(async () => {
               const { initCapacitorPush } = await import("@/lib/capacitor/push");
-              const r = await initCapacitorPush();
+              // forzar: los montajes automáticos no reintentan contra Firebase
+              // en toda la sesión, justamente para no hacerse frenar. Este
+              // toque es un pedido deliberado, así que sí vuelve a preguntar.
+              const r = await initCapacitorPush({ forzar: true });
               if (r.ok) {
                 setNativeError(null);
                 toast.success("Dispositivo registrado. Probá el envío.");

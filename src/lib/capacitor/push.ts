@@ -23,7 +23,60 @@ export type ResultadoPush =
   | { ok: true }
   | { ok: false; motivo: "no-nativo" | "sin-permiso" | "sin-token" | "no-guardado"; detalle?: string };
 
-export async function initCapacitorPush(): Promise<ResultadoPush> {
+// Estado de la sesión de la app. Existe porque CapacitorPushInit se monta en
+// los cuatro layouts (app, comercio, admin y rider): cada vez que la persona
+// cambia de sección el componente se vuelve a montar y, sin esto, se le pedía
+// otro token a Firebase. Navegando un rato son cientos de pedidos, y Firebase
+// termina frenando al dispositivo con "too many server requests" — un error
+// que no distingue de una configuración rota, así que además de gastar de más
+// mandaba a buscar el problema donde no estaba.
+let tokenDeLaSesion: string | null = null;
+let intentoEnCurso: Promise<ResultadoPush> | null = null;
+let ultimoResultado: ResultadoPush | null = null;
+
+/**
+ * @param forzar Vuelve a preguntarle a Firebase aunque ya se haya intentado en
+ * esta sesión. Lo usa el botón de "Activar notificaciones", que es un pedido
+ * deliberado de la persona; los montajes automáticos nunca fuerzan.
+ */
+export async function initCapacitorPush(
+  { forzar = false }: { forzar?: boolean } = {},
+): Promise<ResultadoPush> {
+  // Ya hay un token de esta sesión: sólo se vuelve a asociar al usuario actual
+  // (esto pega contra nuestra base, no contra Firebase, y hace falta si se
+  // cambió de cuenta sin cerrar la app).
+  if (tokenDeLaSesion && !forzar) {
+    const r = await guardarToken(tokenDeLaSesion);
+    return r ? { ok: false, motivo: "no-guardado", detalle: r } : { ok: true };
+  }
+  // Un intento ya en vuelo: se comparte, no se largan dos en paralelo.
+  if (intentoEnCurso && !forzar) return intentoEnCurso;
+  // Ya falló en esta sesión: se devuelve el mismo motivo sin volver a pedir.
+  // Reintentar en cada pantalla es justo lo que provoca el bloqueo.
+  if (ultimoResultado && !ultimoResultado.ok && !forzar) return ultimoResultado;
+
+  intentoEnCurso = pedirTokenAFirebase();
+  try {
+    ultimoResultado = await intentoEnCurso;
+    return ultimoResultado;
+  } finally {
+    intentoEnCurso = null;
+  }
+}
+
+// Guarda el token contra nuestra base. Devuelve el error, o null si salió bien.
+async function guardarToken(token: string): Promise<string | null> {
+  const { Capacitor } = await import("@capacitor/core");
+  const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
+  const result = await registerFcmTokenAction(token, platform);
+  if ("error" in result) {
+    console.error("[capacitor-push] no se pudo guardar el token", result.error);
+    return result.error ?? "error sin detalle";
+  }
+  return null;
+}
+
+async function pedirTokenAFirebase(): Promise<ResultadoPush> {
   // Imports dinámicos para que el SDK de Capacitor y el de Firebase nunca
   // entren en el bundle del navegador: quedan en un chunk aparte que sólo se
   // descarga si esta función llega a ejecutarse, y sólo se ejecuta en nativo.
@@ -38,16 +91,13 @@ export async function initCapacitorPush(): Promise<ResultadoPush> {
   const { receive } = await FirebaseMessaging.requestPermissions();
   if (receive !== "granted") return { ok: false, motivo: "sin-permiso" };
 
-  const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
-
   let errorAlGuardar: string | null = null;
   const save = async (token: string | null | undefined) => {
     if (!token) return;
-    const result = await registerFcmTokenAction(token, platform);
-    if ("error" in result) {
-      errorAlGuardar = result.error ?? "error sin detalle";
-      console.error("[capacitor-push] no se pudo guardar el token", result.error);
-    }
+    // Se recuerda para el resto de la sesión: los montajes siguientes lo
+    // reutilizan en vez de volver a molestar a Firebase.
+    tokenDeLaSesion = token;
+    errorAlGuardar = await guardarToken(token);
   };
 
   // El token puede rotar (reinstalación, restore de backup, limpieza de
