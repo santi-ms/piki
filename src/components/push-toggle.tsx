@@ -12,6 +12,7 @@ import {
 type Status =
   | "checking"
   | "unsupported"
+  | "native"
   | "denied"
   | "off"
   | "on";
@@ -38,6 +39,7 @@ export function PushToggle({
 }) {
   const [status, setStatus] = useState<Status>("checking");
   const [endpoint, setEndpoint] = useState<string | null>(null);
+  const [nativeError, setNativeError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   // On mount, figure out the current state of the browser's permission +
@@ -45,6 +47,18 @@ export function PushToggle({
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // La app nativa no usa push web: registra el dispositivo en Firebase por
+      // el plugin de Capacitor, que es otro camino. Sin este chequeo, adentro
+      // de la app el control decía "tu navegador no soporta notificaciones",
+      // que es falso y además deja a la persona sin nada que hacer.
+      if (typeof window !== "undefined") {
+        const { Capacitor } = await import("@capacitor/core");
+        if (Capacitor.isNativePlatform()) {
+          if (!cancelled) setStatus("native");
+          return;
+        }
+      }
+
       if (
         typeof window === "undefined" ||
         !("serviceWorker" in navigator) ||
@@ -177,6 +191,55 @@ export function PushToggle({
       >
         Tu navegador no soporta notificaciones push.
       </p>
+    );
+  }
+
+  // En la app nativa el registro lo hace Firebase al abrirla, no este control.
+  // El botón sirve para reintentarlo y —sobre todo— para VER por qué falla: en
+  // un teléfono nadie abre la consola, así que sin esto el error se perdía y
+  // las notificaciones simplemente no llegaban sin explicación.
+  if (status === "native") {
+    return (
+      <div className={className}>
+        <p className="text-body-sm text-on-surface-variant mb-2">
+          En la app, las notificaciones se activan desde los permisos del
+          teléfono.
+        </p>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            startTransition(async () => {
+              const { initCapacitorPush } = await import("@/lib/capacitor/push");
+              const r = await initCapacitorPush();
+              if (r.ok) {
+                setNativeError(null);
+                toast.success("Dispositivo registrado. Probá el envío.");
+                return;
+              }
+              const texto =
+                r.motivo === "sin-permiso"
+                  ? "Bloqueaste las notificaciones para Piki. Activalas en Ajustes → Piki → Notificaciones."
+                  : r.motivo === "sin-token"
+                    ? `Firebase no entregó un token: ${r.detalle ?? "sin detalle"}`
+                    : r.motivo === "no-guardado"
+                      ? `No se pudo guardar el dispositivo: ${r.detalle ?? "sin detalle"}`
+                      : "Esto no está corriendo dentro de la app.";
+              setNativeError(texto);
+              toast.error("No se pudo activar");
+            });
+          }}
+          className="bg-primary text-on-primary font-semibold px-4 py-2.5 rounded-full text-body-sm inline-flex items-center gap-2 disabled:opacity-60"
+        >
+          {pending ? <Loader2 className="size-4 animate-spin" /> : <Bell className="size-4" />}
+          Activar notificaciones
+        </button>
+        {nativeError && (
+          <p className="mt-2 text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
+            {nativeError}
+          </p>
+        )}
+      </div>
     );
   }
 

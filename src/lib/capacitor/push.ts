@@ -15,12 +15,20 @@
 
 import { registerFcmTokenAction } from "@/lib/push/actions";
 
-export async function initCapacitorPush(): Promise<void> {
+// Qué pasó al intentar registrar el dispositivo. Se devuelve en vez de sólo
+// loguear porque en un teléfono nadie ve la consola: el interruptor de
+// notificaciones lo muestra en pantalla, que es donde está la persona que
+// puede hacer algo al respecto.
+export type ResultadoPush =
+  | { ok: true }
+  | { ok: false; motivo: "no-nativo" | "sin-permiso" | "sin-token" | "no-guardado"; detalle?: string };
+
+export async function initCapacitorPush(): Promise<ResultadoPush> {
   // Imports dinámicos para que el SDK de Capacitor y el de Firebase nunca
   // entren en el bundle del navegador: quedan en un chunk aparte que sólo se
   // descarga si esta función llega a ejecutarse, y sólo se ejecuta en nativo.
   const { Capacitor } = await import("@capacitor/core");
-  if (!Capacitor.isNativePlatform()) return;
+  if (!Capacitor.isNativePlatform()) return { ok: false, motivo: "no-nativo" };
 
   const { FirebaseMessaging } = await import("@capacitor-firebase/messaging");
 
@@ -28,14 +36,16 @@ export async function initCapacitorPush(): Promise<void> {
   await FirebaseMessaging.removeAllListeners();
 
   const { receive } = await FirebaseMessaging.requestPermissions();
-  if (receive !== "granted") return;
+  if (receive !== "granted") return { ok: false, motivo: "sin-permiso" };
 
   const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
 
+  let errorAlGuardar: string | null = null;
   const save = async (token: string | null | undefined) => {
     if (!token) return;
     const result = await registerFcmTokenAction(token, platform);
     if ("error" in result) {
+      errorAlGuardar = result.error ?? "error sin detalle";
       console.error("[capacitor-push] no se pudo guardar el token", result.error);
     }
   };
@@ -46,12 +56,16 @@ export async function initCapacitorPush(): Promise<void> {
     void save(token);
   });
 
+  let sinToken: string | null = null;
   try {
     const { token } = await FirebaseMessaging.getToken();
+    if (!token) sinToken = "Firebase devolvió un token vacío.";
     await save(token);
   } catch (err) {
     // En iOS esto falla si falta la llave de APNs en Firebase o el permiso de
-    // push en la app. Se loguea y se sigue: no vale trabar el arranque.
+    // push en la app. Se guarda el motivo y se sigue: no vale trabar el
+    // arranque, pero tampoco perderlo en una consola que nadie mira.
+    sinToken = err instanceof Error ? err.message : String(err);
     console.error("[capacitor-push] no se pudo obtener el token", err);
   }
 
@@ -72,4 +86,10 @@ export async function initCapacitorPush(): Promise<void> {
       }
     },
   );
+
+  if (sinToken) return { ok: false, motivo: "sin-token", detalle: sinToken };
+  if (errorAlGuardar) {
+    return { ok: false, motivo: "no-guardado", detalle: errorAlGuardar };
+  }
+  return { ok: true };
 }
