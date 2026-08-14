@@ -7,11 +7,23 @@
 		<string>Default</string>
 	</array>
 	<!-- Sin este permiso Apple rechaza el registro para notificaciones y la
-	     app nunca recibe un token. Faltaba desde que se creó el proyecto de
-	     iOS, así que las notificaciones en iPhone nunca funcionaron.
-	     "development" sirve para los dos entornos: al firmar para App Store,
-	     Apple lo trata como "production" en el build distribuido. -->
+	     app nunca recibe un token.
+
+	     VA EN "production", NO EN "development". Antes decía "development"
+	     con el argumento de que Apple lo trataría como producción al firmar
+	     para App Store. No es así: este archivo se firma tal cual está
+	     (CODE_SIGN_ENTITLEMENTS lo apunta en Debug y en Release), así que el
+	     build de TestFlight pedía el token al entorno de PRUEBAS de APNs
+	     mientras Firebase lo esperaba de producción. El token nunca se
+	     concretaba y getToken devolvía "too many server requests" — el SDK
+	     reintentando contra el servidor sin haber recibido nunca el token de
+	     Apple. Por eso Android registraba desde el primer día y iPhone jamás.
+
+	     El único camino de compilación es Codemagic, que firma con un perfil
+	     IOS_APP_STORE (ver codemagic.yaml), o sea producción siempre. Si
+	     alguna vez se compila desde Xcode para depurar en un dispositivo, hay
+	     que volver a ponerlo en "development" mientras dure eso. -->
 	<key>aps-environment</key>
-	<string>development</string>
+	<string>production</string>
 </dict>
 </plist>
