@@ -23,7 +23,7 @@ export type ResultadoPush =
   | { ok: true }
   | {
       ok: false;
-      motivo: "no-nativo" | "sin-permiso" | "sin-apns" | "sin-token" | "no-guardado";
+      motivo: "no-nativo" | "sin-permiso" | "sin-token" | "no-guardado";
       detalle?: string;
     };
 
@@ -129,16 +129,18 @@ async function pedirTokenAFirebase(): Promise<ResultadoPush> {
   const { receive } = await FirebaseMessaging.requestPermissions();
   if (receive !== "granted") return { ok: false, motivo: "sin-permiso" };
 
-  // Se corta acá a propósito en vez de intentar igual: sin token de APNs el
-  // pedido a Firebase no puede salir bien y lo único que logra es quemar la
-  // sesión con el backoff de 24hs, que después tapa la causa real.
-  if (apns && !(await apns)) {
-    return {
-      ok: false,
-      motivo: "sin-apns",
-      detalle: `Apple no devolvió el token de push en ${ESPERA_APNS_MS / 1000}s.`,
-    };
-  }
+  // Se espera, pero si no llega igual se intenta. Firebase hace swizzling del
+  // AppDelegate (no está FirebaseAppDelegateProxyEnabled en el Info.plist), así
+  // que puede quedarse el token de Apple sin que nuestro método corra: ahí el
+  // evento no llega nunca y sin embargo Firebase tiene todo lo que necesita.
+  // Cortar en ese caso sería frenar un camino que funciona.
+  //
+  // Antes esto cortaba, para no quemar la sesión con el backoff de 24hs. No
+  // conviene: el backoff se resetea en cada arranque y el error de getToken()
+  // es justamente el dato que falta. Nunca lo llegamos a ver — la única vez que
+  // se probó con el AppDelegate arreglado, el mensaje ya era el eco de un
+  // intento anterior.
+  const apnsLlego = apns === null ? null : await apns;
 
   let errorAlGuardar: string | null = null;
   const save = async (token: string | null | undefined) => {
@@ -164,7 +166,13 @@ async function pedirTokenAFirebase(): Promise<ResultadoPush> {
     // En iOS esto falla si falta la llave de APNs en Firebase o el permiso de
     // push en la app. Se guarda el motivo y se sigue: no vale trabar el
     // arranque, pero tampoco perderlo en una consola que nadie mira.
+    //
+    // Se anota además si el token de Apple había llegado o no. Los dos datos
+    // juntos son los que dicen dónde está el problema: sin ellos, el mismo
+    // mensaje puede venir de Apple o de Firebase y no hay forma de saber cuál.
     sinToken = err instanceof Error ? err.message : String(err);
+    if (apnsLlego === false) sinToken += " (Apple tampoco devolvió su token.)";
+    if (apnsLlego === true) sinToken += " (El token de Apple sí había llegado.)";
     console.error("[capacitor-push] no se pudo obtener el token", err);
   }
 
