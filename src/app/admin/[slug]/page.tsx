@@ -173,7 +173,7 @@ export default async function AdminDashboard(props: {
   const allReady = hasMp && hasCover && hasProducts && hasHours;
 
   return (
-    <div className="px-4 md:px-8 py-6 max-w-5xl mx-auto">
+    <div className="px-4 md:px-8 py-6 max-w-5xl lg:max-w-7xl mx-auto">
       <OrdersWatcher
         channel={`admin-dashboard:${business.id}`}
         filter={`business_id=eq.${business.id}`}
@@ -265,39 +265,45 @@ export default async function AdminDashboard(props: {
         )}
       </div>
 
-      {business.status === "active" && business.is_open_now && !preLaunch ? (
-        <div className="mb-6">
-          <ToggleOpen
-            slug={business.slug}
-            businessId={business.id}
-            isOpen={business.is_open_now}
-          />
-        </div>
-      ) : null}
+      {/* En escritorio el panel deja de ser una tira centrada: los pedidos —que
+          es el trabajo real— toman el ancho, y el estado del local, las
+          métricas y el aviso de pedidos nuevos pasan a un riel al costado que
+          queda a la vista mientras se scrollea la lista. En celular no cambia
+          nada: sigue siendo una sola columna en el mismo orden de siempre. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6 lg:items-start">
+        {/* ── Riel lateral (en celular va arriba, como estaba) ── */}
+        <aside className="lg:order-2 lg:sticky lg:top-6 space-y-3">
+          {business.status === "active" && business.is_open_now && !preLaunch ? (
+            <ToggleOpen
+              slug={business.slug}
+              businessId={business.id}
+              isOpen={business.is_open_now}
+            />
+          ) : null}
 
-      <div className="mb-6">
-        <PushToggle label="Avisarme de pedidos nuevos" />
-      </div>
+          {/* Dos por fila en celular, apiladas en el riel. */}
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+            <HeroStat
+              label="Pedidos hoy"
+              value={String(stats.totalOrders)}
+              icon={<ShoppingBag className="size-5" />}
+            />
+            <HeroStat
+              label="Recaudado hoy"
+              value={formatARS(stats.payoutToday)}
+              icon={<Wallet className="size-5" />}
+            />
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+            <MiniStat label="Activos" value={String(stats.activeCount)} accent />
+            <MiniStat label="Entregados" value={String(stats.deliveredCount)} />
+          </div>
 
-      {/* Métricas principales del día */}
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        <HeroStat
-          label="Pedidos hoy"
-          value={String(stats.totalOrders)}
-          icon={<ShoppingBag className="size-5" />}
-        />
-        <HeroStat
-          label="Recaudado hoy"
-          value={formatARS(stats.payoutToday)}
-          icon={<Wallet className="size-5" />}
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-3 mb-8">
-        <MiniStat label="Activos" value={String(stats.activeCount)} accent />
-        <MiniStat label="Entregados" value={String(stats.deliveredCount)} />
-      </div>
+          <PushToggle label="Avisarme de pedidos nuevos" />
+        </aside>
 
-      <section>
+        {/* ── Columna principal: los pedidos ── */}
+        <section className="lg:order-1 mt-8 lg:mt-0 min-w-0">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-headline-md font-semibold">Pedidos activos</h2>
           <Link
@@ -315,9 +321,17 @@ export default async function AdminDashboard(props: {
           <ul className="space-y-3">
             {activeOrders.slice(0, 5).map((o) => (
               <li key={o.id}>
+                {/* En escritorio la tarjeta se apoya en un borde en vez de la
+                    sombra del celular, y el radio baja: 24px con sombra difusa
+                    es lenguaje de app de comida, no de herramienta de trabajo.
+                    El hover deja de levantar la tarjeta —mover el layout en una
+                    lista larga marea— y marca el borde, que es lo que un panel
+                    de escritorio espera. */}
                 <Link
                   href={`/admin/${slug}/pedidos/${o.id}`}
-                  className="block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform"
+                  className="block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform
+                             lg:rounded-xl lg:p-5 lg:shadow-none lg:border lg:border-outline-variant/70
+                             lg:hover:translate-y-0 lg:hover:border-primary/60 lg:transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <p className="text-body-md font-semibold">
@@ -351,7 +365,8 @@ export default async function AdminDashboard(props: {
             ))}
           </ul>
         )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
@@ -391,14 +406,19 @@ function HeroStat({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl p-4 shadow-card bg-surface-container-lowest">
-      <div className="flex items-start justify-between gap-2 mb-2">
+    <div className="rounded-2xl p-4 shadow-card bg-surface-container-lowest
+                    lg:rounded-xl lg:shadow-none lg:border lg:border-outline-variant/70">
+      <div className="flex items-start justify-between gap-2 mb-2 lg:mb-1">
         <p className="text-label-md text-on-surface-variant">{label}</p>
         <span className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
           {icon}
         </span>
       </div>
-      <p className="text-headline-xl font-black leading-none">{value}</p>
+      {/* En el riel la cifra baja de tamaño: al lado de la lista de pedidos, un
+          número gigante compite con lo que de verdad hay que mirar. */}
+      <p className="text-headline-xl lg:text-headline-lg font-black leading-none">
+        {value}
+      </p>
     </div>
   );
 }
@@ -414,8 +434,10 @@ function MiniStat({
 }) {
   return (
     <div
-      className={`rounded-2xl p-4 shadow-card flex items-center justify-between gap-2 ${
-        accent ? "bg-primary text-on-primary" : "bg-surface-container-lowest"
+      className={`rounded-2xl p-4 shadow-card flex items-center justify-between gap-2 lg:rounded-xl lg:py-3 lg:shadow-none ${
+        accent
+          ? "bg-primary text-on-primary"
+          : "bg-surface-container-lowest lg:border lg:border-outline-variant/70"
       }`}
     >
       <p
