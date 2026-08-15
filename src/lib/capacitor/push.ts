@@ -21,7 +21,16 @@ import { registerFcmTokenAction } from "@/lib/push/actions";
 // puede hacer algo al respecto.
 export type ResultadoPush =
   | { ok: true }
-  | { ok: false; motivo: "no-nativo" | "sin-permiso" | "sin-token" | "no-guardado"; detalle?: string };
+  | {
+      ok: false;
+      motivo: "no-nativo" | "sin-permiso" | "sin-apns" | "sin-token" | "no-guardado";
+      detalle?: string;
+    };
+
+// Cuánto se espera el token de APNs antes de darse por vencido. En una red
+// normal llega en uno o dos segundos; se da margen porque el costo de esperar
+// de más es un spinner y el de esperar de menos es no registrar el teléfono.
+const ESPERA_APNS_MS = 10_000;
 
 // Estado de la sesión de la app. Existe porque CapacitorPushInit se monta en
 // los cuatro layouts (app, comercio, admin y rider): cada vez que la persona
@@ -88,8 +97,48 @@ async function pedirTokenAFirebase(): Promise<ResultadoPush> {
   // Limpia listeners de una sesión anterior.
   await FirebaseMessaging.removeAllListeners();
 
+  // En iPhone hay que tener el token de APNs (el de Apple) ANTES de pedirle el
+  // token a Firebase. Si se pide antes, la registración falla y —esto es lo
+  // importante— el SDK marca el fallo como "no recuperable" y se pone en
+  // backoff por 24 horas: a partir de ahí cualquier intento devuelve "Too many
+  // server requests" sin siquiera salir a la red (backoffIntervalWaitError, en
+  // FIRInstallationsErrorUtil.m). Ese mensaje parece un problema de cuota de
+  // Firebase y no lo es: es el eco del primer fallo de la sesión.
+  //
+  // El backoff vive solo en memoria, así que cada arranque de la app lo
+  // resetea. Por eso esperar horas nunca cambiaba nada: no había nada
+  // venciéndose, era el mismo fallo repitiéndose en cada apertura.
+  //
+  // Se engancha el listener antes de pedir el permiso porque el registro con
+  // Apple lo arranca el plugin al cargar, sin esperar al WebView: si el token
+  // ya llegó, Capacitor lo tiene retenido (notifyListeners con
+  // retainUntilConsumed) y lo entrega apenas hay a quién dárselo. Y ojo:
+  // removeAllListeners borra los listeners pero NO los eventos retenidos, así
+  // que la limpieza de arriba no lo pierde.
+  const apns =
+    Capacitor.getPlatform() === "ios"
+      ? new Promise<boolean>((resolve) => {
+          const reloj = setTimeout(() => resolve(false), ESPERA_APNS_MS);
+          void FirebaseMessaging.addListener("apnsTokenReceived", () => {
+            clearTimeout(reloj);
+            resolve(true);
+          });
+        })
+      : null;
+
   const { receive } = await FirebaseMessaging.requestPermissions();
   if (receive !== "granted") return { ok: false, motivo: "sin-permiso" };
+
+  // Se corta acá a propósito en vez de intentar igual: sin token de APNs el
+  // pedido a Firebase no puede salir bien y lo único que logra es quemar la
+  // sesión con el backoff de 24hs, que después tapa la causa real.
+  if (apns && !(await apns)) {
+    return {
+      ok: false,
+      motivo: "sin-apns",
+      detalle: `Apple no devolvió el token de push en ${ESPERA_APNS_MS / 1000}s.`,
+    };
+  }
 
   let errorAlGuardar: string | null = null;
   const save = async (token: string | null | undefined) => {

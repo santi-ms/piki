@@ -223,11 +223,13 @@ export function PushToggle({
               const texto =
                 r.motivo === "sin-permiso"
                   ? "Bloqueaste las notificaciones para Piki. Activalas en Ajustes → Piki → Notificaciones."
-                  : r.motivo === "sin-token"
-                    ? `Firebase no entregó un token: ${r.detalle ?? "sin detalle"}`
-                    : r.motivo === "no-guardado"
-                      ? `No se pudo guardar el dispositivo: ${r.detalle ?? "sin detalle"}`
-                      : "Esto no está corriendo dentro de la app.";
+                  : r.motivo === "sin-apns"
+                    ? `El teléfono no se registró con Apple: ${r.detalle ?? "sin detalle"}`
+                    : r.motivo === "sin-token"
+                      ? `Firebase no entregó un token: ${r.detalle ?? "sin detalle"}`
+                      : r.motivo === "no-guardado"
+                        ? `No se pudo guardar el dispositivo: ${r.detalle ?? "sin detalle"}`
+                        : "Esto no está corriendo dentro de la app.";
               setNativeError(texto);
               toast.error("No se pudo activar");
             });
