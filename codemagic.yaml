@@ -90,15 +90,15 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        # Asignación explícita al grupo de pruebas internas. Sin esto, el build
-        # se subía y quedaba esperando que Apple lo repartiera solo: si el paso
-        # de post-procesado se caía —y se cayó, con un 404 de buildBetaDetail
-        # porque la ficha de TestFlight todavía no existía cuando Codemagic
-        # preguntó— el build terminaba en App Store Connect sin grupo, sin
-        # estado y sin forma de asignarlo a mano desde la interfaz.
+        # NO poner beta_groups con "Testers": es un grupo INTERNO y la API de
+        # App Store Connect no acepta que se le asigne un build. Falla con
+        # "Builds cannot be assigned to this internal group" y marca todo el
+        # build en rojo aunque el .ipa ya se haya subido y procesado bien
+        # (build 25: la app llegó a TestFlight igual, solo se cayó este paso).
         #
-        # El nombre tiene que coincidir EXACTO con el grupo en App Store
-        # Connect (TestFlight › Pruebas Internas). Si no coincide, el build
-        # falla en este paso con un error explícito.
-        beta_groups:
-          - Testers
+        # No hace falta: a los testers internos Apple les reparte cada versión
+        # sola apenas termina de procesar. submit_to_testflight alcanza.
+        #
+        # beta_groups sirve únicamente para grupos EXTERNOS. El día que se abra
+        # uno, va acá y el nombre tiene que coincidir EXACTO con el de App
+        # Store Connect.
