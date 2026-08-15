@@ -53,4 +53,39 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 
+    // ── Notificaciones push ──────────────────────────────────────────────
+    //
+    // Estos tres métodos son obligatorios para @capacitor-firebase/messaging y
+    // faltaban desde que se creó la app. Por eso iOS nunca registró un token:
+    // 0 de 3 tokens en la base eran de iPhone, todos de Android.
+    //
+    // El plugin no habla con APNs: escucha estas notificaciones de Capacitor y
+    // recién ahí hace Messaging.messaging().apnsToken = deviceToken. Capacitor
+    // DEFINE los nombres pero no los emite —eso es trabajo del AppDelegate— así
+    // que sin esto el token de Apple llegaba al sistema y moría acá.
+    //
+    // El síntoma no se parece a la causa: getToken() reintentaba contra el
+    // servidor sin tener nunca el token de APNs y terminaba devolviendo "the
+    // operation couldn't be completed. too many server requests", que parece un
+    // problema de cuota o de configuración de Firebase y manda a buscar el
+    // error a cualquier otro lado.
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(
+            name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(
+            name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
+    // Notificaciones con datos que llegan con la app abierta o en segundo
+    // plano. Las nuestras traen la URL del pedido para abrirlo al tocarlas.
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        NotificationCenter.default.post(
+            name: Notification.Name.init("didReceiveRemoteNotification"),
+            object: completionHandler, userInfo: userInfo)
+    }
+
 }
