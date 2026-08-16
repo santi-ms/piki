@@ -256,6 +256,19 @@ export function PushToggle({
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Bell className="size-4" />}
           Activar notificaciones
         </button>
+        {/* El toast de arriba decía "Probá el envío" y no había con qué: el
+            botón de probar sólo existía en la rama de push web. Registrar el
+            dispositivo y que la notificación llegue son dos cosas distintas
+            —en medio están la llave de APNs y el envío de Firebase— y sin esto
+            no había forma de comprobar la segunda desde el teléfono. */}
+        <button
+          type="button"
+          onClick={test}
+          disabled={pending}
+          className="ml-2 text-label-md font-semibold text-primary disabled:opacity-50"
+        >
+          Probar envío
+        </button>
         {nativeError && (
           <p className="mt-2 text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
             {nativeError}
