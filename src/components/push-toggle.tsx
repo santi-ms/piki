@@ -30,6 +30,24 @@ function urlBase64ToUint8Array(base64String: string) {
 
 const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
+type FalloPush = Extract<
+  Awaited<ReturnType<typeof import("@/lib/capacitor/push").initCapacitorPush>>,
+  { ok: false }
+>;
+
+function motivoEnCastellano(r: FalloPush): string {
+  switch (r.motivo) {
+    case "sin-permiso":
+      return "Bloqueaste las notificaciones para Piki. Activalas en Ajustes → Piki → Notificaciones.";
+    case "sin-token":
+      return `Firebase no entregó un token: ${r.detalle ?? "sin detalle"}`;
+    case "no-guardado":
+      return `No se pudo guardar el dispositivo: ${r.detalle ?? "sin detalle"}`;
+    default:
+      return "Esto no está corriendo dentro de la app.";
+  }
+}
+
 export function PushToggle({
   className = "",
   label = "Avisarme de pedidos",
@@ -54,7 +72,16 @@ export function PushToggle({
       if (typeof window !== "undefined") {
         const { Capacitor } = await import("@capacitor/core");
         if (Capacitor.isNativePlatform()) {
-          if (!cancelled) setStatus("native");
+          if (cancelled) return;
+          setStatus("native");
+          // Sin forzar: devuelve el resultado del registro que ya corrió al
+          // abrir la app. Es el que importa — es el único intento de la sesión
+          // que Firebase atiende de verdad. Cualquier reintento posterior cae
+          // en el backoff de 24hs y contesta "too many server requests" sin
+          // salir a la red, así que el error del botón tapa al que sirve.
+          const { initCapacitorPush } = await import("@/lib/capacitor/push");
+          const r = await initCapacitorPush();
+          if (!cancelled && !r.ok) setNativeError(motivoEnCastellano(r));
           return;
         }
       }
@@ -220,15 +247,7 @@ export function PushToggle({
                 toast.success("Dispositivo registrado. Probá el envío.");
                 return;
               }
-              const texto =
-                r.motivo === "sin-permiso"
-                  ? "Bloqueaste las notificaciones para Piki. Activalas en Ajustes → Piki → Notificaciones."
-                  : r.motivo === "sin-token"
-                    ? `Firebase no entregó un token: ${r.detalle ?? "sin detalle"}`
-                    : r.motivo === "no-guardado"
-                      ? `No se pudo guardar el dispositivo: ${r.detalle ?? "sin detalle"}`
-                      : "Esto no está corriendo dentro de la app.";
-              setNativeError(texto);
+              setNativeError(motivoEnCastellano(r));
               toast.error("No se pudo activar");
             });
           }}
