@@ -43,6 +43,28 @@ let tokenDeLaSesion: string | null = null;
 let intentoEnCurso: Promise<ResultadoPush> | null = null;
 let ultimoResultado: ResultadoPush | null = null;
 
+// Si Apple ya entregó su token en esta sesión. Se recuerda a nivel de módulo
+// porque Capacitor entrega cada evento UNA sola vez: el primer intento (el
+// montaje automático) se lo consume, y un segundo intento que vuelva a esperar
+// de cero no ve nada aunque el token esté hace rato en el teléfono. Sin esto,
+// el botón de reintentar informaba "Apple no devolvió su token" cuando lo que
+// pasaba era que el evento ya se había consumido — el mismo tipo de lectura
+// falsa que el backoff de Firebase.
+let apnsLlego = false;
+let apnsAviso: (() => void) | null = null;
+let apnsPromesa: Promise<void> | null = null;
+
+// Los listeners se enganchan una sola vez por sesión. Antes se rearmaban en
+// cada intento después de un removeAllListeners(), que además de tirar el
+// listener de APNs duplicaba los otros tres si alguien tocaba el botón.
+let listenersListos = false;
+
+// Error del último guardado contra nuestra base, si hubo.
+let errorAlGuardar: string | null = null;
+
+type ApiFirebaseMessaging =
+  typeof import("@capacitor-firebase/messaging")["FirebaseMessaging"];
+
 /**
  * @param forzar Vuelve a preguntarle a Firebase aunque ya se haya intentado en
  * esta sesión. Lo usa el botón de "Activar notificaciones", que es un pedido
@@ -85,6 +107,65 @@ async function guardarToken(token: string): Promise<string | null> {
   return null;
 }
 
+// Guarda el token y lo recuerda para el resto de la sesión: los montajes
+// siguientes lo reutilizan en vez de volver a molestar a Firebase.
+async function guardarYRecordar(token: string | null | undefined) {
+  if (!token) return;
+  tokenDeLaSesion = token;
+  errorAlGuardar = await guardarToken(token);
+}
+
+// Devuelve si Apple entregó su token. Si ya llegó antes en esta sesión contesta
+// enseguida; si no, espera a que llegue o a que se cumpla el plazo.
+async function esperarApns(): Promise<boolean> {
+  if (apnsLlego) return true;
+  await Promise.race([
+    apnsPromesa,
+    new Promise((listo) => setTimeout(listo, ESPERA_APNS_MS)),
+  ]);
+  return apnsLlego;
+}
+
+async function engancharListeners(FirebaseMessaging: ApiFirebaseMessaging) {
+  if (listenersListos) return;
+  listenersListos = true;
+
+  // Limpia lo que haya quedado de una recarga del WebView. Ojo: esto borra los
+  // listeners pero NO los eventos retenidos de Capacitor (notifyListeners con
+  // retainUntilConsumed), así que un token de Apple que ya haya llegado se
+  // entrega igual apenas se engancha el listener de abajo.
+  await FirebaseMessaging.removeAllListeners();
+
+  apnsPromesa = new Promise<void>((listo) => {
+    apnsAviso = listo;
+  });
+  await FirebaseMessaging.addListener("apnsTokenReceived", () => {
+    apnsLlego = true;
+    apnsAviso?.();
+  });
+
+  // El token puede rotar (reinstalación, restore de backup, limpieza de
+  // Firebase), así que se escucha además de pedirlo una vez al arrancar.
+  await FirebaseMessaging.addListener("tokenReceived", ({ token }) => {
+    void guardarYRecordar(token);
+  });
+
+  // Con la app abierta el sistema no muestra el banner solo; por ahora no
+  // hacemos nada, igual que antes.
+  await FirebaseMessaging.addListener("notificationReceived", () => {
+    // no-op
+  });
+
+  // El usuario tocó la notificación: la llevamos a la pantalla del pedido.
+  await FirebaseMessaging.addListener("notificationActionPerformed", (event) => {
+    const data = event.notification?.data as { url?: string } | undefined;
+    if (data?.url) {
+      // replace no, para que el botón de atrás siga funcionando normal.
+      window.location.href = data.url;
+    }
+  });
+}
+
 async function pedirTokenAFirebase(): Promise<ResultadoPush> {
   // Imports dinámicos para que el SDK de Capacitor y el de Firebase nunca
   // entren en el bundle del navegador: quedan en un chunk aparte que sólo se
@@ -93,9 +174,10 @@ async function pedirTokenAFirebase(): Promise<ResultadoPush> {
   if (!Capacitor.isNativePlatform()) return { ok: false, motivo: "no-nativo" };
 
   const { FirebaseMessaging } = await import("@capacitor-firebase/messaging");
+  await engancharListeners(FirebaseMessaging);
 
-  // Limpia listeners de una sesión anterior.
-  await FirebaseMessaging.removeAllListeners();
+  const { receive } = await FirebaseMessaging.requestPermissions();
+  if (receive !== "granted") return { ok: false, motivo: "sin-permiso" };
 
   // En iPhone hay que tener el token de APNs (el de Apple) ANTES de pedirle el
   // token a Firebase. Si se pide antes, la registración falla y —esto es lo
@@ -103,65 +185,23 @@ async function pedirTokenAFirebase(): Promise<ResultadoPush> {
   // backoff por 24 horas: a partir de ahí cualquier intento devuelve "Too many
   // server requests" sin siquiera salir a la red (backoffIntervalWaitError, en
   // FIRInstallationsErrorUtil.m). Ese mensaje parece un problema de cuota de
-  // Firebase y no lo es: es el eco del primer fallo de la sesión.
+  // Firebase y no lo es: es el eco del primer fallo de la sesión, y el backoff
+  // vive sólo en memoria, así que cada arranque de la app lo resetea.
   //
-  // El backoff vive solo en memoria, así que cada arranque de la app lo
-  // resetea. Por eso esperar horas nunca cambiaba nada: no había nada
-  // venciéndose, era el mismo fallo repitiéndose en cada apertura.
-  //
-  // Se engancha el listener antes de pedir el permiso porque el registro con
-  // Apple lo arranca el plugin al cargar, sin esperar al WebView: si el token
-  // ya llegó, Capacitor lo tiene retenido (notifyListeners con
-  // retainUntilConsumed) y lo entrega apenas hay a quién dárselo. Y ojo:
-  // removeAllListeners borra los listeners pero NO los eventos retenidos, así
-  // que la limpieza de arriba no lo pierde.
-  const apns =
-    Capacitor.getPlatform() === "ios"
-      ? new Promise<boolean>((resolve) => {
-          const reloj = setTimeout(() => resolve(false), ESPERA_APNS_MS);
-          void FirebaseMessaging.addListener("apnsTokenReceived", () => {
-            clearTimeout(reloj);
-            resolve(true);
-          });
-        })
-      : null;
-
-  const { receive } = await FirebaseMessaging.requestPermissions();
-  if (receive !== "granted") return { ok: false, motivo: "sin-permiso" };
-
-  // Se espera, pero si no llega igual se intenta. Firebase hace swizzling del
+  // Se espera, pero si no llega igual se intenta: Firebase hace swizzling del
   // AppDelegate (no está FirebaseAppDelegateProxyEnabled en el Info.plist), así
-  // que puede quedarse el token de Apple sin que nuestro método corra: ahí el
-  // evento no llega nunca y sin embargo Firebase tiene todo lo que necesita.
-  // Cortar en ese caso sería frenar un camino que funciona.
-  //
-  // Antes esto cortaba, para no quemar la sesión con el backoff de 24hs. No
-  // conviene: el backoff se resetea en cada arranque y el error de getToken()
-  // es justamente el dato que falta. Nunca lo llegamos a ver — la única vez que
-  // se probó con el AppDelegate arreglado, el mensaje ya era el eco de un
-  // intento anterior.
-  const apnsLlego = apns === null ? null : await apns;
+  // que puede quedarse el token de Apple sin que nuestro método corra. Ahí el
+  // evento no llega nunca y sin embargo Firebase tiene lo que necesita, o sea
+  // que cortar sería frenar un camino que funciona.
+  const apnsLlego =
+    Capacitor.getPlatform() === "ios" ? await esperarApns() : null;
 
-  let errorAlGuardar: string | null = null;
-  const save = async (token: string | null | undefined) => {
-    if (!token) return;
-    // Se recuerda para el resto de la sesión: los montajes siguientes lo
-    // reutilizan en vez de volver a molestar a Firebase.
-    tokenDeLaSesion = token;
-    errorAlGuardar = await guardarToken(token);
-  };
-
-  // El token puede rotar (reinstalación, restore de backup, limpieza de
-  // Firebase), así que se escucha además de pedirlo una vez al arrancar.
-  await FirebaseMessaging.addListener("tokenReceived", ({ token }) => {
-    void save(token);
-  });
-
+  errorAlGuardar = null;
   let sinToken: string | null = null;
   try {
     const { token } = await FirebaseMessaging.getToken();
     if (!token) sinToken = "Firebase devolvió un token vacío.";
-    await save(token);
+    await guardarYRecordar(token);
   } catch (err) {
     // En iOS esto falla si falta la llave de APNs en Firebase o el permiso de
     // push en la app. Se guarda el motivo y se sigue: no vale trabar el
@@ -175,24 +215,6 @@ async function pedirTokenAFirebase(): Promise<ResultadoPush> {
     if (apnsLlego === true) sinToken += " (El token de Apple sí había llegado.)";
     console.error("[capacitor-push] no se pudo obtener el token", err);
   }
-
-  // Con la app abierta el sistema no muestra el banner solo; por ahora no
-  // hacemos nada, igual que antes.
-  await FirebaseMessaging.addListener("notificationReceived", () => {
-    // no-op
-  });
-
-  // El usuario tocó la notificación: la llevamos a la pantalla del pedido.
-  await FirebaseMessaging.addListener(
-    "notificationActionPerformed",
-    (event) => {
-      const data = event.notification?.data as { url?: string } | undefined;
-      if (data?.url) {
-        // replace no, para que el botón de atrás siga funcionando normal.
-        window.location.href = data.url;
-      }
-    },
-  );
 
   if (sinToken) return { ok: false, motivo: "sin-token", detalle: sinToken };
   if (errorAlGuardar) {
