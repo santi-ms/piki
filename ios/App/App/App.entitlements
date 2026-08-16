@@ -9,20 +9,22 @@
 	<!-- Sin este permiso Apple rechaza el registro para notificaciones y la
 	     app nunca recibe un token.
 
-	     VA EN "production", NO EN "development". Antes decía "development"
-	     con el argumento de que Apple lo trataría como producción al firmar
-	     para App Store. No es así: este archivo se firma tal cual está
-	     (CODE_SIGN_ENTITLEMENTS lo apunta en Debug y en Release), así que el
-	     build de TestFlight pedía el token al entorno de PRUEBAS de APNs
-	     mientras Firebase lo esperaba de producción. El token nunca se
-	     concretaba y getToken devolvía "too many server requests" — el SDK
-	     reintentando contra el servidor sin haber recibido nunca el token de
-	     Apple. Por eso Android registraba desde el primer día y iPhone jamás.
+	     Va en "production": TestFlight y App Store usan el entorno de
+	     producción de APNs. El único camino de compilación es Codemagic, que
+	     firma con un perfil IOS_APP_STORE (ver codemagic.yaml), o sea
+	     producción siempre. Si alguna vez se compila desde Xcode para depurar
+	     en un dispositivo, hay que volver a ponerlo en "development" mientras
+	     dure eso.
 
-	     El único camino de compilación es Codemagic, que firma con un perfil
-	     IOS_APP_STORE (ver codemagic.yaml), o sea producción siempre. Si
-	     alguna vez se compila desde Xcode para depurar en un dispositivo, hay
-	     que volver a ponerlo en "development" mientras dure eso. -->
+	     OJO CON LO QUE DECÍA ACÁ ANTES. Este comentario afirmaba que tenerlo
+	     en "development" era la causa de que iPhone nunca registrara un token
+	     y de que getToken devolviera "too many server requests". No lo era: la
+	     causa fue que la clave de API de iOS estaba restringida a Places API
+	     en Google Cloud, así que Firebase Installations respondía 403 y el SDK
+	     entraba en backoff de 24hs (verificado el 15/08/2026 llamando a la API
+	     con esa clave). De hecho la versión publicada en la App Store tiene
+	     este archivo en "development" y entrega notificaciones sin problema.
+	     Se deja en "production" porque es lo correcto, no porque arregle nada. -->
 	<key>aps-environment</key>
 	<string>production</string>
 </dict>

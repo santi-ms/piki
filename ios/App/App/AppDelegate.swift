@@ -55,20 +55,25 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     // ── Notificaciones push ──────────────────────────────────────────────
     //
-    // Estos tres métodos son obligatorios para @capacitor-firebase/messaging y
-    // faltaban desde que se creó la app. Por eso iOS nunca registró un token:
-    // 0 de 3 tokens en la base eran de iPhone, todos de Android.
+    // Estos tres métodos son los que @capacitor-firebase/messaging documenta
+    // como obligatorios. El plugin no habla con APNs: escucha estas
+    // notificaciones de Capacitor y recién ahí hace
+    // Messaging.messaging().apnsToken = deviceToken. Capacitor DEFINE los
+    // nombres pero no los emite —eso es trabajo del AppDelegate—, así que sin
+    // esto el plugin no se entera por su cuenta.
     //
-    // El plugin no habla con APNs: escucha estas notificaciones de Capacitor y
-    // recién ahí hace Messaging.messaging().apnsToken = deviceToken. Capacitor
-    // DEFINE los nombres pero no los emite —eso es trabajo del AppDelegate— así
-    // que sin esto el token de Apple llegaba al sistema y moría acá.
+    // NO eran la causa de que iPhone nunca registrara un token, aunque este
+    // comentario lo dijo hasta el 15/08/2026. La causa fue que la clave de API
+    // de iOS estaba restringida a Places API en Google Cloud: Firebase
+    // Installations respondía 403 y el SDK entraba en backoff de 24hs,
+    // devolviendo "too many server requests" sin salir a la red. La prueba es
+    // que la versión publicada en la App Store no tiene estos métodos y
+    // registra tokens igual, porque el swizzling de Firebase le pasa el token
+    // de APNs por su cuenta.
     //
-    // El síntoma no se parece a la causa: getToken() reintentaba contra el
-    // servidor sin tener nunca el token de APNs y terminaba devolviendo "the
-    // operation couldn't be completed. too many server requests", que parece un
-    // problema de cuota o de configuración de Firebase y manda a buscar el
-    // error a cualquier otro lado.
+    // Se dejan igual: es lo que el plugin pide, y depender del swizzling —que
+    // se puede desactivar con FirebaseAppDelegateProxyEnabled, o cambiar entre
+    // versiones del SDK— es frágil para algo que falla en silencio.
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         NotificationCenter.default.post(
