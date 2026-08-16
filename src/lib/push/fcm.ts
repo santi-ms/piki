@@ -46,7 +46,12 @@ export type FcmPayload = {
 // ─── Send helpers ─────────────────────────────────────────────────────────────
 
 /**
- * Send an FCM push to every registered Android device for a given user.
+ * Send an FCM push to every registered device for a given user, Android and
+ * iPhone por igual — no filtra por plataforma. Decía "Android" porque hasta el
+ * 15/08/2026 no había un solo token de iOS: la clave de API de iOS estaba
+ * restringida a Places y Firebase Installations respondía 403, así que el
+ * iPhone nunca llegaba a registrarse.
+ *
  * Expired / invalid tokens are cleaned up automatically.
  * Returns counts (sent / expired / failed) so callers can log them.
  */
