@@ -16,8 +16,10 @@ export default async function SettingsPage(props: {
 
   const supabase = await createClient();
   const admin = getAdminClient();
-  const sucursales = await getMyBusinesses();
-  const [{ data: hours }, { data: mpData }] = await Promise.all([
+  // Cada await en serie es un viaje más a la base antes de pintar nada; las
+  // tres consultas no dependen entre sí, así que van juntas.
+  const [sucursales, { data: hours }, { data: mpData }] = await Promise.all([
+    getMyBusinesses(),
     supabase
       .from("business_hours")
       .select("day_of_week, opens_at, closes_at, is_closed")
