@@ -423,3 +423,104 @@ select:focus-visible {
 .piki-business-card:active {
   transform: scale(0.99);
 }
+
+/* ── Comanda para impresora térmica ──
+   El comercio imprime desde el navegador, así que la comanda tiene que
+   convivir con el panel en la misma página. En pantalla no se ve nunca; al
+   imprimir, el portal se cuelga de <body> y el resto de la página se oculta,
+   de manera que sale el ticket solo y no el panel entero.
+
+   Se oculta `body > *` y no `.algo` para no depender de qué envuelve al panel:
+   el portal es el único hijo directo de body que sobrevive. */
+#comanda-print-portal {
+  display: none;
+}
+
+@media print {
+  body.piki-imprimiendo-comanda > *:not(#comanda-print-portal) {
+    display: none !important;
+  }
+  body.piki-imprimiendo-comanda > #comanda-print-portal {
+    display: block !important;
+  }
+  /* El papel no tiene márgenes útiles: cualquier milímetro que reserve el
+     navegador se come el ancho del ticket y parte los renglones. */
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+}
+
+.comanda {
+  width: 80mm;
+  padding: 4mm 3mm;
+  background: #fff;
+  color: #000;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.comanda p {
+  margin: 0;
+}
+.comanda-titulo {
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+}
+.comanda-centro {
+  text-align: center;
+}
+.comanda-sep {
+  border-top: 1px dashed #000;
+  margin: 2mm 0;
+}
+.comanda-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.comanda-item + .comanda-item {
+  margin-top: 1.5mm;
+}
+.comanda-fila {
+  display: flex;
+  gap: 2mm;
+  align-items: baseline;
+}
+.comanda-cant {
+  font-weight: 700;
+}
+.comanda-nombre {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.comanda-precio {
+  white-space: nowrap;
+}
+.comanda-opciones {
+  padding-left: 6mm;
+  overflow-wrap: anywhere;
+}
+/* La aclaración del cliente en recuadro: es el renglón que se saltea quien
+   arma el pedido con el ticket en la mano. */
+.comanda-nota {
+  border: 1px solid #000;
+  padding: 1.5mm;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.comanda-total {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 1mm;
+}
+.comanda-pago {
+  text-align: center;
+  font-weight: 700;
+  margin-top: 1mm;
+}
+.comanda-cliente {
+  font-weight: 700;
+}

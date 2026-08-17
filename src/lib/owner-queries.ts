@@ -432,6 +432,10 @@ export type PlatformRules = {
   deliveryStepKm: number;
   // Lo que cuesta cada escalón, ya calculado: es lo que se dice en las guías.
   deliveryPerStep: number;
+  // Desde dónde empieza el tramo lejano y cuánto sale su escalón. null = no
+  // hay tramo lejano configurado y el envío sube parejo hasta donde llegue.
+  deliveryFarThresholdKm: number | null;
+  deliveryPerStepFar: number | null;
   debtThreshold: number;
 };
 
@@ -445,6 +449,8 @@ export async function getPlatformRules(): Promise<PlatformRules> {
       "delivery_fee_base_radius_km",
       "delivery_fee_per_km",
       "delivery_fee_step_km",
+      "delivery_fee_far_threshold_km",
+      "delivery_fee_per_km_far",
       "business_debt_block_threshold",
     ]);
   const get = (key: string, fallback: number) => {
@@ -455,12 +461,21 @@ export async function getPlatformRules(): Promise<PlatformRules> {
   // Los fallbacks son los mismos defaults que usa calc_delivery_fee en la base.
   const perKm = get("delivery_fee_per_km", 500);
   const stepKm = get("delivery_fee_step_km", 1);
+  // El tramo lejano es opcional: sin la clave cargada no hay nada que explicar
+  // y las guías no tienen que inventar un umbral que la base no aplica.
+  const farThreshold = Number(
+    data?.find((r) => r.key === "delivery_fee_far_threshold_km")?.value,
+  );
+  const hasFar = Number.isFinite(farThreshold);
+  const perKmFar = get("delivery_fee_per_km_far", perKm);
   return {
     deliveryBase: get("delivery_fee_base", 3000),
     deliveryBaseRadiusKm: get("delivery_fee_base_radius_km", 1),
     deliveryPerKm: perKm,
     deliveryStepKm: stepKm,
     deliveryPerStep: perKm * stepKm,
+    deliveryFarThresholdKm: hasFar ? farThreshold : null,
+    deliveryPerStepFar: hasFar ? perKmFar * stepKm : null,
     debtThreshold: get("business_debt_block_threshold", 25000),
   };
 }

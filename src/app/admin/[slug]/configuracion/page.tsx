@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { getMyBusinessBySlug } from "@/lib/owner-queries";
+import { getMyBusinessBySlug, getMyBusinesses } from "@/lib/owner-queries";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { SucursalesCard } from "../../_components/sucursales-card";
 import { SettingsForm } from "./settings-form";
 import { HoursForm } from "./hours-form";
 import { MPConnect } from "./mp-connect";
@@ -15,6 +16,7 @@ export default async function SettingsPage(props: {
 
   const supabase = await createClient();
   const admin = getAdminClient();
+  const sucursales = await getMyBusinesses();
   const [{ data: hours }, { data: mpData }] = await Promise.all([
     supabase
       .from("business_hours")
@@ -67,6 +69,7 @@ export default async function SettingsPage(props: {
         businessId={business.id}
         initial={hours ?? []}
       />
+      <SucursalesCard sucursales={sucursales} currentSlug={slug} />
     </div>
   );
 }
