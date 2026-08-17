@@ -338,11 +338,17 @@ export default async function AdminDashboard(props: {
                     El hover deja de levantar la tarjeta —mover el layout en una
                     lista larga marea— y marca el borde, que es lo que un panel
                     de escritorio espera. */}
+                {/* El borde izquierdo repite el color del estado, igual que en
+                    la lista de Pedidos: un idioma, no dos. */}
                 <Link
                   href={`/admin/${slug}/pedidos/${o.id}`}
-                  className="block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform
+                  className={`block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform
                              lg:rounded-xl lg:p-5 lg:shadow-none lg:border lg:border-outline-variant/70
-                             lg:hover:translate-y-0 lg:hover:border-primary/60 lg:transition-colors"
+                             lg:hover:translate-y-0 lg:hover:border-primary/60 lg:transition-colors border-l-4 lg:border-l-4 ${
+                               o.status === "pending_business"
+                                 ? "border-l-error lg:border-l-error"
+                                 : "border-l-tertiary/60 lg:border-l-tertiary/60"
+                             }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <p className="text-body-md font-semibold">

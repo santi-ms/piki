@@ -267,9 +267,18 @@ export function MenuEditor({
         {orphan.length > 0 && (
           <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
             <header className="flex items-center justify-between gap-2 mb-3">
-              <h3 className="min-w-0 text-headline-md font-semibold truncate">
-                Sin categoría
-              </h3>
+              <div className="min-w-0">
+                <h3 className="text-headline-md font-semibold truncate">
+                  Sin categoría
+                </h3>
+                {/* "Sin categoría" a secas parecía un estado normal del menú.
+                    Es un limbo: al cliente estos productos le aparecen sueltos
+                    al final de la carta. Decirlo empuja a ordenarlos. */}
+                <p className="text-label-md text-on-surface-variant">
+                  Estos productos aparecen sueltos al final de tu carta. Editá
+                  cada uno y asignale una categoría.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setNewProductCat("")}

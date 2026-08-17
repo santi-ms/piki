@@ -49,7 +49,7 @@ export default async function AdminOrdersPage(props: {
         Gestioná lo que está entrando ahora.
       </p>
 
-      <div className="flex gap-2 mb-4">
+      <div className="inline-flex gap-1 mb-4 bg-surface-container rounded-full p-1">
         <Tab href={`/admin/${slug}/pedidos`} active={scope === "active"}>
           Activos
         </Tab>
@@ -82,38 +82,45 @@ export default async function AdminOrdersPage(props: {
           <ul className="space-y-3">
             {orders.map((o) => (
               <li key={o.id}>
+                {/* El borde izquierdo repite el color del estado: en una lista
+                    larga el ojo agrupa por color sin leer cada badge — lo
+                    pendiente (rojo) salta solo. */}
                 <Link
                   href={`/admin/${slug}/pedidos/${o.id}`}
-                  className="block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform"
+                  className={`block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform border-l-4 ${statusEdge(
+                    o.status as string,
+                  )}`}
                 >
-                  <div className="flex items-center justify-between gap-3 mb-1">
-                    <p className="text-body-md font-semibold">
-                      Pedido #{orderCode(o.id)}
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="text-body-md font-bold">
+                      #{orderCode(o.id)}
                       <span className="text-on-surface-variant font-normal">
                         {" "}
                         · {o.customer?.full_name ?? "Cliente"}
                       </span>
                     </p>
-                    <div className="flex flex-col items-end gap-1">
-                      <StatusBadge
-                        status={o.status as string}
-                        hasRider={Boolean(o.rider_id)}
-                        externalBy={o.external_delivery ? o.external_delivery_by : null}
-                      />
-                      {o.is_scheduled && o.scheduled_for ? (
-                        <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
-                          Programado ·{" "}
-                          {formatDateTimeAR(o.scheduled_for, {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          })}
-                        </span>
-                      ) : null}
-                    </div>
+                    <p className="text-body-md font-bold shrink-0">
+                      {formatARS(orderTotalCharged(o))}
+                    </p>
                   </div>
-                  <p className="text-body-sm text-on-surface-variant flex flex-wrap items-center gap-x-2">
-                    <span>
-                      {o.items?.length ?? 0} producto(s) ·{" "}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <StatusBadge
+                      status={o.status as string}
+                      hasRider={Boolean(o.rider_id)}
+                      externalBy={o.external_delivery ? o.external_delivery_by : null}
+                    />
+                    {o.is_scheduled && o.scheduled_for ? (
+                      <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
+                        Programado ·{" "}
+                        {formatDateTimeAR(o.scheduled_for, {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                    ) : null}
+                    <span className="text-body-sm text-on-surface-variant">
+                      {o.items?.length ?? 0}{" "}
+                      {(o.items?.length ?? 0) === 1 ? "producto" : "productos"} ·{" "}
                       {formatDateTimeAR(o.created_at, {
                         dateStyle: "short",
                         timeStyle: "short",
@@ -123,10 +130,7 @@ export default async function AdminOrdersPage(props: {
                       createdAt={o.created_at}
                       status={o.status as string}
                     />
-                  </p>
-                  <p className="text-body-md font-bold text-primary mt-1">
-                    {formatARS(orderTotalCharged(o))}
-                  </p>
+                  </div>
                 </Link>
               </li>
             ))}
@@ -176,6 +180,20 @@ export default async function AdminOrdersPage(props: {
   );
 }
 
+// El borde de color de la tarjeta, por familia de estado: rojo lo que espera
+// una decisión, ámbar lo que está en curso, verde lo terminado bien, gris lo
+// terminado mal. Mismo criterio que STATUS_BADGE, en trazo.
+function statusEdge(status: string): string {
+  if (status === "pending_business" || status === "rejected_by_business")
+    return "border-l-error";
+  if (status === "delivered") return "border-l-success";
+  if (status === "cancelled") return "border-l-outline-variant";
+  return "border-l-tertiary/60";
+}
+
+// Control segmentado: el activo es la "tecla hundida" (blanco sobre gris), no
+// un botón primario. Naranja sólido acá competía con las acciones reales de la
+// página, y un filtro no es una acción.
 function Tab({
   href,
   active,
@@ -188,10 +206,11 @@ function Tab({
   return (
     <Link
       href={href}
-      className={`px-4 py-2 rounded-full text-body-sm font-semibold ${
+      aria-current={active ? "page" : undefined}
+      className={`px-4 py-1.5 rounded-full text-body-sm font-semibold transition-colors ${
         active
-          ? "bg-primary text-on-primary"
-          : "bg-surface-container text-on-surface-variant"
+          ? "bg-surface-container-lowest text-on-surface shadow-card"
+          : "text-on-surface-variant hover:text-on-surface"
       }`}
     >
       {children}
