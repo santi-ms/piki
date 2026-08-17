@@ -159,7 +159,12 @@ export function SettingsForm({
   };
 
   return (
-    <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card space-y-4">
+    // En desktop el formulario se abre a dos columnas: identidad y foto a la
+    // izquierda, ubicación y reglas del pedido a la derecha. En una columna de
+    // celular estirada, el mapa solo empujaba media pantalla.
+    <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+      <div className="space-y-4">
       <Field label="Descripción">
         <textarea
           value={b.description}
@@ -223,6 +228,17 @@ export function SettingsForm({
         />
       </Field>
 
+      <ImageUploader
+        bucket="businesses"
+        folder={business.id}
+        value={b.cover_url || null}
+        onChange={(url) => setB({ ...b, cover_url: url ?? "" })}
+        label="Foto de portada"
+        aspect="wide"
+      />
+      </div>{/* ── fin columna izquierda ── */}
+
+      <div className="space-y-4 mt-4 lg:mt-0">
       <div className="space-y-2">
         <div className="bg-surface-container-low rounded-xl px-3 py-2">
           <div className="flex items-center justify-between gap-3">
@@ -288,15 +304,6 @@ export function SettingsForm({
           />
         </Field>
       </div>
-
-      <ImageUploader
-        bucket="businesses"
-        folder={business.id}
-        value={b.cover_url || null}
-        onChange={(url) => setB({ ...b, cover_url: url ?? "" })}
-        label="Foto de portada"
-        aspect="wide"
-      />
 
       <Field label="Radio máximo de entrega (km, opcional)">
         <input
@@ -364,18 +371,23 @@ export function SettingsForm({
           Pago”.
         </span>
       </div>
+      </div>{/* ── fin columna derecha ── */}
+      </div>{/* ── fin grilla ── */}
 
       {error && (
-        <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
+        <p className="mt-4 text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
           {error}
         </p>
       )}
 
+      {/* En desktop el botón no ocupa todo el ancho de la tarjeta doble: un
+          botón de un metro es de celular. Va a la derecha, donde termina el
+          recorrido visual del formulario. */}
       <button
         type="button"
         disabled={pending}
         onClick={submit}
-        className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
+        className="mt-4 w-full lg:w-fit lg:ml-auto lg:px-10 bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
       >
         {pending && <Loader2 className="size-4 animate-spin" />}
         Guardar cambios
