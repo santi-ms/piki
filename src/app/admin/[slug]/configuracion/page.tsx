@@ -30,26 +30,35 @@ export default async function SettingsPage(props: {
   ]);
 
   return (
-    <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto space-y-6">
-      <div>
+    // En desktop la página deja de ser la columna del celular estirada: los
+    // bloques cortos (Cobros y Sucursales) comparten fila, y "Tu local" —el
+    // formulario largo— se abre a dos columnas adentro. max-w-2xl solo en
+    // pantallas chicas.
+    <div className="px-4 md:px-8 py-6 max-w-2xl lg:max-w-5xl mx-auto">
+      <div className="mb-6">
         <h1 className="text-headline-lg font-bold mb-1">Configuración</h1>
         <p className="text-body-sm text-on-surface-variant">
           Cómo te ven los clientes en Piki.
         </p>
       </div>
-      {/* Títulos de sección: la página era una sola columna de tarjetas sin
-          nombre y encontrar "horarios" obligaba a scrollear reconociendo
-          formularios por su pinta. Cuatro grupos con nombre se escanean. */}
-      <SectionTitle>Cobros</SectionTitle>
-      <MPConnect
-        businessId={business.id}
-        mpUserId={(mpData as { mp_user_id?: number | null } | null)?.mp_user_id ?? null}
-        settlesViaPlatform={
-          (mpData as { settles_via_platform?: boolean } | null)?.settles_via_platform ?? false
-        }
-      />
-      <SectionTitle>Tu local</SectionTitle>
-      <SettingsForm
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="space-y-3">
+          <SectionTitle>Cobros</SectionTitle>
+          <MPConnect
+            businessId={business.id}
+            mpUserId={(mpData as { mp_user_id?: number | null } | null)?.mp_user_id ?? null}
+            settlesViaPlatform={
+              (mpData as { settles_via_platform?: boolean } | null)?.settles_via_platform ?? false
+            }
+          />
+        </section>
+        <section className="space-y-3">
+          <SectionTitle>Sucursales</SectionTitle>
+          <SucursalesCard sucursales={sucursales} currentSlug={slug} />
+        </section>
+        <section className="space-y-3 lg:col-span-2">
+          <SectionTitle>Tu local</SectionTitle>
+          <SettingsForm
         slug={slug}
         business={{
           id: business.id,
@@ -67,25 +76,25 @@ export default async function SettingsPage(props: {
           accepts_cash: business.accepts_cash ?? true,
           delivery_radius_km: business.delivery_radius_km,
           return_policy: business.return_policy ?? "",
-        }}
-      />
-      <SectionTitle>Horarios</SectionTitle>
-      <HoursForm
-        slug={slug}
-        businessId={business.id}
-        initial={hours ?? []}
-      />
-      <SectionTitle>Sucursales</SectionTitle>
-      <SucursalesCard sucursales={sucursales} currentSlug={slug} />
+            }}
+          />
+        </section>
+        <section className="space-y-3 lg:col-span-2">
+          <SectionTitle>Horarios</SectionTitle>
+          <HoursForm
+            slug={slug}
+            businessId={business.id}
+            initial={hours ?? []}
+          />
+        </section>
+      </div>
     </div>
   );
 }
 
-// mt mayor que el space-y del contenedor: el título se pega a su tarjeta y se
-// despega de la anterior, que es lo que hace leer al grupo como grupo.
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant mt-8 first:mt-0 -mb-3">
+    <h2 className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant">
       {children}
     </h2>
   );
