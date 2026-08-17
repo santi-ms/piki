@@ -108,6 +108,16 @@ export default async function RiderHelpPage() {
           {rules.deliveryBaseRadiusKm} km paga {formatARS(ejCorto)} y uno de{" "}
           {rules.deliveryBaseRadiusKm + 1} km paga {formatARS(ejLargo)}.
         </p>
+        {rules.deliveryFarThresholdKm !== null &&
+          rules.deliveryPerStepFar !== null && (
+            <p className="mt-2">
+              Pasando los {rules.deliveryFarThresholdKm} km el escalón sube a{" "}
+              <Strong>{formatARS(rules.deliveryPerStepFar)}</Strong> por cada{" "}
+              {stepLabel(rules.deliveryStepKm)}. Es porque el viaje largo te
+              paga la ida pero lo hacés ida y vuelta, y te deja un rato afuera
+              sin poder encadenar otro pedido.
+            </p>
+          )}
         <p className="mt-2">
           El monto de cada pedido lo ves antes de tomarlo, con la distancia al
           lado.
