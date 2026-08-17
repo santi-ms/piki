@@ -172,6 +172,7 @@ export default async function AdminDashboard(props: {
   const hasProducts = (productCountRow.count ?? 0) > 0;
   const hasHours = (hoursCountRow.count ?? 0) > 0;
   const allReady = hasMp && hasCover && hasProducts && hasHours;
+  const pasosListos = [hasMp, hasCover, hasProducts, hasHours].filter(Boolean).length;
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-5xl lg:max-w-7xl mx-auto">
@@ -179,6 +180,29 @@ export default async function AdminDashboard(props: {
         channel={`admin-dashboard:${business.id}`}
         filter={`business_id=eq.${business.id}`}
       />
+      {/* La página arranca con la identidad, no con las alertas: el nombre y
+          el estado van primero, y recién después lo que haya que atender. El
+          sidebar ya dice "Panel del comercio", así que acá no se repite. */}
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <h1 className="text-headline-lg font-bold">{business.name}</h1>
+        {business.status === "active" && (
+          <span
+            className={`shrink-0 mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md font-semibold ${
+              business.is_open_now && !preLaunch
+                ? "bg-success-container text-on-success-container"
+                : "bg-error-container text-on-error-container"
+            }`}
+          >
+            <span
+              className={`size-2 rounded-full ${
+                business.is_open_now && !preLaunch ? "bg-success" : "bg-error"
+              }`}
+            />
+            {business.is_open_now && !preLaunch ? "Abierto" : "Cerrado"}
+          </span>
+        )}
+      </div>
+
       {business.status === "active" && (!business.is_open_now || preLaunch) ? (
         <ClosedBanner
           slug={business.slug}
@@ -190,32 +214,26 @@ export default async function AdminDashboard(props: {
         />
       ) : null}
 
-      {/* Banner: sin MP conectado */}
-      {business.status === "active" && !hasMp && (
-        <div className="mb-4 bg-error-container rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="text-body-md font-semibold text-on-error-container">
-              Sin Mercado Pago conectado
-            </p>
-            <p className="text-body-sm text-on-error-container/80">
-              No podés cobrar pedidos hasta vincular tu cuenta de Mercado Pago.
-            </p>
-          </div>
-          <Link
-            href={`/admin/${slug}/configuracion`}
-            className="shrink-0 self-start sm:self-auto bg-error text-on-error font-semibold px-4 py-2 rounded-full text-body-sm"
-          >
-            Conectar ahora
-          </Link>
-        </div>
-      )}
-
-      {/* Checklist de setup */}
+      {/* Checklist de setup. El aviso de Mercado Pago vive acá adentro y no en
+          un banner aparte: era el mismo ítem dicho dos veces con dos niveles de
+          alarma, y con tres bloques de alerta apilados ninguno se distingue. */}
       {business.status === "active" && !allReady && (
         <div className="mb-6 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
-          <p className="text-headline-md font-semibold mb-3">
-            Completá tu perfil
-          </p>
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <p className="text-headline-md font-semibold">
+              Te {pasosListos === 3 ? "falta 1 paso" : `faltan ${4 - pasosListos} pasos`}{" "}
+              para vender
+            </p>
+            <span className="text-label-md font-bold text-on-surface-variant shrink-0">
+              {pasosListos}/4
+            </span>
+          </div>
+          {!hasMp && (
+            <p className="text-body-sm text-on-surface-variant mb-3">
+              El más importante es Mercado Pago: hasta conectarlo, los clientes
+              te ven como &laquo;Próximamente&raquo; y no pueden pedirte.
+            </p>
+          )}
           <ul className="space-y-2.5">
             <SetupItem
               done={hasMp}
@@ -238,33 +256,16 @@ export default async function AdminDashboard(props: {
               href={`/admin/${slug}/configuracion`}
             />
           </ul>
+          {!hasMp && (
+            <Link
+              href={`/admin/${slug}/configuracion`}
+              className="mt-4 inline-flex bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm"
+            >
+              Conectar Mercado Pago
+            </Link>
+          )}
         </div>
       )}
-
-      <div className="mb-6 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-label-md text-on-surface-variant">
-            Panel del comercio
-          </p>
-          <h1 className="text-headline-lg font-bold">{business.name}</h1>
-        </div>
-        {business.status === "active" && (
-          <span
-            className={`shrink-0 mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md font-semibold ${
-              business.is_open_now && !preLaunch
-                ? "bg-success-container text-on-success-container"
-                : "bg-error-container text-on-error-container"
-            }`}
-          >
-            <span
-              className={`size-2 rounded-full ${
-                business.is_open_now && !preLaunch ? "bg-success" : "bg-error"
-              }`}
-            />
-            {business.is_open_now && !preLaunch ? "Abierto" : "Cerrado"}
-          </span>
-        )}
-      </div>
 
       {/* En escritorio el panel deja de ser una tira centrada: los pedidos —que
           es el trabajo real— toman el ancho, y el estado del local, las
@@ -442,24 +443,23 @@ function MiniStat({
   value: string;
   accent?: boolean;
 }) {
+  // El acento es un borde y el número en primario, no un bloque naranja
+  // sólido: relleno completo es el lenguaje de los botones del panel ("Abrir
+  // comercio") y esta tarjeta no es clickeable.
   return (
     <div
       className={`rounded-2xl p-4 shadow-card flex items-center justify-between gap-2 lg:rounded-xl lg:py-3 lg:shadow-none ${
         accent
-          ? "bg-primary text-on-primary"
+          ? "bg-surface-container-lowest border-2 border-primary/50 lg:border"
           : "bg-surface-container-lowest lg:border lg:border-outline-variant/70"
       }`}
     >
+      <p className="text-body-sm text-on-surface-variant">{label}</p>
       <p
-        className={
-          accent
-            ? "text-body-sm opacity-90"
-            : "text-body-sm text-on-surface-variant"
-        }
+        className={`text-headline-md font-bold ${accent ? "text-primary" : ""}`}
       >
-        {label}
+        {value}
       </p>
-      <p className="text-headline-md font-bold">{value}</p>
     </div>
   );
 }
