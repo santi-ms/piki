@@ -32,11 +32,15 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
       {/* ── Desktop sidebar ── */}
       <nav className="md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 bg-surface-container-low border-b md:border-b-0 md:border-r border-outline-variant/60 flex md:flex-col items-stretch z-30 pt-safe md:pt-0">
         <div className="px-5 py-4 flex md:flex-col md:items-start gap-4 md:gap-3 items-center justify-between flex-1 md:flex-none">
+          {/* En desktop la marca no muestra el chevron de "volver": leía como
+              breadcrumb roto. La salida a la app queda explícita abajo, junto
+              a cerrar sesión. En mobile el chevron sigue siendo la única
+              vuelta atrás, así que ahí queda. */}
           <Link
             href="/inicio"
             className="text-headline-md text-primary font-black flex items-center gap-1"
           >
-            <ChevronLeft className="size-4" />
+            <ChevronLeft className="size-4 md:hidden" />
             Piki
           </Link>
           {/* Con una sola sucursal el nombre es un cartel; con varias tiene que
@@ -176,7 +180,14 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
             comercio se está dando de alta (/admin/nuevo) o espera aprobación
             no había forma de salir de la sesión en desktop. mt-auto lo deja
             abajo de todo también cuando no hay menú arriba. */}
-        <div className="hidden md:block px-3 py-3 mt-auto border-t border-outline-variant/40">
+        <div className="hidden md:block px-3 py-3 mt-auto border-t border-outline-variant/40 space-y-1">
+          <Link
+            href="/inicio"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+          >
+            <ChevronLeft className="size-4" />
+            Ver la app de clientes
+          </Link>
           <LogoutForm>
             <button
               type="submit"
