@@ -44,65 +44,6 @@ export default async function BusinessIncomePage(props: {
         </p>
       </div>
 
-      <section
-        className={
-          "rounded-2xl p-4 mb-5 border " +
-          (bonusActive
-            ? "bg-tertiary-container/30 border-tertiary/40"
-            : "bg-surface-container-lowest border-outline-variant/40")
-        }
-      >
-        {bonusActive && bonusUntil ? (
-          <>
-            <p className="text-body-md font-bold mb-1">
-              {bonusRate === 0
-                ? "Sin comisión"
-                : bonusRate < standardRate
-                  ? `Comisión bonificada del ${bonusRate}%`
-                  : `Comisión del ${bonusRate}%, congelada`}{" "}
-              hasta el{" "}
-              {formatDateAR(bonusUntil, {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-              })}
-              .
-            </p>
-            <p className="text-body-sm text-on-surface-variant">
-              {bonusRate !== standardRate
-                ? `Después pasa a ${standardRate}%, que es la tarifa estándar. `
-                : "Después sigue igual: no tenemos previsto aumentarla, y si " +
-                  "alguna vez cambiara te avisamos con un mes de anticipación. "}
-              Si tenés dudas, escribinos a soporte.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="text-body-md font-bold mb-1">
-              Comisión actual: {standardRate}% sobre el subtotal.
-            </p>
-            <p className="text-body-sm text-on-surface-variant">
-              {comision.promoCiudadPendiente
-                ? `Cuando Piki abra en tu ciudad vas a tener ${
-                    comision.promoCiudadRate === 0
-                      ? "0% de comisión"
-                      : `${comision.promoCiudadRate}% de comisión`
-                  } durante los primeros ${
-                    business.city_ref?.launch_commission_days ?? 30
-                  } días.`
-                : bonusUntil
-                  ? `Tu bonificación finalizó el ${formatDateAR(bonusUntil, {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                    })}.`
-                  : `Se aplicará una bonificación durante los primeros 3 meses desde la activación.`}
-            </p>
-          </>
-        )}
-      </section>
-
-      <BusinessBalanceCard balance={balance} />
 
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <SummaryCard
@@ -129,17 +70,7 @@ export default async function BusinessIncomePage(props: {
         />
       </section>
 
-      <section className="bg-primary-container/20 border border-primary/30 rounded-2xl p-5 mb-6">
-        <p className="text-body-md font-bold mb-1">
-          Cobrás directo en tu cuenta de Mercado Pago.
-        </p>
-        <p className="text-body-sm text-on-surface-variant">
-          Cada pedido entregado se acredita automáticamente en tu cuenta de MP
-          con la comisión de Piki ya descontada. Si tenés comisión pendiente de
-          pedidos en efectivo, también se descuenta ahí. Más abajo ves el
-          desglose por pedido.
-        </p>
-      </section>
+      <BusinessBalanceCard balance={balance} />
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
         <h2 className="text-headline-md font-semibold mb-3">
@@ -199,6 +130,81 @@ export default async function BusinessIncomePage(props: {
             </table>
           </div>
         )}
+      </section>
+
+      {/* Las explicaciones van después de los datos, no antes: sirven la
+          primera semana y después son ruido que se scrollea todos los días.
+          El que entra a Ingresos viene a ver números. */}
+      <section className="mt-6 space-y-3">
+        <h2 className="text-headline-md font-semibold">Cómo cobrás</h2>
+      <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-5">
+        <p className="text-body-md font-bold mb-1">
+          Cobrás directo en tu cuenta de Mercado Pago.
+        </p>
+        <p className="text-body-sm text-on-surface-variant">
+          Cada pedido entregado se acredita automáticamente en tu cuenta de MP
+          con la comisión de Piki ya descontada. Si tenés comisión pendiente de
+          pedidos en efectivo, también se descuenta ahí. Arriba tenés el
+          desglose por pedido.
+        </p>
+      </div>
+      <div
+        className={
+          "rounded-2xl p-4 border " +
+          (bonusActive
+            ? "bg-tertiary-container/30 border-tertiary/40"
+            : "bg-surface-container-lowest border-outline-variant/40")
+        }
+      >
+        {bonusActive && bonusUntil ? (
+          <>
+            <p className="text-body-md font-bold mb-1">
+              {bonusRate === 0
+                ? "Sin comisión"
+                : bonusRate < standardRate
+                  ? `Comisión bonificada del ${bonusRate}%`
+                  : `Comisión del ${bonusRate}%, congelada`}{" "}
+              hasta el{" "}
+              {formatDateAR(bonusUntil, {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              })}
+              .
+            </p>
+            <p className="text-body-sm text-on-surface-variant">
+              {bonusRate !== standardRate
+                ? `Después pasa a ${standardRate}%, que es la tarifa estándar. `
+                : "Después sigue igual: no tenemos previsto aumentarla, y si " +
+                  "alguna vez cambiara te avisamos con un mes de anticipación. "}
+              Si tenés dudas, escribinos a soporte.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-body-md font-bold mb-1">
+              Comisión actual: {standardRate}% sobre el subtotal.
+            </p>
+            <p className="text-body-sm text-on-surface-variant">
+              {comision.promoCiudadPendiente
+                ? `Cuando Piki abra en tu ciudad vas a tener ${
+                    comision.promoCiudadRate === 0
+                      ? "0% de comisión"
+                      : `${comision.promoCiudadRate}% de comisión`
+                  } durante los primeros ${
+                    business.city_ref?.launch_commission_days ?? 30
+                  } días.`
+                : bonusUntil
+                  ? `Tu bonificación finalizó el ${formatDateAR(bonusUntil, {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    })}.`
+                  : `Se aplicará una bonificación durante los primeros 3 meses desde la activación.`}
+            </p>
+          </>
+        )}
+      </div>
       </section>
     </div>
   );

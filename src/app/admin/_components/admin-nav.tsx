@@ -84,9 +84,13 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
 
         {businesses.length > 0 && (
           <div className="hidden md:block px-3 mb-2">
-            <p className="text-label-md text-on-surface-variant px-2 mb-1">
-              {businesses.length > 1 ? "Mis sucursales" : "Mi comercio"}
-            </p>
+            {/* Con una sola sucursal la etiqueta no agrega nada: arriba ya dice
+                "Panel del comercio" y la fila muestra el nombre del local. */}
+            {businesses.length > 1 && (
+              <p className="text-label-md text-on-surface-variant px-2 mb-1">
+                Mis sucursales
+              </p>
+            )}
             <ul className="space-y-1">
               {businesses.map((b) => (
                 <li key={b.id}>
