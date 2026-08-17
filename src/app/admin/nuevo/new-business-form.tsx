@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { pedirUbicacion } from "@/lib/geolocate";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { ChevronLeft, Loader2, MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
 import { createBusinessAction } from "./actions";
-import { cityBounds, cityNominatimViewbox } from "@/lib/geo";
+import { cityBounds } from "@/lib/geo";
+import { AddressAutocomplete } from "@/components/address-autocomplete";
+import type { PlaceLocation } from "@/lib/places";
 
 // Fallback histórico — se pisa con el centro de la ciudad elegida.
 const OBERA_LAT = -27.4878;
@@ -82,86 +84,44 @@ export function NewBusinessForm({
 
   const [coords, setCoords] = useState({ lat: cityLat, lng: cityLng });
   const [coordsTouched, setCoordsTouched] = useState(false);
-  const [coordsFromGeocode, setCoordsFromGeocode] = useState(false);
-  const [geocoding, setGeocoding] = useState(false);
-  const [geocodeMiss, setGeocodeMiss] = useState(false);
+  // De dónde salió el punto del local. Antes lo decidía un geocoding contra
+  // Nominatim que corría solo mientras el dueño escribía la calle: como no
+  // interpola alturas, cuando el número no estaba mapeado devolvía el centro de
+  // la calle y eso quedaba guardado como la puerta del local. Del lado del
+  // cliente eso ya se había reemplazado por el buscador de Google (un rider
+  // terminó a cuadras del cliente por adivinar así); acá había quedado el
+  // método viejo, y en el comercio pega más fuerte: su punto es el origen de
+  // cada pedido, así que un pin corrido desvía la distancia y la tarifa de
+  // envío de TODOS sus pedidos, no de uno.
+  const [coordsFromGoogle, setCoordsFromGoogle] = useState(false);
+  const [coordsManual, setCoordsManual] = useState(false);
   const [locating, setLocating] = useState(false);
 
-  // Al cambiar de ciudad (todavía no se tocó el mapa a mano), recentramos
-  // el pin en el centro de la nueva ciudad.
-  useEffect(() => {
-    if (!coordsTouched) setCoords({ lat: cityLat, lng: cityLng });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [citySlug]);
-
-  // Geocode street + number against Nominatim (bounded a la ciudad elegida)
-  // so the pin moves with what the owner types. They can still drag the
-  // marker to fine-tune the door of their local.
-  useEffect(() => {
-    const s = street.trim();
-    if (s.length < 3) {
-      if (coordsFromGeocode) {
-        setCoords({ lat: cityLat, lng: cityLng });
-        setCoordsFromGeocode(false);
-        setGeocodeMiss(false);
-      }
-      return;
+  // Al cambiar de ciudad (todavía no se tocó el mapa a mano), recentramos el
+  // pin en el centro de la nueva ciudad. Va en el onChange del select y no en
+  // un efecto: cambiar de ciudad es un evento, y hacerlo en un efecto encadena
+  // renders (react-hooks/set-state-in-effect).
+  const onPickCity = (slug: string) => {
+    setCitySlug(slug);
+    if (!coordsTouched) {
+      const c = cities.find((x) => x.slug === slug);
+      if (c) setCoords({ lat: c.center_lat, lng: c.center_lng });
     }
-    let cancelled = false;
-    const t = setTimeout(async () => {
-      if (cancelled) return;
-      setGeocoding(true);
-      setGeocodeMiss(false);
-      const viewbox = cityNominatimViewbox(cityLat, cityLng);
-      const tryQuery = async (q: string) => {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(q)}`,
-          { headers: { "Accept-Language": "es-AR" } },
-        );
-        const data = (await res.json()) as Array<{
-          lat: string;
-          lon: string;
-        }>;
-        return data?.[0] ?? null;
-      };
-      try {
-        const n = number.trim();
-        const variants = [
-          `${s}${n ? ` ${n}` : ""}, ${cityLabel}`,
-          `Avenida ${s}${n ? ` ${n}` : ""}, ${cityLabel}`,
-          `Calle ${s}${n ? ` ${n}` : ""}, ${cityLabel}`,
-          `${s}, ${cityLabel}`,
-        ];
-        let hit: { lat: string; lon: string } | null = null;
-        for (const v of variants) {
-          hit = await tryQuery(v);
-          if (hit) break;
-        }
-        if (cancelled) return;
-        if (hit) {
-          const lat = Number(hit.lat);
-          const lng = Number(hit.lon);
-          if (Number.isFinite(lat) && Number.isFinite(lng)) {
-            setCoords({ lat, lng });
-            setCoordsFromGeocode(true);
-            setCoordsTouched(true);
-            return;
-          }
-        }
-        setGeocodeMiss(true);
-      } catch {
-        if (!cancelled) setGeocodeMiss(true);
-      } finally {
-        if (!cancelled) setGeocoding(false);
-      }
-    }, 600);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-    // coordsFromGeocode intentionally not a dep — we reset it when street is short.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [street, number, citySlug]);
+  };
+
+  // El dueño elige la dirección de una lista de Google, igual que el cliente
+  // cuando carga la suya. Google interpola alturas, así que devuelve un punto a
+  // nivel de puerta, y de paso no se puede tipear una calle que no existe.
+  const onPickPlace = (place: PlaceLocation) => {
+    setCoords({ lat: place.lat, lng: place.lng });
+    setCoordsFromGoogle(true);
+    setCoordsManual(false);
+    setCoordsTouched(true);
+    // Google devuelve calle y altura por separado: se llenan los campos que ya
+    // se mandan al servidor en vez de pedirle al dueño que los reescriba.
+    if (place.street) setStreet(place.street);
+    if (place.number) setNumber(place.number);
+  };
 
   const useMyLocation = async () => {
     setLocating(true);
@@ -172,7 +132,8 @@ export function NewBusinessForm({
       return;
     }
     setCoords(r.coords);
-    setCoordsFromGeocode(false);
+    setCoordsFromGoogle(false);
+    setCoordsManual(true);
     setCoordsTouched(true);
   };
 
@@ -314,7 +275,7 @@ export function NewBusinessForm({
             <Field label="Ciudad" required>
               <select
                 value={citySlug}
-                onChange={(e) => setCitySlug(e.target.value)}
+                onChange={(e) => onPickCity(e.target.value)}
                 className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
               >
                 <option value="" disabled>
@@ -400,6 +361,16 @@ export function NewBusinessForm({
         {/* Step 3: Ubicación + Finalizar */}
         {step === 3 && (
           <>
+            {/* Elegir de la lista llena calle y altura y deja el pin en la
+                puerta; los campos de abajo quedan por si hay que corregir algo
+                (un local sin número, un barrio que Google no conoce). */}
+            <AddressAutocomplete
+              center={{ lat: cityLat, lng: cityLng }}
+              onPick={onPickPlace}
+              label="Buscá la dirección de tu local"
+              placeholder={`Ej: Rivadavia 457, ${cityLabel}`}
+            />
+
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
                 <Field label="Calle" required>
@@ -438,15 +409,11 @@ export function NewBusinessForm({
                   <div className="flex items-center gap-2 text-body-sm min-w-0">
                     <MapPin className="size-4 text-primary shrink-0" />
                     <span className="truncate">
-                      {geocoding
-                        ? "Buscando ubicación…"
-                        : coordsFromGeocode
-                          ? "Ubicación detectada — ajustá el pin a la puerta"
-                          : geocodeMiss
-                            ? "No encontramos esa dirección — arrastrá el pin"
-                            : coordsTouched
-                              ? "Ubicación lista"
-                              : "Sin ubicación todavía"}
+                      {coordsManual
+                        ? "Marcaste el punto"
+                        : coordsFromGoogle
+                          ? "Ubicación encontrada"
+                          : "Sin ubicación todavía"}
                     </span>
                   </div>
                   <button
@@ -458,9 +425,15 @@ export function NewBusinessForm({
                     {locating ? "Localizando…" : "Usar mi ubicación"}
                   </button>
                 </div>
+                {coordsFromGoogle && (
+                  <p className="text-label-md text-success mt-1">
+                    Revisá que el pin esté en la puerta. Si no, arrastralo.
+                  </p>
+                )}
                 <p className="text-label-md text-on-surface-variant mt-1">
-                  Es la ubicación desde donde sale cada pedido. Asegurate que el pin
-                  esté en la puerta del local.
+                  Es la ubicación desde donde sale cada pedido: si el pin está
+                  corrido, la distancia y el costo de envío que ve el cliente
+                  quedan mal.
                 </p>
               </div>
               <LocationPicker
@@ -469,9 +442,9 @@ export function NewBusinessForm({
                 bounds={cityBounds(cityLat, cityLng)}
                 onChange={(p) => {
                   setCoords(p);
-                  setCoordsFromGeocode(false);
+                  setCoordsFromGoogle(false);
+                  setCoordsManual(true);
                   setCoordsTouched(true);
-                  setGeocodeMiss(false);
                 }}
               />
             </div>
