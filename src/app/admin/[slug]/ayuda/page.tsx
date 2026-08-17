@@ -125,11 +125,6 @@ export default async function BusinessHelpPage(props: {
           Una comisión de <Strong>{rate}%</Strong> sobre el subtotal de cada
           pedido — sólo sobre la mercadería, no sobre el envío.
         </p>
-        <p className="mt-2">
-          Aparte, al cliente se le cobra un <Strong>cargo de servicio</Strong>{" "}
-          del 10% por usar la plataforma. Ese cargo es de Piki y lo paga el
-          cliente: no sale de lo tuyo.
-        </p>
       </Block>
 
       <Block title="Cómo cobrás cada pedido">
@@ -152,9 +147,9 @@ export default async function BusinessHelpPage(props: {
         <p>
           El repartidor cobra el total en la puerta, se queda con el envío y te
           deja el resto cuando pasa por el local. Como en ese resto viene
-          incluida la comisión y el cargo de servicio —que son de Piki— eso te
-          queda como saldo pendiente. No tenés que transferir nada: se
-          descuenta solo del próximo pedido que entre por Mercado Pago.
+          incluida la parte que le corresponde a Piki, eso te queda como saldo
+          pendiente. No tenés que transferir nada: se descuenta solo del
+          próximo pedido que entre por Mercado Pago.
         </p>
         <Example>
           <Line
