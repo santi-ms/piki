@@ -37,12 +37,17 @@ export function NewBusinessForm({
   defaultCitySlug,
   userId,
   initialPhone,
+  verificacionPrevia,
 }: {
   categories: Category[];
   cities: City[];
   defaultCitySlug: string;
   userId: string;
   initialPhone?: string | null;
+  // CUIT y DNI del alta anterior del mismo dueño. La verificación es de la
+  // persona, no del local: al agregar una sucursal se reusa y el paso de
+  // Verificación no se muestra.
+  verificacionPrevia?: { cuit: string | null; dniUrl: string } | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -60,8 +65,10 @@ export function NewBusinessForm({
     cities.find((c) => c.slug === defaultCitySlug)?.slug ?? "",
   );
   const [phone, setPhone] = useState(initialPhone ?? "");
-  const [cuit, setCuit] = useState("");
-  const [dniUrl, setDniUrl] = useState<string | null>(null);
+  const [cuit, setCuit] = useState(verificacionPrevia?.cuit ?? "");
+  const [dniUrl, setDniUrl] = useState<string | null>(
+    verificacionPrevia?.dniUrl ?? null,
+  );
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
@@ -193,6 +200,9 @@ export function NewBusinessForm({
     return null;
   };
 
+  // Con la verificación reusada del alta anterior, el paso 2 no existe: se
+  // salta de Datos básicos a Ubicación en las dos direcciones. La numeración
+  // interna sigue siendo 1/2/3 para no renumerar los bloques de render.
   const nextStep = () => {
     const err = validateStep(step);
     if (err) {
@@ -200,13 +210,13 @@ export function NewBusinessForm({
       return;
     }
     setError(null);
-    setStep((s) => s + 1);
+    setStep((s) => (s === 1 && verificacionPrevia ? 3 : s + 1));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const prevStep = () => {
     setError(null);
-    setStep((s) => s - 1);
+    setStep((s) => (s === 3 && verificacionPrevia ? 1 : s - 1));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -261,9 +271,14 @@ export function NewBusinessForm({
     });
   };
 
+  // El indicador muestra los pasos que esta alta realmente recorre: sin
+  // verificación son dos, y el paso interno 3 se dibuja como el segundo.
+  const pasosVisibles = verificacionPrevia ? [STEPS[0], STEPS[2]] : STEPS;
+  const pasoVisible = verificacionPrevia && step === 3 ? 2 : step;
+
   return (
     <div className="space-y-5">
-      <StepIndicator current={step} />
+      <StepIndicator current={pasoVisible} steps={pasosVisibles} />
 
       <div className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
         {/* Step 1: Datos básicos */}
@@ -566,10 +581,16 @@ export function NewBusinessForm({
   );
 }
 
-function StepIndicator({ current }: { current: number }) {
+function StepIndicator({
+  current,
+  steps,
+}: {
+  current: number;
+  steps: { label: string }[];
+}) {
   return (
     <div className="flex items-start px-1">
-      {STEPS.map((s, i) => {
+      {steps.map((s, i) => {
         const n = i + 1;
         const done = n < current;
         const active = n === current;
@@ -599,7 +620,7 @@ function StepIndicator({ current }: { current: number }) {
                 {s.label}
               </span>
             </div>
-            {n < STEPS.length && (
+            {n < steps.length && (
               <div
                 className={`flex-1 h-0.5 mt-3.5 transition-colors duration-300 ${
                   done ? "bg-success" : "bg-outline-variant/40"

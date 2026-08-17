@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { getCities } from "@/lib/queries";
 import { getActiveCitySlug } from "@/lib/city";
 import { getMyBusinesses } from "@/lib/owner-queries";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { NewBusinessForm } from "./new-business-form";
 
 export default async function NewBusinessPage() {
@@ -33,6 +34,26 @@ export default async function NewBusinessPage() {
   // cuando dio de alta el primer local, y volver a mostrárselas hace parecer
   // que está abriendo una cuenta nueva en vez de sumando un local.
   const esSucursal = misComercios.length > 0;
+
+  // La verificación de identidad es de la persona, no del local: para una
+  // sucursal es el mismo responsable, con el mismo DNI que ya subió y que ya
+  // revisamos. Volver a pedírselo es sacarle una foto al documento por segundo
+  // local sin que nadie mire nada nuevo.
+  //
+  // Se lee con la clave de servicio y acotado por owner_id: dni_responsable_url
+  // y cuit no son columnas que el comercio lea desde el cliente.
+  const verificacionPrevia = esSucursal
+    ? (
+        await getAdminClient()
+          .from("businesses")
+          .select("cuit, dni_responsable_url")
+          .eq("owner_id", user.id)
+          .not("dni_responsable_url", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      ).data
+    : null;
 
   return (
     <div className="px-4 md:px-8 py-8 max-w-xl mx-auto">
@@ -171,6 +192,14 @@ export default async function NewBusinessPage() {
         defaultCitySlug={activeCitySlug ?? cities[0]?.slug ?? "obera"}
         userId={user.id}
         initialPhone={profilePhone}
+        verificacionPrevia={
+          verificacionPrevia?.dni_responsable_url
+            ? {
+                cuit: verificacionPrevia.cuit ?? null,
+                dniUrl: verificacionPrevia.dni_responsable_url,
+              }
+            : null
+        }
       />
 
       <div className="text-label-md text-on-surface-variant mt-5 space-y-1">
