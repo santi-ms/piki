@@ -12,6 +12,8 @@ import {
   Wallet,
   LogOut,
   BookOpen,
+  Plus,
+  ChevronDown,
 } from "@/components/icons";
 import { LogoutForm } from "@/components/logout-form";
 import { cn } from "@/lib/utils";
@@ -37,11 +39,23 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
             <ChevronLeft className="size-4" />
             Piki
           </Link>
-          {current && (
+          {/* Con una sola sucursal el nombre es un cartel; con varias tiene que
+              ser el switcher, porque en mobile no hay sidebar y la barra de
+              abajo ya está llena. Sin esto un dueño de dos locales podía
+              entrar a uno y no tenía cómo volver al otro desde el teléfono. */}
+          {current && businesses.length > 1 ? (
+            <Link
+              href="/admin"
+              className="md:hidden flex items-center justify-center gap-1 flex-1 min-w-0 text-body-sm font-semibold text-on-surface"
+            >
+              <span className="line-clamp-1">{current.name}</span>
+              <ChevronDown className="size-4 shrink-0 text-on-surface-variant" />
+            </Link>
+          ) : current ? (
             <span className="md:hidden text-body-sm font-semibold text-on-surface line-clamp-1 flex-1 text-center">
               {current.name}
             </span>
-          )}
+          ) : null}
           <span className="hidden md:block text-label-md text-on-surface-variant">
             Panel del comercio
           </span>
@@ -71,7 +85,7 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
         {businesses.length > 0 && (
           <div className="hidden md:block px-3 mb-2">
             <p className="text-label-md text-on-surface-variant px-2 mb-1">
-              Mi comercio
+              {businesses.length > 1 ? "Mis sucursales" : "Mi comercio"}
             </p>
             <ul className="space-y-1">
               {businesses.map((b) => (
@@ -90,6 +104,22 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
                   </Link>
                 </li>
               ))}
+              {/* El alta de un segundo local existía en /admin/nuevo pero no
+                  la linkeaba nadie desde adentro del panel. */}
+              <li>
+                <Link
+                  href="/admin/nuevo"
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-2 rounded-lg text-body-sm",
+                    pathname === "/admin/nuevo"
+                      ? "bg-primary-container/20 text-primary font-semibold"
+                      : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
+                  )}
+                >
+                  <Plus className="size-4" />
+                  Agregar sucursal
+                </Link>
+              </li>
             </ul>
           </div>
         )}

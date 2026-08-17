@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getCities } from "@/lib/queries";
 import { getActiveCitySlug } from "@/lib/city";
+import { getMyBusinesses } from "@/lib/owner-queries";
 import { MP_SERVICE_FEE_RATE } from "@/lib/utils";
 import { NewBusinessForm } from "./new-business-form";
 
@@ -11,11 +12,13 @@ export default async function NewBusinessPage() {
   if (!user) redirect("/iniciar-sesion?next=/admin/nuevo");
 
   const supabase = await createClient();
-  const [{ data: categories }, cities, activeCitySlug] = await Promise.all([
-    supabase.from("categories").select("slug, name").order("name"),
-    getCities(),
-    getActiveCitySlug(),
-  ]);
+  const [{ data: categories }, cities, activeCitySlug, misComercios] =
+    await Promise.all([
+      supabase.from("categories").select("slug, name").order("name"),
+      getCities(),
+      getActiveCitySlug(),
+      getMyBusinesses(),
+    ]);
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -25,80 +28,94 @@ export default async function NewBusinessPage() {
   const responsibleName = profile?.full_name ?? null;
   const profilePhone = profile?.phone ?? null;
 
+  // Esta misma pantalla da de alta el primer comercio y las sucursales que
+  // vengan después. A quien ya opera con Piki no se le vende la plataforma de
+  // nuevo: la oferta de lanzamiento y la explicación de cómo cobra las leyó
+  // cuando dio de alta el primer local, y volver a mostrárselas hace parecer
+  // que está abriendo una cuenta nueva en vez de sumando un local.
+  const esSucursal = misComercios.length > 0;
+
   return (
     <div className="px-4 md:px-8 py-8 max-w-xl mx-auto">
-      <h1 className="text-headline-lg font-bold mb-1">Tu comercio</h1>
+      <h1 className="text-headline-lg font-bold mb-1">
+        {esSucursal ? "Nueva sucursal" : "Tu comercio"}
+      </h1>
       <p className="text-body-sm text-on-surface-variant mb-5">
-        5 minutos. Te revisamos en 24-48hs y te avisamos por email apenas esté
-        activo.
+        {esSucursal
+          ? "Se da de alta con tu misma cuenta y la vas a ver junto a tus otros locales. Tiene su propia carta, horarios y estado de abierto o cerrado."
+          : "5 minutos. Te revisamos en 24-48hs y te avisamos por email apenas esté activo."}
       </p>
 
-      {/* Comisión congelada — destacado al inicio */}
-      <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 mb-5">
-        <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
-          🎉 Oferta de lanzamiento
-        </p>
-        <div className="flex items-end gap-4 mb-3">
-          <div>
-            <p className="text-[52px] font-black text-tertiary leading-none">10%</p>
-            <p className="text-body-sm font-bold text-tertiary">congelado los primeros 3 meses</p>
+      {!esSucursal && (
+        <>
+          {/* Comisión congelada — destacado al inicio */}
+          <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 mb-5">
+            <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
+              🎉 Oferta de lanzamiento
+            </p>
+            <div className="flex items-end gap-4 mb-3">
+              <div>
+                <p className="text-[52px] font-black text-tertiary leading-none">10%</p>
+                <p className="text-body-sm font-bold text-tertiary">congelado los primeros 3 meses</p>
+              </div>
+            </div>
+            <p className="text-body-sm text-on-surface-variant">
+              Los 3 meses empiezan a contar desde el día que te activamos, no desde
+              que cargás los datos. Si entrás ahora tenés tiempo para probar la
+              plataforma con la comisión más baja.
+            </p>
           </div>
-        </div>
-        <p className="text-body-sm text-on-surface-variant">
-          Los 3 meses empiezan a contar desde el día que te activamos, no desde
-          que cargás los datos. Si entrás ahora tenés tiempo para probar la
-          plataforma con la comisión más baja.
-        </p>
-      </div>
 
-      {/* Cómo funciona el dinero — antes del formulario */}
-      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-5 space-y-3">
-        <p className="text-body-sm font-bold">Cómo recibís el dinero</p>
-        <ul className="text-body-sm text-on-surface-variant space-y-2">
-          <li className="flex items-start gap-2">
-            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
-            <span>
-              El cliente paga el pedido por <strong className="text-on-surface">Mercado Pago</strong>{" "}
-              antes de que salga el rider, o{" "}
-              <strong className="text-on-surface">en efectivo</strong> al
-              recibirlo si activás ese medio.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
-            <span>
-              En Mercado Pago acreditás el subtotal{" "}
-              <strong className="text-on-surface">menos la comisión de Piki</strong>,
-              descontada antes de que veas el dinero. En efectivo cobrás el
-              pedido completo en la puerta y la comisión te queda pendiente:
-              se descuenta sola de tus próximos pedidos con MP, y el saldo lo
-              ves siempre en tu panel.
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
-            <span>
-              El costo de envío lo cobra directamente al cliente quien le
-              entrega —{" "}
-              <strong className="text-on-surface">no pasa por vos ni por Piki.</strong>{" "}
-              Si no hay riders disponibles podés mandar tu propio repartidor:
-              cargás cuánto te cobra y te lo reembolsamos.
-            </span>
-          </li>
-        </ul>
-        <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm space-y-1">
-          <p>
-            <strong className="text-on-surface">Cargo de servicio:</strong>{" "}
-            Piki le suma un {Math.round(MP_SERVICE_FEE_RATE * 100)}% al subtotal
-            al cliente por usar la plataforma. Ese cargo lo paga el cliente: no
-            sale de lo tuyo.
-          </p>
-          <p>
-            <strong className="text-on-surface">Necesitás una cuenta de Mercado Pago.</strong>{" "}
-            La conectás desde tu panel en un clic, una vez que te activemos.
-          </p>
-        </div>
-      </div>
+          {/* Cómo funciona el dinero — antes del formulario */}
+          <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-5 space-y-3">
+            <p className="text-body-sm font-bold">Cómo recibís el dinero</p>
+            <ul className="text-body-sm text-on-surface-variant space-y-2">
+              <li className="flex items-start gap-2">
+                <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
+                <span>
+                  El cliente paga el pedido por <strong className="text-on-surface">Mercado Pago</strong>{" "}
+                  antes de que salga el rider, o{" "}
+                  <strong className="text-on-surface">en efectivo</strong> al
+                  recibirlo si activás ese medio.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
+                <span>
+                  En Mercado Pago acreditás el subtotal{" "}
+                  <strong className="text-on-surface">menos la comisión de Piki</strong>,
+                  descontada antes de que veas el dinero. En efectivo cobrás el
+                  pedido completo en la puerta y la comisión te queda pendiente:
+                  se descuenta sola de tus próximos pedidos con MP, y el saldo lo
+                  ves siempre en tu panel.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
+                <span>
+                  El costo de envío lo cobra directamente al cliente quien le
+                  entrega —{" "}
+                  <strong className="text-on-surface">no pasa por vos ni por Piki.</strong>{" "}
+                  Si no hay riders disponibles podés mandar tu propio repartidor:
+                  cargás cuánto te cobra y te lo reembolsamos.
+                </span>
+              </li>
+            </ul>
+            <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm space-y-1">
+              <p>
+                <strong className="text-on-surface">Cargo de servicio:</strong>{" "}
+                Piki le suma un {Math.round(MP_SERVICE_FEE_RATE * 100)}% al subtotal
+                al cliente por usar la plataforma. Ese cargo lo paga el cliente: no
+                sale de lo tuyo.
+              </p>
+              <p>
+                <strong className="text-on-surface">Necesitás una cuenta de Mercado Pago.</strong>{" "}
+                La conectás desde tu panel en un clic, una vez que te activemos.
+              </p>
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-4 mb-5 space-y-2">
         <p className="text-body-sm font-bold">Qué vamos a pedirte</p>
@@ -118,6 +135,22 @@ export default async function NewBusinessPage() {
           Tus datos viajan cifrados y solo los ve el equipo de Piki.
         </p>
       </div>
+
+      {/* register_as_business es idempotente por nombre dentro del mismo dueño:
+          si ya tiene un comercio que se llama igual, devuelve ese en vez de
+          crear otro. Está para que un doble submit no duplique, pero con
+          sucursales significa que dos locales homónimos serían la misma fila
+          y el alta parecería no hacer nada. Se avisa antes de que pase. */}
+      {esSucursal && (
+        <div className="bg-surface-container-low rounded-2xl p-4 mb-5">
+          <p className="text-body-sm">
+            Poneles nombres distintos a tus locales — por ejemplo
+            &laquo;Rotonda&raquo; y &laquo;Centro&raquo;. Si el nombre coincide
+            con el de una sucursal que ya tenés, te devolvemos esa en lugar de
+            crear una nueva.
+          </p>
+        </div>
+      )}
 
       {responsibleName && (
         <div className="bg-surface-container-low rounded-2xl p-4 mb-5">

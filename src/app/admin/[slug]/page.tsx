@@ -14,6 +14,7 @@ import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
+import { ComandaPrinter } from "@/components/comanda/comanda-printer";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -300,6 +301,15 @@ export default async function AdminDashboard(props: {
           </div>
 
           <PushToggle label="Avisarme de pedidos nuevos" />
+
+          {/* Va acá y no en Configuración porque depende de que el panel esté
+              abierto en la máquina de la impresora: es el mismo lugar donde el
+              comercio ya decide cómo se quiere enterar de un pedido. */}
+          <ComandaPrinter
+            businessId={business.id}
+            businessName={business.name}
+            orders={activeOrders}
+          />
         </aside>
 
         {/* ── Columna principal: los pedidos ── */}

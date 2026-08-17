@@ -18,6 +18,7 @@ import { ExternalCostEditor } from "../../../_components/external-cost-editor";
 import { PendingOrderBanner } from "../../../_components/pending-order-banner";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { OrderChat } from "@/components/order-chat";
+import { ComandaPrintButton } from "@/components/comanda/comanda-print-button";
 
 export default async function AdminOrderDetail(props: {
   params: Promise<{ slug: string; id: string }>;
@@ -63,7 +64,7 @@ export default async function AdminOrderDetail(props: {
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <div>
+        <div className="flex-1 min-w-0">
           <h1 className="text-headline-lg font-bold">
             Pedido #{orderCode(order.id)}
           </h1>
@@ -74,6 +75,15 @@ export default async function AdminOrderDetail(props: {
             })}
           </p>
         </div>
+        <ComandaPrintButton
+          businessName={business.name}
+          order={{
+            ...order,
+            customer: Array.isArray(order.customer)
+              ? order.customer[0]
+              : order.customer,
+          }}
+        />
       </div>
 
       {order.status === "pending_business" ? (
