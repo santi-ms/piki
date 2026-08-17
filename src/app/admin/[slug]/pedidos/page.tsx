@@ -11,6 +11,7 @@ import { formatARS, formatDateTimeAR, orderTotalCharged } from "@/lib/utils";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { EmptyState } from "@/components/empty-state";
 import { ChevronLeft, ChevronRight, Receipt } from "@/components/icons";
+import { CardActions } from "./card-actions";
 
 export default async function AdminOrdersPage(props: {
   params: Promise<{ slug: string }>;
@@ -79,61 +80,106 @@ export default async function AdminOrdersPage(props: {
         />
       ) : (
         <>
-          <ul className="space-y-3">
-            {orders.map((o) => (
-              <li key={o.id}>
-                {/* El borde izquierdo repite el color del estado: en una lista
-                    larga el ojo agrupa por color sin leer cada badge — lo
-                    pendiente (rojo) salta solo. */}
-                <Link
-                  href={`/admin/${slug}/pedidos/${o.id}`}
-                  className={`block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform border-l-4 ${statusEdge(
-                    o.status as string,
-                  )}`}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-body-md font-bold">
-                      #{orderCode(o.id)}
-                      <span className="text-on-surface-variant font-normal">
-                        {" "}
-                        · {o.customer?.full_name ?? "Cliente"}
-                      </span>
-                    </p>
-                    <p className="text-body-md font-bold shrink-0">
-                      {formatARS(orderTotalCharged(o))}
-                    </p>
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <StatusBadge
+          {/* En desktop dos columnas: las tarjetas ahora traen ítems y
+              acciones, y una sola columna en un monitor era una tira con
+              margen muerto a los costados. */}
+          <ul className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
+            {orders.map((o) => {
+              const items = o.items ?? [];
+              const visibles = items.slice(0, 3);
+              const resto = items.length - visibles.length;
+              return (
+                <li key={o.id}>
+                  {/* El borde izquierdo repite el color del estado: en una
+                      lista larga el ojo agrupa por color sin leer cada badge —
+                      lo pendiente (rojo) salta solo. Las acciones van FUERA
+                      del Link: un dedo apurado que erra el botón no tiene que
+                      terminar navegando al detalle. */}
+                  <div
+                    className={`bg-surface-container-lowest rounded-2xl p-4 shadow-card border-l-4 ${statusEdge(
+                      o.status as string,
+                    )}`}
+                  >
+                    <Link
+                      href={`/admin/${slug}/pedidos/${o.id}`}
+                      className="block"
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-body-md font-bold">
+                          #{orderCode(o.id)}
+                          <span className="text-on-surface-variant font-normal">
+                            {" "}
+                            · {o.customer?.full_name ?? "Cliente"}
+                          </span>
+                        </p>
+                        <p className="text-body-md font-bold shrink-0">
+                          {formatARS(orderTotalCharged(o))}
+                        </p>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <StatusBadge
+                          status={o.status as string}
+                          hasRider={Boolean(o.rider_id)}
+                          externalBy={o.external_delivery ? o.external_delivery_by : null}
+                        />
+                        {o.is_scheduled && o.scheduled_for ? (
+                          <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
+                            Programado ·{" "}
+                            {formatDateTimeAR(o.scheduled_for, {
+                              dateStyle: "short",
+                              timeStyle: "short",
+                            })}
+                          </span>
+                        ) : null}
+                        <span className="text-body-sm text-on-surface-variant">
+                          {formatDateTimeAR(o.created_at, {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          })}
+                        </span>
+                        <ElapsedLabel
+                          createdAt={o.created_at}
+                          status={o.status as string}
+                        />
+                      </div>
+                      {/* Lo que hay que preparar, sin entrar al detalle. Tres
+                          renglones alcanzan para la mayoría; el resto se
+                          resume para que las tarjetas queden parejas. */}
+                      {visibles.length > 0 && (
+                        <ul className="mt-3 pt-3 border-t border-outline-variant/40 space-y-1">
+                          {visibles.map((it) => (
+                            <li
+                              key={it.id}
+                              className="flex items-baseline gap-2 text-body-sm"
+                            >
+                              <span className="font-bold shrink-0">
+                                {it.quantity}×
+                              </span>
+                              <span className="min-w-0 truncate">
+                                {it.product_name}
+                              </span>
+                              <span className="ml-auto shrink-0 text-on-surface-variant">
+                                {formatARS(Number(it.subtotal))}
+                              </span>
+                            </li>
+                          ))}
+                          {resto > 0 && (
+                            <li className="text-label-md text-on-surface-variant">
+                              +{resto} más…
+                            </li>
+                          )}
+                        </ul>
+                      )}
+                    </Link>
+                    <CardActions
+                      slug={slug}
+                      orderId={o.id}
                       status={o.status as string}
-                      hasRider={Boolean(o.rider_id)}
-                      externalBy={o.external_delivery ? o.external_delivery_by : null}
-                    />
-                    {o.is_scheduled && o.scheduled_for ? (
-                      <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
-                        Programado ·{" "}
-                        {formatDateTimeAR(o.scheduled_for, {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </span>
-                    ) : null}
-                    <span className="text-body-sm text-on-surface-variant">
-                      {o.items?.length ?? 0}{" "}
-                      {(o.items?.length ?? 0) === 1 ? "producto" : "productos"} ·{" "}
-                      {formatDateTimeAR(o.created_at, {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      })}
-                    </span>
-                    <ElapsedLabel
-                      createdAt={o.created_at}
-                      status={o.status as string}
                     />
                   </div>
-                </Link>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
 
           {/* Paginación — solo en vista "Todos" cuando hay más de una página */}
