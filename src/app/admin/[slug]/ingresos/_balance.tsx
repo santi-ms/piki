@@ -56,14 +56,14 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
           {credit ? null : owing ? (
             balance.settlesViaPlatform ? (
               <>
-                Es la comisión y el cargo de servicio de tus pedidos en
-                efectivo, que cobraste enteros en la puerta. Los descontamos de
+                Es lo que le corresponde a Piki de tus pedidos en efectivo,
+                que cobraste enteros en la puerta. Los descontamos de
                 tu próxima liquidación.
               </>
             ) : (
               <>
-                Es la comisión y el cargo de servicio de tus pedidos en
-                efectivo, que cobraste enteros en la puerta. No tenés que
+                Es lo que le corresponde a Piki de tus pedidos en efectivo,
+                que cobraste enteros en la puerta. No tenés que
                 transferir nada:{" "}
                 <span className="font-semibold">
                   se descuenta sola de tu próximo pedido con Mercado Pago
