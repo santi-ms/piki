@@ -36,7 +36,10 @@ export default async function BusinessIncomePage(props: {
   const bonusActive = bonusUntil !== null && bonusUntil > new Date();
 
   return (
-    <div className="px-4 md:px-8 py-6 max-w-4xl mx-auto">
+    // En desktop los números y la tabla toman la columna principal y las
+    // tarjetas de "Cómo cobrás" pasan a un riel al costado: son explicación,
+    // no dato, y abajo de la tabla empujaban una pantalla entera de scroll.
+    <div className="px-4 md:px-8 py-6 max-w-4xl lg:max-w-6xl mx-auto">
       <div className="mb-5">
         <h1 className="text-headline-lg font-bold">Ingresos</h1>
         <p className="text-body-sm text-on-surface-variant">
@@ -44,7 +47,8 @@ export default async function BusinessIncomePage(props: {
         </p>
       </div>
 
-
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6 lg:items-start">
+      <div className="min-w-0">
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <SummaryCard
           icon={<Wallet className="size-5" />}
@@ -132,10 +136,12 @@ export default async function BusinessIncomePage(props: {
         )}
       </section>
 
-      {/* Las explicaciones van después de los datos, no antes: sirven la
-          primera semana y después son ruido que se scrollea todos los días.
-          El que entra a Ingresos viene a ver números. */}
-      <section className="mt-6 space-y-3">
+      </div>{/* ── fin columna principal ── */}
+
+      {/* Las explicaciones van al costado en desktop y después de los datos en
+          mobile: sirven la primera semana y después son ruido. El que entra a
+          Ingresos viene a ver números. sticky para que acompañen la tabla. */}
+      <aside className="mt-6 lg:mt-0 space-y-3 lg:sticky lg:top-6">
         <h2 className="text-headline-md font-semibold">Cómo cobrás</h2>
       <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-5">
         <p className="text-body-md font-bold mb-1">
@@ -205,7 +211,8 @@ export default async function BusinessIncomePage(props: {
           </>
         )}
       </div>
-      </section>
+      </aside>
+      </div>{/* ── fin grilla ── */}
     </div>
   );
 }
