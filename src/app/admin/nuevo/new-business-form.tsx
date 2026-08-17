@@ -472,17 +472,21 @@ export function NewBusinessForm({
               />
             </Field>
 
+            {/* Decía "solo aceptamos Mercado Pago por ahora, próximamente
+                habilitaremos efectivo". Quedó de la primera etapa: el efectivo
+                funciona hace rato —accepts_cash arranca en true— y el comercio
+                lo prende o apaga desde Configuración. */}
             <div className="bg-surface-container-low rounded-2xl px-4 py-3 text-body-sm text-on-surface-variant space-y-1">
               <p className="font-semibold text-on-surface">
-                💳 Solo aceptamos Mercado Pago por ahora
+                💳 Cómo cobrás
               </p>
               <p>
-                Durante esta primera etapa de la plataforma los pedidos se cobran
-                exclusivamente por Mercado Pago. Necesitás conectar tu cuenta de MP
-                desde el panel una vez que te activemos.{" "}
-                <strong className="text-on-surface">
-                  Próximamente habilitaremos el pago en efectivo.
-                </strong>
+                Tus clientes pueden pagar por{" "}
+                <strong className="text-on-surface">Mercado Pago</strong> o en{" "}
+                <strong className="text-on-surface">efectivo</strong> al
+                recibir el pedido. El efectivo lo prendés y apagás cuando
+                quieras desde tu panel. Para cobrar online necesitás conectar
+                tu cuenta de MP, una vez que te activemos.
               </p>
             </div>
 

@@ -50,6 +50,7 @@ import {
   Camera,
   Ban,
   BookOpen,
+  Printer,
 } from "lucide-react";
 
 export {
@@ -104,6 +105,7 @@ export {
   Camera,
   Ban,
   BookOpen,
+  Printer,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
