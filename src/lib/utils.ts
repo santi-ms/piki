@@ -260,21 +260,49 @@ export function distanceKm(
 }
 
 /**
- * Tarifa de envío: la base cubre hasta baseRadiusKm y después suma perKm por
- * cada km entero EMPEZADO, no proporcional — a 1,2 km ya se paga el tramo
- * completo del segundo km.
+ * Tarifa de envío por tramos: la base cubre hasta baseRadiusKm, después cada
+ * escalón de stepKm cuesta perKm × stepKm, y pasado farThresholdKm ese escalón
+ * pasa a costar perKmFar × stepKm. El escalón es por tramo EMPEZADO, no
+ * proporcional — con stepKm = 0,1, a 1,55 km ya se pagan los 100 m completos.
+ *
+ * Los dos tramos se escalonan por separado a propósito: el que vive lejos paga
+ * la tarifa cara solo por los km que están de más, no por todo el viaje.
  *
  * Espejo de calc_delivery_fee en la base, que es la que realmente cotiza los
- * pedidos (create_order la llama). Si se cambia una, cambiar la otra.
+ * pedidos (create_order y quote_delivery la llaman). Si se cambia una, cambiar
+ * la otra.
  */
 export function calculateDeliveryFee(params: {
   distanceKm: number;
   baseFee: number;
   perKm: number;
   baseRadiusKm: number;
+  stepKm?: number;
+  farThresholdKm?: number;
+  perKmFar?: number;
 }): number {
   const { distanceKm, baseFee, perKm, baseRadiusKm } = params;
+  const stepKm = params.stepKm ?? 1;
+  const perKmFar = params.perKmFar ?? perKm;
+  // Sin tramo lejano configurado el umbral queda fuera de cualquier viaje real
+  // y toda la distancia se cobra a la tarifa normal, como antes.
+  const farThresholdKm = Math.max(
+    params.farThresholdKm ?? Infinity,
+    baseRadiusKm,
+  );
+
   if (distanceKm <= baseRadiusKm) return baseFee;
-  const extra = Math.ceil(distanceKm - baseRadiusKm) * perKm;
+
+  // Se redondea el excedente antes de escalonar, igual que en la base: la
+  // distancia sale de un cálculo geográfico y sin esto un 1,5000001 km cobraba
+  // un escalón entero de más justo en el borde del radio incluido.
+  const round3 = (n: number) => Math.round(n * 1000) / 1000;
+  const nearKm = round3(Math.min(distanceKm, farThresholdKm) - baseRadiusKm);
+  const farKm = round3(Math.max(distanceKm - farThresholdKm, 0));
+
+  let extra = 0;
+  if (nearKm > 0) extra += Math.ceil(nearKm / stepKm) * (perKm * stepKm);
+  if (farKm > 0) extra += Math.ceil(farKm / stepKm) * (perKmFar * stepKm);
+
   return Math.ceil((baseFee + extra) / 50) * 50;
 }

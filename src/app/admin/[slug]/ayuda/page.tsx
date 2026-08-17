@@ -195,6 +195,17 @@ export default async function BusinessHelpPage(props: {
           {stepLabel(rules.deliveryStepKm)}. Lo cobra Piki y se le paga a quien
           entrega, así que no entra ni en tu comisión ni en tu liquidación.
         </p>
+        {rules.deliveryFarThresholdKm !== null &&
+          rules.deliveryPerStepFar !== null && (
+            <p className="mt-2">
+              Pasando los {rules.deliveryFarThresholdKm} km el escalón sube a{" "}
+              <Strong>{formatARS(rules.deliveryPerStepFar)}</Strong> por cada{" "}
+              {stepLabel(rules.deliveryStepKm)}. Una entrega lejos se paga la
+              ida y la vuelta, y a la tarifa de siempre no había repartidor que
+              la tomara: el pedido quedaba trabado después de que vos ya lo
+              habías aceptado.
+            </p>
+          )}
       </Block>
 
       <Block title="Quién entrega y qué tenés que hacer">
