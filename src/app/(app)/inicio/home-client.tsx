@@ -63,9 +63,9 @@ const SORT_ORDER_DEFAULT = 1000;
 
 type SortKey = "rating" | "fastest" | "name";
 
-// Qué vende cada rubro, para el mosaico del home. Solo la categoría más
-// grande lo muestra; las demás dicen cuántos locales tienen, que con pocos
-// comercios es el dato honesto.
+// Qué vende cada rubro, para la tarjeta grande del mosaico del home. Las
+// chicas van solo con nombre: mostrar cuántos locales tiene cada una
+// ("1 local") achicaba la oferta en vez de invitarla.
 const SUBTITULO_CATEGORIA: Record<string, string> = {
   comida: "Pizzas, rotiserías, café y más",
   farmacia: "Venta libre y cuidado personal",
@@ -127,10 +127,11 @@ export function HomeClient({
         cuenta.set(b.category.slug, (cuenta.get(b.category.slug) ?? 0) + 1);
       }
     }
+    // El conteo no se muestra — solo ordena: la más surtida primero, que es la
+    // que se lleva la tarjeta grande del mosaico.
     return categories
       .filter((c) => cuenta.has(c.slug))
-      .map((c) => ({ ...c, cantidad: cuenta.get(c.slug)! }))
-      .sort((a, b) => b.cantidad - a.cantidad);
+      .sort((a, b) => cuenta.get(b.slug)! - cuenta.get(a.slug)!);
   }, [businesses, categories]);
 
   const filtered = useMemo(() => {
@@ -268,11 +269,11 @@ export function HomeClient({
                       >
                         {cat.name}
                       </p>
-                      <p className="text-label-md text-on-surface-variant mt-0.5">
-                        {grande && SUBTITULO_CATEGORIA[cat.slug]
-                          ? SUBTITULO_CATEGORIA[cat.slug]
-                          : `${cat.cantidad} ${cat.cantidad === 1 ? "local" : "locales"}`}
-                      </p>
+                      {grande && SUBTITULO_CATEGORIA[cat.slug] && (
+                        <p className="text-label-md text-on-surface-variant mt-0.5">
+                          {SUBTITULO_CATEGORIA[cat.slug]}
+                        </p>
+                      )}
                     </div>
                   </button>
                 );
