@@ -79,6 +79,7 @@ export default async function HomePage() {
           freeDelivery={freeDeliveryPromo.active}
           freeDeliveryMinSubtotal={freeDeliveryPromo.minSubtotal}
           cityName={activeCity?.name ?? null}
+          showRuleta={Boolean(activeCity?.wheel_enabled)}
         />
       </Suspense>
     </div>
@@ -94,11 +95,20 @@ function HomeSkeleton() {
           <div className="h-12 rounded-full bg-white/30 animate-pulse" />
         </div>
       </div>
-      {/* Category chips skeleton */}
-      <div className="flex gap-2 px-4 py-3 border-b border-outline-variant/40 overflow-hidden">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-9 w-24 rounded-full bg-surface-container-high animate-pulse shrink-0" />
-        ))}
+      {/* Promo carousel skeleton */}
+      <div className="px-4 md:px-12 pt-4 mb-6">
+        <div className="max-w-5xl mx-auto h-[104px] rounded-2xl bg-surface-container-high animate-pulse" />
+      </div>
+      {/* Category tiles skeleton */}
+      <div className="px-4 md:px-12 mb-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="h-6 w-36 mb-3 rounded-full bg-surface-container-high animate-pulse" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="col-span-2 h-[84px] rounded-2xl bg-surface-container-high animate-pulse" />
+            <div className="h-[76px] rounded-2xl bg-surface-container-high animate-pulse" />
+            <div className="h-[76px] rounded-2xl bg-surface-container-high animate-pulse" />
+          </div>
+        </div>
       </div>
       {/* Cards skeleton */}
       <div className="px-4 md:px-12 py-4">
