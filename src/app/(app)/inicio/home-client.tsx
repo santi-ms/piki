@@ -6,8 +6,11 @@ import { Search, Store } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
 import { categoryIcons } from "@/components/icons";
 import { PromoCarousel } from "./promo-carousel";
+import { MasPedidos } from "./mas-pedidos";
 import { searchByProductServerAction } from "@/components/business-search-action";
 import { cn } from "@/lib/utils";
+import type { TopProduct } from "@/lib/queries";
+import type { FranjaHoraria } from "@/lib/horario";
 
 type Category = { id: string; slug: string; name: string; icon: string | null };
 
@@ -31,6 +34,7 @@ type Business = {
   sort_order?: number | null;
   // PostgREST devuelve el conteo embebido como products: [{ count: N }].
   products?: { count: number }[] | null;
+  hours?: FranjaHoraria[] | null;
 };
 
 // Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
@@ -83,6 +87,7 @@ export function HomeClient({
   freeDeliveryMinSubtotal = null,
   cityName = null,
   showRuleta = false,
+  topProducts = [],
 }: {
   businesses: Business[];
   categories: Category[];
@@ -93,6 +98,7 @@ export function HomeClient({
   freeDeliveryMinSubtotal?: number | null;
   cityName?: string | null;
   showRuleta?: boolean;
+  topProducts?: TopProduct[];
 }) {
   const favSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
   const [q, setQ] = useState("");
@@ -312,6 +318,10 @@ export function HomeClient({
         </div>
       )}
 
+      {/* Lo más pedido: platos reales con foto y precio, de los pedidos de la
+          ciudad. Va después del mosaico — primero orientarse, después tentar. */}
+      {!explorando && <MasPedidos productos={topProducts} />}
+
       {/* Filtros + conteo */}
       <div className="bg-surface px-4 py-3">
         <div className="max-w-5xl mx-auto flex items-center gap-2 flex-wrap">
@@ -385,6 +395,7 @@ export function HomeClient({
                 isFavorite={favSet.has(b.id)}
                 listIndex={i}
                 mpOnly={b.accepts_cash === false}
+                hours={b.hours}
               />
             ))}
           </div>
