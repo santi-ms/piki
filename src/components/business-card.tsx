@@ -4,6 +4,7 @@ import { Star, Clock, Bike } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { FavoriteButton } from "@/app/(app)/favoritos/favorite-button";
 import { cn } from "@/lib/utils";
+import { proximoHorario, type FranjaHoraria } from "@/lib/horario";
 
 type BusinessCardProps = {
   slug: string;
@@ -22,6 +23,8 @@ type BusinessCardProps = {
   listIndex?: number;
   /** El comercio solo acepta Mercado Pago (no efectivo) → badge rojo. */
   mpOnly?: boolean;
+  /** Horario semanal — habilita "Hasta las 00:30" / "Cerrado · abre 19:00". */
+  hours?: FranjaHoraria[] | null;
 };
 
 export function BusinessCard({
@@ -40,7 +43,12 @@ export function BusinessCard({
   isFavorite,
   listIndex = 0,
   mpOnly = false,
+  hours = null,
 }: BusinessCardProps) {
+  // "¿Llego a pedir?" — la pregunta que abierto/cerrado solo no contesta.
+  // Para un comercio pre-launch no aplica: todavía no se le puede pedir nada.
+  const horario = preLaunch ? null : proximoHorario(hours, isOpen);
+
   return (
     <div
       className={cn(
@@ -69,11 +77,19 @@ export function BusinessCard({
             </div>
           )}
 
-          {/* Overlay cerrado / próximamente */}
+          {/* Overlay cerrado / próximamente. El cerrado dice cuándo vuelve
+              cuando el horario lo respalda: "Cerrado" solo deja al cliente
+              adivinando si le conviene esperar o buscar otro. */}
           {(!isOpen || preLaunch) && (
             <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
               <span className="bg-black/70 text-white text-body-sm font-bold px-4 py-1.5 rounded-full backdrop-blur-sm">
-                {preLaunch ? "Próximamente" : "Cerrado"}
+                {preLaunch
+                  ? "Próximamente"
+                  : horario?.tipo === "abre"
+                    ? `Cerrado · abre ${horario.hora}`
+                    : horario?.tipo === "abre-manana"
+                      ? `Cerrado · abre mañana ${horario.hora}`
+                      : "Cerrado"}
               </span>
             </div>
           )}
@@ -142,6 +158,11 @@ export function BusinessCard({
                 <span className="flex items-center gap-1">
                   <Clock className="size-3.5 shrink-0" />
                   ~30 min
+                </span>
+              )}
+              {isOpen && horario?.tipo === "cierra" && (
+                <span className="text-success font-semibold">
+                  Hasta las {horario.hora}
                 </span>
               )}
             </div>

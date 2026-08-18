@@ -312,7 +312,8 @@ async function runBusinessesQuery(
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
       is_open_now, status, mp_user_id, settles_via_platform, admin_paused, accepts_cash, sort_order,
       category:categories ( slug, name ),
-      products ( count )
+      products ( count ),
+      hours:business_hours ( day_of_week, opens_at, closes_at, is_closed )
     `,
     )
     .eq("status", "active")
@@ -325,6 +326,49 @@ async function runBusinessesQuery(
   const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
+}
+
+export type TopProduct = {
+  product_id: string;
+  name: string;
+  // numeric de Postgres viaja como texto en el JSON de PostgREST.
+  price: string | number;
+  image_url: string | null;
+  business_slug: string;
+  business_name: string;
+  business_open: boolean;
+  unidades: number;
+};
+
+// "Lo más pedido" del home (RPC top_products, migración 127): los productos
+// más vendidos de la ciudad, máximo 2 por comercio. Cinco minutos de TTL: la
+// popularidad se mueve pedido a pedido, no hace falta más frescura, y cada
+// llamada agrega sobre todos los pedidos históricos.
+const getTopProductsCached = unstable_cache(
+  async (citySlug: string): Promise<TopProduct[]> => {
+    const supabase = getPublicClient();
+    const { data, error } = await supabase.rpc("top_products", {
+      p_city_slug: citySlug,
+      p_limit: 8,
+    });
+    if (error) throw error;
+    return (data ?? []) as TopProduct[];
+  },
+  ["top-products"],
+  { revalidate: 300, tags: [CATALOG_TAGS.businesses] },
+);
+
+export async function getTopProducts(
+  citySlug: string | null,
+): Promise<TopProduct[]> {
+  if (!citySlug) return [];
+  try {
+    return await getTopProductsCached(citySlug);
+  } catch (err) {
+    // La fila es un extra del home: si falla, el home sale sin ella.
+    console.error("getTopProducts", err);
+    return [];
+  }
 }
 
 // Búsqueda server-side por nombre de producto. Devuelve el set de
