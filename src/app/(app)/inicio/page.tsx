@@ -16,6 +16,7 @@ import {
   getTopProducts,
 } from "@/lib/queries";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { getActiveCitySlug } from "@/lib/city";
 
 export const metadata: Metadata = {
@@ -32,6 +33,24 @@ export default async function HomePage() {
   if (user && role === "admin") redirect("/admin-piki");
   if (user && role === "business") redirect("/admin");
   if (user && role === "rider") redirect("/rider");
+
+  // El dueño de una flota de reparto (DKD) también: entra y cae en /flota,
+  // igual que el comercio cae en el suyo. Cuenta tanto la flota ya enlazada
+  // como la pendiente por email (migración 129) — así el primer login del
+  // dueño ya lo deja en su panel sin que nadie le pase un link. La consulta
+  // va con la clave de servicio porque owner_user_id y owner_email no son
+  // legibles por la API pública.
+  if (user) {
+    const { data: flotaPropia } = await getAdminClient()
+      .from("fleets")
+      .select("id")
+      .or(
+        `owner_user_id.eq.${user.id},and(owner_user_id.is.null,owner_email.eq."${(user.email ?? "").toLowerCase()}")`,
+      )
+      .limit(1)
+      .maybeSingle();
+    if (flotaPropia) redirect("/flota");
+  }
 
   const citySlug = await getActiveCitySlug();
 
