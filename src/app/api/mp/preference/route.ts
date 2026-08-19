@@ -203,10 +203,11 @@ export async function POST(req: NextRequest) {
         : []),
     ];
 
-    // marketplace_fee = comisión Piki + cargo de servicio, menos el
+    // marketplace_fee = comisión Piki + cargo de servicio + envío, menos el
     // descuento de cupón — el cupón lo absorbe Piki, no el comercio: el
     // comercio tiene que cobrar lo mismo que si no hubiera cupón
-    // (subtotal − comisión). El envío lo cobra el rider directamente al cliente.
+    // (subtotal − comisión). El envío entra acá porque lo cobra Piki online y
+    // después se lo transfiere al rider (rider_payout_delivery_fee).
     const baseMarketplaceFee = Math.max(
       0,
       commissionAmount + serviceFee + deliveryFee - discount,
