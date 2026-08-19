@@ -242,10 +242,28 @@ export default async function RiderOrderDetail(props: {
             <Wallet className="size-5 text-tertiary" />
             Cómo funciona el efectivo
           </h2>
-          {/* El envío es lo único tuyo y te lo descontás en el acto. El resto
-              —incluido el cargo de servicio— es del comercio y de Piki, que lo
-              arreglan entre ellos. Vos no manejás comisión. */}
+          {/* El envío es lo único tuyo. El resto —incluido el cargo de
+              servicio— es del comercio y de Piki, que lo arreglan entre ellos.
+              Vos no manejás comisión.
+
+              El orden ya no manda "volver al comercio": las empresas de
+              mandados (DKD) adelantan la parte del comercio al retirar y
+              cobran todo al entregar — mismo resultado, un viaje menos. El
+              texto banca los dos estilos sin imponer ninguno. */}
           <ol className="space-y-1.5 text-body-sm text-on-surface list-decimal pl-5">
+            <li>
+              Al comercio le corresponden{" "}
+              <strong>
+                {formatARS(
+                  Math.max(
+                    0,
+                    Number(order.total) - Number(order.rider_payout_delivery_fee),
+                  ),
+                )}
+              </strong>{" "}
+              — se los podés adelantar al retirar, o llevárselos después de
+              entregar.
+            </li>
             <li>
               Le cobrás <strong>{formatARS(Number(order.total))}</strong> en
               efectivo al cliente cuando le entregás.
@@ -254,18 +272,6 @@ export default async function RiderOrderDetail(props: {
               Te quedás con{" "}
               <strong>{formatARS(Number(order.rider_payout_delivery_fee))}</strong>{" "}
               del envío.
-            </li>
-            <li>
-              Volvés al comercio y le dejás{" "}
-              <strong>
-                {formatARS(
-                  Math.max(
-                    0,
-                    Number(order.total) - Number(order.rider_payout_delivery_fee),
-                  ),
-                )}
-              </strong>
-              .
             </li>
           </ol>
           {Number(order.discount ?? 0) > 0 && (

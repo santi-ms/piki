@@ -61,10 +61,16 @@ export default async function RiderHelpPage() {
       </section>
 
       <Block title="Pedidos en efectivo">
+        {/* Sin "volvés al comercio": las empresas de mandados adelantan la
+            parte del comercio al retirar y cobran todo al entregar. Los dos
+            estilos terminan en el mismo número. */}
         <ol className="list-decimal pl-5 space-y-1.5">
+          <li>
+            La parte del comercio se la podés adelantar al retirar el pedido,
+            o llevársela después de entregar.
+          </li>
           <li>Le cobrás el total al cliente cuando le entregás.</li>
-          <li>Te quedás con tu envío en el acto.</li>
-          <li>Volvés al comercio y le dejás el resto.</li>
+          <li>Te quedás con tu envío.</li>
         </ol>
         <p className="mt-2">
           El monto exacto de cada paso te lo muestra la pantalla del pedido, y
