@@ -34,7 +34,7 @@ export default async function FlotaPage() {
   const admin = getAdminClient();
   let { data: flota } = await admin
     .from("fleets")
-    .select("id, name")
+    .select("id, name, company_share_pct")
     .eq("owner_user_id", user.id)
     .maybeSingle();
 
@@ -45,7 +45,7 @@ export default async function FlotaPage() {
   if (!flota && user.email) {
     const { data: pendiente } = await admin
       .from("fleets")
-      .select("id, name")
+      .select("id, name, company_share_pct")
       .is("owner_user_id", null)
       .eq("owner_email", user.email.toLowerCase())
       .maybeSingle();
@@ -87,18 +87,38 @@ export default async function FlotaPage() {
   // validan adentro que la flota sea de auth.uid(), y esa validación es la
   // que queremos mantener viva.
   const supabase = await createClient();
-  const [{ data: cadetes }, { data: envios }] = await Promise.all([
+  const [
+    { data: cadetes },
+    { data: envios },
+    { data: porDia },
+    { data: porMes },
+  ] = await Promise.all([
     supabase.rpc("fleet_riders", { p_fleet_id: flota.id }),
     supabase.rpc("fleet_deliveries", { p_fleet_id: flota.id, p_limit: 200 }),
+    supabase.rpc("fleet_stats", { p_fleet_id: flota.id, p_agrupar: "dia" }),
+    supabase.rpc("fleet_stats", { p_fleet_id: flota.id, p_agrupar: "mes" }),
   ]);
 
   const listaCadetes = cadetes ?? [];
   const listaEnvios = envios ?? [];
-  const entregados = listaEnvios.filter((e) => e.status === "delivered");
-  const entregados7 = contarSemana(entregados);
+  const dias = porDia ?? [];
+  const meses = porMes ?? [];
   const enCurso = listaEnvios.filter(
     (e) => !["delivered", "cancelled"].includes(e.status),
   );
+
+  // La parte de la empresa por viaje (DKD: 25%). Piki solo la calcula para la
+  // rendición entre ellos — no la descuenta de nadie. Con 0% las columnas de
+  // empresa desaparecen.
+  const pct = Number(flota.company_share_pct ?? 0);
+  const parteEmpresa = (total: number) => (total * pct) / 100;
+
+  const hoyAR = hoyEnArgentina();
+  const mesActual = hoyAR.slice(0, 7);
+  const hoy = dias.find((d) => d.periodo === hoyAR);
+  const mesEnCurso = meses.find((m) => m.periodo.startsWith(mesActual));
+  const historicoViajes = meses.reduce((s, m) => s + Number(m.viajes), 0);
+  const historicoTotal = meses.reduce((s, m) => s + Number(m.total_envios), 0);
 
   return (
     <div className="min-h-screen bg-surface">
@@ -117,16 +137,39 @@ export default async function FlotaPage() {
       </header>
 
       <main className="px-4 md:px-8 py-6 max-w-5xl mx-auto space-y-6">
-        <div className="grid grid-cols-3 gap-3">
-          <Dato titulo="Envíos entregados" valor={String(entregados.length)} />
-          <Dato titulo="Últimos 7 días" valor={String(entregados7)} />
-          <Dato titulo="En curso ahora" valor={String(enCurso.length)} />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Dato
+            titulo="Hoy"
+            valor={formatARS(Number(hoy?.total_envios ?? 0))}
+            detalle={`${hoy?.viajes ?? 0} viajes${pct > 0 ? ` · ${formatARS(parteEmpresa(Number(hoy?.total_envios ?? 0)))} empresa` : ""}`}
+          />
+          <Dato
+            titulo="Este mes"
+            valor={formatARS(Number(mesEnCurso?.total_envios ?? 0))}
+            detalle={`${mesEnCurso?.viajes ?? 0} viajes${pct > 0 ? ` · ${formatARS(parteEmpresa(Number(mesEnCurso?.total_envios ?? 0)))} empresa` : ""}`}
+          />
+          <Dato
+            titulo="Histórico"
+            valor={formatARS(historicoTotal)}
+            detalle={`${historicoViajes} viajes${pct > 0 ? ` · ${formatARS(parteEmpresa(historicoTotal))} empresa` : ""}`}
+          />
+          <Dato
+            titulo="En curso ahora"
+            valor={String(enCurso.length)}
+            detalle="pedidos en la calle"
+          />
         </div>
 
         <section>
-          <h2 className="text-headline-md font-bold text-on-surface mb-3">
+          <h2 className="text-headline-md font-bold text-on-surface mb-1">
             Tus cadetes
           </h2>
+          {pct > 0 && (
+            <p className="text-body-sm text-on-surface-variant mb-3">
+              Los números del mes en curso son la base de la rendición: el{" "}
+              {pct}% de los envíos de cada cadete es de la empresa.
+            </p>
+          )}
           {listaCadetes.length === 0 ? (
             <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card text-body-sm text-on-surface-variant">
               Todavía no hay cadetes registrados con tu empresa. Cuando se
@@ -139,9 +182,15 @@ export default async function FlotaPage() {
                 <thead>
                   <tr className="text-label-md text-on-surface-variant text-left border-b border-outline-variant/40">
                     <th className="px-4 py-3 font-semibold">Cadete</th>
-                    <th className="px-4 py-3 font-semibold">Vehículo</th>
                     <th className="px-4 py-3 font-semibold">Estado</th>
-                    <th className="px-4 py-3 font-semibold text-right">Entregas</th>
+                    <th className="px-4 py-3 font-semibold text-right">Viajes (mes)</th>
+                    <th className="px-4 py-3 font-semibold text-right">Envíos (mes)</th>
+                    {pct > 0 && (
+                      <th className="px-4 py-3 font-semibold text-right">
+                        Empresa ({pct}%)
+                      </th>
+                    )}
+                    <th className="px-4 py-3 font-semibold text-right">Historial</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/30">
@@ -150,14 +199,22 @@ export default async function FlotaPage() {
                       <td className="px-4 py-3 font-semibold text-on-surface">
                         {c.nombre}
                       </td>
-                      <td className="px-4 py-3 text-on-surface-variant capitalize">
-                        {c.vehicle_type === "a_pie" ? "a pie" : c.vehicle_type}
-                      </td>
                       <td className="px-4 py-3">
                         <EstadoCadete status={c.status} availability={c.availability} />
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-on-surface">
-                        {c.total_deliveries}
+                      <td className="px-4 py-3 text-right text-on-surface">
+                        {Number(c.viajes_mes)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-on-surface whitespace-nowrap">
+                        {formatARS(Number(c.envios_mes))}
+                      </td>
+                      {pct > 0 && (
+                        <td className="px-4 py-3 text-right font-semibold text-primary whitespace-nowrap">
+                          {formatARS(parteEmpresa(Number(c.envios_mes)))}
+                        </td>
+                      )}
+                      <td className="px-4 py-3 text-right text-on-surface-variant">
+                        {c.total_deliveries} entregas
                       </td>
                     </tr>
                   ))}
@@ -166,6 +223,26 @@ export default async function FlotaPage() {
             </div>
           )}
         </section>
+
+        {/* Métricas por período: el día para el pulso, el mes para rendir. */}
+        {(dias.length > 0 || meses.length > 0) && (
+          <div className="grid md:grid-cols-2 gap-6 items-start">
+            <TablaPeriodos
+              titulo="Por día (últimos 30)"
+              filas={dias}
+              etiqueta={fechaCorta}
+              pct={pct}
+              parteEmpresa={parteEmpresa}
+            />
+            <TablaPeriodos
+              titulo="Por mes"
+              filas={meses}
+              etiqueta={mesLargo}
+              pct={pct}
+              parteEmpresa={parteEmpresa}
+            />
+          </div>
+        )}
 
         <section>
           <h2 className="text-headline-md font-bold text-on-surface mb-3">
@@ -186,6 +263,11 @@ export default async function FlotaPage() {
                     <th className="px-4 py-3 font-semibold">Cadete</th>
                     <th className="px-4 py-3 font-semibold">Estado</th>
                     <th className="px-4 py-3 font-semibold text-right">Envío</th>
+                    {pct > 0 && (
+                      <th className="px-4 py-3 font-semibold text-right">
+                        Empresa ({pct}%)
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/30">
@@ -210,6 +292,14 @@ export default async function FlotaPage() {
                       <td className="px-4 py-3 text-right font-semibold text-on-surface whitespace-nowrap">
                         {e.delivery_fee != null ? formatARS(Number(e.delivery_fee)) : "—"}
                       </td>
+                      {pct > 0 && (
+                        <td className="px-4 py-3 text-right font-semibold text-primary whitespace-nowrap">
+                          {/* La rendición es sobre viajes terminados. */}
+                          {e.status === "delivered" && e.delivery_fee != null
+                            ? formatARS(parteEmpresa(Number(e.delivery_fee)))
+                            : "—"}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -221,6 +311,8 @@ export default async function FlotaPage() {
         <p className="text-label-md text-on-surface-variant">
           Los datos del cliente (dirección, teléfono) no se muestran acá: cada
           cadete los ve en su propia app solo para la entrega en curso.
+          {pct > 0 &&
+            ` La parte de la empresa (${pct}%) es un cálculo para la rendición entre ustedes — Piki no la descuenta de nadie.`}
         </p>
       </main>
     </div>
@@ -229,21 +321,110 @@ export default async function FlotaPage() {
 
 // Fuera del componente: la página es force-dynamic (se renderiza en cada
 // visita), así que leer el reloj acá es estable dentro de un mismo render.
-function contarSemana(
-  envios: { delivered_at: string | null; created_at: string }[],
-): number {
-  const hace7Dias = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  return envios.filter(
-    (e) => new Date(e.delivered_at ?? e.created_at).getTime() > hace7Dias,
-  ).length;
+// Día calendario argentino, "YYYY-MM-DD" — el mismo corte que usan las
+// funciones de la base.
+function hoyEnArgentina(): string {
+  return new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
 }
 
-function Dato({ titulo, valor }: { titulo: string; valor: string }) {
+// Los períodos llegan como "YYYY-MM-DD". El mediodía UTC evita que el date
+// se corra de día (o de mes) al formatear.
+const fechaCorta = (p: string) =>
+  new Date(`${p}T12:00:00Z`).toLocaleDateString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "UTC",
+  });
+const mesLargo = (p: string) =>
+  new Date(`${p}T12:00:00Z`).toLocaleDateString("es-AR", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+function Dato({
+  titulo,
+  valor,
+  detalle,
+}: {
+  titulo: string;
+  valor: string;
+  detalle?: string;
+}) {
   return (
     <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card">
+      <p className="text-label-md font-semibold uppercase tracking-wide text-on-surface-variant mb-1">
+        {titulo}
+      </p>
       <p className="text-headline-lg font-black text-on-surface">{valor}</p>
-      <p className="text-label-md text-on-surface-variant mt-0.5">{titulo}</p>
+      {detalle && (
+        <p className="text-label-md text-on-surface-variant mt-0.5">{detalle}</p>
+      )}
     </div>
+  );
+}
+
+function TablaPeriodos({
+  titulo,
+  filas,
+  etiqueta,
+  pct,
+  parteEmpresa,
+}: {
+  titulo: string;
+  filas: { periodo: string; viajes: number; total_envios: number }[];
+  etiqueta: (p: string) => string;
+  pct: number;
+  parteEmpresa: (total: number) => number;
+}) {
+  return (
+    <section>
+      <h2 className="text-headline-md font-bold text-on-surface mb-3">{titulo}</h2>
+      {filas.length === 0 ? (
+        <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card text-body-sm text-on-surface-variant">
+          Sin entregas todavía.
+        </div>
+      ) : (
+        <div className="bg-surface-container-lowest rounded-2xl shadow-card overflow-x-auto">
+          <table className="w-full text-body-sm">
+            <thead>
+              <tr className="text-label-md text-on-surface-variant text-left border-b border-outline-variant/40">
+                <th className="px-4 py-3 font-semibold">Período</th>
+                <th className="px-4 py-3 font-semibold text-right">Viajes</th>
+                <th className="px-4 py-3 font-semibold text-right">Envíos</th>
+                {pct > 0 && (
+                  <th className="px-4 py-3 font-semibold text-right">
+                    Empresa ({pct}%)
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/30">
+              {filas.map((f) => (
+                <tr key={f.periodo}>
+                  <td className="px-4 py-3 text-on-surface capitalize">
+                    {etiqueta(f.periodo)}
+                  </td>
+                  <td className="px-4 py-3 text-right text-on-surface">
+                    {Number(f.viajes)}
+                  </td>
+                  <td className="px-4 py-3 text-right font-semibold text-on-surface whitespace-nowrap">
+                    {formatARS(Number(f.total_envios))}
+                  </td>
+                  {pct > 0 && (
+                    <td className="px-4 py-3 text-right font-semibold text-primary whitespace-nowrap">
+                      {formatARS(parteEmpresa(Number(f.total_envios)))}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
