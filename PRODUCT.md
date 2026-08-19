@@ -14,7 +14,7 @@ product
 
 ## Product Purpose
 
-Piki es el marketplace de delivery local de Oberá. Conecta a vecinos con los comercios del barrio, priorizando cercanía, confianza y comisiones justas (8% en etapa de lanzamiento vs. 25–30% de la competencia). El éxito se mide en pedidos diarios por comercio y en retención de usuarios activos semana a semana.
+Piki es el marketplace de delivery local de Oberá. Conecta a vecinos con los comercios del barrio, priorizando cercanía, confianza y comisiones justas (10% vs. 25–30% de la competencia). El éxito se mide en pedidos diarios por comercio y en retención de usuarios activos semana a semana.
 
 ## Brand Personality
 

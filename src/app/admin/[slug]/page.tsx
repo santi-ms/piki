@@ -112,22 +112,18 @@ export default async function AdminDashboard(props: {
                   </>
                 ) : (
                   <>
-                    {comision.rate}% sobre el subtotal, congelado durante los
-                    primeros 3 meses desde la activación.
+                    {comision.rate}% sobre el subtotal de cada pedido entregado.
                   </>
                 )}
               </p>
               <p>
-                <strong className="text-on-surface">Cobros:</strong> los pedidos
-                se pagan con Mercado Pago. Una vez activo, conectá tu cuenta de
-                MP desde{" "}
+                <strong className="text-on-surface">Cobros:</strong> tus
+                clientes pagan por Mercado Pago o en efectivo. Una vez activo,
+                conectá tu cuenta de MP desde{" "}
                 <span className="font-semibold text-on-surface">
                   Configuración → Pagos
                 </span>{" "}
-                para empezar a recibir pedidos.
-              </p>
-              <p className="text-primary font-semibold">
-                Próximamente: pagos en efectivo.
+                para cobrar online.
               </p>
             </div>
           </div>

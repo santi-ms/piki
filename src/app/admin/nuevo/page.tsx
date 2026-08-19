@@ -68,21 +68,20 @@ export default async function NewBusinessPage() {
 
       {!esSucursal && (
         <>
-          {/* Comisión congelada — destacado al inicio */}
+          {/* La comisión, clara y antes del formulario */}
           <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 mb-5">
             <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
-              🎉 Oferta de lanzamiento
+              Comisión única
             </p>
             <div className="flex items-end gap-4 mb-3">
               <div>
                 <p className="text-[52px] font-black text-tertiary leading-none">10%</p>
-                <p className="text-body-sm font-bold text-tertiary">congelado los primeros 3 meses</p>
+                <p className="text-body-sm font-bold text-tertiary">sobre el subtotal, y nada más</p>
               </div>
             </div>
             <p className="text-body-sm text-on-surface-variant">
-              Los 3 meses empiezan a contar desde el día que te activamos, no desde
-              que cargás los datos. Si entrás ahora tenés tiempo para probar la
-              plataforma con la comisión más baja.
+              Sin costo de alta ni mantenimiento mensual: solo pagás comisión
+              por los pedidos que vendés, descontada sola de cada pedido.
             </p>
           </div>
 
@@ -104,20 +103,22 @@ export default async function NewBusinessPage() {
                 <span>
                   En Mercado Pago acreditás el subtotal{" "}
                   <strong className="text-on-surface">menos la comisión de Piki</strong>,
-                  descontada antes de que veas el dinero. En efectivo cobrás el
-                  pedido completo en la puerta y la comisión te queda pendiente:
-                  se descuenta sola de tus próximos pedidos con MP, y el saldo lo
-                  ves siempre en tu panel.
+                  descontada antes de que veas el dinero. En efectivo, el rider
+                  le cobra al cliente y te rinde el total menos su envío al
+                  volver — tu parte del pedido queda completa. La comisión te
+                  queda pendiente: se descuenta sola de tus próximos pedidos con
+                  MP, y el saldo lo ves siempre en tu panel.
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
                 <span>
-                  El costo de envío lo cobra directamente al cliente quien le
-                  entrega —{" "}
-                  <strong className="text-on-surface">no pasa por vos ni por Piki.</strong>{" "}
-                  Si no hay riders disponibles podés mandar tu propio repartidor:
-                  cargás cuánto te cobra y te lo reembolsamos.
+                  El costo de envío lo paga el cliente y es del rider —{" "}
+                  <strong className="text-on-surface">no sale de tu bolsillo.</strong>{" "}
+                  En los pagos online lo cobra Piki y se lo transfiere al rider;
+                  en efectivo el rider lo retiene al rendirte. Si no hay riders
+                  disponibles podés mandar tu propio repartidor: cargás cuánto
+                  te cobra y te lo reembolsamos.
                 </span>
               </li>
             </ul>
