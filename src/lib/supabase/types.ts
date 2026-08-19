@@ -719,6 +719,7 @@ export type Database = {
         Row: {
           active: boolean
           city_id: string | null
+          company_share_pct: number
           created_at: string
           id: string
           name: string
@@ -729,6 +730,7 @@ export type Database = {
         Insert: {
           active?: boolean
           city_id?: string | null
+          company_share_pct?: number
           created_at?: string
           id?: string
           name: string
@@ -739,6 +741,7 @@ export type Database = {
         Update: {
           active?: boolean
           city_id?: string | null
+          company_share_pct?: number
           created_at?: string
           id?: string
           name?: string
@@ -3356,6 +3359,7 @@ export type Database = {
         Args: { p_fleet_id: string }
         Returns: {
           availability: Database["public"]["Enums"]["rider_availability"]
+          envios_mes: number
           last_seen_at: string
           nombre: string
           rating_avg: number
@@ -3363,6 +3367,15 @@ export type Database = {
           status: Database["public"]["Enums"]["rider_status"]
           total_deliveries: number
           vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+          viajes_mes: number
+        }[]
+      }
+      fleet_stats: {
+        Args: { p_agrupar?: string; p_fleet_id: string }
+        Returns: {
+          periodo: string
+          total_envios: number
+          viajes: number
         }[]
       }
       geog_lat: { Args: { g: unknown }; Returns: number }

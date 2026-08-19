@@ -9,7 +9,7 @@ export async function getMyRider() {
   const { data, error } = await supabase
     .from("riders")
     .select(
-      "id, dni, vehicle_type, vehicle_plate, status, availability, total_deliveries, rating_avg, rating_count, city_id, payout_alias, payout_cbu, payout_holder",
+      "id, dni, vehicle_type, vehicle_plate, status, availability, total_deliveries, rating_avg, rating_count, city_id, payout_alias, payout_cbu, payout_holder, fleet_id",
     )
     .eq("user_id", user.id)
     .maybeSingle();
@@ -296,4 +296,48 @@ export async function getRiderOrder(orderId: string) {
   ).data?.id;
   if (data.rider_id && data.rider_id !== myRiderId) return null;
   return data;
+}
+
+// La rendición del cadete con su empresa de mandados (fleets, migración 130):
+// cuánto hizo este mes y qué parte es de la empresa. Piki no descuenta nada —
+// es información para que rindan con los mismos números que ve el dueño en
+// /flota. El corte de mes es el calendario argentino, igual que allá.
+export async function getMyRendicionFlota(rider: {
+  id: string;
+  fleet_id: string | null;
+}): Promise<{ empresa: string; pct: number; viajes: number; total: number } | null> {
+  if (!rider.fleet_id) return null;
+  const supabase = await createClient();
+  const { data: flota } = await supabase
+    .from("fleets")
+    .select("name, company_share_pct")
+    .eq("id", rider.fleet_id)
+    .maybeSingle();
+  const pct = Number(flota?.company_share_pct ?? 0);
+  // Sin porcentaje no hay nada que rendir: el bloque no se muestra.
+  if (!flota || pct <= 0) return null;
+
+  // Primer instante del mes en Argentina (sin horario de verano, -03 fijo).
+  const mesAR = new Date()
+    .toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" })
+    .slice(0, 7);
+  const inicioMes = new Date(`${mesAR}-01T00:00:00-03:00`).toISOString();
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select("rider_payout_delivery_fee, delivery_fee")
+    .eq("rider_id", rider.id)
+    .eq("status", "delivered")
+    .gte("delivered_at", inicioMes);
+  if (error) throw error;
+  const filas = data ?? [];
+  return {
+    empresa: flota.name,
+    pct,
+    viajes: filas.length,
+    total: filas.reduce(
+      (s, o) => s + Number(o.rider_payout_delivery_fee ?? o.delivery_fee ?? 0),
+      0,
+    ),
+  };
 }
