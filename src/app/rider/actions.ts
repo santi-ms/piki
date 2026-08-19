@@ -26,6 +26,8 @@ export type RegisterRiderInput = {
   license_url?: string;
   vehicle_photo_url?: string;
   city_slug: string;
+  /** Slug de la empresa de mandados (tabla fleets), si el cadete es de una. */
+  fleet_slug?: string;
 };
 
 export async function registerRiderAction(input: RegisterRiderInput) {
@@ -43,6 +45,7 @@ export async function registerRiderAction(input: RegisterRiderInput) {
     p_dni_back_url: input.dni_back_url,
     p_license_url: input.license_url,
     p_vehicle_photo_url: input.vehicle_photo_url,
+    p_fleet_slug: input.fleet_slug,
   });
   if (error) return { error: error.message };
 
