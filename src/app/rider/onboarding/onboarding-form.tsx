@@ -9,8 +9,17 @@ import { ImageUploader } from "@/components/image-uploader";
 
 type VehicleType = "moto" | "auto" | "bicicleta" | "a_pie";
 type City = { slug: string; name: string };
+type Fleet = { slug: string; name: string };
 
-export function OnboardingForm({ userId, cities }: { userId: string; cities: City[] }) {
+export function OnboardingForm({
+  userId,
+  cities,
+  fleets = [],
+}: {
+  userId: string;
+  cities: City[];
+  fleets?: Fleet[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +27,9 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
   const [dni, setDni] = useState("");
   const [vehicleType, setVehicleType] = useState<VehicleType>("moto");
   const [citySlug, setCitySlug] = useState(cities[0]?.slug ?? "obera");
+  // "" = independiente. La lista sale de la tabla fleets, así que agregar una
+  // empresa nueva no toca este formulario.
+  const [fleetSlug, setFleetSlug] = useState("");
   const [plate, setPlate] = useState("");
   const [dniFront, setDniFront] = useState<string | null>(null);
   const [dniBack, setDniBack] = useState<string | null>(null);
@@ -55,6 +67,7 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
         license_url: license ?? undefined,
         vehicle_photo_url: vehiclePhoto ?? undefined,
         city_slug: citySlug,
+        fleet_slug: fleetSlug || undefined,
       });
       if (r && "error" in r) {
         const msg = r.error ?? "No pudimos enviar tu solicitud.";
@@ -175,6 +188,29 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
             <option value="a_pie">A pie</option>
           </select>
         </label>
+
+        {fleets.length > 0 && (
+          <label className="block">
+            <span className="text-label-md text-on-surface-variant">
+              ¿Trabajás con una empresa de mandados?
+            </span>
+            <select
+              value={fleetSlug}
+              onChange={(e) => setFleetSlug(e.target.value)}
+              className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+            >
+              <option value="">No, reparto por mi cuenta</option>
+              {fleets.map((f) => (
+                <option key={f.slug} value={f.slug}>{f.name}</option>
+              ))}
+            </select>
+            {fleetSlug && (
+              <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+                La empresa va a ver tus entregas de Piki en su panel.
+              </span>
+            )}
+          </label>
+        )}
 
         {(vehicleType === "moto" || vehicleType === "auto") && (
           <label className="block">
