@@ -722,6 +722,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          owner_email: string | null
           owner_user_id: string | null
           slug: string
         }
@@ -731,6 +732,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          owner_email?: string | null
           owner_user_id?: string | null
           slug: string
         }
@@ -740,6 +742,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          owner_email?: string | null
           owner_user_id?: string | null
           slug?: string
         }
