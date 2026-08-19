@@ -505,8 +505,8 @@ export function NewBusinessForm({
                   Política de Privacidad
                 </a>
                 . Entiendo que la comisión es del{" "}
-                <strong>10% congelado los primeros 3 meses</strong> desde la
-                activación, descontada automáticamente de cada pedido.
+                <strong>10% sobre el subtotal</strong> de cada pedido
+                entregado, descontada automáticamente.
               </span>
             </label>
           </>
