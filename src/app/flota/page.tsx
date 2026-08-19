@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { Bike } from "@/components/icons";
@@ -27,13 +28,38 @@ export default async function FlotaPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/iniciar-sesion?next=/flota");
 
-  const supabase = await createClient();
-  // RLS: el dueño lee su propia flota; para cualquier otro esto viene vacío.
-  const { data: flota } = await supabase
+  // Con la clave de servicio y no con la sesión: owner_user_id y owner_email
+  // están fuera del alcance de la API pública (permisos por columna,
+  // migración 129), así que la búsqueda del dueño se hace del lado del server.
+  const admin = getAdminClient();
+  let { data: flota } = await admin
     .from("fleets")
     .select("id, name")
     .eq("owner_user_id", user.id)
     .maybeSingle();
+
+  // Flota pre-enlazada por email: el dueño pasó su correo antes de crearse la
+  // cuenta (caso DKD, por WhatsApp). La primera vez que entra acá con ese
+  // email —ya verificado por Supabase Auth, así que nadie lo reclama sin ser
+  // dueño de la casilla— la flota queda enlazada a su cuenta para siempre.
+  if (!flota && user.email) {
+    const { data: pendiente } = await admin
+      .from("fleets")
+      .select("id, name")
+      .is("owner_user_id", null)
+      .eq("owner_email", user.email.toLowerCase())
+      .maybeSingle();
+    if (pendiente) {
+      // El .is() del update repite el "sigue sin dueño" para que dos primeras
+      // visitas simultáneas no pisen el enlace una a la otra.
+      const { error } = await admin
+        .from("fleets")
+        .update({ owner_user_id: user.id })
+        .eq("id", pendiente.id)
+        .is("owner_user_id", null);
+      if (!error) flota = pendiente;
+    }
+  }
 
   if (!flota) {
     return (
@@ -57,6 +83,10 @@ export default async function FlotaPage() {
     );
   }
 
+  // Las RPCs van con la sesión del dueño, no con la clave de servicio:
+  // validan adentro que la flota sea de auth.uid(), y esa validación es la
+  // que queremos mantener viva.
+  const supabase = await createClient();
   const [{ data: cadetes }, { data: envios }] = await Promise.all([
     supabase.rpc("fleet_riders", { p_fleet_id: flota.id }),
     supabase.rpc("fleet_deliveries", { p_fleet_id: flota.id, p_limit: 200 }),
