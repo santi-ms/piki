@@ -101,9 +101,10 @@ export function riderSubmittedEmail(name: string) {
          y te avisamos por este mismo email apenas estés habilitado.
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
-         <strong>Cómo se cobra:</strong> cobrás el costo de envío de cada
-         pedido directamente del cliente cuando lo entregás, en efectivo o
-         por transferencia. Sin liquidaciones diferidas.
+         <strong>Cómo se cobra:</strong> el costo de envío de cada entrega es
+         tuyo completo. Si el pedido es en efectivo te lo quedás en el acto;
+         si el cliente pagó online, Piki te lo transfiere dentro de las
+         24-48hs de la entrega.
        </p>
        <p style="font-size:15px;line-height:1.5;color:#666;margin:0 0 4px">
          <strong>Horario:</strong> vos elegís cuándo estar online. No hay
