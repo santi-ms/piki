@@ -715,6 +715,51 @@ export type Database = {
         }
         Relationships: []
       }
+      fleets: {
+        Row: {
+          active: boolean
+          city_id: string | null
+          created_at: string
+          id: string
+          name: string
+          owner_user_id: string | null
+          slug: string
+        }
+        Insert: {
+          active?: boolean
+          city_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          owner_user_id?: string | null
+          slug: string
+        }
+        Update: {
+          active?: boolean
+          city_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          owner_user_id?: string | null
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fleets_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fleets_owner_user_id_fkey"
+            columns: ["owner_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -1625,6 +1670,7 @@ export type Database = {
           dni: string
           dni_back_url: string | null
           dni_front_url: string | null
+          fleet_id: string | null
           id: string
           last_location_update: string | null
           last_seen_at: string | null
@@ -1650,6 +1696,7 @@ export type Database = {
           dni: string
           dni_back_url?: string | null
           dni_front_url?: string | null
+          fleet_id?: string | null
           id?: string
           last_location_update?: string | null
           last_seen_at?: string | null
@@ -1675,6 +1722,7 @@ export type Database = {
           dni?: string
           dni_back_url?: string | null
           dni_front_url?: string | null
+          fleet_id?: string | null
           id?: string
           last_location_update?: string | null
           last_seen_at?: string | null
@@ -1698,6 +1746,13 @@ export type Database = {
             columns: ["city_id"]
             isOneToOne: false
             referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "riders_fleet_id_fkey"
+            columns: ["fleet_id"]
+            isOneToOne: false
+            referencedRelation: "fleets"
             referencedColumns: ["id"]
           },
           {
@@ -2389,6 +2444,7 @@ export type Database = {
           dni: string
           dni_back_url: string | null
           dni_front_url: string | null
+          fleet_id: string | null
           id: string
           last_location_update: string | null
           last_seen_at: string | null
@@ -3281,6 +3337,31 @@ export type Database = {
       }
       enablelongtransactions: { Args: never; Returns: string }
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean }
+      fleet_deliveries: {
+        Args: { p_fleet_id: string; p_limit?: number }
+        Returns: {
+          business_name: string
+          created_at: string
+          delivered_at: string
+          delivery_fee: number
+          order_number: number
+          rider_name: string
+          status: Database["public"]["Enums"]["order_status"]
+        }[]
+      }
+      fleet_riders: {
+        Args: { p_fleet_id: string }
+        Returns: {
+          availability: Database["public"]["Enums"]["rider_availability"]
+          last_seen_at: string
+          nombre: string
+          rating_avg: number
+          rider_id: string
+          status: Database["public"]["Enums"]["rider_status"]
+          total_deliveries: number
+          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }[]
+      }
       geog_lat: { Args: { g: unknown }; Returns: number }
       geog_lng: { Args: { g: unknown }; Returns: number }
       geometry: { Args: { "": string }; Returns: unknown }
@@ -3685,87 +3766,50 @@ export type Database = {
               isSetofReturn: false
             }
           }
-      register_as_rider:
-        | {
-            Args: {
-              p_dni: string
-              p_vehicle_plate?: string
-              p_vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-            }
-            Returns: {
-              availability: Database["public"]["Enums"]["rider_availability"]
-              city_id: string | null
-              created_at: string
-              current_location: unknown
-              dni: string
-              dni_back_url: string | null
-              dni_front_url: string | null
-              id: string
-              last_location_update: string | null
-              last_seen_at: string | null
-              license_url: string | null
-              payout_alias: string | null
-              payout_cbu: string | null
-              payout_holder: string | null
-              rating_avg: number | null
-              rating_count: number
-              status: Database["public"]["Enums"]["rider_status"]
-              total_deliveries: number
-              updated_at: string
-              user_id: string
-              vehicle_photo_url: string | null
-              vehicle_plate: string | null
-              vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-            }
-            SetofOptions: {
-              from: "*"
-              to: "riders"
-              isOneToOne: true
-              isSetofReturn: false
-            }
-          }
-        | {
-            Args: {
-              p_dni: string
-              p_dni_back_url?: string
-              p_dni_front_url?: string
-              p_license_url?: string
-              p_vehicle_photo_url?: string
-              p_vehicle_plate?: string
-              p_vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-            }
-            Returns: {
-              availability: Database["public"]["Enums"]["rider_availability"]
-              city_id: string | null
-              created_at: string
-              current_location: unknown
-              dni: string
-              dni_back_url: string | null
-              dni_front_url: string | null
-              id: string
-              last_location_update: string | null
-              last_seen_at: string | null
-              license_url: string | null
-              payout_alias: string | null
-              payout_cbu: string | null
-              payout_holder: string | null
-              rating_avg: number | null
-              rating_count: number
-              status: Database["public"]["Enums"]["rider_status"]
-              total_deliveries: number
-              updated_at: string
-              user_id: string
-              vehicle_photo_url: string | null
-              vehicle_plate: string | null
-              vehicle_type: Database["public"]["Enums"]["vehicle_type"]
-            }
-            SetofOptions: {
-              from: "*"
-              to: "riders"
-              isOneToOne: true
-              isSetofReturn: false
-            }
-          }
+      register_as_rider: {
+        Args: {
+          p_dni: string
+          p_dni_back_url?: string
+          p_dni_front_url?: string
+          p_fleet_slug?: string
+          p_license_url?: string
+          p_vehicle_photo_url?: string
+          p_vehicle_plate?: string
+          p_vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }
+        Returns: {
+          availability: Database["public"]["Enums"]["rider_availability"]
+          city_id: string | null
+          created_at: string
+          current_location: unknown
+          dni: string
+          dni_back_url: string | null
+          dni_front_url: string | null
+          fleet_id: string | null
+          id: string
+          last_location_update: string | null
+          last_seen_at: string | null
+          license_url: string | null
+          payout_alias: string | null
+          payout_cbu: string | null
+          payout_holder: string | null
+          rating_avg: number | null
+          rating_count: number
+          status: Database["public"]["Enums"]["rider_status"]
+          total_deliveries: number
+          updated_at: string
+          user_id: string
+          vehicle_photo_url: string | null
+          vehicle_plate: string | null
+          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "riders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reset_temporarily_closed: { Args: never; Returns: number }
       rider_arrived_at_business: {
         Args: { p_order_id: string }
@@ -4176,6 +4220,7 @@ export type Database = {
           dni: string
           dni_back_url: string | null
           dni_front_url: string | null
+          fleet_id: string | null
           id: string
           last_location_update: string | null
           last_seen_at: string | null
