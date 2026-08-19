@@ -272,7 +272,7 @@ function DashboardMockup() {
           </div>
           <div className="bg-tertiary-container/30 rounded-xl p-3">
             <p className="text-label-md text-on-surface-variant">
-              Comisión bonif.
+              Comisión
             </p>
             <p className="text-headline-md font-black text-tertiary">10%</p>
           </div>
@@ -342,7 +342,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Te llegan pedidos",
-      desc: "Aceptás, preparás y un rider local pasa a retirar. El pago ya está acreditado en tu cuenta de Mercado Pago.",
+      desc: "Aceptás, preparás y un rider local pasa a retirar. Si el cliente pagó online, la plata ya está en tu Mercado Pago; si es en efectivo, el rider te la rinde al volver de entregar.",
       emoji: "🛵",
     },
   ];
@@ -401,7 +401,7 @@ function WhyPiki() {
     },
     {
       title: "Cobrás directo en tu cuenta de MP",
-      desc: "Los pedidos con Mercado Pago se acreditan solos, con la comisión ya descontada. Los de efectivo los cobrás enteros en la puerta. Sin esperar liquidaciones ni transferencias manuales.",
+      desc: "Los pedidos con Mercado Pago se acreditan solos, con la comisión ya descontada. Los de efectivo te los rinde el rider al volver de entregar: te deja el total menos su envío, con tu parte del pedido completa.",
       icon: <Wallet className="size-6 text-primary" />,
     },
     {
@@ -574,7 +574,7 @@ function FAQ() {
     },
     {
       q: "¿Cuándo cobro lo que vendo?",
-      a: "Con Mercado Pago, en cuanto el cliente paga: se acredita en tu cuenta con la comisión ya descontada. Si el pedido es en efectivo, cobrás el importe completo en la puerta y la comisión te queda pendiente — la descontamos sola de tus próximos pedidos con Mercado Pago. El saldo lo ves siempre en tu panel.",
+      a: "Con Mercado Pago, en cuanto el cliente paga: se acredita en tu cuenta con la comisión ya descontada. Si el pedido es en efectivo, el rider le cobra el total al cliente y te lo rinde al volver de entregar, menos su costo de envío — tu parte del pedido te llega completa. La comisión te queda pendiente y la descontamos sola de tus próximos pedidos con Mercado Pago; el saldo lo ves siempre en tu panel.",
     },
     {
       q: "¿Tengo que tener delivery propio?",
@@ -594,7 +594,7 @@ function FAQ() {
     },
     {
       q: "¿Quién paga el envío al cliente?",
-      a: "El cliente le paga el costo de envío directamente a quien le entrega, cuando recibe el pedido (en efectivo o por transferencia). Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
+      a: "El cliente, siempre. Si paga online, el envío va incluido en el pago y Piki se lo transfiere al rider; si paga en efectivo, va dentro del total que abona al recibir y el rider lo retiene al rendirte el resto. Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
     },
   ];
 
