@@ -30,7 +30,18 @@ const LocationPicker = dynamic(
 type DeliveryQuote =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ok"; distance_km: number; delivery_fee: number; free_delivery: boolean }
+  | {
+      status: "ok";
+      distance_km: number;
+      // Lo que paga el cliente con la promo de plataforma ya aplicada.
+      delivery_fee: number;
+      free_delivery: boolean;
+      // La tarifa real sin promo, para mostrar el tachado.
+      full_delivery_fee: number;
+      // Lo que paga el cliente si CUALQUIER beneficio de envío gratis aplica
+      // (promo o cupón): el envío gratis tiene tope y el excedente es suyo.
+      free_delivery_customer_fee: number;
+    }
   | { status: "error"; error: string };
 
 type AppliedCoupon = {
@@ -392,6 +403,17 @@ export function CheckoutForm({
             distance_km: Number(payload.distance_km ?? 0),
             delivery_fee: Number(payload.delivery_fee ?? 0),
             free_delivery: Boolean(payload.free_delivery),
+            full_delivery_fee: Number(
+              (payload as { full_delivery_fee?: number }).full_delivery_fee ??
+                payload.delivery_fee ??
+                0,
+            ),
+            // Fallback 0 = comportamiento viejo (gratis del todo) si el RPC
+            // todavía no devuelve el campo.
+            free_delivery_customer_fee: Number(
+              (payload as { free_delivery_customer_fee?: number })
+                .free_delivery_customer_fee ?? 0,
+            ),
           });
         });
     }, 250); // small debounce so typing coords doesn't spam the RPC
@@ -1089,7 +1111,9 @@ export function CheckoutForm({
                 -{formatARS(
                   appliedCoupon.free_delivery
                     ? quote.status === "ok"
-                      ? quote.delivery_fee
+                      ? // El cupón de envío gratis cubre hasta el tope; el
+                        // descuento real es la parte subsidiada, no la tarifa.
+                        quote.full_delivery_fee - quote.free_delivery_customer_fee
                       : 0
                     : appliedCoupon.discount,
                 )}
@@ -1110,7 +1134,18 @@ export function CheckoutForm({
             <span className="font-semibold">
               {quote.status === "ok"
                 ? appliedCoupon?.free_delivery || quote.free_delivery
-                  ? "Gratis 🎉"
+                  ? quote.free_delivery_customer_fee === 0
+                    ? "Gratis 🎉"
+                    : // El beneficio cubre hasta el tope; lo que excede lo
+                      // paga el cliente y se muestra con la tarifa tachada.
+                      (
+                        <>
+                          <s className="text-on-surface-variant font-normal mr-1">
+                            {formatARS(quote.full_delivery_fee)}
+                          </s>
+                          {formatARS(quote.free_delivery_customer_fee)}
+                        </>
+                      )
                   : formatARS(quote.delivery_fee)
                 : quote.status === "loading"
                   ? "calculando…"
@@ -1144,7 +1179,9 @@ export function CheckoutForm({
                       0,
                       subtotal +
                         serviceFee +
-                        (appliedCoupon?.free_delivery ? 0 : quote.delivery_fee) -
+                        (appliedCoupon?.free_delivery
+                        ? quote.free_delivery_customer_fee
+                        : quote.delivery_fee) -
                         (appliedCoupon?.discount ?? 0),
                     ),
                   )
@@ -1178,14 +1215,32 @@ export function CheckoutForm({
       {quote.status === "ok" && quote.free_delivery && !appliedCoupon?.free_delivery && (
         <div className="bg-tertiary-container/30 border border-tertiary/40 rounded-2xl px-4 py-3 mb-4 flex items-start gap-3 animate-fade-up">
           <Bike className="size-5 text-tertiary shrink-0 mt-0.5" />
-          <div>
-            <p className="text-body-sm font-semibold text-on-surface">
-              🎉 Hoy el envío es gratis
-            </p>
-            <p className="text-body-sm text-on-surface-variant mt-0.5">
-              Es una promo de Piki — no le tenés que pagar nada al rider por el envío.
-            </p>
-          </div>
+          {/* El envío gratis tiene tope: si la distancia lo supera, el banner
+              dice cuánto cubre Piki y cuánto queda — prometer "gratis" y
+              cobrar el excedente en el total es la clase de sorpresa que
+              termina en reclamo. */}
+          {quote.free_delivery_customer_fee === 0 ? (
+            <div>
+              <p className="text-body-sm font-semibold text-on-surface">
+                🎉 Hoy el envío es gratis
+              </p>
+              <p className="text-body-sm text-on-surface-variant mt-0.5">
+                Es una promo de Piki — no le tenés que pagar nada al rider por el envío.
+              </p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-body-sm font-semibold text-on-surface">
+                🎉 Piki te cubre{" "}
+                {formatARS(quote.full_delivery_fee - quote.free_delivery_customer_fee)}{" "}
+                del envío
+              </p>
+              <p className="text-body-sm text-on-surface-variant mt-0.5">
+                Tu dirección queda lejos del local, así que pagás solo la
+                diferencia: {formatARS(quote.free_delivery_customer_fee)}.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -1206,7 +1261,9 @@ export function CheckoutForm({
                     0,
                     subtotal +
                       serviceFee +
-                      (appliedCoupon?.free_delivery ? 0 : quote.delivery_fee) -
+                      (appliedCoupon?.free_delivery
+                        ? quote.free_delivery_customer_fee
+                        : quote.delivery_fee) -
                       (appliedCoupon?.discount ?? 0),
                   ),
                 )}
