@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Search, Store } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
 import { categoryIcons } from "@/components/icons";
-import { SorteoBanner } from "@/components/sorteo-banner";
-import { WelcomeCouponBanner } from "@/components/welcome-coupon-banner";
-import { FreeDeliveryBanner } from "@/components/free-delivery-banner";
+import { PromoCarousel } from "./promo-carousel";
+import { MasPedidos } from "./mas-pedidos";
 import { searchByProductServerAction } from "@/components/business-search-action";
 import { cn } from "@/lib/utils";
+import type { TopProduct } from "@/lib/queries";
+import type { FranjaHoraria } from "@/lib/horario";
 
 type Category = { id: string; slug: string; name: string; icon: string | null };
 
@@ -33,6 +34,7 @@ type Business = {
   sort_order?: number | null;
   // PostgREST devuelve el conteo embebido como products: [{ count: N }].
   products?: { count: number }[] | null;
+  hours?: FranjaHoraria[] | null;
 };
 
 // Sin cuenta MP propia ni excepción de plataforma, el comercio no puede
@@ -65,6 +67,16 @@ const SORT_ORDER_DEFAULT = 1000;
 
 type SortKey = "rating" | "fastest" | "name";
 
+// Qué vende cada rubro, para la tarjeta grande del mosaico del home. Las
+// chicas van solo con nombre: mostrar cuántos locales tiene cada una
+// ("1 local") achicaba la oferta en vez de invitarla.
+const SUBTITULO_CATEGORIA: Record<string, string> = {
+  comida: "Pizzas, rotiserías, café y más",
+  farmacia: "Venta libre y cuidado personal",
+  otros: "Limpieza, verdulería y más",
+  super: "El súper hasta tu puerta",
+};
+
 export function HomeClient({
   businesses,
   categories,
@@ -74,6 +86,8 @@ export function HomeClient({
   freeDelivery = false,
   freeDeliveryMinSubtotal = null,
   cityName = null,
+  showRuleta = false,
+  topProducts = [],
 }: {
   businesses: Business[];
   categories: Category[];
@@ -83,6 +97,8 @@ export function HomeClient({
   freeDelivery?: boolean;
   freeDeliveryMinSubtotal?: number | null;
   cityName?: string | null;
+  showRuleta?: boolean;
+  topProducts?: TopProduct[];
 }) {
   const favSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
   const [q, setQ] = useState("");
@@ -94,7 +110,10 @@ export function HomeClient({
 
   useEffect(() => {
     const needle = dq.trim();
-    if (needle.length < 2) { setProductMatchIds(null); return; }
+    // Con menos de 2 letras no se busca. La limpieza de los resultados viejos
+    // va en el onChange del input, no acá: setState sincrónico dentro de un
+    // efecto encadena renders (react-hooks/set-state-in-effect).
+    if (needle.length < 2) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       const ids = await searchByProductServerAction(needle);
@@ -102,6 +121,24 @@ export function HomeClient({
     }, 250);
     return () => { cancelled = true; clearTimeout(t); };
   }, [dq]);
+
+  // Solo las categorías que tienen al menos un comercio en esta ciudad, con su
+  // conteo, ordenadas de más a menos locales. El mosaico y los chips salen de
+  // acá: mostrar "Súper" sin ningún súper es prometer algo que al tocarlo da
+  // una lista vacía.
+  const categoriasConLocales = useMemo(() => {
+    const cuenta = new Map<string, number>();
+    for (const b of businesses) {
+      if (b.category) {
+        cuenta.set(b.category.slug, (cuenta.get(b.category.slug) ?? 0) + 1);
+      }
+    }
+    // El conteo no se muestra — solo ordena: la más surtida primero, que es la
+    // que se lleva la tarjeta grande del mosaico.
+    return categories
+      .filter((c) => cuenta.has(c.slug))
+      .sort((a, b) => cuenta.get(b.slug)! - cuenta.get(a.slug)!);
+  }, [businesses, categories]);
 
   const filtered = useMemo(() => {
     const needle = dq.trim().toLowerCase();
@@ -156,6 +193,10 @@ export function HomeClient({
   }, [businesses, activeCategory, dq, onlyOpen, sort, productMatchIds]);
 
   const showingAll = !q && !activeCategory && !onlyOpen;
+  // Buscando o dentro de una categoría, las promos y el mosaico se van y el
+  // catálogo sube. "Solo abiertos" no cuenta: es un ajuste de la lista, y que
+  // el mosaico desaparezca al tocarlo parece un bug.
+  const explorando = q.trim().length > 0 || activeCategory !== null;
 
   return (
     <>
@@ -167,7 +208,11 @@ export function HomeClient({
           <input
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setQ(v);
+              if (v.trim().length < 2) setProductMatchIds(null);
+            }}
             placeholder="Comercios, platos y productos"
             className="w-full bg-surface-container-lowest border-none focus:outline-none rounded-full pl-12 pr-4 py-3 text-body-md shadow-lg placeholder:text-on-surface-variant/50"
           />
@@ -175,43 +220,107 @@ export function HomeClient({
         </div>
       </div>
 
-      {/* Cupón de bienvenida + sorteo (solo si no hay búsqueda activa) */}
-      {/* Antes que el cupón: es lo que hace que alguien que no pensaba pedir,
-          pida. El cupón sólo aplica a quien nunca compró. */}
-      {showingAll && freeDelivery && (
-        <FreeDeliveryBanner
+      {/* Promos en carrusel: envío gratis, ruleta, cupón. Deslizables, así dos
+          promos activas no empujan el catálogo fuera de la pantalla. */}
+      {!explorando && (
+        <PromoCarousel
+          freeDelivery={freeDelivery}
+          freeDeliveryMinSubtotal={freeDeliveryMinSubtotal}
           cityName={cityName}
-          minSubtotal={freeDeliveryMinSubtotal}
+          showWelcomeCoupon={showWelcomeCoupon}
+          showRuleta={showRuleta}
         />
       )}
-      {showingAll && showWelcomeCoupon && <WelcomeCouponBanner />}
-      {showingAll && <SorteoBanner />}
 
-      {/* Categorías — chips horizontales */}
-      <div className="overflow-x-auto no-scrollbar bg-surface-container-lowest border-b border-outline-variant/60">
-        <div className="flex gap-2 px-4 py-3 min-w-max">
-          <CategoryChip
-            label="Todos"
-            isActive={!activeCategory}
-            onClick={() => setActiveCategory(null)}
-            icon={<Store className="size-4" />}
-          />
-          {categories.map((cat) => {
-            const Icon = categoryIcons[cat.slug] ?? Store;
-            return (
-              <CategoryChip
-                key={cat.id}
-                label={cat.name}
-                isActive={activeCategory === cat.slug}
-                onClick={() =>
-                  setActiveCategory(activeCategory === cat.slug ? null : cat.slug)
-                }
-                icon={<Icon className="size-4" />}
-              />
-            );
-          })}
+      {/* Mosaico de categorías: la puerta de entrada al catálogo, con la más
+          surtida en grande. Al elegir una, el mosaico deja su lugar a los
+          chips de abajo, que sirven para cambiar de rubro sin volver. */}
+      {!explorando && categoriasConLocales.length > 0 && (
+        <section className="px-4 md:px-12 mb-6">
+          <div className="max-w-5xl mx-auto">
+            <h2 className="text-headline-md font-bold text-on-surface mb-3">
+              ¿Qué buscás?
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {categoriasConLocales.map((cat, i) => {
+                const Icon = categoryIcons[cat.slug] ?? Store;
+                const grande = i === 0;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory(cat.slug);
+                      window.scrollTo({ top: 0 });
+                    }}
+                    className={cn(
+                      "bg-surface-container-lowest rounded-2xl shadow-card text-left p-4 flex items-center gap-3",
+                      grande && "col-span-2",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "rounded-full bg-primary/10 flex items-center justify-center shrink-0",
+                        grande ? "size-14" : "size-11",
+                      )}
+                    >
+                      <Icon className={cn("text-primary", grande ? "size-7" : "size-5")} />
+                    </div>
+                    <div className="min-w-0">
+                      <p
+                        className={cn(
+                          "font-bold text-on-surface",
+                          grande ? "text-body-lg" : "text-body-md",
+                        )}
+                      >
+                        {cat.name}
+                      </p>
+                      {grande && SUBTITULO_CATEGORIA[cat.slug] && (
+                        <p className="text-label-md text-on-surface-variant mt-0.5">
+                          {SUBTITULO_CATEGORIA[cat.slug]}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Chips de categoría: el conmutador una vez adentro. Solo rubros con
+          comercios en la ciudad — mismos datos que el mosaico. */}
+      {explorando && (
+        <div className="overflow-x-auto no-scrollbar bg-surface-container-lowest border-b border-outline-variant/60">
+          <div className="flex gap-2 px-4 py-3 min-w-max">
+            <CategoryChip
+              label="Todos"
+              isActive={!activeCategory}
+              onClick={() => setActiveCategory(null)}
+              icon={<Store className="size-4" />}
+            />
+            {categoriasConLocales.map((cat) => {
+              const Icon = categoryIcons[cat.slug] ?? Store;
+              return (
+                <CategoryChip
+                  key={cat.id}
+                  label={cat.name}
+                  isActive={activeCategory === cat.slug}
+                  onClick={() =>
+                    setActiveCategory(activeCategory === cat.slug ? null : cat.slug)
+                  }
+                  icon={<Icon className="size-4" />}
+                />
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Lo más pedido: platos reales con foto y precio, de los pedidos de la
+          ciudad. Va después del mosaico — primero orientarse, después tentar. */}
+      {!explorando && <MasPedidos productos={topProducts} />}
 
       {/* Filtros + conteo */}
       <div className="bg-surface px-4 py-3">
@@ -286,6 +395,7 @@ export function HomeClient({
                 isFavorite={favSet.has(b.id)}
                 listIndex={i}
                 mpOnly={b.accepts_cash === false}
+                hours={b.hours}
               />
             ))}
           </div>

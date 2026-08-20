@@ -9,8 +9,17 @@ import { ImageUploader } from "@/components/image-uploader";
 
 type VehicleType = "moto" | "auto" | "bicicleta" | "a_pie";
 type City = { slug: string; name: string };
+type Fleet = { slug: string; name: string };
 
-export function OnboardingForm({ userId, cities }: { userId: string; cities: City[] }) {
+export function OnboardingForm({
+  userId,
+  cities,
+  fleets = [],
+}: {
+  userId: string;
+  cities: City[];
+  fleets?: Fleet[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +27,9 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
   const [dni, setDni] = useState("");
   const [vehicleType, setVehicleType] = useState<VehicleType>("moto");
   const [citySlug, setCitySlug] = useState(cities[0]?.slug ?? "obera");
+  // "" = independiente. La lista sale de la tabla fleets, así que agregar una
+  // empresa nueva no toca este formulario.
+  const [fleetSlug, setFleetSlug] = useState("");
   const [plate, setPlate] = useState("");
   const [dniFront, setDniFront] = useState<string | null>(null);
   const [dniBack, setDniBack] = useState<string | null>(null);
@@ -55,6 +67,7 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
         license_url: license ?? undefined,
         vehicle_photo_url: vehiclePhoto ?? undefined,
         city_slug: citySlug,
+        fleet_slug: fleetSlug || undefined,
       });
       if (r && "error" in r) {
         const msg = r.error ?? "No pudimos enviar tu solicitud.";
@@ -80,37 +93,50 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
         </p>
       </div>
 
-      {/* Cómo ganás plata — lo más importante antes del formulario */}
+      {/* Cómo ganás plata — lo más importante antes del formulario. Dice lo
+          mismo que /rider/ayuda: este bloque quedó una vez con el modelo viejo
+          (el envío "siempre se cobra en la puerta") y un rider que le creyera
+          cobraba el envío dos veces en los pedidos de Mercado Pago. */}
       <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-5 space-y-3">
         <p className="text-body-sm font-bold">¿Cómo ganás plata?</p>
+        <p className="text-body-sm text-on-surface-variant">
+          <strong className="text-on-surface">Cobrás el costo de envío de cada entrega, y nada más.</strong>{" "}
+          La comisión y el cargo de servicio son cosa del comercio con Piki —
+          vos no los manejás. Cómo te llega el envío depende de cómo pagó el
+          cliente:
+        </p>
         <ul className="text-body-sm text-on-surface-variant space-y-2">
           <li className="flex items-start gap-2">
             <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
             <span>
-              <strong className="text-on-surface">El cliente paga el pedido por Mercado Pago</strong> — ese
-              dinero va directo entre el cliente y el comercio. Vos no manejás ese dinero.
+              <strong className="text-on-surface">Pedido en efectivo:</strong>{" "}
+              le cobrás el total al cliente al entregar, te quedás con tu envío
+              en el acto y le dejás el resto al comercio.
             </span>
           </li>
           <li className="flex items-start gap-2">
             <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
             <span>
-              <strong className="text-on-surface">Vas al local, retirás el pedido y lo llevás al cliente.</strong>
+              <strong className="text-on-surface">Pedido por Mercado Pago:</strong>{" "}
+              el cliente ya pagó todo online, envío incluido —{" "}
+              <strong className="text-on-surface">no le cobrás nada en la puerta</strong>.
+              Piki te transfiere el envío dentro de las 24-48hs de la entrega.
             </span>
           </li>
           <li className="flex items-start gap-2">
             <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
             <span>
-              El cliente te paga el costo de envío cuando recibe el pedido,{" "}
-              <strong className="text-on-surface">en efectivo o por transferencia</strong>.
-              Ese dinero es tuyo — Piki no te descuenta nada del envío.
+              Cada pedido te dice{" "}
+              <strong className="text-on-surface">antes de tomarlo</strong> si
+              es en efectivo o por Mercado Pago, y cuánto pagará de envío.
             </span>
           </li>
         </ul>
         <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm">
           <p className="font-semibold text-on-surface">El costo de envío lo calcula Piki según la distancia.</p>
           <p className="text-on-surface-variant mt-0.5">
-            Cuanto más lejos entregás, más cobrás. Vos ves el monto de cada entrega
-            antes de aceptarla.
+            Cuanto más lejos entregás, más cobrás. El envío es tuyo completo:
+            los cupones de descuento del cliente no lo tocan.
           </p>
         </div>
       </div>
@@ -175,6 +201,29 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
             <option value="a_pie">A pie</option>
           </select>
         </label>
+
+        {fleets.length > 0 && (
+          <label className="block">
+            <span className="text-label-md text-on-surface-variant">
+              ¿Trabajás con una empresa de mandados?
+            </span>
+            <select
+              value={fleetSlug}
+              onChange={(e) => setFleetSlug(e.target.value)}
+              className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+            >
+              <option value="">No, reparto por mi cuenta</option>
+              {fleets.map((f) => (
+                <option key={f.slug} value={f.slug}>{f.name}</option>
+              ))}
+            </select>
+            {fleetSlug && (
+              <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+                La empresa va a ver tus entregas de Piki en su panel.
+              </span>
+            )}
+          </label>
+        )}
 
         {(vehicleType === "moto" || vehicleType === "auto") && (
           <label className="block">
@@ -269,11 +318,12 @@ export function OnboardingForm({ userId, cities }: { userId: string; cities: Cit
               Política de Privacidad
             </a>
             . Entiendo que trabajo como <strong>repartidor independiente</strong>,
-            sin relación de dependencia con Piki, y que cobro el{" "}
-            <strong>costo de envío directamente del cliente</strong> al momento
-            de la entrega (en efectivo o por transferencia). El pago del pedido
-            es procesado por Mercado Pago entre el cliente y el comercio — no
-            manejo ese dinero.
+            sin relación de dependencia con Piki, y que mi ingreso es el{" "}
+            <strong>costo de envío de cada entrega</strong>: en los pedidos en
+            efectivo lo cobro del total que me paga el cliente (y entrego el
+            resto al comercio), y en los pedidos pagados por Mercado Pago no
+            cobro nada en la puerta — Piki me lo transfiere después de la
+            entrega.
           </span>
         </label>
 

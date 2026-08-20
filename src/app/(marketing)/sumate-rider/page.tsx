@@ -9,16 +9,46 @@ import {
   Mail,
 } from "@/components/icons";
 import { Reveal } from "../_components/reveal";
+import { getPlatformRules } from "@/lib/owner-queries";
+import { formatARS } from "@/lib/utils";
+
+// Ejemplos de tarifa para la landing. Salen de la misma escala que ve el
+// rider en su app (platform_settings): esta página llegó a prometer "$1.200
+// por entrega" cuando la base real era $3.000 — números escritos a mano acá
+// quedan viejos sin que nadie lo note, y son la oferta de trabajo pública.
+type EjemplosTarifa = {
+  radioKm: number;
+  base: number;
+  km2: number;
+  precio2: number;
+  km3: number;
+  precio3: number;
+};
+
+function ejemplosDeTarifa(rules: Awaited<ReturnType<typeof getPlatformRules>>): EjemplosTarifa {
+  const km2 = rules.deliveryBaseRadiusKm + 1.5;
+  const km3 = rules.deliveryBaseRadiusKm + 3.5;
+  return {
+    radioKm: rules.deliveryBaseRadiusKm,
+    base: rules.deliveryBase,
+    km2,
+    precio2: rules.deliveryBase + 1.5 * rules.deliveryPerKm,
+    km3,
+    precio3: rules.deliveryBase + 3.5 * rules.deliveryPerKm,
+  };
+}
+
+const km = (n: number) => n.toLocaleString("es-AR");
 
 export const metadata: Metadata = {
   title: { absolute: "Sumate como rider de Piki — Delivery local en Oberá" },
   description:
-    "Trabajá cuando quieras repartiendo en Oberá. Cobrás en efectivo en cada entrega, vos elegís el horario, sin turnos mínimos.",
+    "Trabajá cuando quieras repartiendo en Oberá. El envío de cada entrega es tuyo completo, vos elegís el horario, sin turnos mínimos.",
   alternates: { canonical: "/sumate-rider" },
   openGraph: {
     title: "Sumate como rider de Piki",
     description:
-      "Cobrás en efectivo en cada entrega · Vos elegís el horario · Sin turnos mínimos",
+      "El envío de cada entrega es tuyo · Vos elegís el horario · Sin turnos mínimos",
     type: "website",
   },
 };
@@ -36,7 +66,7 @@ const jobPostingJsonLd = {
   "@type": "JobPosting",
   title: "Repartidor / Rider de delivery — Piki",
   description:
-    "Sumate como repartidor independiente a Piki, la plataforma local de delivery en Oberá. Trabajás cuando querés, cobrás en efectivo en cada entrega, sin turnos mínimos.",
+    "Sumate como repartidor independiente a Piki, la plataforma local de delivery en Oberá. Trabajás cuando querés, el envío de cada entrega es tuyo completo, sin turnos mínimos.",
   identifier: {
     "@type": "PropertyValue",
     name: "Piki",
@@ -72,7 +102,8 @@ const jobPostingJsonLd = {
   url: `${SITE_URL}/sumate-rider`,
 };
 
-export default function SumateRiderPage() {
+export default async function SumateRiderPage() {
+  const tarifa = ejemplosDeTarifa(await getPlatformRules());
   return (
     <main>
       <script
@@ -80,13 +111,13 @@ export default function SumateRiderPage() {
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingJsonLd) }}
       />
-      <Hero />
+      <Hero tarifa={tarifa} />
       <Numbers />
       <HowItWorks />
       <WhyPiki />
-      <Earnings />
+      <Earnings tarifa={tarifa} />
       <Requirements />
-      <FAQ />
+      <FAQ tarifa={tarifa} />
       <FinalCTA />
     </main>
   );
@@ -94,7 +125,7 @@ export default function SumateRiderPage() {
 
 /* ────────────────────────────── HERO ────────────────────────────── */
 
-function Hero() {
+function Hero({ tarifa }: { tarifa: EjemplosTarifa }) {
   return (
     <section className="relative overflow-hidden">
       <div aria-hidden className="absolute inset-0 -z-10">
@@ -114,13 +145,14 @@ function Hero() {
           <Reveal delay={80}>
             <h1 className="text-[40px] md:text-[60px] font-black leading-[1.05] tracking-tight text-on-surface">
               Trabajá cuando quieras.{" "}
-              <span className="text-tertiary">Cobrá al toque.</span>
+              <span className="text-tertiary">Cobrá por viaje.</span>
             </h1>
           </Reveal>
           <Reveal delay={160}>
             <p className="mt-5 text-body-lg text-on-surface-variant max-w-md">
-              Sumate a la red de repartidores de Piki. Cobrás en efectivo en
-              cada entrega, vos elegís el horario y trabajás por tu cuenta.
+              Sumate a la red de repartidores de Piki. El costo de envío de
+              cada entrega es tuyo completo, vos elegís el horario y trabajás
+              por tu cuenta.
             </p>
           </Reveal>
           <Reveal delay={240}>
@@ -148,14 +180,14 @@ function Hero() {
         </div>
 
         <Reveal delay={120} className="flex justify-center md:justify-end">
-          <RiderMockup />
+          <RiderMockup tarifa={tarifa} />
         </Reveal>
       </div>
     </section>
   );
 }
 
-function RiderMockup() {
+function RiderMockup({ tarifa }: { tarifa: EjemplosTarifa }) {
   return (
     <div className="relative max-w-md mx-auto w-full">
       <div className="bg-surface-container-lowest rounded-3xl p-5 shadow-floating border border-outline-variant/40 -rotate-1">
@@ -177,7 +209,9 @@ function RiderMockup() {
         <div className="bg-tertiary-container/20 border border-tertiary/40 rounded-2xl p-4">
           <div className="flex items-center justify-between mb-2">
             <p className="text-body-md font-bold">Pedido #1234</p>
-            <p className="text-headline-md font-black text-tertiary">+$2.400</p>
+            <p className="text-headline-md font-black text-tertiary">
+              +{formatARS(tarifa.base)}
+            </p>
           </div>
           <div className="space-y-2 text-body-sm">
             <div className="flex items-start gap-2">
@@ -204,7 +238,7 @@ function RiderMockup() {
       </div>
       <div className="absolute -bottom-4 -left-4 bg-on-surface text-on-primary px-4 py-3 rounded-2xl shadow-floating rotate-3">
         <p className="text-label-md opacity-70">🛵 Entrega completada</p>
-        <p className="text-body-sm font-bold">+$1.800 cobrados</p>
+        <p className="text-body-sm font-bold">+{formatARS(tarifa.base)} ganados</p>
       </div>
     </div>
   );
@@ -215,7 +249,7 @@ function RiderMockup() {
 function Numbers() {
   const stats = [
     { v: "$0", l: "Costo de alta" },
-    { v: "Efectivo", l: "Cobrás en cada entrega" },
+    { v: "100%", l: "Del envío es tuyo" },
     { v: "0 hs", l: "Turnos mínimos" },
     { v: "24-48h", l: "Revisión de tu solicitud" },
   ];
@@ -256,7 +290,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Entregás y cobrás",
-      desc: "Retirás del comercio, llevás al cliente y cobrás el envío al entregar (efectivo o transferencia).",
+      desc: "Retirás del comercio y llevás al cliente. Si el pedido es en efectivo, tu envío te lo quedás en el acto; si pagaron online, Piki te lo transfiere en 24-48hs.",
       emoji: "💸",
     },
   ];
@@ -309,8 +343,8 @@ function HowItWorks() {
 function WhyPiki() {
   const items = [
     {
-      title: "Cobrás al entregar, no esperás liquidaciones",
-      desc: "En cada entrega cobrás el costo de envío directamente del cliente (efectivo o transferencia). Sin esperar pagos semanales ni liquidaciones diferidas.",
+      title: "El envío es tuyo, completo",
+      desc: "Sin comisiones sobre tu envío. En los pedidos en efectivo te lo quedás en el acto; en los pagados online Piki te lo transfiere dentro de las 24-48hs de la entrega.",
       icon: <Wallet className="size-6 text-tertiary" />,
     },
     {
@@ -373,7 +407,7 @@ function WhyPiki() {
 
 /* ────────────────────────────── EARNINGS ────────────────────────────── */
 
-function Earnings() {
+function Earnings({ tarifa }: { tarifa: EjemplosTarifa }) {
   return (
     <section className="py-20 bg-tertiary-container/12 border-y border-tertiary-container/30">
       <div className="max-w-3xl mx-auto px-4 md:px-8">
@@ -385,13 +419,14 @@ function Earnings() {
         <Reveal delay={60}>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
             Cobrás por viaje.{" "}
-            <span className="text-tertiary">100% en efectivo.</span>
+            <span className="text-tertiary">El envío es tuyo completo.</span>
           </h2>
         </Reveal>
         <Reveal delay={120}>
           <p className="text-body-md text-on-surface-variant text-center mb-10">
-            El costo de envío depende de la distancia hasta el cliente. Vos lo
-            cobrás completo en cada entrega, sin que pase por Piki.
+            El costo de envío depende de la distancia hasta el cliente y es
+            todo tuyo: en los pedidos en efectivo te lo quedás en el acto, y en
+            los pagados online Piki te lo transfiere en 24-48hs.
           </p>
         </Reveal>
 
@@ -399,10 +434,10 @@ function Earnings() {
           <Reveal>
             <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-5 text-center">
               <p className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-                Hasta 2 km
+                Hasta {km(tarifa.radioKm)} km
               </p>
               <p className="text-headline-lg font-black text-tertiary">
-                $1.200+
+                {formatARS(tarifa.base)}
               </p>
               <p className="text-label-md text-on-surface-variant mt-1">
                 por entrega
@@ -412,10 +447,10 @@ function Earnings() {
           <Reveal delay={80}>
             <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 text-center">
               <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-1">
-                2 a 4 km
+                {km(tarifa.km2)} km
               </p>
               <p className="text-headline-lg font-black text-tertiary">
-                $1.800+
+                {formatARS(tarifa.precio2)}
               </p>
               <p className="text-label-md text-on-surface-variant mt-1">
                 por entrega
@@ -425,10 +460,10 @@ function Earnings() {
           <Reveal delay={160}>
             <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-5 text-center">
               <p className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-                Más de 4 km
+                {km(tarifa.km3)} km
               </p>
               <p className="text-headline-lg font-black text-tertiary">
-                $2.400+
+                {formatARS(tarifa.precio3)}
               </p>
               <p className="text-label-md text-on-surface-variant mt-1">
                 por entrega
@@ -439,8 +474,8 @@ function Earnings() {
 
         <Reveal delay={240}>
           <p className="text-label-md text-on-surface-variant text-center mt-6">
-            Tarifas estimadas. El monto exacto se calcula en cada pedido según
-            distancia y demanda.
+            La tarifa vigente, calculada por distancia. El monto exacto de cada
+            pedido lo ves en la app antes de tomarlo.
           </p>
         </Reveal>
       </div>
@@ -512,7 +547,7 @@ function Requirements() {
 
 /* ────────────────────────────── FAQ ────────────────────────────── */
 
-function FAQ() {
+function FAQ({ tarifa }: { tarifa: EjemplosTarifa }) {
   const items: { q: string; a: React.ReactNode }[] = [
     {
       q: "¿Cuándo y cómo cobro?",
@@ -536,7 +571,7 @@ function FAQ() {
     },
     {
       q: "¿Cuánto puedo ganar?",
-      a: "Depende de cuánto tiempo estés online y de la demanda. Las tarifas van desde $1.200 por entregas cortas hasta $2.400+ por entregas más largas. Si estás varias horas por día podés sumar buenas ganancias semanales.",
+      a: `Depende de cuánto tiempo estés online y de la demanda. El envío arranca en ${formatARS(tarifa.base)} por una entrega corta y sube con la distancia — un viaje de ${km(tarifa.km3)} km paga ${formatARS(tarifa.precio3)}. Si estás varias horas por día podés sumar buenas ganancias semanales.`,
     },
     {
       q: "¿Quién paga las pérdidas si se rompe o pierde un pedido?",

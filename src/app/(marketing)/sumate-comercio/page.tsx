@@ -15,12 +15,12 @@ import { getCities } from "@/lib/queries";
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery local en Oberá" },
   description:
-    "Vendé más con el delivery local de tu ciudad. 10% de comisión, congelado los primeros 3 meses. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
+    "Vendé más con el delivery local de tu ciudad. Comisión del 10% y nada más. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
   openGraph: {
     title: "Sumá tu comercio a Piki",
     description:
-      "10% congelado los primeros 3 meses · Cobrás directo en Mercado Pago · Sin permanencia",
+      "Comisión del 10% y nada más · Cobrás directo en Mercado Pago · Sin permanencia",
     type: "website",
   },
 };
@@ -38,7 +38,7 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá. Estamos abriendo en El Dorado. 10% de comisión, congelado los primeros 3 meses. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá. Estamos abriendo en El Dorado. Comisión del 10% y nada más. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
@@ -69,7 +69,7 @@ const serviceJsonLd = {
       unitText: "porcentaje del subtotal",
     },
     description:
-      "10% sobre el subtotal, congelado los primeros 3 meses desde la activación.",
+      "10% sobre el subtotal de cada pedido entregado. Sin alta ni mantenimiento.",
     url: `${SITE_URL}/sumate-comercio`,
   },
   url: `${SITE_URL}/sumate-comercio`,
@@ -272,7 +272,7 @@ function DashboardMockup() {
           </div>
           <div className="bg-tertiary-container/30 rounded-xl p-3">
             <p className="text-label-md text-on-surface-variant">
-              Comisión bonif.
+              Comisión
             </p>
             <p className="text-headline-md font-black text-tertiary">10%</p>
           </div>
@@ -300,7 +300,7 @@ function DashboardMockup() {
 
 function Numbers() {
   const stats = [
-    { v: "10%", l: "Comisión, congelada 3 meses" },
+    { v: "10%", l: "Comisión, sin costos fijos" },
     { v: "$0", l: "Costo de alta" },
     { v: "30 min", l: "Tiempo medio de entrega" },
     { v: "24-48h", l: "Revisión de tu solicitud" },
@@ -342,7 +342,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Te llegan pedidos",
-      desc: "Aceptás, preparás y un rider local pasa a retirar. El pago ya está acreditado en tu cuenta de Mercado Pago.",
+      desc: "Aceptás, preparás y un rider local pasa a retirar. Si el cliente pagó online, la plata ya está en tu Mercado Pago; si es en efectivo, el rider te la rinde al volver de entregar.",
       emoji: "🛵",
     },
   ];
@@ -396,12 +396,12 @@ function WhyPiki() {
   const items = [
     {
       title: "Comisión clara, sin sorpresas",
-      desc: "10% sobre el subtotal, congelado los primeros 3 meses. Después sigue igual: no tenemos previsto aumentarlo. Y si algún día pasara, te avisamos con un mes de anticipación.",
+      desc: "10% sobre el subtotal, y nada más: sin alta ni mantenimiento. No tenemos previsto aumentarla, y si algún día pasara, te avisamos con un mes de anticipación.",
       icon: <Receipt className="size-6 text-primary" />,
     },
     {
       title: "Cobrás directo en tu cuenta de MP",
-      desc: "Los pedidos con Mercado Pago se acreditan solos, con la comisión ya descontada. Los de efectivo los cobrás enteros en la puerta. Sin esperar liquidaciones ni transferencias manuales.",
+      desc: "Los pedidos con Mercado Pago se acreditan solos, con la comisión ya descontada. Los de efectivo te los rinde el rider al volver de entregar: te deja el total menos su envío, con tu parte del pedido completa.",
       icon: <Wallet className="size-6 text-primary" />,
     },
     {
@@ -460,7 +460,7 @@ function Commission() {
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
-            10% congelado los primeros 3 meses.
+            10% de comisión. Y nada más.
           </h2>
         </Reveal>
         <Reveal delay={120}>
@@ -570,11 +570,11 @@ function FAQ() {
     },
     {
       q: "¿Cuánto cobran de comisión?",
-      a: "10% sobre el subtotal de cada pedido entregado. Congelado los primeros 3 meses desde la activación, y después sigue igual — no tenemos previsto aumentarlo. Si alguna vez cambiara, te avisamos con un mes de anticipación. No cobramos alta ni mantenimiento mensual.",
+      a: "10% sobre el subtotal de cada pedido entregado, y nada más: no cobramos alta ni mantenimiento mensual. No tenemos previsto aumentarla — si alguna vez cambiara, te avisamos con un mes de anticipación.",
     },
     {
       q: "¿Cuándo cobro lo que vendo?",
-      a: "Con Mercado Pago, en cuanto el cliente paga: se acredita en tu cuenta con la comisión ya descontada. Si el pedido es en efectivo, cobrás el importe completo en la puerta y la comisión te queda pendiente — la descontamos sola de tus próximos pedidos con Mercado Pago. El saldo lo ves siempre en tu panel.",
+      a: "Con Mercado Pago, en cuanto el cliente paga: se acredita en tu cuenta con la comisión ya descontada. Si el pedido es en efectivo, el rider le cobra el total al cliente y te lo rinde al volver de entregar, menos su costo de envío — tu parte del pedido te llega completa. La comisión te queda pendiente y la descontamos sola de tus próximos pedidos con Mercado Pago; el saldo lo ves siempre en tu panel.",
     },
     {
       q: "¿Tengo que tener delivery propio?",
@@ -594,7 +594,7 @@ function FAQ() {
     },
     {
       q: "¿Quién paga el envío al cliente?",
-      a: "El cliente le paga el costo de envío directamente a quien le entrega, cuando recibe el pedido (en efectivo o por transferencia). Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
+      a: "El cliente, siempre. Si paga online, el envío va incluido en el pago y Piki se lo transfiere al rider; si paga en efectivo, va dentro del total que abona al recibir y el rider lo retiene al rendirte el resto. Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
     },
   ];
 

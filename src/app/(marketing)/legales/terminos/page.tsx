@@ -171,19 +171,10 @@ export default function TerminosPage() {
           incluye el costo de envío ni descuentos de cupones aplicados):
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li>
-              <strong>Comisión del 10%, congelada</strong> durante los primeros
-              3 meses contados desde la <em>activación</em> de la cuenta del
-              comercio (fecha en la que Piki aprueba la solicitud y el comercio
-              pasa a estado activo). Durante ese período la comisión no se
-              modifica bajo ninguna circunstancia.
-            </li>
-            <li>
-              A partir del cuarto mes continúa aplicándose la{" "}
-              <strong>comisión estándar vigente</strong>, que a la fecha es
-              también del <strong>10%</strong>. Piki no tiene previstos aumentos.
-              Si en algún momento la comisión aumentara, Piki lo comunicará al
-              comercio por email con un aviso previo mínimo de{" "}
-              <strong>30 días</strong>.
+              La comisión estándar vigente es del <strong>10%</strong>. Piki no
+              tiene previstos aumentos. Si en algún momento la comisión
+              cambiara, Piki lo comunicará al comercio por email con un aviso
+              previo mínimo de <strong>30 días</strong>.
             </li>
           </ul>
         </li>
