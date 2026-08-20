@@ -13,8 +13,10 @@ import {
   getCities,
   hasAvailableWelcomeCoupon,
   getFreeDeliveryPromo,
+  getTopProducts,
 } from "@/lib/queries";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { getActiveCitySlug } from "@/lib/city";
 
 export const metadata: Metadata = {
@@ -32,6 +34,24 @@ export default async function HomePage() {
   if (user && role === "business") redirect("/admin");
   if (user && role === "rider") redirect("/rider");
 
+  // El dueño de una flota de reparto (DKD) también: entra y cae en /flota,
+  // igual que el comercio cae en el suyo. Cuenta tanto la flota ya enlazada
+  // como la pendiente por email (migración 129) — así el primer login del
+  // dueño ya lo deja en su panel sin que nadie le pase un link. La consulta
+  // va con la clave de servicio porque owner_user_id y owner_email no son
+  // legibles por la API pública.
+  if (user) {
+    const { data: flotaPropia } = await getAdminClient()
+      .from("fleets")
+      .select("id")
+      .or(
+        `owner_user_id.eq.${user.id},and(owner_user_id.is.null,owner_email.eq."${(user.email ?? "").toLowerCase()}")`,
+      )
+      .limit(1)
+      .maybeSingle();
+    if (flotaPropia) redirect("/flota");
+  }
+
   const citySlug = await getActiveCitySlug();
 
   const [
@@ -43,6 +63,7 @@ export default async function HomePage() {
     cities,
     showWelcomeCoupon,
     freeDeliveryPromo,
+    topProducts,
   ] =
     await Promise.all([
       getPreLaunchMode(citySlug),
@@ -55,6 +76,7 @@ export default async function HomePage() {
       getFreeDeliveryPromo(citySlug).catch(
         () => ({ active: false, minSubtotal: null }) as const,
       ),
+      getTopProducts(citySlug),
     ]);
 
   const defaultAddr = addresses.find((a) => a.is_default) ?? addresses[0];
@@ -79,6 +101,8 @@ export default async function HomePage() {
           freeDelivery={freeDeliveryPromo.active}
           freeDeliveryMinSubtotal={freeDeliveryPromo.minSubtotal}
           cityName={activeCity?.name ?? null}
+          showRuleta={Boolean(activeCity?.wheel_enabled)}
+          topProducts={topProducts}
         />
       </Suspense>
     </div>
@@ -94,11 +118,20 @@ function HomeSkeleton() {
           <div className="h-12 rounded-full bg-white/30 animate-pulse" />
         </div>
       </div>
-      {/* Category chips skeleton */}
-      <div className="flex gap-2 px-4 py-3 border-b border-outline-variant/40 overflow-hidden">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-9 w-24 rounded-full bg-surface-container-high animate-pulse shrink-0" />
-        ))}
+      {/* Promo carousel skeleton */}
+      <div className="px-4 md:px-12 pt-4 mb-6">
+        <div className="max-w-5xl mx-auto h-[104px] rounded-2xl bg-surface-container-high animate-pulse" />
+      </div>
+      {/* Category tiles skeleton */}
+      <div className="px-4 md:px-12 mb-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="h-6 w-36 mb-3 rounded-full bg-surface-container-high animate-pulse" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="col-span-2 h-[84px] rounded-2xl bg-surface-container-high animate-pulse" />
+            <div className="h-[76px] rounded-2xl bg-surface-container-high animate-pulse" />
+            <div className="h-[76px] rounded-2xl bg-surface-container-high animate-pulse" />
+          </div>
+        </div>
       </div>
       {/* Cards skeleton */}
       <div className="px-4 md:px-12 py-4">

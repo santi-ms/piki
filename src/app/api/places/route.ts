@@ -9,7 +9,8 @@ import { rateLimit } from "@/lib/rate-limit";
 // para claves de browser se falsea con un header.
 //
 // Pide sesión iniciada por lo mismo: no es un endpoint público de búsqueda de
-// direcciones, es un paso del checkout.
+// direcciones. Lo usan el checkout y las direcciones del cliente, y el alta y
+// la configuración del comercio para ubicar el local.
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const {

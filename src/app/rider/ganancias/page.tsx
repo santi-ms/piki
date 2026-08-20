@@ -8,6 +8,7 @@ import {
   getMyRiderEarnings,
   getMyRiderBalance,
   getMyRiderPayoutBalance,
+  getMyRendicionFlota,
 } from "@/lib/rider-queries";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { PayoutDataForm } from "./payout-data-form";
@@ -20,10 +21,11 @@ export default async function RiderEarningsPage() {
   const rider = await getMyRider();
   if (!rider) redirect("/rider/onboarding");
 
-  const [earnings, balance, payout] = await Promise.all([
+  const [earnings, balance, payout, rendicion] = await Promise.all([
     getMyRiderEarnings(rider.id),
     getMyRiderBalance(rider.id),
     getMyRiderPayoutBalance(rider.id),
+    getMyRendicionFlota(rider),
   ]);
   const isBlocked = balance.balance > balance.threshold;
 
@@ -121,6 +123,51 @@ export default async function RiderEarningsPage() {
           No manejás comisión ni cargos: eso lo arregla el comercio con Piki.
         </p>
       </section>
+
+      {/* Cadetes de una empresa de mandados (DKD): cuánto del mes es de la
+          empresa. Los números son los mismos que ve el dueño en su panel, así
+          la rendición no se discute — pero Piki no descuenta nada: cobran el
+          envío completo y rinden entre ellos como siempre. */}
+      {rendicion && (
+        <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">
+          <h2 className="text-headline-md font-semibold mb-1">
+            Rendición con {rendicion.empresa}
+          </h2>
+          <p className="text-label-md text-on-surface-variant mb-3">
+            Este mes · {rendicion.viajes}{" "}
+            {rendicion.viajes === 1 ? "viaje" : "viajes"}
+          </p>
+          <dl className="text-body-sm space-y-1.5">
+            <div className="flex items-center justify-between">
+              <dt className="text-on-surface-variant">Envíos que hiciste</dt>
+              <dd className="font-semibold text-on-surface">
+                {formatARS(rendicion.total)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-on-surface-variant">
+                Parte de la empresa ({rendicion.pct}%)
+              </dt>
+              <dd className="font-semibold text-on-surface">
+                −{formatARS((rendicion.total * rendicion.pct) / 100)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between border-t border-outline-variant/40 pt-1.5">
+              <dt className="font-bold text-on-surface">Te queda</dt>
+              <dd className="font-bold text-primary">
+                {formatARS(
+                  rendicion.total - (rendicion.total * rendicion.pct) / 100,
+                )}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-label-md text-on-surface-variant mt-3">
+            Vos cobrás el envío completo, como siempre — el {rendicion.pct}% se
+            lo rendís directo a tu empresa, fuera de Piki. Tu jefe ve estos
+            mismos números en su panel.
+          </p>
+        </section>
+      )}
 
       {payout.payouts.length > 0 && (
         <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-6">

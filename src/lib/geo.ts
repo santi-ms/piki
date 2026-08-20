@@ -1,7 +1,7 @@
-// Bounding box (~30km) alrededor del centro de una ciudad. Usado para
-// acotar tanto el mapa interactivo (LocationPicker) como las búsquedas
-// de geocoding contra Nominatim, así el pin y las sugerencias de dirección
-// no se van a otra ciudad o provincia.
+// Bounding box (~30km) alrededor del centro de una ciudad. Acota el mapa
+// interactivo (LocationPicker) para que el pin no se pueda arrastrar a otra
+// ciudad o provincia. Las sugerencias de dirección las acota aparte
+// lib/places.ts, con su propio radio contra Google.
 export function cityBounds(
   lat: number,
   lng: number,
@@ -10,9 +10,4 @@ export function cityBounds(
     [lat - 0.2, lng - 0.3], // south-west
     [lat + 0.2, lng + 0.3], // north-east
   ];
-}
-
-// Formato viewbox de Nominatim: left,top,right,bottom (lon,lat,lon,lat).
-export function cityNominatimViewbox(lat: number, lng: number): string {
-  return `${lng - 0.3},${lat + 0.2},${lng + 0.3},${lat - 0.2}`;
 }
