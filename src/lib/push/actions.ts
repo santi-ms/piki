@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUser } from "./server";
 
 export type SubscribeInput = {
@@ -25,7 +26,15 @@ export async function subscribePushAction(input: SubscribeInput) {
 
   // Endpoint is unique. Use upsert so re-subscribing on the same browser
   // refreshes user_id + keys (e.g. shared device, account switch).
-  const { error } = await supabase.from("push_subscriptions").upsert(
+  //
+  // La escritura va con el cliente admin a propósito: si el endpoint ya está
+  // registrado con OTRA cuenta (mismo navegador, cambió el login), el upsert
+  // pisa una fila ajena y la RLS de dueño lo rechaza — el dispositivo quedaba
+  // sin poder activar notificaciones para siempre. La identidad ya se verificó
+  // arriba con getUser(), y tener el endpoint en la mano ES la prueba de que
+  // el navegador es de quien lo manda: el dispositivo pasa a ser de la cuenta
+  // logueada ahora, que es la semántica que el comentario de arriba promete.
+  const { error } = await getAdminClient().from("push_subscriptions").upsert(
     {
       user_id: user.id,
       endpoint: input.endpoint,
@@ -76,7 +85,13 @@ export async function registerFcmTokenAction(
   if (!token) return { error: "Token FCM vacío." };
 
   // Upsert by token so re-installs / token refreshes don't create duplicates.
-  const { error } = await supabase.from("fcm_tokens").upsert(
+  // Con el cliente admin por la misma razón que subscribePushAction: si el
+  // token quedó registrado con otra cuenta en este mismo teléfono (logout y
+  // login de otro usuario), la RLS de dueño rechazaba el upsert y el iPhone
+  // mostraba "new row violates row-level security policy" al activar las
+  // notificaciones. El token viene de Firebase EN este aparato: es del que
+  // está logueado ahora.
+  const { error } = await getAdminClient().from("fcm_tokens").upsert(
     {
       user_id: user.id,
       token,
