@@ -18,6 +18,7 @@ import { Reveal } from "./_components/reveal";
 import { FAQ } from "./_components/faq";
 import { HeroIllustration } from "./_components/hero-illustration";
 import { AppStoreButton } from "./_components/app-store-button";
+import { PlayStoreButton } from "./_components/play-store-button";
 import { SplitText } from "@/components/split-text";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { getCities } from "@/lib/queries";
@@ -131,7 +132,13 @@ function Hero({
           >
             Explorar comercios →
           </Link>
-          <AppStoreButton />
+          {/* Los dos botones de tienda, uno debajo del otro: en el celular
+              ocupan el ancho completo y en escritorio quedan apilados a la
+              izquierda, del ancho de su texto. */}
+          <div className="flex flex-col md:items-start">
+            <AppStoreButton />
+            <PlayStoreButton />
+          </div>
         </div>
 
         {/* Ilustración — solo desktop */}
