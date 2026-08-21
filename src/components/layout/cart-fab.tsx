@@ -25,7 +25,7 @@ export function CartFab() {
     <Link
       href="/carrito"
       aria-label={`Ver carrito · ${itemCount} producto${itemCount > 1 ? "s" : ""} · ${formatARS(subtotal)}`}
-      className="fixed z-50 bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-auto flex items-center gap-3 bg-primary text-on-primary rounded-xl px-4 py-3 shadow-floating"
+      className="piki-pressable fixed z-50 bottom-[var(--piki-nav-h)] left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-auto flex items-center gap-3 bg-primary text-on-primary rounded-xl px-4 py-3 shadow-floating"
     >
       <span className="relative shrink-0">
         <ShoppingCart className="size-5" />

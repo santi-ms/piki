@@ -84,7 +84,7 @@ export function PwaInstallPrompt() {
   if (hidden) return null;
 
   return (
-    <div className="fixed bottom-20 inset-x-3 md:inset-x-auto md:right-6 md:bottom-6 md:max-w-sm z-40">
+    <div className="fixed bottom-[var(--piki-nav-h)] inset-x-3 md:inset-x-auto md:right-6 md:bottom-6 md:max-w-sm z-40">
       <div className="bg-on-surface text-on-primary rounded-2xl shadow-floating p-4 flex items-start gap-3">
         <div className="text-3xl">📲</div>
         <div className="flex-1 min-w-0">

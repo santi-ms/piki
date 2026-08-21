@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { TopBar } from "@/components/layout/top-bar";
 import { CityPickerModal } from "@/components/city-picker-modal";
@@ -91,7 +90,11 @@ export default async function HomePage() {
     <div>
       <TopBar address={addressDisplay} cityName={activeCity?.name} />
       {!citySlug && <CityPickerModal cities={cities} />}
-      <Suspense fallback={<HomeSkeleton />}>
+      {/* Sin <Suspense>: para cuando se arma este JSX el Promise.all de arriba
+          ya se resolvió y HomeClient recibe props listas, así que no había nada
+          que suspender y el fallback no se mostraba nunca. El esqueleto real
+          vive en loading.tsx, que es lo que Next muestra mientras la página
+          espera los datos. */}
         <HomeClient
           businesses={businesses}
           categories={categories}
@@ -104,49 +107,6 @@ export default async function HomePage() {
           showRuleta={Boolean(activeCity?.wheel_enabled)}
           topProducts={topProducts}
         />
-      </Suspense>
     </div>
-  );
-}
-
-function HomeSkeleton() {
-  return (
-    <>
-      {/* Search skeleton */}
-      <div className="bg-primary px-4 pt-1 pb-4">
-        <div className="max-w-5xl mx-auto">
-          <div className="h-12 rounded-full bg-white/30 animate-pulse" />
-        </div>
-      </div>
-      {/* Promo carousel skeleton */}
-      <div className="px-4 md:px-12 pt-4 mb-6">
-        <div className="max-w-5xl mx-auto h-[104px] rounded-2xl bg-surface-container-high animate-pulse" />
-      </div>
-      {/* Category tiles skeleton */}
-      <div className="px-4 md:px-12 mb-6">
-        <div className="max-w-5xl mx-auto">
-          <div className="h-6 w-36 mb-3 rounded-full bg-surface-container-high animate-pulse" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="col-span-2 h-[84px] rounded-2xl bg-surface-container-high animate-pulse" />
-            <div className="h-[76px] rounded-2xl bg-surface-container-high animate-pulse" />
-            <div className="h-[76px] rounded-2xl bg-surface-container-high animate-pulse" />
-          </div>
-        </div>
-      </div>
-      {/* Cards skeleton */}
-      <div className="px-4 md:px-12 py-4">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 sm:gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="sm:rounded-2xl overflow-hidden bg-surface-container-lowest sm:shadow-card">
-              <div className="aspect-[16/8] sm:aspect-[16/9] bg-surface-container-high animate-pulse" />
-              <div className="p-4 space-y-2">
-                <div className="h-5 w-2/3 rounded-full bg-surface-container-high animate-pulse" />
-                <div className="h-4 w-1/3 rounded-full bg-surface-container-high animate-pulse" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
   );
 }

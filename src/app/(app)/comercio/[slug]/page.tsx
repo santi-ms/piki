@@ -277,7 +277,7 @@ export default async function BusinessPage(props: {
                         key={p.id}
                         className="animate-fade-up"
                         style={{
-                          animationDelay: `${pIdx * 50 + 80}ms`,
+                          animationDelay: `${Math.min(pIdx, 6) * 40 + 80}ms`,
                           opacity: 0,
                         }}
                       >
@@ -311,7 +311,7 @@ export default async function BusinessPage(props: {
                     <div
                       key={p.id}
                       className="animate-fade-up"
-                      style={{ animationDelay: `${pIdx * 50 + 80}ms`, opacity: 0 }}
+                      style={{ animationDelay: `${Math.min(pIdx, 6) * 40 + 80}ms`, opacity: 0 }}
                     >
                       <ProductCard
                         product={p}
