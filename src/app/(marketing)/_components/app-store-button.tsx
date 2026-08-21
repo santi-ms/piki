@@ -25,7 +25,10 @@ export function AppStoreButton() {
       className="mt-3 w-full md:w-fit inline-flex items-center justify-center gap-2.5 bg-black text-white font-bold py-4 px-8 rounded-full text-body-md shadow-card hover:bg-neutral-800 transition-colors"
     >
       <AppleLogo className="size-5 shrink-0" />
-      DESCARGAR PIKI EN IOS
+      {/* "EN IPHONE" y no "EN IOS": desde que hay un botón de Android al lado,
+          los dos nombran el teléfono y no el sistema, y quedan del mismo
+          largo para que entren en una línea en el celular. */}
+      DESCARGAR EN IPHONE
     </a>
   );
 }

@@ -24,7 +24,11 @@ export function PlayStoreButton() {
       className="mt-3 w-full md:w-fit inline-flex items-center justify-center gap-2.5 bg-black text-white font-bold py-4 px-8 rounded-full text-body-md shadow-card hover:bg-neutral-800 transition-colors"
     >
       <PlayLogo className="size-5 shrink-0" />
-      DESCARGAR PIKI EN ANDROID
+      {/* Corto a propósito: con "DESCARGAR PIKI EN ANDROID" el texto se partía
+          en dos líneas en el celular (medido: 80px de alto contra 56 del de
+          iOS). El de iOS quedó igual de largo para que los dos se lean como
+          un par. */}
+      DESCARGAR EN ANDROID
     </a>
   );
 }
