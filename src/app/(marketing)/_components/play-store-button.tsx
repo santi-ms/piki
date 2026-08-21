@@ -21,14 +21,20 @@ export function PlayStoreButton() {
       href={PLAY_STORE_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-3 w-full md:w-fit inline-flex items-center justify-center gap-2.5 bg-black text-white font-bold py-4 px-8 rounded-full text-body-md shadow-card hover:bg-neutral-800 transition-colors"
+      className="mt-3 w-full md:w-fit inline-flex items-center justify-center gap-3 bg-black text-white py-3 px-6 rounded-full shadow-card hover:bg-neutral-800 transition-colors"
     >
-      <PlayLogo className="size-5 shrink-0" />
-      {/* Corto a propósito: con "DESCARGAR PIKI EN ANDROID" el texto se partía
-          en dos líneas en el celular (medido: 80px de alto contra 56 del de
-          iOS). El de iOS quedó igual de largo para que los dos se lean como
-          un par. */}
-      DESCARGAR EN ANDROID
+      <PlayLogo className="size-7 shrink-0" />
+      {/* Formato de placa de tienda (verbo chico arriba, nombre abajo) y no un
+          renglón único: "DESCARGAR EN ANDROID" en una línea pide 207px y en un
+          teléfono de 320px sólo hay 138 — se partía en dos. Así el texto más
+          ancho es "Google Play" (113px) y entra con margen en cualquier
+          pantalla. */}
+      <span className="flex flex-col items-start leading-tight">
+        <span className="text-label-sm font-semibold opacity-75">
+          DESCARGAR EN
+        </span>
+        <span className="text-body-md font-bold">Google Play</span>
+      </span>
     </a>
   );
 }
