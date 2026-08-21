@@ -16,6 +16,9 @@ import { AddressAutocomplete } from "@/components/address-autocomplete";
 import type { PlaceLocation } from "@/lib/places";
 import type { CuponPropio } from "@/lib/cupones";
 import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { Input } from "@/components/ui/input";
 
 // Leaflet touches `window` at import time and is only needed when the
 // 'Nueva dirección' tab is in use, so lazy-load it.
@@ -675,7 +678,7 @@ export function CheckoutForm({
         </div>
       </div>
 
-      <Section title="Teléfono de contacto" delay={40}>
+      <Card title="Teléfono de contacto" delay={40} className="mb-4">
         <input
           type="tel"
           inputMode="tel"
@@ -687,23 +690,23 @@ export function CheckoutForm({
         <p className="text-label-md text-on-surface-variant mt-1.5">
           Por si el rider necesita contactarte para encontrar tu dirección.
         </p>
-      </Section>
+      </Card>
 
-      <Section title="Dirección de entrega" delay={60}>
+      <Card title="Dirección de entrega" delay={60} className="mb-4">
         {addresses.length > 0 && (
           <div className="flex gap-2 mb-3 text-label-md">
-            <PillButton
+            <Chip
               active={addressMode === "saved"}
               onClick={() => setAddressMode("saved")}
             >
               Guardadas
-            </PillButton>
-            <PillButton
+            </Chip>
+            <Chip
               active={addressMode === "new"}
               onClick={() => setAddressMode("new")}
             >
               Nueva
-            </PillButton>
+            </Chip>
           </div>
         )}
 
@@ -776,30 +779,30 @@ export function CheckoutForm({
                 label="Calle"
                 required
                 value={na.street}
-                onChange={(v) => setNa({ ...na, street: v })}
+                onChange={(e) => setNa({ ...na, street: e.target.value })}
               />
               <Input
                 label="Número"
                 value={na.number}
-                onChange={(v) => setNa({ ...na, number: v })}
+                onChange={(e) => setNa({ ...na, number: e.target.value })}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Input
                 label="Depto / piso"
                 value={na.apartment}
-                onChange={(v) => setNa({ ...na, apartment: v })}
+                onChange={(e) => setNa({ ...na, apartment: e.target.value })}
               />
               <Input
                 label="Barrio"
                 value={na.neighborhood}
-                onChange={(v) => setNa({ ...na, neighborhood: v })}
+                onChange={(e) => setNa({ ...na, neighborhood: e.target.value })}
               />
             </div>
             <Input
               label="Referencia (color de portón, timbre…)"
               value={na.reference}
-              onChange={(v) => setNa({ ...na, reference: v })}
+              onChange={(e) => setNa({ ...na, reference: e.target.value })}
             />
             <div className="bg-surface-container-low rounded-xl px-3 py-2">
               <div className="flex items-center justify-between gap-3">
@@ -858,20 +861,20 @@ export function CheckoutForm({
             </label>
           </div>
         )}
-      </Section>
+      </Card>
 
       {acceptsScheduled && (
-        <Section title="¿Cuándo querés recibirlo?" delay={120}>
+        <Card title="¿Cuándo querés recibirlo?" delay={120} className="mb-4">
           <div className="flex gap-2 mb-3 text-label-md">
-            <PillButton active={timing === "now"} onClick={() => setTiming("now")}>
+            <Chip active={timing === "now"} onClick={() => setTiming("now")}>
               Lo antes posible
-            </PillButton>
-            <PillButton
+            </Chip>
+            <Chip
               active={timing === "scheduled"}
               onClick={() => setTiming("scheduled")}
             >
               Programar
-            </PillButton>
+            </Chip>
           </div>
           {timing === "scheduled" && (
             <div>
@@ -894,10 +897,10 @@ export function CheckoutForm({
               </p>
             </div>
           )}
-        </Section>
+        </Card>
       )}
 
-      <Section title="Cupón (opcional)" delay={160}>
+      <Card title="Cupón (opcional)" delay={160} className="mb-4">
         {appliedCoupon ? (
           <div className="flex items-center justify-between gap-3 bg-success/10 border border-success/40 rounded-xl px-3 py-2">
             <div className="min-w-0">
@@ -982,9 +985,9 @@ export function CheckoutForm({
             </div>
           </div>
         )}
-      </Section>
+      </Card>
 
-      <Section title="Pago" delay={200}>
+      <Card title="Pago" delay={200} className="mb-4">
         <div className="space-y-2">
           <button
             type="button"
@@ -1053,9 +1056,9 @@ export function CheckoutForm({
             </div>
           )}
         </div>
-      </Section>
+      </Card>
 
-      <Section title="Aclaraciones (opcional)" delay={240}>
+      <Card title="Aclaraciones (opcional)" delay={240} className="mb-4">
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -1063,7 +1066,7 @@ export function CheckoutForm({
           placeholder="Sin cebolla, dejar en portería, etc."
           className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md resize-none"
         />
-      </Section>
+      </Card>
 
       {/* Resumen del pedido */}
       <div
@@ -1340,79 +1343,5 @@ export function CheckoutForm({
       </div>
     </div>
     </>
-  );
-}
-
-function Section({
-  title,
-  children,
-  delay = 0,
-}: {
-  title: string;
-  children: React.ReactNode;
-  delay?: number;
-}) {
-  return (
-    <section
-      className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up"
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <h2 className="text-body-md font-bold text-on-surface mb-3">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function PillButton({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`px-3 py-1.5 rounded-full font-semibold ${
-        active
-          ? "bg-primary text-on-primary"
-          : "bg-surface-container text-on-surface-variant"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Input({
-  label,
-  value,
-  onChange,
-  required,
-  type = "text",
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  required?: boolean;
-  type?: string;
-  placeholder?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="text-label-md text-on-surface-variant">{label}</span>
-      <input
-        type={type}
-        required={required}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md"
-      />
-    </label>
   );
 }
