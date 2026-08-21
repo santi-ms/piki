@@ -58,16 +58,26 @@ export async function sendPushToUser(
   // abajo retornaba de inmediato para todo usuario de la app nativa. En Vercel
   // el lambda se congela al responder, así que el envío a FCM moría a mitad de
   // camino y la notificación no llegaba nunca.
-  await _sendFcmToUser(userId, payload).catch((err) =>
-    console.error("[push] FCM side-channel failed", err),
-  );
+  // El resultado se suma al total: antes se descartaba y la función devolvía
+  // "0 enviados" para todo usuario de la app nativa (que no tiene fila en
+  // push_subscriptions). El envío salía igual, pero quien preguntaba cuántas
+  // se mandaron recibía cero — y el botón "Probar envío" traduce ese cero a
+  // "No tenés dispositivos suscritos", o sea un error rojo encima de una
+  // notificación que sí había llegado. La línea del corte temprano es de mayo,
+  // anterior a que existiera FCM en el proyecto.
+  const fcm = await _sendFcmToUser(userId, payload).catch((err) => {
+    console.error("[push] FCM side-channel failed", err);
+    return { sent: 0, expired: 0, failed: 0 };
+  });
 
-  if (!subs || subs.length === 0) return { sent: 0, expired: 0, failed: 0 };
+  if (!subs || subs.length === 0) return fcm;
 
   const body = JSON.stringify(payload);
   const expiredIds: string[] = [];
-  let sent = 0;
-  let failed = 0;
+  // Arrancan con lo que ya mandó FCM: un usuario puede tener la app nativa y
+  // además el navegador suscripto, y los dos cuentan como entregas.
+  let sent = fcm.sent;
+  let failed = fcm.failed;
 
   await Promise.all(
     subs.map(async (s) => {
@@ -110,7 +120,7 @@ export async function sendPushToUser(
       .in("id", liveIds);
   }
 
-  return { sent, expired: expiredIds.length, failed };
+  return { sent, expired: expiredIds.length + fcm.expired, failed };
 }
 
 // Convenience: send the same payload to many users (e.g. all active riders).

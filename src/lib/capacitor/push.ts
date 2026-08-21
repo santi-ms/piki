@@ -13,6 +13,7 @@
 // plugin devuelve token de Firebase en las dos plataformas, así que el mismo
 // código sirve para las dos y el servidor no cambia.
 
+import { toast } from "sonner";
 import { registerFcmTokenAction } from "@/lib/push/actions";
 
 // Qué pasó al intentar registrar el dispositivo. Se devuelve en vez de sólo
@@ -150,10 +151,30 @@ async function engancharListeners(FirebaseMessaging: ApiFirebaseMessaging) {
     void guardarYRecordar(token);
   });
 
-  // Con la app abierta el sistema no muestra el banner solo; por ahora no
-  // hacemos nada, igual que antes.
-  await FirebaseMessaging.addListener("notificationReceived", () => {
-    // no-op
+  // Con la app abierta el sistema NO muestra el banner solo: le entrega la
+  // notificación a la app y espera que la muestre ella. Esto acá era un no-op,
+  // así que con la app en primer plano no pasaba absolutamente nada — ni
+  // banner, ni sonido, ni rastro. Y es justo el caso de quien toca "Probar
+  // envío" desde su perfil: la app está abierta por definición.
+  //
+  // Se muestra como aviso dentro de la app y no como notificación del sistema
+  // a propósito: es lo que hacen las apps de mensajería cuando ya estás
+  // adentro, y además no necesita un plugin nativo nuevo (que obligaría a otro
+  // build y otra revisión de Google). Tocarlo lleva al pedido, igual que
+  // tocar la notificación real.
+  await FirebaseMessaging.addListener("notificationReceived", (event) => {
+    const n = event.notification;
+    const titulo = n?.title?.trim();
+    const cuerpo = n?.body?.trim();
+    if (!titulo && !cuerpo) return;
+    const url = (n?.data as { url?: string } | undefined)?.url;
+    toast(titulo || "Piki", {
+      description: cuerpo,
+      duration: 8000,
+      action: url
+        ? { label: "Ver", onClick: () => { window.location.href = url; } }
+        : undefined,
+    });
   });
 
   // El usuario tocó la notificación: la llevamos a la pantalla del pedido.
