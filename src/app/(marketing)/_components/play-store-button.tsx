@@ -19,8 +19,6 @@ export function PlayStoreButton() {
   return (
     <a
       href={PLAY_STORE_URL}
-      target="_blank"
-      rel="noopener noreferrer"
       className="mt-3 w-full md:w-fit inline-flex items-center justify-center gap-3 bg-black text-white py-3 px-6 rounded-full shadow-card hover:bg-neutral-800 transition-colors"
     >
       <PlayLogo className="size-7 shrink-0" />
