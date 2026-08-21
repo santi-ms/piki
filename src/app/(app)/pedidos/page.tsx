@@ -192,11 +192,11 @@ function OrderCard({
   return (
     <li
       className="bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden animate-fade-up"
-      style={{ animationDelay: `${idx * 50 + 60}ms`, opacity: 0 }}
+      style={{ animationDelay: `${Math.min(idx, 6) * 40 + 60}ms`, opacity: 0 }}
     >
       <Link
         href={`/pedidos/${o.id}`}
-        className={`flex items-center gap-4 p-4 ${highlight ? "border-l-4 border-primary" : ""}`}
+        className={`piki-pressable flex items-center gap-4 p-4 ${highlight ? "border-l-4 border-primary" : ""}`}
       >
         {/* Imagen del comercio */}
         <div className="relative size-14 rounded-xl overflow-hidden bg-surface-container-high shrink-0">
