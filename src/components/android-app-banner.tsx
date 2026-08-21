@@ -115,7 +115,7 @@ export function AndroidAppBanner({
   return (
     <div
       className={`fixed inset-x-3 md:inset-x-auto md:right-6 md:bottom-6 md:max-w-sm z-40 ${
-        variant === "rider" ? "bottom-4" : "bottom-20"
+        variant === "rider" ? "bottom-4" : "bottom-[var(--piki-nav-h)]"
       }`}
     >
       <div className="bg-on-surface text-on-primary rounded-2xl shadow-floating p-4 flex items-start gap-3">

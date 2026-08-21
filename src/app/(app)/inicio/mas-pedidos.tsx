@@ -26,7 +26,7 @@ export function MasPedidos({ productos }: { productos: TopProduct[] }) {
             <Link
               key={p.product_id}
               href={`/comercio/${p.business_slug}`}
-              className="w-36 shrink-0 bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden"
+              className="piki-pressable w-36 shrink-0 bg-surface-container-lowest rounded-2xl shadow-card overflow-hidden"
             >
               <div className="relative aspect-square bg-surface-container-high">
                 {p.image_url ? (

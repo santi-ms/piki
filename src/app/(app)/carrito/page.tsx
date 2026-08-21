@@ -263,7 +263,7 @@ export default function CartPage() {
       </div>
 
       {/* ── CTA fijo abajo ── */}
-      <div className="fixed bottom-20 md:bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:pb-3">
+      <div className="fixed bottom-[var(--piki-nav-h)] md:bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-3 md:pb-3">
         <div className="max-w-2xl mx-auto">
           {falta > 0 ? (
             <div
@@ -278,7 +278,7 @@ export default function CartPage() {
           ) : (
             <Link
               href="/checkout"
-              className="flex items-center justify-between bg-primary text-on-primary rounded-2xl px-5 py-4 shadow-floating"
+              className="piki-pressable flex items-center justify-between bg-primary text-on-primary rounded-2xl px-5 py-4 shadow-floating"
             >
               <span className="text-body-md font-bold">Ir al checkout</span>
               <span className="flex items-center gap-2 text-body-md font-black">

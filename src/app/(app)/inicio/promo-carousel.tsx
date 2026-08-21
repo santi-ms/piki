@@ -157,7 +157,7 @@ function PromoCard({ promo, className }: { promo: Promo; className?: string }) {
   );
 
   const estilo = cn(
-    "block rounded-2xl p-5 text-on-primary shadow-floating overflow-hidden",
+    "piki-pressable block rounded-2xl p-5 text-on-primary shadow-floating overflow-hidden",
     className,
   );
   const fondo = { background: "linear-gradient(135deg, #C43E00 0%, #A83400 100%)" };

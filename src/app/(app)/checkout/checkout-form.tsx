@@ -1282,7 +1282,7 @@ export function CheckoutForm({
     </div>
 
     {/* ── CTA fijo abajo ── */}
-    <div className="fixed bottom-20 md:bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:pb-3">
+    <div className="fixed bottom-[var(--piki-nav-h)] md:bottom-0 inset-x-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md border-t border-outline-variant/60 px-4 pt-3 pb-3 md:pb-3">
       <div className="max-w-2xl mx-auto">
         <button
           type="button"

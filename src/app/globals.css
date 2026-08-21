@@ -161,6 +161,11 @@ body {
   .text-body-lg { font-size: 18px; font-weight: 400; line-height: 26px; text-wrap: pretty; }
   .text-body-md { font-size: 16px; font-weight: 400; line-height: 24px; text-wrap: pretty; }
   .text-body-sm { font-size: 14px; font-weight: 400; line-height: 20px; }
+  /* El paso que faltaba: se usaba en 7 lugares (incluida la pantalla de
+     descarga y el aviso de la ruleta) sin estar definido, así que no generaba
+     nada y esos textos caían al tamaño heredado. 14px en semibold es la
+     versión "etiqueta" de body-sm, y encaja entre body-sm y label-md. */
+  .text-label-lg { font-size: 14px; font-weight: 600; line-height: 20px; }
   .text-label-md { font-size: 12px; font-weight: 600; line-height: 16px; }
   .text-label-sm { font-size: 10px; font-weight: 600; line-height: 14px; }
 }
@@ -185,6 +190,15 @@ html { scroll-behavior: smooth; }
    safe-area (base + env) — usarlas en elementos que aportan su propio
    padding, junto con `pb-N` para el lado opuesto (nunca junto a `py-N`, que
    generaría un conflicto de clases). */
+/* Alto real de la barra de navegación inferior, safe-area incluida.
+   Existe porque el número estaba escrito a mano ("bottom-20", o sea 80px) en
+   cinco lugares distintos, y la barra mide ~71px + el home indicator del
+   iPhone (34px) = ~105. O sea que en iPhone el botón flotante del carrito, el
+   cartel de instalar y las barras de acción del carrito y el checkout
+   quedaban 25px ADENTRO de la barra, tapándole los íconos. En Android, sin
+   home indicator, la cuenta cerraba y por eso no se notó nunca.
+   Al ser una variable, el día que cambie el alto de la barra cambia en un
+   solo lugar en vez de en cinco que se desincronizan. */
 .pt-safe { padding-top: env(safe-area-inset-top); }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .pt-safe-3 { padding-top: calc(0.75rem + env(safe-area-inset-top)); }
@@ -242,6 +256,9 @@ html { scroll-behavior: smooth; }
   --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Ver el comentario largo arriba de .pt-safe. 4.5rem = 72px de barra. */
+  --piki-nav-h: calc(4.5rem + env(safe-area-inset-bottom));
 }
 
 /* Feedback táctil global en todos los botones presionables */
@@ -258,6 +275,25 @@ button:not(:disabled) {
   button:not(:disabled):hover {
     opacity: 0.92;
   }
+}
+
+/* Lo mismo para lo que se toca pero NO es un <button>: las tarjetas de
+   comercio y de producto, los pedidos de la lista, el botón flotante del
+   carrito, "Ir al checkout", las pestañas de abajo. Todos son <Link>, así que
+   la regla de arriba no los alcanzaba y al tocarlos no pasaba absolutamente
+   nada hasta que cargaba la pantalla siguiente — que en un celular se siente
+   como que el toque no registró, y la gente vuelve a tocar.
+
+   La asimetría es a propósito y es gratis: se hunde en 60ms porque el dedo
+   tiene que ver la respuesta ya, y vuelve en 200ms porque la vuelta lenta se
+   lee como elástico y la rápida como parpadeo. Mismo 0.97 que los botones,
+   así que toda la app responde igual. */
+.piki-pressable {
+  transition: transform 200ms var(--ease-out);
+}
+.piki-pressable:active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
 }
 
 /* Focus ring — navegación por teclado (accesibilidad WCAG 2.4.7) */
@@ -420,8 +456,12 @@ select:focus-visible {
     transform: scale(1.05);
   }
 }
+/* Mismo 0.97 y misma asimetría que .piki-pressable: antes era 0.99, que a
+   simple vista no se distingue de "no pasó nada", y compartía la transición
+   de 220ms del hover, así que el hundido llegaba tarde. */
 .piki-business-card:active {
-  transform: scale(0.99);
+  transform: scale(0.97);
+  transition-duration: 60ms;
 }
 
 /* ── Comanda para impresora térmica ──

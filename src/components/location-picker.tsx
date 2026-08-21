@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Map as LeafletMap,
   Marker as LeafletMarker,
@@ -51,9 +51,24 @@ export function LocationPicker({
   const businessMarkerRef = useRef<LeafletMarker | null>(null);
   const routeRef = useRef<LeafletPolyline | null>(null);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
   const boundsRef = useRef(bounds);
-  boundsRef.current = bounds;
+  // El mapa arranca sin arrastre para no comerse el scroll del formulario;
+  // ver la capa al final del componente.
+  const [mapaLiberado, setMapaLiberado] = useState(false);
+  const liberarMapa = useCallback(() => {
+    setMapaLiberado(true);
+    mapRef.current?.dragging.enable();
+  }, []);
+
+  // Los refs se refrescan en un efecto y no durante el render: asignarlos en
+  // el cuerpo del componente es lo que marca react-hooks/refs, porque un
+  // render descartado dejaría el ref con un valor que nunca se usó. El
+  // useRef inicial ya trae el valor correcto en el primer render, así que
+  // esto sólo cubre las actualizaciones.
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    boundsRef.current = bounds;
+  });
 
   // Initialise the map once on mount. Leaflet is loaded dynamically because
   // it touches `window` and would break Next's server build otherwise.
@@ -64,18 +79,26 @@ export function LocationPicker({
       const L = (await import("leaflet")).default;
       if (cleanedUp || !containerRef.current) return;
 
-      // The default Leaflet marker icon assumes specific asset paths that
-      // don't resolve under bundlers. Point them at the CDN.
-      const Icon = L.Icon.Default.prototype as unknown as {
-        _getIconUrl?: unknown;
-      };
-      delete Icon._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl:
-          "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-        iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-        shadowUrl:
-          "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+      // El pin se dibuja acá y no se descarga: antes eran tres imágenes de
+      // unpkg.com, o sea que el elemento MÁS importante de la pantalla —el que
+      // hay que arrastrar para marcar dónde entregar— dependía de que
+      // respondiera un servidor ajeno. Si no cargaba, no había pin que
+      // arrastrar y la persona no podía terminar el pedido.
+      //
+      // Va en el naranja de marca en vez del azul genérico de Leaflet, y más
+      // grande que el default (42px) porque es un objetivo que se agarra con
+      // el dedo. Mismo enfoque que el marcador del comercio, más abajo.
+      const pinCliente = L.divIcon({
+        className: "",
+        html:
+          '<svg width="34" height="42" viewBox="0 0 34 42" xmlns="http://www.w3.org/2000/svg">' +
+          '<ellipse cx="17" cy="39" rx="7" ry="2.5" fill="rgba(0,0,0,.25)"/>' +
+          '<path d="M17 1C8.7 1 2 7.7 2 16c0 10.5 13.1 21.6 13.7 22.1a2 2 0 0 0 2.6 0C18.9 37.6 32 26.5 32 16 32 7.7 25.3 1 17 1z" ' +
+          'fill="#C43E00" stroke="#fff" stroke-width="2.5"/>' +
+          '<circle cx="17" cy="16" r="5.5" fill="#fff"/>' +
+          "</svg>",
+        iconSize: [34, 42],
+        iconAnchor: [17, 40],
       });
 
       const initialBounds = L.latLngBounds(
@@ -90,13 +113,25 @@ export function LocationPicker({
         attributionControl: true,
         maxBounds: initialBounds,
         maxBoundsViscosity: 1.0,
+        // El mapa arranca sin arrastre: mide 240px de alto en medio de un
+        // formulario, así que bajando con el pulgar el dedo caía adentro y en
+        // vez de scrollear la página se movía el mapa — la persona quedaba
+        // trabada a mitad del formulario sin entender por qué. Se habilita al
+        // primer toque sobre la capa de abajo. El marcador se puede arrastrar
+        // igual desde el primer momento, porque usa su propio manejador: o
+        // sea que ajustar el pin sigue siendo de un solo toque.
+        dragging: false,
+        scrollWheelZoom: false,
       });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: "© OpenStreetMap",
       }).addTo(map);
 
-      const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+      const marker = L.marker([lat, lng], {
+        draggable: true,
+        icon: pinCliente,
+      }).addTo(map);
       marker.on("dragend", () => {
         const p = marker.getLatLng();
         const clamped = clampToBounds(p.lat, p.lng, boundsRef.current);
@@ -196,10 +231,28 @@ export function LocationPicker({
   }, [business, lat, lng]);
 
   return (
-    <div
-      ref={containerRef}
-      className={`w-full rounded-xl overflow-hidden border border-outline-variant/60 ${className}`}
-      style={{ height: 240 }}
-    />
+    <div className={`relative w-full ${className}`}>
+      <div
+        ref={containerRef}
+        className="w-full rounded-xl overflow-hidden border border-outline-variant/60"
+        style={{ height: 240 }}
+      />
+      {/* Capa que libera el arrastre al primer toque. Mientras está, el dedo
+          que baja por el formulario pasa de largo sobre el mapa en vez de
+          quedar atrapado moviéndolo. Es el mismo patrón que usa el mapa
+          embebido de Google. */}
+      {!mapaLiberado && (
+        <button
+          type="button"
+          onClick={liberarMapa}
+          className="absolute inset-0 z-[400] flex items-end justify-center pb-4 rounded-xl bg-transparent"
+          aria-label="Activar el mapa para moverlo"
+        >
+          <span className="text-label-md font-semibold bg-on-surface/75 text-on-primary px-3 py-1.5 rounded-full backdrop-blur-sm">
+            Tocá el mapa para moverlo
+          </span>
+        </button>
+      )}
+    </div>
   );
 }
