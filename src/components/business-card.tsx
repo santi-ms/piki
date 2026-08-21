@@ -56,7 +56,14 @@ export function BusinessCard({
         "sm:rounded-2xl sm:shadow-card sm:overflow-hidden",
         "animate-fade-up",
       )}
-      style={{ animationDelay: `${listIndex * 50}ms` }}
+      // Math.min(idx, 6): el escalonado se capa a los primeros 7 elementos.
+      // Sin tope, un catálogo de 200 productos deja al último entrando a los
+      // 10 segundos con opacity 0, o sea filas en blanco mientras la persona
+      // ya está mirando. Del octavo en adelante entran todos juntos, que
+      // además es lo correcto: ya están abajo del pliegue y nadie los ve
+      // aparecer. Los primeros 7 escalonan en 280ms, que es lo que el ojo lee
+      // como "la lista se está armando".
+      style={{ animationDelay: `${Math.min(listIndex, 6) * 40}ms` }}
     >
       <Link href={`/comercio/${slug}`} className="block">
         {/* Foto — ancho completo */}

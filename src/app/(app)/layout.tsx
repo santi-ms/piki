@@ -72,7 +72,15 @@ export default async function AppLayout({
         cityProvince={cityProvince}
         conRuleta={conRuleta}
       />
-      <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-hidden flex flex-col">
+      {/* `clip` y no `hidden`: los dos recortan el desborde horizontal, que es
+          para lo que estaba puesto, pero `hidden` en un eje obliga al navegador
+          a tratar el otro como `auto` (regla del spec), así que <main> pasaba a
+          ser un contenedor de scroll que nunca scrollea — y todo `position:
+          sticky` de adentro dejaba de pegarse. Se llevaba puestas la barra
+          naranja del inicio (top-bar) y el navegador de categorías de la carta
+          de un comercio, que es el que permite saltar de rubro en un menú
+          largo. `clip` recorta sin crear ese contenedor. */}
+      <main className="flex-1 w-full pb-24 md:pb-12 overflow-x-clip flex flex-col">
         <div className="flex-1">{children}</div>
         <AppFooter />
       </main>

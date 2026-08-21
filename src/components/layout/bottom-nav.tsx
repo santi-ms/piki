@@ -30,7 +30,7 @@ export function BottomNav({ conRuleta = true }: { conRuleta?: boolean }) {
             <li key={href}>
               <Link
                 href={href}
-                className="flex flex-col items-center justify-center gap-0.5 py-2.5"
+                className="piki-pressable flex flex-col items-center justify-center gap-0.5 py-2.5"
               >
                 <Icon
                   className={cn(
