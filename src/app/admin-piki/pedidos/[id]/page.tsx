@@ -99,7 +99,7 @@ export default async function AdminPikiOrderDetail(props: {
     string,
     string | number | null
   >;
-  // Cargo de servicio (8% del subtotal) — en MP va a Piki, en efectivo al
+  // Cargo de servicio (5% del subtotal) — en MP va a Piki, en efectivo al
   // rider. orders.total ya incluye el de efectivo; el de MP se suma al mostrar.
   const serviceFee = mpServiceFee(Number(o.subtotal));
   const displayTotal = orderTotalCharged(o);
