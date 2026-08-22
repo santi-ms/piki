@@ -308,8 +308,17 @@ button {
 .piki-pressable {
   transition: transform 200ms var(--ease-out);
 }
+/* El !important no es pereza: es la única forma de ganarle a una animación.
+   Una animación CSS con fill-mode `forwards` sigue aplicando su último
+   fotograma desde el origen "animación" de la cascada, que le gana a
+   cualquier declaración normal del autor por más específica que sea. Como
+   varios de estos elementos entran animados y terminan en translateY(0) o
+   scale(1) —la barra del carrito con animate-cart-in, el botón + de la carta
+   con animate-pop-in—, el hundido al tocar quedaba anulado para siempre en
+   los dos, justo en los controles que más se tocan. Sólo las declaraciones
+   `!important` del autor están por encima de las animaciones. */
 .piki-pressable:active {
-  transform: scale(0.97);
+  transform: scale(0.97) !important;
   transition-duration: 60ms;
 }
 
@@ -411,6 +420,16 @@ select:focus-visible {
 .animate-slide-up {
   opacity: 0;
   animation: slide-up 400ms var(--ease-spring) forwards;
+}
+
+/* Entrada del aviso de conexión, que ahora cae desde el techo. */
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(calc(-100% - 1rem)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-drop-in {
+  opacity: 0;
+  animation: drop-in 320ms var(--ease-spring) forwards;
 }
 
 /* Entrada de la barra del carrito.

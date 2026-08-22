@@ -57,14 +57,25 @@ export function AvisoSinConexion() {
 
   return (
     <div
-      // Arriba de la barra de abajo, con la misma medida que usa el botón
-      // flotante del carrito. En escritorio no hay barra, así que apoya abajo.
-      className="fixed inset-x-0 bottom-[var(--piki-nav-h)] md:bottom-0 z-50 px-4 pb-2 pointer-events-none"
+      // Arriba y no abajo.
+      //
+      // Abajo estaba anclado a --piki-nav-h, la misma medida que usa el botón
+      // flotante del carrito, así que con productos en el carrito los dos
+      // caían en el mismo lugar y la píldora tapaba la barra en un 83%
+      // (medido: 40 de sus 48px). Justo cuando la conexión se corta es cuando
+      // más importa ver en cuánto va el pedido.
+      //
+      // Arriba no compite con nada: el botón de volver y el corazón de la
+      // pantalla de comercio están pegados a los costados y la píldora va
+      // centrada. Además es donde el propio iPhone pone los avisos de estado,
+      // así que es el lugar donde el ojo ya los busca.
+      className="fixed inset-x-0 top-0 z-50 px-4 pt-safe-3 pointer-events-none"
       role="status"
       aria-live="polite"
     >
       <div
-        className={`mx-auto max-w-md flex items-center justify-center gap-2 rounded-full px-4 py-2.5 shadow-floating animate-slide-up ${
+        // Baja desde arriba, no sube desde abajo: ahora entra por el techo.
+        className={`mx-auto w-fit flex items-center justify-center gap-2 rounded-full px-4 py-2.5 shadow-floating animate-drop-in ${
           sinConexion
             ? "bg-on-surface text-on-primary"
             : "bg-success-container text-on-success-container"
