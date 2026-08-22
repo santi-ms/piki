@@ -8,6 +8,7 @@ import { ShoppingBag, Store, Bike, Mail } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { GoogleAuthButton } from "../_components/google-auth-button";
 import { AppleAuthButton } from "../_components/apple-auth-button";
+import { ReenviarConfirmacion } from "../_components/reenviar-confirmacion";
 import { trackPixelEvent } from "@/components/meta-pixel";
 import { Button } from "@/components/ui/button";
 
@@ -89,13 +90,18 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
           <span className="font-semibold text-on-surface">{state.email}</span>.
           Hacé clic ahí para activar tu cuenta.
         </p>
+        {/* Antes acá decía "¿No te llegó? Revisá spam o iniciar sesión", y ese
+            link era el callejón: al intentar entrar sin confirmar, el login
+            respondía "Email o contraseña incorrectos". Ahora se puede pedir el
+            mail de nuevo desde acá mismo. */}
         <p className="text-body-sm text-on-surface-variant">
-          ¿No te llegó? Revisá spam o{" "}
-          <Link
-            href="/iniciar-sesion"
-            className="text-primary font-semibold"
-          >
-            iniciar sesión
+          ¿No te llegó? Fijate en spam, o pedilo de nuevo.
+        </p>
+        <ReenviarConfirmacion email={state.email} />
+        <p className="text-body-sm text-on-surface-variant mt-4">
+          ¿Ya lo confirmaste?{" "}
+          <Link href="/iniciar-sesion" className="text-primary font-semibold">
+            Iniciar sesión
           </Link>
           .
         </p>

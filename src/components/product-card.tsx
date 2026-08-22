@@ -77,52 +77,102 @@ export function ProductCard({
       productId: product.id,
       name: product.name,
       price: product.price,
-      imageUrl: product.image_url,
+      // La miniatura, no la original. En el carrito la foto se dibuja a 56px y
+      // la original tiene 1280 de ancho: bajar eso para mostrarlo en un
+      // cuadradito es tirar ancho de banda, y el egress de Supabase es el
+      // límite que primero se toca (4,12 de 5 GB al 29/07, casi todo imágenes).
+      imageUrl: product.image_thumb_url || product.image_url,
     });
+
+  // Con opciones, la fila entera abre el modal. Antes lo único que se podía
+  // tocar era el + de 44px sobre la foto: el nombre, la descripción, el precio
+  // y la foto no hacían nada, y en un teléfono la reacción natural al ver una
+  // hamburguesa con "Desde $12.000" es tocarla para ver qué incluye.
+  //
+  // Sin opciones NO se hace tocable a propósito: ahí no hay nada que abrir, y
+  // la única acción posible sería agregar al carrito — que es exactamente lo
+  // que no querés que pase por rozar la pantalla mientras scrolleás una carta
+  // de 139 productos.
+  const filaAbrible = isOpen && hasOptions;
+
+  const texto = (
+    <>
+      <h4 className="text-body-md font-bold text-on-surface line-clamp-2 leading-snug">
+        {product.name}
+      </h4>
+      {product.description ? (
+        <p className="text-body-sm text-on-surface-variant line-clamp-2 leading-snug">
+          {product.description}
+        </p>
+      ) : null}
+      <p className="text-body-md font-black text-primary mt-1">
+        {hasOptions && hasPriceVariation ? "Desde " : ""}
+        {formatARS(product.price)}
+      </p>
+    </>
+  );
+
+  const foto = product.image_url ? (
+    <>
+      {/* El cuadro mide 96px, o sea unos 288 reales en una pantalla de
+          alta densidad. La original tiene 1280 de ancho: cuatro veces
+          más de lo que se puede mostrar acá, y esos bytes el teléfono
+          los descarta al dibujar. Cuando hay miniatura la usamos; si
+          todavía no se generó, cae en la original y se ve igual. */}
+      <Image
+        src={product.image_thumb_url || product.image_url}
+        alt={product.name}
+        fill
+        sizes="96px"
+        className="object-cover"
+      />
+      {/* Overlay oscuro si está cerrado */}
+      {!isOpen && <div className="absolute inset-0 bg-black/40 rounded-2xl" />}
+    </>
+  ) : (
+    <ProductImagePlaceholder size="md" category={categorySlug} />
+  );
+
+  const cuadroFoto =
+    "relative size-24 rounded-2xl overflow-hidden bg-surface-container-high";
 
   return (
     <div className="flex items-start gap-4 py-4">
       {/* ── Texto ── */}
-      <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
-        <h4 className="text-body-md font-bold text-on-surface line-clamp-2 leading-snug">
-          {product.name}
-        </h4>
-        {product.description ? (
-          <p className="text-body-sm text-on-surface-variant line-clamp-2 leading-snug">
-            {product.description}
-          </p>
-        ) : null}
-        <p className="text-body-md font-black text-primary mt-1">
-          {hasOptions && hasPriceVariation ? "Desde " : ""}
-          {formatARS(product.price)}
-        </p>
-      </div>
+      {filaAbrible ? (
+        <button
+          type="button"
+          onClick={openModal}
+          className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5 text-left piki-pressable"
+        >
+          {texto}
+        </button>
+      ) : (
+        <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">{texto}</div>
+      )}
 
       {/* ── Imagen + botón ── */}
       <div className="shrink-0 flex flex-col items-center gap-2">
-        {/* Imagen */}
-        <div className="relative size-24 rounded-2xl overflow-hidden bg-surface-container-high">
-          {product.image_url ? (
-            <>
-              {/* El cuadro mide 96px, o sea unos 288 reales en una pantalla de
-                  alta densidad. La original tiene 1280 de ancho: cuatro veces
-                  más de lo que se puede mostrar acá, y esos bytes el teléfono
-                  los descarta al dibujar. Cuando hay miniatura la usamos; si
-                  todavía no se generó, cae en la original y se ve igual. */}
-              <Image
-                src={product.image_thumb_url || product.image_url}
-                alt={product.name}
-                fill
-                sizes="96px"
-                className="object-cover"
-              />
-              {/* Overlay oscuro si está cerrado */}
-              {!isOpen && (
-                <div className="absolute inset-0 bg-black/40 rounded-2xl" />
-              )}
-            </>
+        <div className="relative">
+          {/* La foto repite la acción del bloque de texto, que ya la anuncia
+              con el nombre del producto, así que para un lector de pantalla es
+              ruido: va con aria-hidden y queda sólo como zona táctil.
+              Es un <div> y no un <button> a propósito. Con un <button> habría
+              que sacarlo del tabulador con tabIndex={-1}, y aria-hidden sobre
+              algo que igual puede recibir foco (con el mouse, o por código) es
+              una violación formal de ARIA. Un div no es enfocable, así que la
+              contradicción no existe: el teclado llega por el texto, el dedo
+              por donde quiera. */}
+          {filaAbrible ? (
+            <div
+              onClick={openModal}
+              aria-hidden="true"
+              className={`${cuadroFoto} cursor-pointer`}
+            >
+              {foto}
+            </div>
           ) : (
-            <ProductImagePlaceholder size="md" category={categorySlug} />
+            <div className={cuadroFoto}>{foto}</div>
           )}
 
           {/* Contador (arriba-izq) cuando el producto con opciones ya está en
@@ -146,7 +196,7 @@ export function ProductCard({
                   ? `Elegir opciones de ${product.name}`
                   : `Agregar ${product.name} al carrito`
               }
-              className="absolute bottom-1 right-1 size-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md animate-pop-in"
+              className="absolute bottom-1 right-1 size-11 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md animate-pop-in piki-pressable"
             >
               <Plus className="size-5" />
             </button>

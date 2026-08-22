@@ -13,7 +13,7 @@ import {
 } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { getBusinessBySlug, getBusinessMenu, getPreLaunchMode } from "@/lib/queries";
-import { getActiveCitySlug } from "@/lib/city";
+import { proximoHorario } from "@/lib/horario";
 import { formatARS } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
@@ -107,6 +107,13 @@ export default async function BusinessPage(props: {
     ? business.category[0]?.name
     : business.category?.name;
 
+  // "¿Llego a pedir?" / "¿Me conviene esperar?" — la misma línea que ya muestra
+  // la tarjeta del inicio. Para un comercio que todavía no abrió no aplica: no
+  // se le puede pedir nada, y prometer una hora sería mentira.
+  const horario = comingSoon
+    ? null
+    : proximoHorario(business.hours, Boolean(business.is_open_now));
+
   const grouped = categories.map((c) => ({
     ...c,
     items: products.filter((p) => p.product_category_id === c.id),
@@ -197,6 +204,22 @@ export default async function BusinessPage(props: {
                 <MapPin className="size-4 text-primary" />
                 {business.street} {business.number ?? ""}
               </span>
+              {horario ? (
+                <span
+                  className={`flex items-center gap-1.5 text-body-sm font-semibold ${
+                    horario.tipo === "cierra"
+                      ? "text-success"
+                      : "text-on-surface"
+                  }`}
+                >
+                  <Clock className="size-4" />
+                  {horario.tipo === "cierra"
+                    ? `Abierto hasta las ${horario.hora}`
+                    : horario.tipo === "abre"
+                      ? `Abre a las ${horario.hora}`
+                      : `Abre mañana a las ${horario.hora}`}
+                </span>
+              ) : null}
             </div>
             <span
               className={`shrink-0 px-3 py-1.5 rounded-full text-label-md font-bold ${

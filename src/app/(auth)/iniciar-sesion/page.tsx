@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { loginAction } from "../actions";
 import { GoogleAuthButton } from "../_components/google-auth-button";
 import { AppleAuthButton } from "../_components/apple-auth-button";
+import { ReenviarConfirmacion } from "../_components/reenviar-confirmacion";
 import { Button } from "@/components/ui/button";
 
 function LoginForm() {
@@ -57,6 +58,12 @@ function LoginForm() {
           Ingresar
         </Button>
       </form>
+
+      {/* Va afuera del <form> de arriba: son dos formularios distintos y
+          anidarlos no es HTML válido. */}
+      {state && "needsConfirmation" in state && state.needsConfirmation ? (
+        <ReenviarConfirmacion email={state.email} />
+      ) : null}
       <div className="mt-4 text-center">
         <Link
           href="/recuperar"
