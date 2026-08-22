@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { resetPasswordAction } from "../actions";
-import { Loader2 } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 
 export default function ResetPasswordPage() {
   const [state, action, pending] = useActionState(resetPasswordAction, null);
@@ -34,14 +34,9 @@ export default function ResetPasswordPage() {
             {state.error}
           </p>
         ) : null}
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
-        >
-          {pending && <Loader2 className="size-4 animate-spin" />}
+        <Button type="submit" size="lg" block loading={pending}>
           Guardar contraseña
-        </button>
+        </Button>
       </form>
     </div>
   );

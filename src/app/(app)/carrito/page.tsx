@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
-  ArrowLeft,
   Plus,
   Minus,
   Trash2,
@@ -14,6 +13,10 @@ import {
   ChevronRight,
 } from "@/components/icons";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
+import { EmptyHero } from "@/components/empty-state";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Modal } from "@/components/ui/modal";
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 
@@ -63,24 +66,17 @@ export default function CartPage() {
   /* ── Carrito vacío ── */
   if (items.length === 0) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
-          <ShoppingBag className="size-11 text-primary" />
-        </div>
-        <h1 className="text-headline-lg font-black text-on-surface mb-2">
-          Tu carrito está vacío
-        </h1>
-        <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
-          Explorá los comercios y agregá lo que se te antoje.
-        </p>
-        <Link
-          href="/inicio"
-          className="inline-flex items-center gap-2 bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold text-body-md shadow-floating"
-        >
-          Ver comercios
-          <ChevronRight className="size-5" />
-        </Link>
-      </div>
+      <EmptyHero
+        icon={ShoppingBag}
+        title="Tu carrito está vacío"
+        description="Explorá los comercios y agregá lo que se te antoje."
+        action={
+          <Link href="/inicio" className={buttonClasses({ size: "lg" })}>
+            Ver comercios
+            <ChevronRight className="size-5" />
+          </Link>
+        }
+      />
     );
   }
 
@@ -90,36 +86,29 @@ export default function CartPage() {
       {/* Contenido scrolleable */}
       <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-40">
 
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-5 animate-fade-up">
-          <Link
-            href={businessSlug ? `/comercio/${businessSlug}` : "/inicio"}
-            aria-label="Volver"
-            className="size-10 rounded-full bg-surface-container flex items-center justify-center shrink-0"
-          >
-            <ArrowLeft className="size-5 text-on-surface" />
-          </Link>
-          <div className="min-w-0">
-            <h1 className="text-headline-md font-black text-on-surface leading-tight">
-              Mi carrito
-            </h1>
-            {businessName && (
+        <PageHeader
+          backHref={businessSlug ? `/comercio/${businessSlug}` : "/inicio"}
+          title="Mi carrito"
+          subtitle={
+            businessName ? (
               <Link
                 href={`/comercio/${businessSlug}`}
                 className="text-label-md text-primary font-semibold truncate block"
               >
                 {businessName}
               </Link>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setConfirmClear(true)}
-            className="ml-auto text-label-md text-on-surface-variant underline underline-offset-2 shrink-0"
-          >
-            Vaciar
-          </button>
-        </div>
+            ) : undefined
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              className="min-h-11 px-2 text-label-md text-on-surface-variant underline underline-offset-2 shrink-0"
+            >
+              Vaciar
+            </button>
+          }
+        />
 
         {/* Lista de productos */}
         <div
@@ -291,46 +280,45 @@ export default function CartPage() {
       </div>
 
       {/* ── Modal confirmar vaciar ── */}
-      {confirmClear && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-          onClick={() => setConfirmClear(false)}
-        >
-          <div
-            className="bg-surface-container-lowest rounded-3xl shadow-floating w-full max-w-sm p-6 animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="size-12 rounded-full bg-error-container flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="size-6 text-on-error-container" />
-            </div>
-            <h2 className="text-headline-md font-bold text-center mb-1">
-              ¿Vaciar carrito?
-            </h2>
-            <p className="text-body-sm text-on-surface-variant text-center mb-6">
-              Se van a quitar todos los productos seleccionados.
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmClear(false)}
-                className="flex-1 py-3.5 rounded-full text-body-md font-semibold bg-surface-container text-on-surface"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  clear();
-                  setConfirmClear(false);
-                }}
-                className="flex-1 py-3.5 rounded-full text-body-md font-bold bg-error text-on-error"
-              >
-                Vaciar
-              </button>
-            </div>
+      <Modal
+        open={confirmClear}
+        onClose={() => setConfirmClear(false)}
+        label="¿Vaciar carrito?"
+        showClose={false}
+        footer={
+          <div className="flex gap-3">
+            <Button
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={() => setConfirmClear(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              size="lg"
+              className="flex-1"
+              onClick={() => {
+                clear();
+                setConfirmClear(false);
+              }}
+            >
+              Vaciar
+            </Button>
           </div>
+        }
+      >
+        <div className="size-12 rounded-full bg-error-container flex items-center justify-center mx-auto mb-4">
+          <Trash2 className="size-6 text-on-error-container" />
         </div>
-      )}
+        <h2 className="text-headline-md font-bold text-center mb-1">
+          ¿Vaciar carrito?
+        </h2>
+        <p className="text-body-sm text-on-surface-variant text-center">
+          Se van a quitar todos los productos seleccionados.
+        </p>
+      </Modal>
     </>
   );
 }

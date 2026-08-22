@@ -9,13 +9,19 @@ import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { checkoutAction, validateCouponAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
-import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag, Wallet, Gift } from "@/components/icons";
+import { MapPin, Clock, Loader2, Bike, ShoppingBag, Wallet, Gift } from "@/components/icons";
 import { toast } from "sonner";
 import { cityBounds } from "@/lib/geo";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
 import type { PlaceLocation } from "@/lib/places";
 import type { CuponPropio } from "@/lib/cupones";
 import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
+import { EmptyHero } from "@/components/empty-state";
+import { buttonClasses } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 
 // Leaflet touches `window` at import time and is only needed when the
 // 'Nueva dirección' tab is in use, so lazy-load it.
@@ -456,23 +462,16 @@ export function CheckoutForm({
 
   if (items.length === 0 || !businessId) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-          <ShoppingBag className="size-10 text-primary" />
-        </div>
-        <h1 className="text-headline-md font-black text-on-surface mb-2">
-          Tu carrito está vacío
-        </h1>
-        <p className="text-body-md text-on-surface-variant mb-6">
-          Agregá productos antes de finalizar el pedido.
-        </p>
-        <Link
-          href="/inicio"
-          className="inline-block bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
-        >
-          Ver comercios
-        </Link>
-      </div>
+      <EmptyHero
+        icon={ShoppingBag}
+        title="Tu carrito está vacío"
+        description="Agregá productos antes de finalizar el pedido."
+        action={
+          <Link href="/inicio" className={buttonClasses({ size: "lg" })}>
+            Ver comercios
+          </Link>
+        }
+      />
     );
   }
 
@@ -654,28 +653,20 @@ export function CheckoutForm({
   return (
     <>
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-44 md:pb-32">
-      <div className="flex items-center gap-3 mb-5 animate-fade-up">
-        <Link
-          href="/carrito"
-          className="size-10 rounded-full bg-surface-container flex items-center justify-center shrink-0"
-          aria-label="Volver"
-        >
-          <ArrowLeft className="size-5 text-on-surface" />
-        </Link>
-        <div className="min-w-0">
-          <h1 className="text-headline-md font-black text-on-surface leading-tight">
-            Finalizar pedido
-          </h1>
+      <PageHeader
+        backHref="/carrito"
+        title="Finalizar pedido"
+        subtitle={
           <Link
             href={`/comercio/${businessSlug}`}
             className="text-label-md text-primary font-semibold truncate block"
           >
             {businessName}
           </Link>
-        </div>
-      </div>
+        }
+      />
 
-      <Section title="Teléfono de contacto" delay={40}>
+      <Card title="Teléfono de contacto" delay={40} className="mb-4">
         <input
           type="tel"
           inputMode="tel"
@@ -687,23 +678,23 @@ export function CheckoutForm({
         <p className="text-label-md text-on-surface-variant mt-1.5">
           Por si el rider necesita contactarte para encontrar tu dirección.
         </p>
-      </Section>
+      </Card>
 
-      <Section title="Dirección de entrega" delay={60}>
+      <Card title="Dirección de entrega" delay={60} className="mb-4">
         {addresses.length > 0 && (
           <div className="flex gap-2 mb-3 text-label-md">
-            <PillButton
+            <Chip
               active={addressMode === "saved"}
               onClick={() => setAddressMode("saved")}
             >
               Guardadas
-            </PillButton>
-            <PillButton
+            </Chip>
+            <Chip
               active={addressMode === "new"}
               onClick={() => setAddressMode("new")}
             >
               Nueva
-            </PillButton>
+            </Chip>
           </div>
         )}
 
@@ -776,30 +767,30 @@ export function CheckoutForm({
                 label="Calle"
                 required
                 value={na.street}
-                onChange={(v) => setNa({ ...na, street: v })}
+                onChange={(e) => setNa({ ...na, street: e.target.value })}
               />
               <Input
                 label="Número"
                 value={na.number}
-                onChange={(v) => setNa({ ...na, number: v })}
+                onChange={(e) => setNa({ ...na, number: e.target.value })}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Input
                 label="Depto / piso"
                 value={na.apartment}
-                onChange={(v) => setNa({ ...na, apartment: v })}
+                onChange={(e) => setNa({ ...na, apartment: e.target.value })}
               />
               <Input
                 label="Barrio"
                 value={na.neighborhood}
-                onChange={(v) => setNa({ ...na, neighborhood: v })}
+                onChange={(e) => setNa({ ...na, neighborhood: e.target.value })}
               />
             </div>
             <Input
               label="Referencia (color de portón, timbre…)"
               value={na.reference}
-              onChange={(v) => setNa({ ...na, reference: v })}
+              onChange={(e) => setNa({ ...na, reference: e.target.value })}
             />
             <div className="bg-surface-container-low rounded-xl px-3 py-2">
               <div className="flex items-center justify-between gap-3">
@@ -858,20 +849,20 @@ export function CheckoutForm({
             </label>
           </div>
         )}
-      </Section>
+      </Card>
 
       {acceptsScheduled && (
-        <Section title="¿Cuándo querés recibirlo?" delay={120}>
+        <Card title="¿Cuándo querés recibirlo?" delay={120} className="mb-4">
           <div className="flex gap-2 mb-3 text-label-md">
-            <PillButton active={timing === "now"} onClick={() => setTiming("now")}>
+            <Chip active={timing === "now"} onClick={() => setTiming("now")}>
               Lo antes posible
-            </PillButton>
-            <PillButton
+            </Chip>
+            <Chip
               active={timing === "scheduled"}
               onClick={() => setTiming("scheduled")}
             >
               Programar
-            </PillButton>
+            </Chip>
           </div>
           {timing === "scheduled" && (
             <div>
@@ -894,10 +885,10 @@ export function CheckoutForm({
               </p>
             </div>
           )}
-        </Section>
+        </Card>
       )}
 
-      <Section title="Cupón (opcional)" delay={160}>
+      <Card title="Cupón (opcional)" delay={160} className="mb-4">
         {appliedCoupon ? (
           <div className="flex items-center justify-between gap-3 bg-success/10 border border-success/40 rounded-xl px-3 py-2">
             <div className="min-w-0">
@@ -982,9 +973,9 @@ export function CheckoutForm({
             </div>
           </div>
         )}
-      </Section>
+      </Card>
 
-      <Section title="Pago" delay={200}>
+      <Card title="Pago" delay={200} className="mb-4">
         <div className="space-y-2">
           <button
             type="button"
@@ -1053,9 +1044,9 @@ export function CheckoutForm({
             </div>
           )}
         </div>
-      </Section>
+      </Card>
 
-      <Section title="Aclaraciones (opcional)" delay={240}>
+      <Card title="Aclaraciones (opcional)" delay={240} className="mb-4">
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -1063,7 +1054,7 @@ export function CheckoutForm({
           placeholder="Sin cebolla, dejar en portería, etc."
           className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md resize-none"
         />
-      </Section>
+      </Card>
 
       {/* Resumen del pedido */}
       <div
@@ -1340,79 +1331,5 @@ export function CheckoutForm({
       </div>
     </div>
     </>
-  );
-}
-
-function Section({
-  title,
-  children,
-  delay = 0,
-}: {
-  title: string;
-  children: React.ReactNode;
-  delay?: number;
-}) {
-  return (
-    <section
-      className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-4 animate-slide-up"
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <h2 className="text-body-md font-bold text-on-surface mb-3">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function PillButton({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`px-3 py-1.5 rounded-full font-semibold ${
-        active
-          ? "bg-primary text-on-primary"
-          : "bg-surface-container text-on-surface-variant"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Input({
-  label,
-  value,
-  onChange,
-  required,
-  type = "text",
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  required?: boolean;
-  type?: string;
-  placeholder?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="text-label-md text-on-surface-variant">{label}</span>
-      <input
-        type={type}
-        required={required}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2 text-body-md"
-      />
-    </label>
   );
 }
