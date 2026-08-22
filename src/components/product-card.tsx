@@ -154,20 +154,23 @@ export function ProductCard({
       {/* ── Imagen + botón ── */}
       <div className="shrink-0 flex flex-col items-center gap-2">
         <div className="relative">
-          {/* La foto repite la acción del texto, así que para un lector de
-              pantalla es ruido: el bloque de arriba ya la anuncia con el nombre
-              del producto. Se oculta del árbol de accesibilidad y del tabulador,
-              y queda sólo como zona táctil. */}
+          {/* La foto repite la acción del bloque de texto, que ya la anuncia
+              con el nombre del producto, así que para un lector de pantalla es
+              ruido: va con aria-hidden y queda sólo como zona táctil.
+              Es un <div> y no un <button> a propósito. Con un <button> habría
+              que sacarlo del tabulador con tabIndex={-1}, y aria-hidden sobre
+              algo que igual puede recibir foco (con el mouse, o por código) es
+              una violación formal de ARIA. Un div no es enfocable, así que la
+              contradicción no existe: el teclado llega por el texto, el dedo
+              por donde quiera. */}
           {filaAbrible ? (
-            <button
-              type="button"
+            <div
               onClick={openModal}
-              tabIndex={-1}
               aria-hidden="true"
-              className={`${cuadroFoto} block`}
+              className={`${cuadroFoto} cursor-pointer`}
             >
               {foto}
-            </button>
+            </div>
           ) : (
             <div className={cuadroFoto}>{foto}</div>
           )}
