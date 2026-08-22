@@ -196,7 +196,16 @@ function ModalContent({
         )}
       >
         {hayEncabezado && (
-          <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3 shrink-0">
+          <div
+            className={cn(
+              "flex items-start justify-between gap-3 px-5 pt-5 pb-3 shrink-0",
+              // Con título hay una línea abajo, porque el cuerpo scrollea y sin
+              // ella el contenido se desliza pegado al título. Cuando el
+              // encabezado es sólo la X no hace falta: no hay nada de qué
+              // separarla.
+              title && "border-b border-outline-variant/40",
+            )}
+          >
             <div className="min-w-0">
               {title && (
                 <h2 className="text-headline-md font-black text-on-surface leading-tight">
@@ -227,7 +236,9 @@ function ModalContent({
         <div
           className={cn(
             "flex-1 overflow-y-auto px-5",
-            hayEncabezado ? "pb-5" : "py-5",
+            // Con título el cuerpo arranca separado de la línea; sin título el
+            // encabezado ya dejó su aire arriba.
+            title ? "py-4" : hayEncabezado ? "pb-5" : "py-5",
             bodyClassName,
           )}
         >
