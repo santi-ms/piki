@@ -14,6 +14,8 @@ import {
   Star,
   X,
 } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { useCart, type CartLineInput } from "@/lib/cart-store";
 
 const CANCELABLE = new Set(["pending_payment", "pending_business"]);
@@ -83,37 +85,41 @@ export function CustomerCancelMenu({
           </button>
         </div>
       )}
-      {confirming && (
-        <div className="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-card max-w-sm w-full p-5">
-            <p className="text-body-md font-semibold mb-1">
-              ¿Cancelar este pedido?
-            </p>
-            <p className="text-body-sm text-on-surface-variant mb-4">
-              Esta acción no se puede deshacer.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                disabled={pending}
-                className="px-4 py-2 rounded-full text-body-sm font-semibold text-on-surface-variant bg-surface-container"
-              >
-                No
-              </button>
-              <button
-                type="button"
-                onClick={cancel}
-                disabled={pending}
-                className="bg-error text-on-error px-4 py-2 rounded-full text-body-sm font-semibold flex items-center gap-2 disabled:opacity-60"
-              >
-                {pending && <Loader2 className="size-4 animate-spin" />}
-                Sí, cancelar
-              </button>
-            </div>
+      <Modal
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        label="¿Cancelar este pedido?"
+        showClose={false}
+        footer={
+          <div className="flex gap-3">
+            <Button
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={() => setConfirming(false)}
+              disabled={pending}
+            >
+              No
+            </Button>
+            <Button
+              variant="danger"
+              size="lg"
+              className="flex-1"
+              onClick={cancel}
+              loading={pending}
+            >
+              Sí, cancelar
+            </Button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <p className="text-body-md font-semibold mb-1">
+          ¿Cancelar este pedido?
+        </p>
+        <p className="text-body-sm text-on-surface-variant">
+          Esta acción no se puede deshacer.
+        </p>
+      </Modal>
     </div>
   );
 }
