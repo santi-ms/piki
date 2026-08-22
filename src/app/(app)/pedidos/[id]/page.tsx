@@ -1,5 +1,6 @@
 import { orderCode } from "@/lib/order-code";
 import { PageHeader } from "@/components/ui/page-header";
+import { PagarAhora } from "./pagar-ahora";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -128,6 +129,16 @@ export default async function OrderDetailPage(props: {
         total={orderTotalCharged(order)}
       />
       <MpPaymentBanner pago={pago} />
+
+      {/* Un pedido que quedó esperando el pago tenía el seguimiento diciendo
+          "Confirmá tu pago" y ningún botón para confirmarlo. Se llega ahí por
+          lo más común del mundo —se cierra la pestaña de Mercado Pago, se
+          corta el 4G, rebota la tarjeta— y a los 45 minutos pg_cron lo cancela
+          solo. El endpoint para reintentar ya existía; faltaba el botón. */}
+      {order.status === "pending_payment" &&
+      order.payment_method === "mercadopago" ? (
+        <PagarAhora orderId={order.id} total={orderTotalCharged(order)} />
+      ) : null}
 
       <OrderClosedNotice
         status={order.status as string}
