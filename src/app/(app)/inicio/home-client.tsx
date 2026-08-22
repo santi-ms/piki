@@ -3,7 +3,7 @@
 import { useDeferredValue, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Search, Store } from "@/components/icons";
+import { Search, Store, MapPin } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
 import { categoryIcons } from "@/components/icons";
 import { PromoCarousel } from "./promo-carousel";
@@ -87,6 +87,7 @@ export function HomeClient({
   freeDelivery = false,
   freeDeliveryMinSubtotal = null,
   cityName = null,
+  sinCiudad = false,
   showRuleta = false,
   topProducts = [],
 }: {
@@ -98,6 +99,8 @@ export function HomeClient({
   freeDelivery?: boolean;
   freeDeliveryMinSubtotal?: number | null;
   cityName?: string | null;
+  /** No hay ciudad elegida todavía: el selector se está por abrir encima. */
+  sinCiudad?: boolean;
   showRuleta?: boolean;
   topProducts?: TopProduct[];
 }) {
@@ -406,7 +409,27 @@ export function HomeClient({
         <div className="max-w-5xl mx-auto">
         {filtered.length === 0 ? (
           businesses.length === 0 && showingAll ? (
-            // No hay ningún comercio activo todavía
+            // Dos motivos muy distintos para no tener nada que mostrar, y
+            // hasta acá los dos decían lo mismo. Sin ciudad elegida
+            // getBusinesses() devuelve [] a propósito, así que al que recién
+            // llega —y desde que la portada dejó de pedir cuenta, llega
+            // bastante gente— le aparecía "¡Ya casi llegamos!", que dice que
+            // Piki todavía no opera en su ciudad. No es eso: es que no sabemos
+            // cuál es su ciudad. El selector se abre encima apenas hidrata,
+            // pero si tarda o el JS falla, esto es lo único que ve.
+            sinCiudad ? (
+              <div className="py-12 flex flex-col items-center text-center animate-fade-up">
+                <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
+                  <MapPin className="size-12 text-primary" />
+                </div>
+                <h2 className="text-headline-md font-black text-on-surface mb-2">
+                  ¿En qué ciudad estás?
+                </h2>
+                <p className="text-body-md text-on-surface-variant max-w-xs">
+                  Elegí tu ciudad y te mostramos los comercios que reparten ahí.
+                </p>
+              </div>
+            ) : (
             <div className="py-12 flex flex-col items-center text-center animate-fade-up">
               <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
                 <Store className="size-12 text-primary" />
@@ -424,6 +447,7 @@ export function HomeClient({
                 ¿Tenés un comercio? Sumate
               </Link>
             </div>
+            )
           ) : (
             <div className="py-16 text-center">
               <p className="text-body-md text-on-surface-variant">
