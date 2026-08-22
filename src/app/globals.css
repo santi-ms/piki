@@ -364,8 +364,11 @@ select:focus-visible {
   40%  { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
+/* 320ms y no 200: a 200 el rebote pasaba tan rápido que había que estar
+   mirando el número justo para verlo, y el punto de esto es enterarse SIN
+   estar mirando. Lo usan los cuatro contadores de cantidad e importe. */
 .animate-qty-bump {
-  animation: qty-bump 200ms var(--ease-out);
+  animation: qty-bump 320ms var(--ease-out);
 }
 
 /* Entrada del counter +/- al agregar el primer item */
@@ -408,6 +411,21 @@ select:focus-visible {
 .animate-slide-up {
   opacity: 0;
   animation: slide-up 400ms var(--ease-spring) forwards;
+}
+
+/* Entrada de la barra del carrito.
+   No usa animate-slide-up (que es de tarjetas) por dos motivos: sus 28px de
+   recorrido son un empujoncito, no una barra que llega desde el borde de
+   abajo, y cambiarle la duración habría afectado a los 31 lugares que la
+   usan. Acá el recorrido es la altura propia de la barra más el aire, así que
+   entra de verdad desde afuera de la pantalla. */
+@keyframes cart-in {
+  from { opacity: 0; transform: translateY(calc(100% + 1.5rem)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-cart-in {
+  opacity: 0;
+  animation: cart-in 450ms var(--ease-spring) forwards;
 }
 
 /* Hero zoom-out al cargar — imagen se expande levemente */
