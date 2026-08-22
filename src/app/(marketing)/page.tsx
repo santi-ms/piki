@@ -56,7 +56,7 @@ export default async function LandingPage() {
       <Hero isLoggedIn={isLoggedIn} cityNames={cityNames} region={region} />
       <StatsBar />
       <ComerciosConLogo comercios={comercios} />
-      <Categories isLoggedIn={isLoggedIn} />
+      <Categories />
       <HowItWorks />
       <ForBusinesses />
       <ForRiders />
@@ -84,7 +84,14 @@ function Hero({
   cityNames: string[];
   region: string;
 }) {
-  const ctaHref = isLoggedIn ? "/inicio" : "/registro?tipo=cliente";
+  // "Explorar comercios" lleva al catálogo, con o sin sesión. Antes, sin
+  // sesión mandaba a /registro: el botón decía "explorar" y lo que aparecía
+  // era un formulario. Pedir el mail antes de mostrar un solo precio es el
+  // peor orden posible, y además el catálogo NO necesita cuenta — /inicio es
+  // público, el proxy no lo protege y la cuenta recién hace falta al
+  // confirmar el pedido. Venía del modelo de lista de espera, de cuando
+  // todavía no se podía pedir en ninguna ciudad.
+  const ctaHref = "/inicio";
   const loginHref = isLoggedIn ? "/inicio" : "/iniciar-sesion";
 
   return (
@@ -317,7 +324,7 @@ function ComerciosConLogo({
   );
 }
 
-function Categories({ isLoggedIn }: { isLoggedIn: boolean }) {
+function Categories() {
   const cats = [
     { name: "Comida", slug: "comida", Icon: Pizza, color: "bg-orange-200 text-orange-800" },
     { name: "Farmacia", slug: "farmacia", Icon: Pill, color: "bg-emerald-200 text-emerald-800" },
@@ -329,10 +336,9 @@ function Categories({ isLoggedIn }: { isLoggedIn: boolean }) {
     { name: "Otros", slug: "otros", Icon: Store, color: "bg-purple-200 text-purple-800" },
   ];
 
-  // No logueado → registro (se suma a la lista de espera)
-  // Logueado    → inicio (si no tiene early_access ve la pantalla de "esperando")
-  const catHref = (slug: string) =>
-    isLoggedIn ? `/inicio?cat=${slug}` : `/registro?tipo=cliente`;
+  // Mismo criterio que el botón del hero: el rubro abre el catálogo filtrado,
+  // haya sesión o no. Se puede mirar todo sin cuenta.
+  const catHref = (slug: string) => `/inicio?cat=${slug}`;
 
   return (
     <section className="max-w-7xl mx-auto px-4 md:px-8 py-20">
@@ -362,7 +368,7 @@ function Categories({ isLoggedIn }: { isLoggedIn: boolean }) {
               </div>
               <p className="text-body-md font-bold">{c.name}</p>
               <p className="text-label-md text-on-surface-variant mt-1">
-                {isLoggedIn ? "Ver todos →" : "Anotarme →"}
+                Ver todos →
               </p>
             </Link>
           </Reveal>

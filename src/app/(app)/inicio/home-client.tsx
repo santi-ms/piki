@@ -2,7 +2,8 @@
 
 import { useDeferredValue, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
-import { Search, Store } from "@/components/icons";
+import Image from "next/image";
+import { Search, Store, MapPin } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
 import { categoryIcons } from "@/components/icons";
 import { PromoCarousel } from "./promo-carousel";
@@ -86,6 +87,7 @@ export function HomeClient({
   freeDelivery = false,
   freeDeliveryMinSubtotal = null,
   cityName = null,
+  sinCiudad = false,
   showRuleta = false,
   topProducts = [],
 }: {
@@ -97,6 +99,8 @@ export function HomeClient({
   freeDelivery?: boolean;
   freeDeliveryMinSubtotal?: number | null;
   cityName?: string | null;
+  /** No hay ciudad elegida todavía: el selector se está por abrir encima. */
+  sinCiudad?: boolean;
   showRuleta?: boolean;
   topProducts?: TopProduct[];
 }) {
@@ -139,6 +143,23 @@ export function HomeClient({
       .filter((c) => cuenta.has(c.slug))
       .sort((a, b) => cuenta.get(b.slug)! - cuenta.get(a.slug)!);
   }, [businesses, categories]);
+
+  // Los comercios con el logo cargado, para la fila de acceso directo.
+  //
+  // Sale de la MISMA lista que ya tiene la pantalla: no cuesta una consulta
+  // más y hereda la ciudad correcta sin pensarlo. Se filtra por isAvailable
+  // igual que las tarjetas: un logo que lleva a un comercio al que no se le
+  // puede pedir es peor que no mostrarlo. En una ciudad sin lanzar no se
+  // muestra ninguno, porque ahí no se le puede pedir a nadie.
+  const comerciosConLogo = useMemo(
+    () =>
+      preLaunch
+        ? []
+        : businesses
+            .filter((b) => b.logo_url && isAvailable(b))
+            .map((b) => ({ slug: b.slug, name: b.name, logo: b.logo_url! })),
+    [businesses, preLaunch],
+  );
 
   const filtered = useMemo(() => {
     const needle = dq.trim().toLowerCase();
@@ -289,6 +310,46 @@ export function HomeClient({
         </section>
       )}
 
+      {/* Acceso directo por logo. Va debajo del mosaico de rubros: primero
+          "qué quiero" y después "ya sé a quién". Es un scroller horizontal y
+          no una grilla porque la lista crece sola a medida que los comercios
+          cargan su logo, y quince logos apilados serían una pared. */}
+      {!explorando && comerciosConLogo.length > 0 && (
+        <section className="mb-6">
+          <div className="max-w-5xl mx-auto">
+            <h2 className="text-headline-md font-bold text-on-surface mb-3 px-4 md:px-12">
+              Directo al comercio
+            </h2>
+            <div className="overflow-x-auto no-scrollbar">
+              <div className="flex gap-4 px-4 md:px-12 min-w-max">
+                {comerciosConLogo.map((c) => (
+                  <Link
+                    key={c.slug}
+                    href={`/comercio/${c.slug}`}
+                    className="piki-pressable flex w-20 flex-col items-center gap-2 text-center shrink-0"
+                  >
+                    {/* Redondo aunque el archivo sea cuadrado: object-cover
+                        recorta al círculo sin deformar. */}
+                    <span className="relative size-16 shrink-0 rounded-full overflow-hidden bg-surface-container-lowest border border-outline-variant/60 shadow-card">
+                      <Image
+                        src={c.logo}
+                        alt=""
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    </span>
+                    <span className="text-label-md font-semibold text-on-surface leading-tight line-clamp-2">
+                      {c.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Chips de categoría: el conmutador una vez adentro. Solo rubros con
           comercios en la ciudad — mismos datos que el mosaico. */}
       {explorando && (
@@ -348,7 +409,27 @@ export function HomeClient({
         <div className="max-w-5xl mx-auto">
         {filtered.length === 0 ? (
           businesses.length === 0 && showingAll ? (
-            // No hay ningún comercio activo todavía
+            // Dos motivos muy distintos para no tener nada que mostrar, y
+            // hasta acá los dos decían lo mismo. Sin ciudad elegida
+            // getBusinesses() devuelve [] a propósito, así que al que recién
+            // llega —y desde que la portada dejó de pedir cuenta, llega
+            // bastante gente— le aparecía "¡Ya casi llegamos!", que dice que
+            // Piki todavía no opera en su ciudad. No es eso: es que no sabemos
+            // cuál es su ciudad. El selector se abre encima apenas hidrata,
+            // pero si tarda o el JS falla, esto es lo único que ve.
+            sinCiudad ? (
+              <div className="py-12 flex flex-col items-center text-center animate-fade-up">
+                <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
+                  <MapPin className="size-12 text-primary" />
+                </div>
+                <h2 className="text-headline-md font-black text-on-surface mb-2">
+                  ¿En qué ciudad estás?
+                </h2>
+                <p className="text-body-md text-on-surface-variant max-w-xs">
+                  Elegí tu ciudad y te mostramos los comercios que reparten ahí.
+                </p>
+              </div>
+            ) : (
             <div className="py-12 flex flex-col items-center text-center animate-fade-up">
               <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
                 <Store className="size-12 text-primary" />
@@ -366,6 +447,7 @@ export function HomeClient({
                 ¿Tenés un comercio? Sumate
               </Link>
             </div>
+            )
           ) : (
             <div className="py-16 text-center">
               <p className="text-body-md text-on-surface-variant">
