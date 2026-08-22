@@ -4,11 +4,12 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { signupAction } from "../actions";
-import { Loader2, ShoppingBag, Store, Bike, Mail } from "@/components/icons";
+import { ShoppingBag, Store, Bike, Mail } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { GoogleAuthButton } from "../_components/google-auth-button";
 import { AppleAuthButton } from "../_components/apple-auth-button";
 import { trackPixelEvent } from "@/components/meta-pixel";
+import { Button } from "@/components/ui/button";
 
 type Tipo = "cliente" | "comercio" | "repartidor";
 
@@ -222,14 +223,9 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
           </p>
         ) : null}
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
-        >
-          {pending && <Loader2 className="size-4 animate-spin" />}
+        <Button type="submit" size="lg" block loading={pending}>
           {tab.cta}
-        </button>
+        </Button>
       </form>
 
       <p className="text-body-sm text-center mt-6 text-on-surface-variant">

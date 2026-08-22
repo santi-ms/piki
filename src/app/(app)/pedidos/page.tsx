@@ -6,9 +6,14 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { getMyOrders } from "@/lib/queries";
 import { formatARS, formatDateTimeAR, orderTotalCharged } from "@/lib/utils";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
+import { EmptyHero } from "@/components/empty-state";
+import { buttonClasses } from "@/components/ui/button";
 import { RepeatOrderButton } from "./[id]/_client";
 
-const STATUS_BADGE: Record<string, { label: string; cls: string; dot: string }> = {
+const STATUS_BADGE: Record<
+  string,
+  { label: string; cls: string; dot: string }
+> = {
   pending_payment: {
     label: "Esperando pago",
     cls: "bg-error-container text-on-error-container",
@@ -66,21 +71,19 @@ export default async function PedidosPage() {
 
   if (!user) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
-          <ListOrdered className="size-11 text-primary" />
-        </div>
-        <h1 className="text-headline-lg font-black text-on-surface mb-2">Tus pedidos</h1>
-        <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
-          Iniciá sesión para ver el historial y seguir tus pedidos en vivo.
-        </p>
-        <Link
-          href="/iniciar-sesion?next=/pedidos"
-          className="bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
-        >
-          Iniciar sesión
-        </Link>
-      </div>
+      <EmptyHero
+        icon={ListOrdered}
+        title="Tus pedidos"
+        description="Iniciá sesión para ver el historial y seguir tus pedidos en vivo."
+        action={
+          <Link
+            href="/iniciar-sesion?next=/pedidos"
+            className={buttonClasses({ size: "lg" })}
+          >
+            Iniciar sesión
+          </Link>
+        }
+      />
     );
   }
 
@@ -88,21 +91,16 @@ export default async function PedidosPage() {
 
   if (orders.length === 0) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
-          <ListOrdered className="size-11 text-primary" />
-        </div>
-        <h1 className="text-headline-lg font-black text-on-surface mb-2">Todavía no tenés pedidos</h1>
-        <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
-          Cuando confirmes tu primer pedido, lo vas a ver acá con su estado en tiempo real.
-        </p>
-        <Link
-          href="/inicio"
-          className="bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
-        >
-          Explorar comercios
-        </Link>
-      </div>
+      <EmptyHero
+        icon={ListOrdered}
+        title="Todavía no tenés pedidos"
+        description="Cuando confirmes tu primer pedido, lo vas a ver acá con su estado en tiempo real."
+        action={
+          <Link href="/inicio" className={buttonClasses({ size: "lg" })}>
+            Explorar comercios
+          </Link>
+        }
+      />
     );
   }
 
@@ -124,7 +122,10 @@ export default async function PedidosPage() {
       {/* Pedidos activos */}
       {active.length > 0 && (
         <div className="mb-6">
-          <p className="text-label-md font-bold text-on-surface-variant uppercase tracking-wide mb-2 px-1 animate-fade-up" style={{ animationDelay: "40ms" }}>
+          <p
+            className="text-label-md font-bold text-on-surface-variant uppercase tracking-wide mb-2 px-1 animate-fade-up"
+            style={{ animationDelay: "40ms" }}
+          >
             En curso
           </p>
           <ul className="space-y-3">
@@ -138,7 +139,10 @@ export default async function PedidosPage() {
       {/* Historial */}
       {past.length > 0 && (
         <div>
-          <p className="text-label-md font-bold text-on-surface-variant uppercase tracking-wide mb-2 px-1 animate-fade-up" style={{ animationDelay: "80ms" }}>
+          <p
+            className="text-label-md font-bold text-on-surface-variant uppercase tracking-wide mb-2 px-1 animate-fade-up"
+            style={{ animationDelay: "80ms" }}
+          >
             Historial
           </p>
           <ul className="space-y-3">
@@ -163,11 +167,13 @@ function OrderCard({
   idx: number;
   highlight?: boolean;
 }) {
-  const badge = { ...(STATUS_BADGE[o.status] ?? {
-    label: o.status,
-    cls: "bg-surface-container-high text-on-surface-variant",
-    dot: "bg-outline",
-  }) };
+  const badge = {
+    ...(STATUS_BADGE[o.status] ?? {
+      label: o.status,
+      cls: "bg-surface-container-high text-on-surface-variant",
+      dot: "bg-outline",
+    }),
+  };
   // rider_claim_order asigna el rider sin sacar el pedido de
   // "awaiting_rider" — sin esto el badge sigue diciendo "Buscando rider"
   // aunque ya haya uno yendo a retirarlo.
@@ -185,9 +191,10 @@ function OrderCard({
   }
   const business = Array.isArray(o.business) ? o.business[0] : o.business;
   const isTerminal = o.status === "delivered" || o.status === "cancelled";
-  const itemsLabel = o.items && o.items.length > 0
-    ? `${o.items.length} producto${o.items.length > 1 ? "s" : ""}`
-    : null;
+  const itemsLabel =
+    o.items && o.items.length > 0
+      ? `${o.items.length} producto${o.items.length > 1 ? "s" : ""}`
+      : null;
 
   return (
     <li
@@ -196,7 +203,9 @@ function OrderCard({
     >
       <Link
         href={`/pedidos/${o.id}`}
-        className={`piki-pressable flex items-center gap-4 p-4 ${highlight ? "border-l-4 border-primary" : ""}`}
+        className={`piki-pressable flex items-center gap-4 p-4 ${
+          highlight ? "border-l-4 border-primary" : ""
+        }`}
       >
         {/* Imagen del comercio */}
         <div className="relative size-14 rounded-xl overflow-hidden bg-surface-container-high shrink-0">
@@ -223,7 +232,9 @@ function OrderCard({
             <p className="text-body-md font-bold text-on-surface line-clamp-1 flex-1">
               {business?.name ?? "Comercio"}
             </p>
-            <span className={`shrink-0 flex items-center gap-1.5 text-label-md font-bold px-2.5 py-1 rounded-full ${badge.cls}`}>
+            <span
+              className={`shrink-0 flex items-center gap-1.5 text-label-md font-bold px-2.5 py-1 rounded-full ${badge.cls}`}
+            >
               <span className={`size-1.5 rounded-full shrink-0 ${badge.dot}`} />
               {badge.label}
             </span>
@@ -246,21 +257,29 @@ function OrderCard({
       </Link>
 
       {/* Repetir pedido */}
-      {isTerminal && business?.id && business?.slug && o.items && o.items.length > 0 && (
-        <div className="border-t border-outline-variant/30 px-4 py-2.5 flex items-center justify-end">
-          <RepeatOrderButton
-            variant="ghost"
-            business={{ id: business.id, slug: business.slug, name: business.name }}
-            items={o.items.map((it) => ({
-              product_id: it.product_id,
-              product_name: it.product_name,
-              unit_price: Number(it.unit_price),
-              quantity: it.quantity,
-              product_image_url: it.product_image_url,
-            }))}
-          />
-        </div>
-      )}
+      {isTerminal &&
+        business?.id &&
+        business?.slug &&
+        o.items &&
+        o.items.length > 0 && (
+          <div className="border-t border-outline-variant/30 px-4 py-2.5 flex items-center justify-end">
+            <RepeatOrderButton
+              variant="ghost"
+              business={{
+                id: business.id,
+                slug: business.slug,
+                name: business.name,
+              }}
+              items={o.items.map((it) => ({
+                product_id: it.product_id,
+                product_name: it.product_name,
+                unit_price: Number(it.unit_price),
+                quantity: it.quantity,
+                product_image_url: it.product_image_url,
+              }))}
+            />
+          </div>
+        )}
     </li>
   );
 }

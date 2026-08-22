@@ -265,8 +265,13 @@ html { scroll-behavior: smooth; }
 button:not(:disabled):active {
   transform: scale(0.97);
 }
-/* Transición suave para el scale — solo transform, nunca "all" */
-button:not(:disabled) {
+/* Transición suave para el scale — solo transform, nunca "all".
+   Va en TODOS los botones y no en `button:not(:disabled)`: con el filtro, el
+   botón perdía la transición en el mismo instante en que se deshabilitaba, así
+   que el paso a gris era un salto seco. Y deshabilitarse es justo el momento en
+   que conviene un fundido, porque es cuando la interfaz le dice a la persona
+   "esto ya no se puede tocar". Son ~115 botones en toda la app. */
+button {
   transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
 }
 
@@ -426,6 +431,36 @@ select:focus-visible {
   );
   background-size: 200% auto;
   animation: shimmer 1.6s linear infinite;
+}
+
+/* Salida de modales — el espejo de fade-up y slide-up.
+   Los doce modales de la app entraban animados y se iban de golpe: el panel y
+   el fondo negro desaparecían en el mismo frame. Es el momento en que más se
+   nota que abajo hay una web y no una app, porque ninguna app nativa cierra
+   así. La salida va más rápido que la entrada (200ms contra 400) a propósito:
+   al abrir se está esperando algo, al cerrar ya se decidió y la espera molesta. */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 180ms var(--ease-out) forwards;
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+.animate-fade-out {
+  animation: fade-out 180ms var(--ease-out) forwards;
+}
+
+@keyframes slide-down {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(28px); }
+}
+.animate-slide-down {
+  animation: slide-down 200ms var(--ease-out) forwards;
 }
 
 /* Stagger helper para listas de cards */
