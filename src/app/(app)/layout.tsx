@@ -3,6 +3,7 @@ import { SideDrawer } from "@/components/layout/side-drawer";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { CartFab } from "@/components/layout/cart-fab";
 import { CartOwnerGuard } from "@/components/cart-owner-guard";
+import { AvisoSinConexion } from "@/components/aviso-sin-conexion";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
 import { AndroidAppBanner } from "@/components/android-app-banner";
 import { shouldInviteToAndroidApp } from "@/lib/native-app";
@@ -86,6 +87,9 @@ export default async function AppLayout({
       </main>
       <BottomNav conRuleta={conRuleta} />
       <CartFab />
+      {/* Sin señal la app no decía nada y los toques simplemente no pasaban
+          nada, que se lee como "se colgó". Piki se usa caminando y en moto. */}
+      <AvisoSinConexion />
     </div>
   );
 }
