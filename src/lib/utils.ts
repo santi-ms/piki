@@ -53,22 +53,26 @@ export function formatARS(value: number): string {
   }).format(value);
 }
 
-// Cargo de servicio del 10%, a cargo del cliente y va íntegro a Piki.
+// Cargo de servicio del 5%, a cargo del cliente y va íntegro a Piki.
 // orders.total NO lo incluye (es solo subtotal + envío − descuento) —
 // cualquier pantalla que muestre "Total" de un pedido pago con MP tiene que
 // sumarlo acá para reflejar lo que realmente se cobró.
 //
 // OJO: este número tiene que coincidir con el que usa create_order en la base
-// para los pedidos en efectivo (round(v_subtotal * 0.10)). Si se cambia uno
-// solo, el checkout muestra un total y el servidor cobra otro.
+// para los pedidos en efectivo (round(v_subtotal * 0.05)). Si se cambia uno
+// solo, el checkout muestra un total y el servidor cobra otro. Los dos se
+// bajaron juntos el 22/08/2026 (migración 132).
 //
-// Arrancó en 8% para cubrir el ~7.61% (comisión + IVA) que Mercado Pago
-// cobra por procesar el pago. OJO: ese costo NO lo paga Piki. En el split,
-// el collector es el comercio y MP le descuenta la comisión a él; a Piki le
-// entra el marketplace_fee completo, sin deducciones (verificado sobre pagos
-// reales de comercios con MP propio). Así que este cargo no compensa un costo
-// de Piki: es margen. Si alguna vez se revisa el precio, ese es el dato.
-export const MP_SERVICE_FEE_RATE = 0.1;
+// Historia del precio: arrancó en 8% para cubrir el ~7.61% (comisión + IVA)
+// que Mercado Pago cobra por procesar el pago, después subió a 10% y ahora
+// baja a 5%. OJO: ese costo de MP NO lo paga Piki. En el split, el collector
+// es el comercio y MP le descuenta la comisión a él; a Piki le entra el
+// marketplace_fee completo, sin deducciones (verificado sobre pagos reales de
+// comercios con MP propio). Así que este cargo nunca compensó un costo: es
+// margen, y bajarlo es resignar margen a cambio de un total más barato para
+// el cliente. Al volumen de agosto de 2026 (32 pedidos entregados en 30 días,
+// $462.991 de subtotal) la diferencia es de unos $23.000 por mes.
+export const MP_SERVICE_FEE_RATE = 0.05;
 
 export function mpServiceFee(subtotal: number): number {
   return Math.round(subtotal * MP_SERVICE_FEE_RATE);
