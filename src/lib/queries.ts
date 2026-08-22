@@ -299,6 +299,62 @@ export async function getBusinesses(opts: {
   );
 }
 
+export type ComercioConLogo = {
+  slug: string;
+  name: string;
+  logo_url: string;
+};
+
+// Los comercios que tienen el logo cargado Y a los que se les puede pedir hoy.
+//
+// Es para la fila de logos de la landing, que es la primera prueba concreta que
+// ve alguien que todavía no usó Piki: un número ("8+ comercios") no dice nada,
+// pero el logo de la pizzería que conoce, sí. Por eso el filtro es el mismo que
+// decide si un comercio es pedible en el catálogo — activo, con cuenta para
+// cobrar, con menú cargado, sin pausar y en una ciudad ya lanzada. Un logo que
+// lleva a un comercio al que no se le puede pedir es peor que no mostrar nada.
+//
+// La ciudad se filtra con !inner: la landing no sabe dónde está el visitante
+// (todavía no hay cookie), así que se muestran los de las ciudades que operan.
+const getComerciosConLogoCached = unstable_cache(
+  async (): Promise<ComercioConLogo[]> => {
+    const supabase = getPublicClient();
+    const { data, error } = await supabase
+      .from("businesses")
+      .select(
+        `slug, name, logo_url, sort_order,
+         mp_user_id, settles_via_platform, admin_paused,
+         products ( count ),
+         cityRef:cities!inner ( is_pre_launch )`,
+      )
+      .eq("status", "active")
+      .eq("cityRef.is_pre_launch", false)
+      .not("logo_url", "is", null)
+      .order("sort_order", { ascending: true, nullsFirst: false })
+      .order("name", { ascending: true });
+    if (error) {
+      // La landing tiene que seguir cargando aunque esto falle: la fila de
+      // logos es un agregado, no el contenido de la página.
+      console.error("getComerciosConLogo", error);
+      return [];
+    }
+    return (data ?? [])
+      .filter(
+        (b) =>
+          (Boolean(b.mp_user_id) || Boolean(b.settles_via_platform)) &&
+          !b.admin_paused &&
+          (b.products?.[0]?.count ?? 0) > 0,
+      )
+      .map((b) => ({ slug: b.slug, name: b.name, logo_url: b.logo_url! }));
+  },
+  ["comercios-con-logo"],
+  { revalidate: 300, tags: [CATALOG_TAGS.businesses] },
+);
+
+export async function getComerciosConLogo(): Promise<ComercioConLogo[]> {
+  return getComerciosConLogoCached();
+}
+
 async function runBusinessesQuery(
   supabase: ReturnType<typeof getPublicClient>,
   categoryId: string | undefined,
