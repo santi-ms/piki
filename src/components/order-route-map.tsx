@@ -72,8 +72,23 @@ export function OrderRouteMap({
   const businessName = business.name ?? "El comercio";
   const addressLabel = address.label ?? "Tu dirección";
 
+  // El efecto depende de que el pedido esté cerrado o no, NO del status crudo.
+  //
+  // Con `status` como dependencia, el mapa se destruía y se volvía a construir
+  // en cada transición —confirmado, listo, retirado, en camino, entregado—, y
+  // con OrdersWatcher esas transiciones llegan solas por realtime. Son cinco
+  // reconstrucciones completas por pedido: se pierde el <div>, se vuelve a
+  // crear el mapa y se vuelven a bajar TODOS los mosaicos de OpenStreetMap.
+  // El parpadeo caía justo en el momento en que la persona está mirando la
+  // pantalla, que es exactamente cuando el pedido va cambiando de estado.
+  //
+  // La dependencia igual hace falta en la forma booleana: cuando el pedido se
+  // cancela el componente devuelve null, y sin que el efecto se vuelva a
+  // ejecutar el mapa quedaría vivo apuntando a un nodo que ya no está.
+  const cerrado = CLOSED.has(status);
+
   useEffect(() => {
-    if (CLOSED.has(status)) return;
+    if (cerrado) return;
     if (!containerRef.current || mapRef.current) return;
     let cleaned = false;
 
@@ -157,10 +172,10 @@ export function OrderRouteMap({
     address.lng,
     businessName,
     addressLabel,
-    status,
+    cerrado,
   ]);
 
-  if (CLOSED.has(status)) return null;
+  if (cerrado) return null;
 
   const current = STEP_BY_STATUS[status] ?? 0;
 
