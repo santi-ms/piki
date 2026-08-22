@@ -16,6 +16,7 @@ type ModalProduct = {
   name: string;
   price: number;
   image_url?: string | null;
+  image_thumb_url?: string | null;
 };
 
 // Texto de ayuda según el min/max del grupo ("Elegí 1", "Elegí hasta 3", …).
@@ -134,7 +135,9 @@ export function ProductOptionsModal({
         productId: product.id,
         name: product.name,
         price: unitPrice,
-        imageUrl: product.image_url,
+        // La miniatura: en el carrito esta foto se dibuja a 56px (ver
+        // product-card.tsx, misma decisión).
+        imageUrl: product.image_thumb_url || product.image_url,
         selectedOptions,
       },
       qty,
