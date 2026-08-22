@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Search, Store } from "@/components/icons";
 import { BusinessCard } from "@/components/business-card";
 import { categoryIcons } from "@/components/icons";
@@ -139,6 +140,23 @@ export function HomeClient({
       .filter((c) => cuenta.has(c.slug))
       .sort((a, b) => cuenta.get(b.slug)! - cuenta.get(a.slug)!);
   }, [businesses, categories]);
+
+  // Los comercios con el logo cargado, para la fila de acceso directo.
+  //
+  // Sale de la MISMA lista que ya tiene la pantalla: no cuesta una consulta
+  // más y hereda la ciudad correcta sin pensarlo. Se filtra por isAvailable
+  // igual que las tarjetas: un logo que lleva a un comercio al que no se le
+  // puede pedir es peor que no mostrarlo. En una ciudad sin lanzar no se
+  // muestra ninguno, porque ahí no se le puede pedir a nadie.
+  const comerciosConLogo = useMemo(
+    () =>
+      preLaunch
+        ? []
+        : businesses
+            .filter((b) => b.logo_url && isAvailable(b))
+            .map((b) => ({ slug: b.slug, name: b.name, logo: b.logo_url! })),
+    [businesses, preLaunch],
+  );
 
   const filtered = useMemo(() => {
     const needle = dq.trim().toLowerCase();
@@ -284,6 +302,46 @@ export function HomeClient({
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Acceso directo por logo. Va debajo del mosaico de rubros: primero
+          "qué quiero" y después "ya sé a quién". Es un scroller horizontal y
+          no una grilla porque la lista crece sola a medida que los comercios
+          cargan su logo, y quince logos apilados serían una pared. */}
+      {!explorando && comerciosConLogo.length > 0 && (
+        <section className="mb-6">
+          <div className="max-w-5xl mx-auto">
+            <h2 className="text-headline-md font-bold text-on-surface mb-3 px-4 md:px-12">
+              Directo al comercio
+            </h2>
+            <div className="overflow-x-auto no-scrollbar">
+              <div className="flex gap-4 px-4 md:px-12 min-w-max">
+                {comerciosConLogo.map((c) => (
+                  <Link
+                    key={c.slug}
+                    href={`/comercio/${c.slug}`}
+                    className="piki-pressable flex w-20 flex-col items-center gap-2 text-center shrink-0"
+                  >
+                    {/* Redondo aunque el archivo sea cuadrado: object-cover
+                        recorta al círculo sin deformar. */}
+                    <span className="relative size-16 shrink-0 rounded-full overflow-hidden bg-surface-container-lowest border border-outline-variant/60 shadow-card">
+                      <Image
+                        src={c.logo}
+                        alt=""
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    </span>
+                    <span className="text-label-md font-semibold text-on-surface leading-tight line-clamp-2">
+                      {c.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </section>
