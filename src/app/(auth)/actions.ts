@@ -39,7 +39,29 @@ export async function loginAction(_prev: unknown, formData: FormData) {
     password,
   });
 
-  if (error) return { error: "Email o contraseña incorrectos." };
+  if (error) {
+    // Registrarse y no confirmar el mail es un callejón sin salida: la cuenta
+    // existe, la contraseña es correcta, y el login contestaba "Email o
+    // contraseña incorrectos". La persona lo lee como "me equivoqué de clave",
+    // prueba otra, y termina de darse por vencida. De los 115 registros hay 15
+    // ahí parados, y dos llegaron por WhatsApp preguntando qué pasaba.
+    //
+    // Supabase devuelve este código sólo cuando el email y la contraseña son
+    // correctos y lo único que falta es la confirmación, así que decirlo no le
+    // revela a nadie qué cuentas existen.
+    if (
+      error.code === "email_not_confirmed" ||
+      /email not confirmed/i.test(error.message)
+    ) {
+      return {
+        error:
+          "Tu cuenta todavía no está confirmada. Buscá el mail que te mandamos (mirá también en spam) o pedí uno nuevo.",
+        needsConfirmation: true,
+        email,
+      } as const;
+    }
+    return { error: "Email o contraseña incorrectos." };
+  }
 
   // Route the user to the surface that matches their role. An explicit
   // ?next= overrides the default — that way deep links like
@@ -225,6 +247,52 @@ export async function signupAction(_prev: unknown, formData: FormData) {
 
   revalidatePath("/", "layout");
   redirect(target);
+}
+
+/**
+ * Vuelve a mandar el mail de confirmación de una cuenta que quedó sin activar.
+ *
+ * Es la salida del callejón: hasta ahora, si el mail se perdía, caía en spam o
+ * la dirección tenía un error de tipeo, no había forma de pedir otro desde la
+ * app — había que escribirle a Piki por WhatsApp. Pasó dos veces en agosto.
+ *
+ * Supabase no distingue entre "no existe", "ya está confirmada" y "se mandó":
+ * `resend` responde ok en los tres casos. Eso es a propósito y nos conviene,
+ * porque significa que este endpoint no sirve para averiguar qué direcciones
+ * tienen cuenta.
+ */
+export async function resendConfirmationAction(
+  _prev: unknown,
+  formData: FormData,
+) {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "Ingresá tu email." };
+
+  // Mismo tope que el de recuperar contraseña: 3 cada 10 minutos. Cada mail lo
+  // cobra Resend y los rebotes queman la reputación del dominio.
+  const rl = await rateLimit("resend-confirm", 3, 600, email.toLowerCase());
+  if (!rl.ok) {
+    return {
+      error: "Ya pediste varios mails seguidos. Esperá unos minutos.",
+    };
+  }
+
+  const h = await headers();
+  const origin = resolveOrigin(h);
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?next=/inicio`,
+    },
+  });
+  // El error real (rate limit del propio Supabase, sobre todo) se muestra tal
+  // cual: es información que le sirve a la persona para saber que tiene que
+  // esperar, no un detalle interno.
+  if (error) return { error: error.message };
+  return { resent: true, email } as const;
 }
 
 export async function logoutAction() {
