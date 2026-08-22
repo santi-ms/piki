@@ -274,8 +274,8 @@ export async function resendConfirmationAction(
   // OJO: desde la migración 102 estos dos números se IGNORAN — el límite real
   // lo fija check_rate_limit por scope, adentro de la base, justamente porque
   // el llamador podía manipularlos. Se siguen pasando por la firma. El scope
-  // "resend-confirm" se agrega a esa tabla en la migración 131; mientras esa
-  // migración no esté aplicada, cae al default conservador de 5 cada 5 minutos.
+  // "resend-confirm" está en esa tabla desde la migración 131, con los mismos
+  // 3 cada 600s que "forgot"; sin esa fila caía al default de 5 cada 300s.
   const rl = await rateLimit("resend-confirm", 3, 600, email.toLowerCase());
   if (!rl.ok) {
     return {
