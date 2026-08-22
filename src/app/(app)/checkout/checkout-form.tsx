@@ -9,16 +9,19 @@ import { formatARS, formatDateTimeAR, mpServiceFee } from "@/lib/utils";
 import { checkoutAction, validateCouponAction } from "@/app/(app)/carrito/actions";
 import { createClient } from "@/lib/supabase/client";
 import dynamic from "next/dynamic";
-import { ArrowLeft, MapPin, Clock, Loader2, Bike, ShoppingBag, Wallet, Gift } from "@/components/icons";
+import { MapPin, Clock, Loader2, Bike, ShoppingBag, Wallet, Gift } from "@/components/icons";
 import { toast } from "sonner";
 import { cityBounds } from "@/lib/geo";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
 import type { PlaceLocation } from "@/lib/places";
 import type { CuponPropio } from "@/lib/cupones";
 import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
+import { EmptyHero } from "@/components/empty-state";
+import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 
 // Leaflet touches `window` at import time and is only needed when the
 // 'Nueva dirección' tab is in use, so lazy-load it.
@@ -459,23 +462,16 @@ export function CheckoutForm({
 
   if (items.length === 0 || !businessId) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-20 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-          <ShoppingBag className="size-10 text-primary" />
-        </div>
-        <h1 className="text-headline-md font-black text-on-surface mb-2">
-          Tu carrito está vacío
-        </h1>
-        <p className="text-body-md text-on-surface-variant mb-6">
-          Agregá productos antes de finalizar el pedido.
-        </p>
-        <Link
-          href="/inicio"
-          className="inline-block bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
-        >
-          Ver comercios
-        </Link>
-      </div>
+      <EmptyHero
+        icon={ShoppingBag}
+        title="Tu carrito está vacío"
+        description="Agregá productos antes de finalizar el pedido."
+        action={
+          <Link href="/inicio" className={buttonClasses({ size: "lg" })}>
+            Ver comercios
+          </Link>
+        }
+      />
     );
   }
 
@@ -657,26 +653,18 @@ export function CheckoutForm({
   return (
     <>
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-44 md:pb-32">
-      <div className="flex items-center gap-3 mb-5 animate-fade-up">
-        <Link
-          href="/carrito"
-          className="size-10 rounded-full bg-surface-container flex items-center justify-center shrink-0"
-          aria-label="Volver"
-        >
-          <ArrowLeft className="size-5 text-on-surface" />
-        </Link>
-        <div className="min-w-0">
-          <h1 className="text-headline-md font-black text-on-surface leading-tight">
-            Finalizar pedido
-          </h1>
+      <PageHeader
+        backHref="/carrito"
+        title="Finalizar pedido"
+        subtitle={
           <Link
             href={`/comercio/${businessSlug}`}
             className="text-label-md text-primary font-semibold truncate block"
           >
             {businessName}
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       <Card title="Teléfono de contacto" delay={40} className="mb-4">
         <input

@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { orderCode } from "@/lib/order-code";
+import { PageHeader } from "@/components/ui/page-header";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import {
-  ArrowLeft,
   Bike,
   Clock,
   MapPin,
@@ -105,26 +104,21 @@ export default async function OrderDetailPage(props: {
 
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
-      <div className="flex items-center gap-3 mb-4 animate-fade-up">
-        <Link
-          href="/pedidos"
-          className="size-10 rounded-full bg-surface-container flex items-center justify-center shrink-0"
-          aria-label="Volver"
-        >
-          <ArrowLeft className="size-5 text-on-surface" />
-        </Link>
-        <p className="flex-1 min-w-0">
-          <span className="block text-body-sm font-bold text-on-surface truncate">
-            Pedido #{orderCode(order.id)}
-          </span>
-          {business?.name && (
+      <PageHeader
+        backHref="/pedidos"
+        title={`Pedido #${orderCode(order.id)}`}
+        subtitle={
+          business?.name ? (
             <span className="text-label-md text-primary font-semibold truncate block">
               {business.name}
             </span>
-          )}
-        </p>
-        <CustomerCancelMenu orderId={order.id} status={order.status as string} />
-      </div>
+          ) : undefined
+        }
+        action={
+          <CustomerCancelMenu orderId={order.id} status={order.status as string} />
+        }
+        className="mb-4"
+      />
 
       <OrdersWatcher channel={`order:${order.id}`} filter={`id=eq.${order.id}`} />
 

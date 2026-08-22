@@ -5,32 +5,35 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { getPreLaunchMode } from "@/lib/queries";
 import { getActiveCitySlug } from "@/lib/city";
 import { BusinessCard } from "@/components/business-card";
+import { EmptyHero } from "@/components/empty-state";
+import { buttonClasses } from "@/components/ui/button";
 
 export default async function FavoritosPage() {
   const user = await getCurrentUser();
 
   if (!user) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
-          <Heart className="size-11 text-primary" />
-        </div>
-        <h1 className="text-headline-lg font-black text-on-surface mb-2">Tus favoritos</h1>
-        <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
-          Iniciá sesión para guardar tus comercios preferidos y encontrarlos rápido.
-        </p>
-        <Link
-          href="/iniciar-sesion?next=/favoritos"
-          className="bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
-        >
-          Iniciar sesión
-        </Link>
-      </div>
+      <EmptyHero
+        icon={Heart}
+        title="Tus favoritos"
+        description="Iniciá sesión para guardar tus comercios preferidos y encontrarlos rápido."
+        action={
+          <Link
+            href="/iniciar-sesion?next=/favoritos"
+            className={buttonClasses({ size: "lg" })}
+          >
+            Iniciar sesión
+          </Link>
+        }
+      />
     );
   }
 
   const citySlug = await getActiveCitySlug();
-  const [supabase, preLaunch] = await Promise.all([createClient(), getPreLaunchMode(citySlug)]);
+  const [supabase, preLaunch] = await Promise.all([
+    createClient(),
+    getPreLaunchMode(citySlug),
+  ]);
   const { data } = await supabase
     .from("favorites")
     .select(
@@ -45,26 +48,23 @@ export default async function FavoritosPage() {
     .order("created_at", { ascending: false });
 
   const favorites = (data ?? [])
-    .map((row) => (Array.isArray(row.business) ? row.business[0] : row.business))
+    .map((row) =>
+      Array.isArray(row.business) ? row.business[0] : row.business,
+    )
     .filter(Boolean);
 
   if (favorites.length === 0) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
-          <Heart className="size-11 text-primary" />
-        </div>
-        <h1 className="text-headline-lg font-black text-on-surface mb-2">Sin favoritos aún</h1>
-        <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
-          Tocá el corazón en cualquier comercio para guardarlo acá y volver más rápido.
-        </p>
-        <Link
-          href="/inicio"
-          className="bg-primary text-on-primary px-8 py-3.5 rounded-full font-bold shadow-floating"
-        >
-          Explorar comercios
-        </Link>
-      </div>
+      <EmptyHero
+        icon={Heart}
+        title="Sin favoritos aún"
+        description="Tocá el corazón en cualquier comercio para guardarlo acá y volver más rápido."
+        action={
+          <Link href="/inicio" className={buttonClasses({ size: "lg" })}>
+            Explorar comercios
+          </Link>
+        }
+      />
     );
   }
 
@@ -80,7 +80,10 @@ export default async function FavoritosPage() {
             Tus favoritos
           </h1>
           <p className="text-label-md text-on-surface-variant">
-            {favorites.length} {favorites.length === 1 ? "comercio guardado" : "comercios guardados"}
+            {favorites.length}{" "}
+            {favorites.length === 1
+              ? "comercio guardado"
+              : "comercios guardados"}
           </p>
         </div>
       </div>
