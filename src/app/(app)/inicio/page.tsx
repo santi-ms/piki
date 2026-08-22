@@ -96,6 +96,7 @@ export default async function HomePage() {
           vive en loading.tsx, que es lo que Next muestra mientras la página
           espera los datos. */}
         <HomeClient
+          sinCiudad={!citySlug}
           businesses={businesses}
           categories={categories}
           favoriteIds={favoriteIds}
