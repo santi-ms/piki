@@ -27,9 +27,13 @@ export function CityPickerModal({ cities }: { cities: City[] }) {
 
   if (esperando) {
     return (
-      // Acá sí se puede cerrar: la X vuelve a la lista de ciudades, no saca
-      // del selector.
-      <Modal open onClose={() => setEsperando(null)} showClose={false}>
+      // Sin onClose, igual que el resto del selector: la única forma de volver
+      // a la lista es la X que trae el formulario. Con onClose, el fondo y
+      // Escape también cerraban — y como volver a la lista descarta el estado
+      // del formulario, rozar el fondo después de tipear nombre y WhatsApp
+      // borraba todo. Eso no pasaba antes de que este modal usara la pieza
+      // común: el envoltorio viejo no se cerraba de ninguna de las dos formas.
+      <Modal open>
         <WaitlistForm city={esperando} onClose={() => setEsperando(null)} />
       </Modal>
     );

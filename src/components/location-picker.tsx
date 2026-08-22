@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   Map as LeafletMap,
   Marker as LeafletMarker,
@@ -52,13 +52,10 @@ export function LocationPicker({
   const routeRef = useRef<LeafletPolyline | null>(null);
   const onChangeRef = useRef(onChange);
   const boundsRef = useRef(bounds);
-  // El mapa arranca sin arrastre para no comerse el scroll del formulario;
-  // ver la capa al final del componente.
+  // El mapa arranca sin arrastre para no comerse el scroll del formulario.
+  // Lo habilita un toque suelto sobre el mapa (ver el efecto de montaje);
+  // este estado sólo decide si se sigue mostrando el cartel que lo anuncia.
   const [mapaLiberado, setMapaLiberado] = useState(false);
-  const liberarMapa = useCallback(() => {
-    setMapaLiberado(true);
-    mapRef.current?.dragging.enable();
-  }, []);
 
   // Los refs se refrescan en un efecto y no durante el render: asignarlos en
   // el cuerpo del componente es lo que marca react-hooks/refs, porque un
@@ -116,10 +113,10 @@ export function LocationPicker({
         // El mapa arranca sin arrastre: mide 240px de alto en medio de un
         // formulario, así que bajando con el pulgar el dedo caía adentro y en
         // vez de scrollear la página se movía el mapa — la persona quedaba
-        // trabada a mitad del formulario sin entender por qué. Se habilita al
-        // primer toque sobre la capa de abajo. El marcador se puede arrastrar
-        // igual desde el primer momento, porque usa su propio manejador: o
-        // sea que ajustar el pin sigue siendo de un solo toque.
+        // trabada a mitad del formulario sin entender por qué. Lo habilita un
+        // toque suelto sobre el propio mapa (map.on("click"), más abajo). El
+        // marcador se arrastra desde el primer momento porque tiene su propio
+        // manejador y nada lo tapa: ajustar el pin es de un solo gesto.
         dragging: false,
         scrollWheelZoom: false,
       });
@@ -139,6 +136,16 @@ export function LocationPicker({
           marker.setLatLng([clamped.lat, clamped.lng]);
         }
         onChangeRef.current(clamped);
+      });
+
+      // Un toque suelto sobre el mapa habilita el arrastre. Va acá y no en una
+      // capa por encima, porque una capa taparía también el pin: `click` de
+      // Leaflet no se dispara al arrastrar el marcador, así que ajustar el pin
+      // sigue siendo de un solo gesto y mover el mapa cuesta un toque previo,
+      // que es lo que anuncia el cartel.
+      map.on("click", () => {
+        map.dragging.enable();
+        setMapaLiberado(true);
       });
 
       mapRef.current = map;
@@ -237,21 +244,22 @@ export function LocationPicker({
         className="w-full rounded-xl overflow-hidden border border-outline-variant/60"
         style={{ height: 240 }}
       />
-      {/* Capa que libera el arrastre al primer toque. Mientras está, el dedo
-          que baja por el formulario pasa de largo sobre el mapa en vez de
-          quedar atrapado moviéndolo. Es el mismo patrón que usa el mapa
-          embebido de Google. */}
+      {/* Sólo el cartel: la capa NO intercepta el gesto.
+          Antes esto era un <button> a pantalla completa sobre el mapa, y como
+          tapaba también el pin, el primer intento de arrastrarlo no hacía
+          nada — sin movimiento y sin aviso. Justo el gesto más importante de
+          esta pantalla, en el paso donde se define adónde va el pedido.
+          Ahora quien habilita el arrastre es el propio `click` del mapa (ver
+          el efecto de montaje), así que el pin conserva su manejador y se
+          mueve desde el primer toque. Que el mapa arranque con dragging:false
+          es lo que evita que se coma el scroll del formulario; esta capa nunca
+          hizo falta para eso. */}
       {!mapaLiberado && (
-        <button
-          type="button"
-          onClick={liberarMapa}
-          className="absolute inset-0 z-[400] flex items-end justify-center pb-4 rounded-xl bg-transparent"
-          aria-label="Activar el mapa para moverlo"
-        >
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[400] flex justify-center pb-4">
           <span className="text-label-md font-semibold bg-on-surface/75 text-on-primary px-3 py-1.5 rounded-full backdrop-blur-sm">
             Tocá el mapa para moverlo
           </span>
-        </button>
+        </div>
       )}
     </div>
   );

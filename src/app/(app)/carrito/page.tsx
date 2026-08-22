@@ -18,7 +18,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Modal } from "@/components/ui/modal";
 import { useCart } from "@/lib/cart-store";
-import { formatARS } from "@/lib/utils";
+import { formatARS, mpServiceFee } from "@/lib/utils";
 
 export default function CartPage() {
   const [hydrated, setHydrated] = useState(false);
@@ -38,6 +38,17 @@ export default function CartPage() {
   // El mínimo se compara contra el subtotal de productos, igual que lo hace
   // create_order en la base — no contra el total con envío.
   const falta = minOrder && minOrder > subtotal ? minOrder - subtotal : 0;
+
+  // El cargo de servicio se cobra siempre, con los dos métodos de pago, y sale
+  // de una cuenta que ya se puede hacer acá: es un 10% del subtotal. Este
+  // carrito, sin embargo, llamaba "Total estimado" al subtotal pelado, así que
+  // el número grande de esta pantalla no era el que se iba a cobrar: en el
+  // checkout aparecía el cargo, en el checkout aparecía el envío, y la cuenta
+  // final llegaba varios miles más arriba. El envío sí depende de la dirección
+  // y no se puede saber todavía; el cargo sí, y ocultarlo era gratis para
+  // nosotros y caro para la confianza.
+  const serviceFee = mpServiceFee(subtotal);
+  const totalEstimado = subtotal + serviceFee;
 
   /* ── Skeleton mientras hidrata ── */
   if (!hydrated) {
@@ -214,6 +225,16 @@ export default function CartPage() {
                 {formatARS(subtotal)}
               </span>
             </div>
+            {serviceFee > 0 && (
+              <div className="flex items-center justify-between text-body-sm">
+                <span className="text-on-surface-variant">
+                  Cargo de servicio
+                </span>
+                <span className="font-semibold text-on-surface">
+                  {formatARS(serviceFee)}
+                </span>
+              </div>
+            )}
             <div className="flex items-center justify-between text-body-sm">
               <span className="text-on-surface-variant flex items-center gap-1.5">
                 <Bike className="size-3.5 text-primary" />
@@ -232,10 +253,17 @@ export default function CartPage() {
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-outline-variant/60 flex items-center justify-between">
-            <span className="text-body-md font-bold text-on-surface">Total estimado</span>
-            <span className="text-headline-md font-black text-primary">
-              {formatARS(subtotal)}
+          <div className="mt-4 pt-4 border-t border-outline-variant/60 flex items-start justify-between gap-3">
+            <span className="text-body-md font-bold text-on-surface">
+              Total estimado
+            </span>
+            <span className="text-right">
+              <span className="block text-headline-md font-black text-primary leading-tight">
+                {formatARS(totalEstimado)}
+              </span>
+              <span className="block text-label-md text-on-surface-variant">
+                + envío
+              </span>
             </span>
           </div>
 
@@ -262,7 +290,9 @@ export default function CartPage() {
               <span className="text-body-md font-bold">
                 Te faltan {formatARS(falta)}
               </span>
-              <span className="text-body-md font-black">{formatARS(subtotal)}</span>
+              <span className="text-body-md font-black">
+                {formatARS(totalEstimado)}
+              </span>
             </div>
           ) : (
             <Link
@@ -271,7 +301,7 @@ export default function CartPage() {
             >
               <span className="text-body-md font-bold">Ir al checkout</span>
               <span className="flex items-center gap-2 text-body-md font-black">
-                {formatARS(subtotal)}
+                {formatARS(totalEstimado)}
                 <ChevronRight className="size-5" />
               </span>
             </Link>

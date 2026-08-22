@@ -389,6 +389,10 @@ export async function searchBusinessesByProduct(q: string): Promise<string[]> {
   return (data ?? []) as string[];
 }
 
+// `hours` lo traía sólo la consulta del listado. Resultado: la tarjeta del
+// inicio decía "Cerrado · abre 19:00" y la pantalla del comercio, que es
+// adonde lleva esa tarjeta, decía apenas "Cerrado" — justo donde la pregunta
+// "¿me conviene esperar?" pesa más, porque ya se entró a mirar la carta.
 export async function getBusinessBySlug(slug: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -400,7 +404,8 @@ export async function getBusinessBySlug(slug: string) {
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
       is_open_now, status, return_policy, mp_user_id, settles_via_platform, admin_paused,
       category:categories ( slug, name ),
-      cityRef:cities ( slug, is_pre_launch )
+      cityRef:cities ( slug, is_pre_launch ),
+      hours:business_hours ( day_of_week, opens_at, closes_at, is_closed )
     `,
     )
     .eq("slug", slug)
