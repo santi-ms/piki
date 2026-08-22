@@ -77,6 +77,10 @@ export function RuletaViernesAviso({ disponible }: { disponible: boolean }) {
       // abajo. Por eso el cuerpo también va sin padding: la banda tiene que
       // llegar a los dos bordes.
       showClose={false}
+      // Sin manija: se mete antes que todo y le deja a la banda naranja una
+      // franja blanca de 30px arriba, con las esquinas redondeadas en blanco.
+      // Justo lo que el bodyClassName="p-0" está para evitar.
+      showHandle={false}
       bodyClassName="p-0"
       className="overflow-hidden"
     >
