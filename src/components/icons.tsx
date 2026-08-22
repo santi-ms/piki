@@ -51,6 +51,7 @@ import {
   Ban,
   BookOpen,
   Printer,
+  WifiOff,
 } from "lucide-react";
 
 export {
@@ -106,6 +107,7 @@ export {
   Ban,
   BookOpen,
   Printer,
+  WifiOff,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
