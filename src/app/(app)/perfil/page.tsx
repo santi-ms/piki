@@ -9,6 +9,8 @@ import { AndroidAppRow } from "@/components/android-app-banner";
 import { shouldInviteToAndroidApp } from "@/lib/native-app";
 import { getMisCupones } from "@/lib/cupones";
 import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
+import { EmptyHero } from "@/components/empty-state";
+import { buttonClasses } from "@/components/ui/button";
 import {
   LogOut,
   User,
@@ -27,29 +29,31 @@ export default async function PerfilPage() {
 
   if (!user) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center animate-fade-up">
-        <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-5">
-          <User className="size-11 text-primary" />
-        </div>
-        <h1 className="text-headline-lg font-black text-on-surface mb-2">Tu cuenta</h1>
-        <p className="text-body-md text-on-surface-variant mb-8 max-w-xs">
-          Iniciá sesión para gestionar tus pedidos, direcciones y preferencias.
-        </p>
-        <div className="flex flex-col gap-3 w-full max-w-xs">
-          <Link
-            href="/iniciar-sesion"
-            className="bg-primary text-on-primary px-5 py-3.5 rounded-2xl font-bold text-center shadow-floating"
-          >
-            Iniciar sesión
-          </Link>
-          <Link
-            href="/registro"
-            className="bg-surface-container px-5 py-3.5 rounded-2xl font-semibold text-on-surface text-center"
-          >
-            Crear cuenta
-          </Link>
-        </div>
-      </div>
+      <EmptyHero
+        icon={User}
+        title="Tu cuenta"
+        description="Iniciá sesión para gestionar tus pedidos, direcciones y preferencias."
+        action={
+          <div className="flex flex-col gap-3 w-full max-w-xs">
+            <Link
+              href="/iniciar-sesion"
+              className={buttonClasses({ size: "lg", block: true })}
+            >
+              Iniciar sesión
+            </Link>
+            <Link
+              href="/registro"
+              className={buttonClasses({
+                variant: "secondary",
+                size: "lg",
+                block: true,
+              })}
+            >
+              Crear cuenta
+            </Link>
+          </div>
+        }
+      />
     );
   }
 
@@ -66,7 +70,6 @@ export default async function PerfilPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
-
       {/* ── Avatar card ── */}
       <div className="animate-slide-up bg-surface-container-lowest rounded-3xl shadow-card overflow-hidden mb-4">
         {/* Gradiente naranja arriba */}
@@ -88,10 +91,16 @@ export default async function PerfilPage() {
               </span>
             )}
           </div>
-          <h1 className="text-headline-md font-black text-on-surface leading-tight">{name}</h1>
-          <p className="text-body-sm text-on-surface-variant mt-0.5">{user.email}</p>
+          <h1 className="text-headline-md font-black text-on-surface leading-tight">
+            {name}
+          </h1>
+          <p className="text-body-sm text-on-surface-variant mt-0.5">
+            {user.email}
+          </p>
           {profile?.phone && (
-            <p className="text-label-md text-on-surface-variant mt-0.5">{profile.phone}</p>
+            <p className="text-label-md text-on-surface-variant mt-0.5">
+              {profile.phone}
+            </p>
           )}
           <Link
             href="/perfil/editar"
@@ -127,7 +136,9 @@ export default async function PerfilPage() {
       >
         <div className="flex items-center gap-3 mb-3">
           <Bell className="size-4 text-primary" />
-          <p className="text-body-md font-bold text-on-surface">Notificaciones</p>
+          <p className="text-body-md font-bold text-on-surface">
+            Notificaciones
+          </p>
         </div>
         <PushToggle label="Avisarme del estado de mis pedidos" />
       </div>
@@ -142,7 +153,9 @@ export default async function PerfilPage() {
         >
           <div className="flex items-center gap-3 mb-3">
             <Gift className="size-4 text-primary" />
-            <p className="text-body-md font-bold text-on-surface">Mis cupones</p>
+            <p className="text-body-md font-bold text-on-surface">
+              Mis cupones
+            </p>
           </div>
           <ul className="space-y-2">
             {misCupones.map((c) => (
@@ -186,8 +199,12 @@ export default async function PerfilPage() {
             <LifeBuoy className="size-4 text-primary" />
           </span>
           <span>
-            <span className="block text-body-md font-bold text-on-surface">¿Necesitás ayuda?</span>
-            <span className="block text-label-md text-on-surface-variant">Chateá con el equipo Piki</span>
+            <span className="block text-body-md font-bold text-on-surface">
+              ¿Necesitás ayuda?
+            </span>
+            <span className="block text-label-md text-on-surface-variant">
+              Chateá con el equipo Piki
+            </span>
           </span>
         </span>
         <ChevronRight className="size-4 text-on-surface-variant shrink-0" />
@@ -235,7 +252,10 @@ export default async function PerfilPage() {
       )}
 
       {/* ── Cerrar sesión ── */}
-      <LogoutForm className="animate-fade-up" style={{ animationDelay: "280ms" }}>
+      <LogoutForm
+        className="animate-fade-up"
+        style={{ animationDelay: "280ms" }}
+      >
         <button
           type="submit"
           className="w-full flex items-center justify-center gap-2 bg-error-container text-on-error-container font-semibold py-3.5 rounded-2xl"
@@ -247,7 +267,9 @@ export default async function PerfilPage() {
 
       {/* ── Eliminar cuenta ── */}
       <div className="mt-2 animate-fade-up" style={{ animationDelay: "320ms" }}>
-        <DeleteAccountButton requestedAt={profile?.deletion_requested_at ?? null} />
+        <DeleteAccountButton
+          requestedAt={profile?.deletion_requested_at ?? null}
+        />
       </div>
     </div>
   );
