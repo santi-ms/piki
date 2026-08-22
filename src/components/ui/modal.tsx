@@ -179,6 +179,14 @@ function ModalContent({
   const UMBRAL = 96;
 
   const alBajarDedo = (e: React.PointerEvent) => {
+    // El encabezado también arrastra, pero sus botones no: sin esto, apoyar el
+    // dedo en la X empezaba un arrastre y el toque se perdía.
+    if ((e.target as HTMLElement).closest("button")) return;
+    // Sólo en celular. En escritorio la hoja está centrada y arrastrarla hacia
+    // abajo no significa nada; además, con el mouse el gesto competiría con
+    // seleccionar el texto del título. Se consulta acá, en el momento del
+    // gesto, y así no hace falta escuchar el resize.
+    if (window.matchMedia("(min-width: 640px)").matches) return;
     inicioY.current = e.clientY;
     arrastrandoRef.current = true;
     setArrastrando(true);
@@ -270,19 +278,30 @@ function ModalContent({
             // Sin esto el navegador interpreta el gesto como scroll de la
             // página y se lleva el arrastre puesto.
             style={{ touchAction: "none" }}
-            className="sm:hidden shrink-0 flex justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing"
+            // La franja mide ~30px aunque la barrita se vea de 4: lo que se
+            // agarra con el dedo no puede ser del grosor de lo que se dibuja.
+            className="sm:hidden shrink-0 flex justify-center pt-3 pb-3.5 cursor-grab active:cursor-grabbing"
           >
             <span className="h-1 w-10 rounded-full bg-outline-variant" />
           </div>
         )}
         {hayEncabezado && (
           <div
+            // El encabezado arrastra igual que la manija: es la zona a la que
+            // la mano va sola, y duplica el área del gesto sin robarle nada al
+            // cuerpo, que es el que scrollea. Los botones de adentro quedan
+            // exceptuados en alBajarDedo.
+            onPointerDown={sePuedeArrastrar ? alBajarDedo : undefined}
+            onPointerMove={sePuedeArrastrar ? alMoverDedo : undefined}
+            onPointerUp={sePuedeArrastrar ? alSoltarDedo : undefined}
+            onPointerCancel={sePuedeArrastrar ? alSoltarDedo : undefined}
+            style={sePuedeArrastrar ? { touchAction: "none" } : undefined}
             className={cn(
               "flex items-start justify-between gap-3 px-5 pb-3 shrink-0",
               // Con manija arriba, el aire ya lo puso ella: sumarle los 20px
               // de siempre dejaba el título flotando lejos del borde. En
               // escritorio no hay manija, así que ahí se mantiene.
-              sePuedeArrastrar ? "pt-2 sm:pt-5" : "pt-5",
+              sePuedeArrastrar ? "pt-1 sm:pt-5" : "pt-5",
               // Con título hay una línea abajo, porque el cuerpo scrollea y sin
               // ella el contenido se desliza pegado al título. Cuando el
               // encabezado es sólo la X no hace falta: no hay nada de qué
