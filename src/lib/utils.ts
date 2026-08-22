@@ -1,5 +1,44 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// La escala tipográfica de Piki (text-headline-lg, text-body-md, text-label-md…)
+// vive a mano en @layer components de globals.css, así que tailwind-merge no
+// tiene forma de adivinar que son tamaños de fuente. Sin decírselo las mete en
+// el grupo "text-color", y entonces `text-body-md` PISA a `text-on-primary`:
+// las dos empiezan con `text-`, tailwind-merge cree que compiten por el color
+// y se queda con la última.
+//
+// El daño era invisible en el código y muy visible en pantalla. El botón
+// primario quedaba `bg-primary … text-body-md` sin color: como el preflight de
+// Tailwind pone `color: inherit` en los <button>, la letra caía al #1C1C1F del
+// body. Blanco sobre el naranja de marca da 5,20:1; ese gris casi negro da
+// 3,27:1, y sobre el rojo de "Eliminar" 3,08:1 — los dos por debajo del 4,5:1
+// que este mismo archivo declara como piso, y que fue justo el motivo por el
+// que en su momento se oscureció el naranja.
+//
+// Se arregla acá y no en el botón a propósito: cualquier cn() de la app que
+// junte un paso tipográfico con un color tenía el mismo agujero.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [
+        {
+          text: [
+            "headline-xl",
+            "headline-lg",
+            "headline-md",
+            "body-lg",
+            "body-md",
+            "body-sm",
+            "label-lg",
+            "label-md",
+            "label-sm",
+          ],
+        },
+      ],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

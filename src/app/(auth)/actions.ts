@@ -268,8 +268,14 @@ export async function resendConfirmationAction(
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "Ingresá tu email." };
 
-  // Mismo tope que el de recuperar contraseña: 3 cada 10 minutos. Cada mail lo
-  // cobra Resend y los rebotes queman la reputación del dominio.
+  // Mismo tope que recuperar contraseña: 3 cada 10 minutos. Cada mail lo cobra
+  // Resend y los rebotes queman la reputación del dominio.
+  //
+  // OJO: desde la migración 102 estos dos números se IGNORAN — el límite real
+  // lo fija check_rate_limit por scope, adentro de la base, justamente porque
+  // el llamador podía manipularlos. Se siguen pasando por la firma. El scope
+  // "resend-confirm" se agrega a esa tabla en la migración 131; mientras esa
+  // migración no esté aplicada, cae al default conservador de 5 cada 5 minutos.
   const rl = await rateLimit("resend-confirm", 3, 600, email.toLowerCase());
   if (!rl.ok) {
     return {
@@ -285,7 +291,13 @@ export async function resendConfirmationAction(
     type: "signup",
     email,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=/inicio`,
+      // Sin `next`: /auth/callback ya resuelve el destino por rol (comercio →
+      // /admin, que a su vez manda a /admin/nuevo si todavía no cargó el
+      // local; rider → /rider; el resto → /inicio). Mandarle next=/inicio,
+      // como hacía antes esta función, le ganaba a esa lógica y dejaba al
+      // comercio aterrizando en la home de clientes, sin ver nunca el
+      // formulario de alta — que es justo lo que vino a hacer.
+      emailRedirectTo: `${origin}/auth/callback`,
     },
   });
   // El error real (rate limit del propio Supabase, sobre todo) se muestra tal
