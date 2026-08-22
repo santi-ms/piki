@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@/components/icons";
 import { useModal } from "@/lib/use-modal";
@@ -158,6 +158,52 @@ function ModalContent({
   const cerrarConX = onClose && showClose;
   const hayEncabezado = Boolean(title || cerrarConX);
 
+  // ── Arrastrar la hoja para cerrarla ──
+  //
+  // Es el gesto que más rápido hace que una web se sienta una app en iPhone.
+  // Sólo se puede arrastrar desde la manija de arriba, no desde cualquier
+  // lado: el cuerpo de la hoja scrollea (el modal de opciones de La Reina
+  // tiene cinco grupos) y competir con ese scroll es la forma segura de
+  // romper el flujo de pedido. La manija es una franja de ancho completo, así
+  // que como blanco no es chica.
+  const [arrastre, setArrastre] = useState(0);
+  const [arrastrando, setArrastrando] = useState(false);
+  const inicioY = useRef(0);
+  // El mismo dato que `arrastrando`, pero en un ref: los manejadores leen el
+  // valor del render en el que se crearon, y el primer pointermove puede
+  // llegar antes de que React vuelva a renderizar con el estado ya en true.
+  // El estado se usa para pintar (la transición); el ref, para decidir.
+  const arrastrandoRef = useRef(false);
+  const sePuedeArrastrar = Boolean(onClose);
+  // Pasado este recorrido, soltar cierra. Abajo, la hoja vuelve a su lugar.
+  const UMBRAL = 96;
+
+  const alBajarDedo = (e: React.PointerEvent) => {
+    inicioY.current = e.clientY;
+    arrastrandoRef.current = true;
+    setArrastrando(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const alMoverDedo = (e: React.PointerEvent) => {
+    if (!arrastrandoRef.current) return;
+    // Sólo hacia abajo: tironear para arriba no despega la hoja del borde.
+    setArrastre(Math.max(0, e.clientY - inicioY.current));
+  };
+  const alSoltarDedo = () => {
+    if (!arrastrandoRef.current) return;
+    arrastrandoRef.current = false;
+    setArrastrando(false);
+    if (arrastre > UMBRAL && onClose) {
+      // Se la manda fuera de pantalla y se avisa al mismo tiempo: el
+      // envoltorio arranca su animación de salida y las dos van para abajo
+      // juntas, en vez de que la hoja pegue un salto de vuelta al centro.
+      setArrastre(window.innerHeight);
+      onClose();
+      return;
+    }
+    setArrastre(0);
+  };
+
   return (
     <div
       className={cn(
@@ -172,15 +218,32 @@ function ModalContent({
       aria-modal="true"
       aria-label={title ?? label}
     >
+      {/* Envoltorio: lleva SOLO la animación de entrada y salida.
+          Va separado del panel porque una animación CSS con `forwards` le gana
+          en la cascada al `transform` en línea — si estuvieran en el mismo
+          elemento, el arrastre no movería nada. Acá cada uno transforma lo
+          suyo y se componen. */}
+      <div
+        className={cn(
+          "w-full",
+          size === "sm" ? "max-w-sm" : "max-w-md",
+          saliendo ? "animate-slide-down" : "animate-slide-up",
+        )}
+        onAnimationEnd={(e) => {
+          if (saliendo && e.target === e.currentTarget) onSalida();
+        }}
+      >
       <div
         ref={panelRef}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        // El animationend del panel es el que desmonta. Se ignora el de los
-        // hijos (una tarjeta con animate-fade-up adentro también dispara el
-        // evento y burbujea hasta acá).
-        onAnimationEnd={(e) => {
-          if (saliendo && e.target === e.currentTarget) onSalida();
+        style={{
+          transform: arrastre ? `translateY(${arrastre}px)` : undefined,
+          // Mientras el dedo manda no hay transición: la hoja tiene que ir
+          // pegada al dedo. Al soltar sí, para que vuelva o se vaya suave.
+          transition: arrastrando
+            ? "none"
+            : "transform 220ms cubic-bezier(0.23, 1, 0.32, 1)",
         }}
         className={cn(
           "bg-surface-container-lowest w-full shadow-floating outline-none",
@@ -190,15 +253,36 @@ function ModalContent({
           // secciones de adentro en vez de pisarlo. En escritorio la hoja no
           // apoya contra ningún borde, y ahí env() vale 0 igual.
           "pb-[env(safe-area-inset-bottom)] sm:pb-0",
-          size === "sm" ? "max-w-sm" : "max-w-md",
-          saliendo ? "animate-slide-down" : "animate-slide-up",
           className,
         )}
       >
+        {/* Manija. Sólo en celular (en escritorio la hoja está centrada y
+            arrastrarla para abajo no significa nada) y sólo si el modal se
+            puede cerrar. aria-hidden porque para teclado y lector de pantalla
+            ya están Escape y la X. */}
+        {sePuedeArrastrar && (
+          <div
+            aria-hidden="true"
+            onPointerDown={alBajarDedo}
+            onPointerMove={alMoverDedo}
+            onPointerUp={alSoltarDedo}
+            onPointerCancel={alSoltarDedo}
+            // Sin esto el navegador interpreta el gesto como scroll de la
+            // página y se lleva el arrastre puesto.
+            style={{ touchAction: "none" }}
+            className="sm:hidden shrink-0 flex justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing"
+          >
+            <span className="h-1 w-10 rounded-full bg-outline-variant" />
+          </div>
+        )}
         {hayEncabezado && (
           <div
             className={cn(
-              "flex items-start justify-between gap-3 px-5 pt-5 pb-3 shrink-0",
+              "flex items-start justify-between gap-3 px-5 pb-3 shrink-0",
+              // Con manija arriba, el aire ya lo puso ella: sumarle los 20px
+              // de siempre dejaba el título flotando lejos del borde. En
+              // escritorio no hay manija, así que ahí se mantiene.
+              sePuedeArrastrar ? "pt-2 sm:pt-5" : "pt-5",
               // Con título hay una línea abajo, porque el cuerpo scrollea y sin
               // ella el contenido se desliza pegado al título. Cuando el
               // encabezado es sólo la X no hace falta: no hay nada de qué
@@ -250,6 +334,7 @@ function ModalContent({
             {footer}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
