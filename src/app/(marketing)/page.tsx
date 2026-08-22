@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   Bike,
   ChevronRight,
@@ -21,11 +22,15 @@ import { AppStoreButton } from "./_components/app-store-button";
 import { PlayStoreButton } from "./_components/play-store-button";
 import { SplitText } from "@/components/split-text";
 import { getCurrentUser } from "@/lib/supabase/auth";
-import { getCities } from "@/lib/queries";
+import { getCities, getComerciosConLogo } from "@/lib/queries";
 import { NativeHomeRedirect } from "./native-home-redirect";
 
 export default async function LandingPage() {
-  const [user, cities] = await Promise.all([getCurrentUser(), getCities()]);
+  const [user, cities, comercios] = await Promise.all([
+    getCurrentUser(),
+    getCities(),
+    getComerciosConLogo(),
+  ]);
   const isLoggedIn = Boolean(user);
   // getCities() devuelve todas las ciudades activas, incluidas las que están
   // en pre-lanzamiento. Usarlas todas hacía que la landing dijera "Ya estamos
@@ -50,6 +55,7 @@ export default async function LandingPage() {
       <NativeHomeRedirect />
       <Hero isLoggedIn={isLoggedIn} cityNames={cityNames} region={region} />
       <StatsBar />
+      <ComerciosConLogo comercios={comercios} />
       <Categories isLoggedIn={isLoggedIn} />
       <HowItWorks />
       <ForBusinesses />
@@ -243,6 +249,73 @@ function StatsBar() {
 }
 
 /* ────────────────────────────── CATEGORIES ────────────────────────────── */
+
+/**
+ * La fila de logos: los comercios reales que ya se pueden pedir.
+ *
+ * Va justo después de la barra de números a propósito. Ahí dice "8+ comercios
+ * locales", que es una abstracción; el logo de la pizzería por cuya puerta la
+ * persona pasa todos los días, no. Es la prueba más barata de que Piki no es
+ * una promesa.
+ *
+ * Cada logo entra directo a la carta del comercio, sin pedir registro en el
+ * medio: se puede mirar el menú y los precios sin cuenta, y la cuenta se pide
+ * recién al confirmar. Ver el producto antes de dar el mail convierte mejor que
+ * al revés. (Las tarjetas de rubro de más abajo sí mandan a registro cuando no
+ * hay sesión; eso viene del modelo de lista de espera y no se toca acá.)
+ *
+ * Si no hay ninguno con logo, la sección no se dibuja: media fila queda peor
+ * que ninguna.
+ */
+function ComerciosConLogo({
+  comercios,
+}: {
+  comercios: { slug: string; name: string; logo_url: string }[];
+}) {
+  if (comercios.length === 0) return null;
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 md:px-8 pt-14 pb-4 md:pt-20 md:pb-8">
+      <Reveal>
+        <h2 className="text-headline-md md:text-headline-lg font-bold text-center mb-2">
+          Ya podés pedir acá
+        </h2>
+      </Reveal>
+      <Reveal delay={80}>
+        <p className="text-body-sm text-on-surface-variant text-center mb-8">
+          Tocá cualquiera y mirá la carta. No hace falta cuenta para mirar.
+        </p>
+      </Reveal>
+
+      <div className="flex flex-wrap items-start justify-center gap-x-5 gap-y-6 md:gap-x-10">
+        {comercios.map((c, i) => (
+          <Reveal key={c.slug} delay={i * 60}>
+            <Link
+              href={`/comercio/${c.slug}`}
+              className="piki-pressable group flex w-20 md:w-24 flex-col items-center gap-2 text-center"
+            >
+              {/* El logo va redondo aunque el archivo sea cuadrado: object-cover
+                  recorta al círculo sin deformarlo. El borde y el fondo claro
+                  evitan que un logo de fondo blanco se desvanezca en la página. */}
+              <span className="relative size-20 md:size-24 shrink-0 rounded-full overflow-hidden bg-surface-container-lowest border border-outline-variant/60 shadow-card transition-transform duration-200 group-hover:scale-105">
+                <Image
+                  src={c.logo_url}
+                  alt={`Logo de ${c.name}`}
+                  fill
+                  sizes="96px"
+                  className="object-cover"
+                />
+              </span>
+              <span className="text-label-lg font-semibold text-on-surface leading-tight line-clamp-2">
+                {c.name}
+              </span>
+            </Link>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function Categories({ isLoggedIn }: { isLoggedIn: boolean }) {
   const cats = [
