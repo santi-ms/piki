@@ -25,11 +25,24 @@ export function CartFab() {
     <Link
       href="/carrito"
       aria-label={`Ver carrito · ${itemCount} producto${itemCount > 1 ? "s" : ""} · ${formatARS(subtotal)}`}
-      className="piki-pressable fixed z-50 bottom-[var(--piki-nav-h)] left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-auto flex items-center gap-3 bg-primary text-on-primary rounded-xl px-4 py-3 shadow-floating"
+      // `animate-slide-up` entra sola: este componente se monta recién cuando
+      // el carrito pasa de vacío a tener algo, así que la animación coincide
+      // exactamente con el momento de agregar el primer producto. Antes la
+      // barra aparecía de un frame para el otro, sin nada que conectara el
+      // toque en "+" con la barra que se materializaba abajo.
+      className="piki-pressable animate-slide-up fixed z-50 bottom-[var(--piki-nav-h)] left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-auto flex items-center gap-3 bg-primary text-on-primary rounded-xl px-4 py-3 shadow-floating"
     >
       <span className="relative shrink-0">
         <ShoppingCart className="size-5" />
-        <span className="absolute -top-2 -right-2.5 size-5 rounded-full bg-on-primary/20 flex items-center justify-center text-label-md font-black border border-on-primary/30">
+        {/* El `key` es lo que hace el rebote: al cambiar la cantidad React
+            reemplaza el nodo y la animación vuelve a correr desde cero. Sin
+            esto, agregar el segundo y el tercer producto no producía ninguna
+            señal — la barra ya estaba ahí y el número cambiaba en silencio.
+            Mismo truco que ya usa el contador del carrito. */}
+        <span
+          key={itemCount}
+          className="animate-qty-bump absolute -top-2 -right-2.5 size-5 rounded-full bg-on-primary/20 flex items-center justify-center text-label-md font-black border border-on-primary/30"
+        >
           {itemCount}
         </span>
       </span>
