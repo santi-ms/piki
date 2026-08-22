@@ -56,13 +56,13 @@ export function PagarAhora({
   };
 
   return (
+    // Va DEBAJO del TrackingHero, que ya dice "Confirmá tu pago" y que apenas
+    // se acredite el comercio empieza a preparar. Acá sólo se agrega lo que el
+    // hero no dice —que el pedido tiene fecha de vencimiento— y el botón.
     <div className="bg-surface-container-lowest rounded-2xl shadow-card p-5 mb-4 animate-slide-up">
-      <p className="text-body-md font-bold text-on-surface">
-        Tu pedido está esperando el pago
-      </p>
-      <p className="text-body-sm text-on-surface-variant mt-1 mb-4">
-        El comercio empieza a prepararlo apenas se acredite. Sin pago, el pedido
-        se cancela solo a los 45 minutos de haberlo hecho.
+      <p className="text-body-sm text-on-surface-variant mb-4">
+        Si no lo pagás, el pedido se cancela solo a los 45 minutos de haberlo
+        hecho.
       </p>
       {error ? (
         <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2 mb-3">
