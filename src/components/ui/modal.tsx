@@ -43,6 +43,7 @@ export function Modal({
   size = "sm",
   closeOnBackdrop = true,
   showClose = true,
+  showHandle = true,
   footer,
   className,
   bodyClassName,
@@ -66,6 +67,14 @@ export function Modal({
    * Escape y el fondo siguen cerrando igual.
    */
   showClose?: boolean;
+  /**
+   * Dibuja la manija de arrastre arriba de la hoja. Se apaga cuando el
+   * contenido llega hasta el borde de arriba —el aviso de la ruleta abre con
+   * una banda naranja a sangre— porque la manija se mete antes que todo y
+   * deja una franja blanca de 30px con las esquinas redondeadas en blanco,
+   * que es justo lo que ese modal evitaba con bodyClassName="p-0".
+   */
+  showHandle?: boolean;
   /**
    * Tocar el fondo cierra. Se apaga cuando perder lo cargado dolería: en el
    * modal de opciones, rozar el fondo después de elegir tamaño y tres gustos
@@ -113,6 +122,7 @@ export function Modal({
       size={size}
       closeOnBackdrop={closeOnBackdrop}
       showClose={showClose}
+      showHandle={showHandle}
       footer={footer}
       className={className}
       bodyClassName={bodyClassName}
@@ -133,6 +143,7 @@ function ModalContent({
   size,
   closeOnBackdrop,
   showClose,
+  showHandle,
   footer,
   className,
   bodyClassName,
@@ -147,6 +158,7 @@ function ModalContent({
   size: "sm" | "md";
   closeOnBackdrop: boolean;
   showClose: boolean;
+  showHandle: boolean;
   footer?: React.ReactNode;
   className?: string;
   bodyClassName?: string;
@@ -268,7 +280,7 @@ function ModalContent({
             arrastrarla para abajo no significa nada) y sólo si el modal se
             puede cerrar. aria-hidden porque para teclado y lector de pantalla
             ya están Escape y la X. */}
-        {sePuedeArrastrar && (
+        {sePuedeArrastrar && showHandle && (
           <div
             aria-hidden="true"
             onPointerDown={alBajarDedo}
