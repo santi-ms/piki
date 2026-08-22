@@ -14,6 +14,8 @@ import {
   ChevronRight,
 } from "@/components/icons";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { useCart } from "@/lib/cart-store";
 import { formatARS } from "@/lib/utils";
 
@@ -291,46 +293,45 @@ export default function CartPage() {
       </div>
 
       {/* ── Modal confirmar vaciar ── */}
-      {confirmClear && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-          onClick={() => setConfirmClear(false)}
-        >
-          <div
-            className="bg-surface-container-lowest rounded-3xl shadow-floating w-full max-w-sm p-6 animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="size-12 rounded-full bg-error-container flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="size-6 text-on-error-container" />
-            </div>
-            <h2 className="text-headline-md font-bold text-center mb-1">
-              ¿Vaciar carrito?
-            </h2>
-            <p className="text-body-sm text-on-surface-variant text-center mb-6">
-              Se van a quitar todos los productos seleccionados.
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmClear(false)}
-                className="flex-1 py-3.5 rounded-full text-body-md font-semibold bg-surface-container text-on-surface"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  clear();
-                  setConfirmClear(false);
-                }}
-                className="flex-1 py-3.5 rounded-full text-body-md font-bold bg-error text-on-error"
-              >
-                Vaciar
-              </button>
-            </div>
+      <Modal
+        open={confirmClear}
+        onClose={() => setConfirmClear(false)}
+        label="¿Vaciar carrito?"
+        showClose={false}
+        footer={
+          <div className="flex gap-3">
+            <Button
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={() => setConfirmClear(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              size="lg"
+              className="flex-1"
+              onClick={() => {
+                clear();
+                setConfirmClear(false);
+              }}
+            >
+              Vaciar
+            </Button>
           </div>
+        }
+      >
+        <div className="size-12 rounded-full bg-error-container flex items-center justify-center mx-auto mb-4">
+          <Trash2 className="size-6 text-on-error-container" />
         </div>
-      )}
+        <h2 className="text-headline-md font-bold text-center mb-1">
+          ¿Vaciar carrito?
+        </h2>
+        <p className="text-body-sm text-on-surface-variant text-center">
+          Se van a quitar todos los productos seleccionados.
+        </p>
+      </Modal>
     </>
   );
 }

@@ -433,6 +433,36 @@ select:focus-visible {
   animation: shimmer 1.6s linear infinite;
 }
 
+/* Salida de modales — el espejo de fade-up y slide-up.
+   Los doce modales de la app entraban animados y se iban de golpe: el panel y
+   el fondo negro desaparecían en el mismo frame. Es el momento en que más se
+   nota que abajo hay una web y no una app, porque ninguna app nativa cierra
+   así. La salida va más rápido que la entrada (200ms contra 400) a propósito:
+   al abrir se está esperando algo, al cerrar ya se decidió y la espera molesta. */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 180ms var(--ease-out) forwards;
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+.animate-fade-out {
+  animation: fade-out 180ms var(--ease-out) forwards;
+}
+
+@keyframes slide-down {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(28px); }
+}
+.animate-slide-down {
+  animation: slide-down 200ms var(--ease-out) forwards;
+}
+
 /* Stagger helper para listas de cards */
 .stagger-1  { animation-delay:  50ms; }
 .stagger-2  { animation-delay: 100ms; }
