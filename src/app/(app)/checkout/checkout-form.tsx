@@ -199,7 +199,7 @@ export function CheckoutForm({
 
   const subtotal = items.reduce((acc, i) => acc + i.quantity * i.price, 0);
 
-  // Cargo de servicio (8% del subtotal), en ambos métodos y a cargo del
+  // Cargo de servicio (5% del subtotal), en ambos métodos y a cargo del
   // cliente. Va siempre a Piki. Quien entrega cobra el envío y nada más: en
   // Mercado Pago se lo transfiere Piki, y en efectivo se lo descuenta del
   // total que cobra en la puerta.

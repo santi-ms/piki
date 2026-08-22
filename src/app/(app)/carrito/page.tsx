@@ -40,7 +40,7 @@ export default function CartPage() {
   const falta = minOrder && minOrder > subtotal ? minOrder - subtotal : 0;
 
   // El cargo de servicio se cobra siempre, con los dos métodos de pago, y sale
-  // de una cuenta que ya se puede hacer acá: es un 10% del subtotal. Este
+  // de una cuenta que ya se puede hacer acá: es un 5% del subtotal. Este
   // carrito, sin embargo, llamaba "Total estimado" al subtotal pelado, así que
   // el número grande de esta pantalla no era el que se iba a cobrar: en el
   // checkout aparecía el cargo, en el checkout aparecía el envío, y la cuenta
