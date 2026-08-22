@@ -47,7 +47,14 @@ export function CartFab() {
         </span>
       </span>
       <span className="text-body-md font-bold">Ver carrito</span>
-      <span className="ml-auto text-body-md font-bold">{formatARS(subtotal)}</span>
+      {/* El importe rebota igual que el contador: es el número que la gente
+          mira de reojo para saber en cuánto va el pedido. Mismo `key`. */}
+      <span
+        key={subtotal}
+        className="animate-qty-bump ml-auto text-body-md font-bold"
+      >
+        {formatARS(subtotal)}
+      </span>
     </Link>
   );
 }
