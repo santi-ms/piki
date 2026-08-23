@@ -6,6 +6,8 @@ import {
   getMyBusinessBySlug,
   getBusinessEarnings,
   getBusinessBalance,
+  getBusinessTopProducts,
+  type TopProduct,
 } from "@/lib/owner-queries";
 import { formatARS, formatDateAR, formatDateTimeAR } from "@/lib/utils";
 import { comisionEfectiva } from "@/lib/commission";
@@ -18,9 +20,10 @@ export default async function BusinessIncomePage(props: {
   const business = await getMyBusinessBySlug(slug);
   if (!business) notFound();
 
-  const [earnings, balance] = await Promise.all([
+  const [earnings, balance, topProducts] = await Promise.all([
     getBusinessEarnings(business.id),
     getBusinessBalance(business.id),
+    getBusinessTopProducts(business.id),
   ]);
 
   const comision = comisionEfectiva(business);
@@ -75,6 +78,12 @@ export default async function BusinessIncomePage(props: {
       </section>
 
       <BusinessBalanceCard balance={balance} />
+
+      <TopProductsCard
+        productos={topProducts}
+        clientes={earnings.range.customers}
+        ticket={earnings.range.avgTicket}
+      />
 
       <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-card">
         <h2 className="text-headline-md font-semibold mb-3">
@@ -214,6 +223,77 @@ export default async function BusinessIncomePage(props: {
       </aside>
       </div>{/* ── fin grilla ── */}
     </div>
+  );
+}
+
+/**
+ * Lo que más vende el comercio en los últimos 30 días.
+ *
+ * Si no vendió nada no se muestra nada: la sección de abajo ya dice "todavía
+ * no hay entregas", y dos carteles seguidos avisando lo mismo hacen que la
+ * pantalla parezca rota en vez de vacía.
+ */
+function TopProductsCard({
+  productos,
+  clientes,
+  ticket,
+}: {
+  productos: TopProduct[];
+  clientes: number;
+  ticket: number;
+}) {
+  if (productos.length === 0) return null;
+
+  // La barra es relativa al más vendido, no al total: lo que el comercio mira
+  // acá es qué tan lejos está el segundo del primero.
+  const tope = Math.max(...productos.map((p) => p.units));
+  const VISIBLES = 10;
+  const visibles = productos.slice(0, VISIBLES);
+  const resto = productos.length - visibles.length;
+
+  return (
+    <section className="mb-6 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+      <h2 className="text-headline-md font-semibold">Lo que más vendés</h2>
+      <p className="text-body-sm text-on-surface-variant mb-4">
+        {clientes} {clientes === 1 ? "cliente distinto" : "clientes distintos"} ·
+        ticket promedio {formatARS(ticket)}
+      </p>
+
+      <ol className="space-y-3">
+        {visibles.map((p, i) => (
+          <li key={p.name}>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-body-md line-clamp-1">
+                <span className="text-on-surface-variant tabular-nums mr-2">
+                  {i + 1}
+                </span>
+                <span className="font-semibold">{p.name}</span>
+              </span>
+              <span className="shrink-0 text-body-sm font-bold text-primary tabular-nums">
+                {formatARS(p.revenue)}
+              </span>
+            </div>
+            <div className="mt-1.5 flex items-center gap-2">
+              <div className="h-1.5 flex-1 rounded-full bg-surface-container-high overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-primary/70"
+                  style={{ width: `${Math.max(4, (p.units / tope) * 100)}%` }}
+                />
+              </div>
+              <span className="shrink-0 text-label-md text-on-surface-variant tabular-nums">
+                {p.units} {p.units === 1 ? "unidad" : "unidades"}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      {resto > 0 && (
+        <p className="text-label-md text-on-surface-variant mt-3">
+          Y {resto} {resto === 1 ? "producto más" : "productos más"}.
+        </p>
+      )}
+    </section>
   );
 }
 
