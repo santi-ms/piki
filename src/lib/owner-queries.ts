@@ -240,6 +240,12 @@ export type BusinessEarnings = {
     commission: number;
     payout: number;
     orders: number;
+    // Cuántas personas distintas le compraron y cuánto gastó cada una en
+    // promedio. Son los dos números que el comercio no puede sacar mirando la
+    // lista de pedidos, y los únicos que le dicen si está creciendo o
+    // repitiendo los mismos clientes.
+    customers: number;
+    avgTicket: number;
   };
   byDay: {
     date: string;
@@ -270,7 +276,7 @@ export async function getBusinessEarnings(
     .from("orders")
     .select(
       `id, order_number, delivered_at, subtotal, total,
-       commission_amount, business_payout`,
+       commission_amount, business_payout, customer_id`,
     )
     .eq("business_id", businessId)
     .eq("status", "delivered")
@@ -301,11 +307,13 @@ export async function getBusinessEarnings(
     string,
     { subtotal: number; payout: number; orders: number }
   >();
+  const clientes = new Set<string>();
 
   for (const o of rows) {
     const sub = Number(o.subtotal ?? 0);
     const comm = Number(o.commission_amount ?? 0);
     const payout = Number(o.business_payout ?? 0);
+    if (o.customer_id) clientes.add(o.customer_id);
     rangeSubtotal += sub;
     rangeCommission += comm;
     rangePayout += payout;
@@ -365,11 +373,64 @@ export async function getBusinessEarnings(
       commission: rangeCommission,
       payout: rangePayout,
       orders: rows.length,
+      customers: clientes.size,
+      // Sobre el subtotal, no sobre el total: el envío no es venta del
+      // comercio, y meterlo adentro le infla el ticket con plata que nunca
+      // vio.
+      avgTicket: rows.length > 0 ? Math.round(rangeSubtotal / rows.length) : 0,
     },
     byDay,
     recent,
     pendingPayout: weekPayout,
   };
+}
+
+export type TopProduct = {
+  name: string;
+  units: number;
+  revenue: number;
+};
+
+/**
+ * Lo que más vende el comercio en los últimos `days` días.
+ *
+ * La suma la hace la base (business_top_products): devuelve 20 filas en vez
+ * de todos los ítems del mes, que es lo que importa con el egress de Supabase
+ * casi al tope.
+ *
+ * La función está revocada para anon y authenticated, así que va con la
+ * service role. Quien llama ya comprobó con getMyBusinessBySlug que el
+ * comercio es de esta persona.
+ *
+ * Ante cualquier error devuelve lista vacía: esto es una sección más de
+ * Ingresos, y que falle el ranking no puede tumbar la pantalla donde el
+ * comercio va a ver cuánto cobra.
+ */
+export async function getBusinessTopProducts(
+  businessId: string,
+  days = 30,
+): Promise<TopProduct[]> {
+  try {
+    const supabase = getAdminClient();
+    const { data, error } = await supabase.rpc(
+      "business_top_products" as never,
+      { p_business_id: businessId, p_days: days } as never,
+    );
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as {
+      product_name: string;
+      units: number | string;
+      revenue: number | string;
+    }[];
+    return rows.map((r) => ({
+      name: r.product_name,
+      units: Number(r.units ?? 0),
+      revenue: Number(r.revenue ?? 0),
+    }));
+  } catch (err) {
+    console.error("[ingresos] no se pudo leer el ranking de productos:", err);
+    return [];
+  }
 }
 
 // Oberá siempre es UTC-3 (Argentina no usa horario de verano)
