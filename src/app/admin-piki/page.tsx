@@ -34,9 +34,17 @@ export default async function AdminPikiHome() {
     .eq("status", "pending_approval");
   if (cityId) ridersPendingQ = ridersPendingQ.eq("city_id", cityId);
 
+  // Se traen los tres datos que deciden si un comercio puede vender de verdad:
+  // cuántos productos cargó, si tiene con qué cobrar y si está pausado. Sin
+  // esto la lista mostraba "active" en todos y había que entrar a cada uno para
+  // saber quién estaba realmente listo — que es la pregunta que más se hace un
+  // marketplace: a quién llamar.
   let bizActiveQ = supabase
     .from("businesses")
-    .select("id, name, slug, status")
+    .select(
+      `id, name, slug, status, admin_paused, mp_user_id, settles_via_platform,
+       products ( count )`,
+    )
     .neq("status", "pending_approval");
   if (cityId) bizActiveQ = bizActiveQ.eq("city_id", cityId);
 
@@ -283,26 +291,7 @@ export default async function AdminPikiHome() {
         )}
       </section>
 
-      <section>
-        <h2 className="text-headline-md font-bold mb-3">
-          Comercios activos ({bizActive.data?.length ?? 0})
-        </h2>
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {(bizActive.data ?? []).map((b) => (
-            <li key={b.id}>
-              <Link
-                href={`/admin-piki/comercios/${b.id}`}
-                className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-xl px-4 py-3 shadow-card hover:bg-surface-container"
-              >
-                <span className="text-body-md">{b.name}</span>
-                <span className="text-label-md text-on-surface-variant">
-                  {b.status}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ComerciosActivos comercios={bizActive.data ?? []} />
 
       <section>
         <h2 className="text-headline-md font-bold mb-3">
@@ -333,3 +322,84 @@ export default async function AdminPikiHome() {
   );
 }
 
+/**
+ * Lista de comercios activos, ordenada por lo que hay que hacer.
+ *
+ * Antes mostraba el nombre y la palabra "active" al lado, que es información
+ * que no sirve para nada: todos dicen lo mismo. Lo que se necesita saber es
+ * quién PUEDE VENDER, y si no puede, por qué — para saber a quién llamar.
+ *
+ * Tres cosas lo bloquean, y las tres se muestran:
+ *   · sin productos cargados (la tarjeta aparece pero no hay nada que pedir)
+ *   · sin Mercado Pago conectado ni excepción de plataforma (no puede cobrar)
+ *   · pausado a mano desde el panel
+ *
+ * Los trabados van PRIMERO, no alfabéticos: es una lista de tareas, no un
+ * directorio. Si están todos bien, el orden alfabético vuelve solo porque no
+ * queda ninguno arriba.
+ */
+function ComerciosActivos({
+  comercios,
+}: {
+  comercios: {
+    id: string;
+    name: string;
+    status: string;
+    admin_paused: boolean | null;
+    mp_user_id: number | null;
+    settles_via_platform: boolean | null;
+    products: { count: number }[] | null;
+  }[];
+}) {
+  const evaluados = comercios.map((b) => {
+    const productos = b.products?.[0]?.count ?? 0;
+    const puedeCobrar = Boolean(b.mp_user_id) || Boolean(b.settles_via_platform);
+    const frenos: string[] = [];
+    if (productos === 0) frenos.push("sin productos");
+    if (!puedeCobrar) frenos.push("sin Mercado Pago");
+    if (b.admin_paused) frenos.push("pausado");
+    if (b.status !== "active") frenos.push(b.status);
+    return { ...b, productos, frenos };
+  });
+
+  const trabados = evaluados.filter((b) => b.frenos.length > 0);
+  const ordenados = [
+    ...trabados,
+    ...evaluados.filter((b) => b.frenos.length === 0),
+  ];
+
+  return (
+    <section>
+      <h2 className="text-headline-md font-bold mb-3">
+        Comercios activos ({comercios.length})
+        {trabados.length > 0 && (
+          <span className="text-body-sm font-semibold text-error ml-2">
+            {trabados.length} no puede{trabados.length === 1 ? "" : "n"} vender
+          </span>
+        )}
+      </h2>
+      <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        {ordenados.map((b) => (
+          <li key={b.id}>
+            <Link
+              href={`/admin-piki/comercios/${b.id}`}
+              className="flex items-center justify-between gap-3 bg-surface-container-lowest rounded-xl px-4 py-3 shadow-card hover:bg-surface-container"
+            >
+              <span className="min-w-0">
+                <span className="text-body-md block truncate">{b.name}</span>
+                {b.frenos.length > 0 && (
+                  <span className="text-label-md text-error block truncate">
+                    {b.frenos.join(" · ")}
+                  </span>
+                )}
+              </span>
+              <span className="text-label-md text-on-surface-variant shrink-0">
+                {b.productos} producto{b.productos === 1 ? "" : "s"}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
