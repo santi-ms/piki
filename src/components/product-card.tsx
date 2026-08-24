@@ -15,6 +15,9 @@ type ProductCardProps = {
     name: string;
     description?: string | null;
     price: number;
+    // Precio anterior de un producto en promo. Sólo se muestra tachado: lo que
+    // se cobra siempre es `price`.
+    compare_at_price?: number | string | null;
     image_url?: string | null;
     // Versión de 320px para la lista. La original se sigue usando en el modal,
     // donde la foto se ve grande.
@@ -72,6 +75,21 @@ export function ProductCard({
 
   const openModal = () => setModalOpen(true);
 
+  // Promo: el precio anterior tachado y cuánto se ahorra.
+  //
+  // El porcentaje se redondea hacia abajo: si el ahorro real es 19,6% decimos
+  // 19%, nunca 20%. Prometer de menos y cumplir de más; al revés es publicidad
+  // que no se sostiene con la calculadora en la mano.
+  //
+  // La base ya garantiza compare_at_price > price, pero se vuelve a comprobar
+  // acá: los precios los edita el comercio y esto se dibuja en la carta de
+  // todos los clientes.
+  const antes = Number(product.compare_at_price ?? 0);
+  const enPromo = antes > product.price;
+  const ahorroPct = enPromo
+    ? Math.floor(((antes - product.price) / antes) * 100)
+    : 0;
+
   const addDirect = () =>
     add(business, {
       productId: product.id,
@@ -105,9 +123,26 @@ export function ProductCard({
           {product.description}
         </p>
       ) : null}
-      <p className="text-body-md font-black text-primary mt-1">
-        {hasOptions && hasPriceVariation ? "Desde " : ""}
-        {formatARS(product.price)}
+      <p className="text-body-md font-black text-primary mt-1 flex items-baseline gap-x-2 gap-y-1 flex-wrap">
+        <span>
+          {hasOptions && hasPriceVariation ? "Desde " : ""}
+          {formatARS(product.price)}
+        </span>
+        {enPromo && (
+          <>
+            <span className="text-body-sm font-semibold text-on-surface-variant line-through">
+              {formatARS(antes)}
+            </span>
+            {/* Verde y no naranja: el precio de al lado ya es naranja y dos
+                naranjas pegados se leen como un solo bloque. Además el verde
+                dice "ahorrás" sin escribirlo. */}
+            {ahorroPct > 0 && (
+              <span className="text-label-md font-black bg-success text-on-success rounded-full px-2 py-0.5">
+                -{ahorroPct}%
+              </span>
+            )}
+          </>
+        )}
       </p>
     </>
   );
