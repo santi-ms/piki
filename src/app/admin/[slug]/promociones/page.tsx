@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { Clock } from "@/components/icons";
 import { getMyBusinessBySlug } from "@/lib/owner-queries";
+import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { qrPath } from "@/lib/qr";
 import { CartelQR } from "./cartel-qr";
@@ -16,7 +18,23 @@ export default async function PromocionesPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const business = await getMyBusinessBySlug(slug);
+
+  // El dueño ve el suyo. El admin de Piki ve el de cualquiera, porque el que
+  // tiene la impresora para los carteles es él y no los comercios — y porque
+  // así puede dejarle armada la primera promoción a un comercio que recién
+  // arranca. Las RPC de cupones ya contemplan is_admin() adentro.
+  let business = await getMyBusinessBySlug(slug);
+  if (!business) {
+    const { role } = await getCurrentUserWithRole();
+    if (role === "admin") {
+      const { data } = await getAdminClient()
+        .from("businesses")
+        .select("id, slug, name, status")
+        .eq("slug", slug)
+        .maybeSingle();
+      business = data as typeof business;
+    }
+  }
   if (!business) notFound();
 
   const url = `${DOMINIO_PUBLICO}/comercio/${business.slug}`;
