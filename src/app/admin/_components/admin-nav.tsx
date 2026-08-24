@@ -21,12 +21,29 @@ import { cn } from "@/lib/utils";
 
 type Business = { id: string; slug: string; name: string };
 
-export function AdminNav({ businesses }: { businesses: Business[] }) {
+export function AdminNav({
+  businesses,
+  esAdmin = false,
+}: {
+  businesses: Business[];
+  /** El dueño de Piki, que puede entrar al panel de cualquier comercio. */
+  esAdmin?: boolean;
+}) {
   const pathname = usePathname();
   // Try to extract current business slug from /admin/[slug]/...
   const m = pathname.match(/^\/admin\/([^/]+)/);
   const currentSlug = m?.[1];
-  const current = businesses.find((b) => b.slug === currentSlug);
+  const propio = businesses.find((b) => b.slug === currentSlug);
+  // El admin no es dueño de ningún comercio, así que `businesses` le viene
+  // vacío y el menú de secciones —que cuelga de haber encontrado el comercio
+  // en esa lista— no se dibujaba: entraba al panel de un comercio y quedaba
+  // sin forma de moverse a Menú, Pedidos o Promociones salvo tipeando la URL.
+  // Con el slug alcanza para armar los links; el nombre lo pone la pantalla.
+  const current =
+    propio ??
+    (esAdmin && currentSlug && currentSlug !== "nuevo"
+      ? { id: currentSlug, slug: currentSlug, name: currentSlug }
+      : undefined);
 
   return (
     <>

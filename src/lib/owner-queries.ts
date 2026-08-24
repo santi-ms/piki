@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { getCurrentUser } from "@/lib/supabase/auth";
+import { getCurrentUser, getCurrentUserWithRole } from "@/lib/supabase/auth";
 
 export async function getMyBusinesses() {
   const user = await getCurrentUser();
@@ -18,11 +18,21 @@ export async function getMyBusinesses() {
   return data ?? [];
 }
 
+/**
+ * El comercio del panel, buscado por slug.
+ *
+ * El dueño ve el suyo. El admin de Piki ve el de cualquiera: es quien da de
+ * alta los comercios y les carga la carta a los que recién arrancan —de 25
+ * activos, 12 no podían vender por falta de productos o de Mercado Pago—, y
+ * hasta ahora tenía que pedirle al comercio que hiciera cada cambio desde su
+ * propio teléfono. No es un permiso nuevo: por RLS el admin ya podía escribir
+ * productos, horarios y datos del comercio; lo único que faltaba era la puerta.
+ */
 export async function getMyBusinessBySlug(slug: string) {
-  const user = await getCurrentUser();
+  const { user, role } = await getCurrentUserWithRole();
   if (!user) return null;
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let q = supabase
     .from("businesses")
     .select(
       `id, slug, name, description, cover_url, phone, street, number, neighborhood, city,
@@ -33,9 +43,9 @@ export async function getMyBusinessBySlug(slug: string) {
        category:categories ( slug, name ),
        city_ref:cities ( slug, name, launch_commission_rate, launch_commission_days, launch_commission_until )`,
     )
-    .eq("owner_id", user.id)
-    .eq("slug", slug)
-    .maybeSingle();
+    .eq("slug", slug);
+  if (role !== "admin") q = q.eq("owner_id", user.id);
+  const { data, error } = await q.maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const { data: loc } = await supabase.rpc("get_business_location", {
