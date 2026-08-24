@@ -35,6 +35,8 @@ type Product = {
   name: string;
   description: string | null;
   price: number;
+  /** Precio anterior, para mostrar la promo tachada. null = sin promo. */
+  compare_at_price: number | null;
   image_url: string | null;
   image_thumb_url: string | null;
   is_available: boolean;
@@ -633,6 +635,20 @@ function ProductModal({
   const priceValue = parseArsPrice(price);
   const priceValid = Number.isFinite(priceValue) && priceValue > 0;
 
+  const [compareAt, setCompareAt] = useState(
+    product?.compare_at_price ? String(product.compare_at_price) : "",
+  );
+  const compareAtValue = parseArsPrice(compareAt);
+  // Válido sólo si además es MAYOR al precio de ahora: un "antes" más barato
+  // que el "ahora" no es una promo, es un error que le miente al cliente. La
+  // base tiene el mismo CHECK; acá se avisa antes de guardar para no
+  // devolverle un error crudo de Postgres.
+  const compareAtValid =
+    Number.isFinite(compareAtValue) && compareAtValue > priceValue && priceValid;
+  const descuentoPct = compareAtValid
+    ? Math.floor(((compareAtValue - priceValue) / compareAtValue) * 100)
+    : 0;
+
   // Asignación de grupos de opciones a este producto (con mín/máx).
   const [assign, setAssign] = useState<
     Record<string, { assigned: boolean; min: number; max: number }>
@@ -736,6 +752,36 @@ function ProductModal({
               </select>
             </Field>
           </div>
+
+          {/* La promo: se carga el precio de ANTES, no el descuento. Es el
+              número que el comercio tiene en la cabeza ("estaba 10.000, lo
+              pongo a 8.000") y evita que tenga que calcular un porcentaje.
+              El porcentaje lo saca Piki y lo muestra en la carta. */}
+          <Field label="Precio anterior (opcional) — para mostrar una promo">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={compareAt}
+              onChange={(e) => setCompareAt(e.target.value.replace(/[^\d.,]/g, ""))}
+              placeholder="Ej: 10000"
+              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+            />
+            {compareAt.trim() === "" ? (
+              <p className="text-label-md text-on-surface-variant mt-1">
+                Dejalo vacío si no está en promoción.
+              </p>
+            ) : compareAtValid ? (
+              <p className="text-label-md text-success mt-1">
+                Se va a ver {formatARS(compareAtValue)} tachado y un cartel de
+                −{descuentoPct}%.
+              </p>
+            ) : (
+              <p className="text-label-md text-error mt-1">
+                Tiene que ser mayor al precio de ahora.
+              </p>
+            )}
+          </Field>
+
           <ImageUploader
             bucket="products"
             folder={businessId}
@@ -828,13 +874,22 @@ function ProductModal({
           </button>
           <button
             type="button"
-            disabled={pending || !name.trim() || !priceValid}
+            disabled={
+              pending ||
+              !name.trim() ||
+              !priceValid ||
+              // Con un precio anterior escrito pero inválido no se guarda: si
+              // lo dejáramos pasar como null, el comercio creería que cargó la
+              // promo y en la carta no aparecería nada.
+              (compareAt.trim() !== "" && !compareAtValid)
+            }
             onClick={() =>
               onSave(
                 {
                   name,
                   description,
                   price: priceValue,
+                  compare_at_price: compareAtValid ? compareAtValue : null,
                   image_url: imageUrl,
                   image_thumb_url: imageThumbUrl,
                   product_category_id: categoryId || null,

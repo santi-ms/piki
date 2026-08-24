@@ -1311,6 +1311,7 @@ export type Database = {
       products: {
         Row: {
           business_id: string
+          compare_at_price: number | null
           created_at: string
           description: string | null
           display_order: number
@@ -1325,6 +1326,7 @@ export type Database = {
         }
         Insert: {
           business_id: string
+          compare_at_price?: number | null
           created_at?: string
           description?: string | null
           display_order?: number
@@ -1339,6 +1341,7 @@ export type Database = {
         }
         Update: {
           business_id?: string
+          compare_at_price?: number | null
           created_at?: string
           description?: string | null
           display_order?: number

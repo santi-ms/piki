@@ -69,6 +69,8 @@ export type ProductInput = {
   name: string;
   description?: string;
   price: number;
+  /** Precio anterior para mostrar la promo tachada. null = sin promo. */
+  compare_at_price?: number | null;
   image_url?: string;
   image_thumb_url?: string | null;
   product_category_id?: string | null;
@@ -99,6 +101,7 @@ export async function createProductAction(
       name: input.name.trim(),
       description: input.description?.trim() || null,
       price: input.price,
+      compare_at_price: input.compare_at_price ?? null,
       image_url: input.image_url?.trim() || null,
       image_thumb_url: input.image_thumb_url?.trim() || null,
       product_category_id: input.product_category_id ?? null,
@@ -124,6 +127,7 @@ export async function updateProductAction(
       name: input.name.trim(),
       description: input.description?.trim() || null,
       price: input.price,
+      compare_at_price: input.compare_at_price ?? null,
       image_url: input.image_url?.trim() || null,
       image_thumb_url: input.image_thumb_url?.trim() || null,
       product_category_id: input.product_category_id ?? null,
