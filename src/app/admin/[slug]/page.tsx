@@ -9,7 +9,7 @@ import {
 import { getPreLaunchMode } from "@/lib/queries";
 import { formatARS, formatDateAR, orderTotalCharged } from "@/lib/utils";
 import { comisionEfectiva } from "@/lib/commission";
-import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban } from "@/components/icons";
+import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban, QrCode } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
 import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
@@ -261,6 +261,30 @@ export default async function AdminDashboard(props: {
             </Link>
           )}
         </div>
+      )}
+
+      {/* Ocupa el lugar que deja la checklist cuando ya está todo listo. Es el
+          paso siguiente natural —ya podés vender, ahora que te encuentren— y
+          en celular es la única puerta a Promociones: la barra de abajo ya
+          tiene sus cinco pestañas y no entra una sexta. */}
+      {business.status === "active" && allReady && (
+        <Link
+          href={`/admin/${slug}/promociones`}
+          className="mb-6 flex items-center gap-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-0.5 transition-transform piki-pressable"
+        >
+          <span className="size-11 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <QrCode className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-headline-md font-semibold">
+              Traé más clientes
+            </span>
+            <span className="block text-body-sm text-on-surface-variant">
+              Imprimí el cartel con tu código QR y pegalo en el mostrador.
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-on-surface-variant shrink-0" />
+        </Link>
       )}
 
       {/* En escritorio el panel deja de ser una tira centrada: los pedidos —que

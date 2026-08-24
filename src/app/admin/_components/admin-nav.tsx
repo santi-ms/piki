@@ -14,6 +14,7 @@ import {
   BookOpen,
   Plus,
   ChevronDown,
+  QrCode,
 } from "@/components/icons";
 import { LogoutForm } from "@/components/logout-form";
 import { cn } from "@/lib/utils";
@@ -158,6 +159,12 @@ export function AdminNav({ businesses }: { businesses: Business[] }) {
                 active={pathname.startsWith(`/admin/${current.slug}/ingresos`)}
                 icon={<Wallet className="size-4" />}
                 label="Ingresos"
+              />
+              <NavItem
+                href={`/admin/${current.slug}/promociones`}
+                active={pathname.startsWith(`/admin/${current.slug}/promociones`)}
+                icon={<QrCode className="size-4" />}
+                label="Promociones"
               />
               <NavItem
                 href={`/admin/${current.slug}/configuracion`}
