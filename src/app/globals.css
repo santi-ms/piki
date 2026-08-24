@@ -556,7 +556,8 @@ select:focus-visible {
 
    Se oculta `body > *` y no `.algo` para no depender de qué envuelve al panel:
    el portal es el único hijo directo de body que sobrevive. */
-#comanda-print-portal {
+#comanda-print-portal,
+#cartel-print-portal {
   display: none;
 }
 
@@ -572,6 +573,24 @@ select:focus-visible {
   @page {
     size: 80mm auto;
     margin: 0;
+  }
+
+  /* El cartel del QR no sale por la impresora térmica: es una hoja A4 para
+     pegar en el mostrador. `@page` no acepta selectores, así que la única
+     forma de que no herede el 80mm de acá arriba es una página con nombre.
+     Si un navegador ignora `page:`, el cartel sale en 80mm —feo, pero se
+     rompe lo prescindible: la comanda, que se imprime con CADA pedido, sigue
+     saliendo igual que siempre. */
+  @page cartel {
+    size: A4 portrait;
+    margin: 0;
+  }
+  body.piki-imprimiendo-cartel > *:not(#cartel-print-portal) {
+    display: none !important;
+  }
+  body.piki-imprimiendo-cartel > #cartel-print-portal {
+    display: block !important;
+    page: cartel;
   }
 }
 
@@ -647,4 +666,73 @@ select:focus-visible {
 }
 .comanda-cliente {
   font-weight: 700;
+}
+
+/* ── El cartel con el QR del comercio ──────────────────────────────────────
+   Una hoja A4 para pegar en el mostrador. Todo en negro sobre blanco a
+   propósito: esto lo va a imprimir alguien en la fotocopiadora de la esquina,
+   y el naranja de la marca en una láser en blanco y negro sale gris sucio.
+   Lo único que tiene que salir impecable es el código. */
+.cartel {
+  width: 210mm;
+  aspect-ratio: 210 / 297;
+  box-sizing: border-box;
+  padding: 18mm 16mm;
+  background: #fff;
+  color: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+.cartel p {
+  margin: 0;
+}
+.cartel-marca {
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.cartel-bajada {
+  font-size: 26px;
+  font-weight: 600;
+  margin-top: 4mm;
+}
+.cartel-qr {
+  width: 118mm;
+  height: 118mm;
+  margin: 12mm 0;
+}
+.cartel-nombre {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.cartel-instruccion {
+  font-size: 22px;
+  margin-top: 8mm;
+}
+.cartel-url {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 2mm;
+}
+
+/* La vista previa en pantalla es la MISMA hoja encogida, no una maqueta
+   parecida: lo que se ve es exactamente lo que sale por la impresora.
+   210mm son 793.7px a 96dpi, de ahí sale la escala. */
+.cartel-preview {
+  width: 280px;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--color-outline-variant);
+}
+.cartel-preview > .cartel {
+  transform: scale(calc(280 / 793.7));
+  transform-origin: top left;
 }

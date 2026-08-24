@@ -52,6 +52,9 @@ import {
   BookOpen,
   Printer,
   WifiOff,
+  Share2,
+  QrCode,
+  TicketPercent,
 } from "lucide-react";
 
 export {
@@ -108,6 +111,9 @@ export {
   BookOpen,
   Printer,
   WifiOff,
+  Share2,
+  QrCode,
+  TicketPercent,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
