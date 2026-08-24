@@ -134,7 +134,12 @@ export function orderTotalCharged(order: {
 // y equivale a comisión + cargo de servicio + envío − descuento − repartidor,
 // que es como se muestra porque es lo que se puede leer de un vistazo.
 //
-// El descuento resta: el cupón lo pone Piki y al comercio se le paga completo.
+// El descuento resta SÓLO si el cupón lo puso Piki, que es cuando al comercio
+// se le paga completo y el hueco lo tapa la plataforma. Si el cupón lo puso el
+// comercio (discount_by_business), Piki no pone un peso: el descuento ya salió
+// del pago al comercio y restarlo acá lo contaría dos veces, dibujando pedidos
+// en pérdida que en realidad dieron ganancia. Y ésta es la pantalla que se
+// mira para decidir si el negocio cierra.
 //
 // Ojo con los pedidos en efectivo viejos: external_delivery_cost se cargaba
 // con "lo que el repartidor sacó del efectivo" y no con lo que costó, así que
@@ -162,6 +167,9 @@ export function orderMargin(order: {
   external_delivery: boolean | null;
   external_delivery_cost: number | string | null;
   rider_payout_delivery_fee: number | string | null;
+  // Opcional a propósito: los pedidos anteriores a los cupones del comercio no
+  // la traen, y ausente significa lo que valía entonces — lo puso Piki.
+  discount_by_business?: boolean | null;
 }): OrderMargin {
   const charged = orderTotalCharged(order);
   const commission = Number(order.commission_amount ?? 0);
@@ -171,6 +179,8 @@ export function orderMargin(order: {
       : mpServiceFee(Number(order.subtotal));
   const deliveryFee = Number(order.delivery_fee ?? 0);
   const discount = Number(order.discount ?? 0);
+  // El que sale del bolsillo de Piki. Con cupón del comercio es 0.
+  const discountDePiki = order.discount_by_business ? 0 : discount;
   const riderCost = order.external_delivery
     ? Number(order.external_delivery_cost ?? 0)
     : Number(order.rider_payout_delivery_fee ?? 0);
@@ -179,9 +189,11 @@ export function orderMargin(order: {
     commission,
     serviceFee,
     deliveryFee,
+    // Se sigue informando el descuento completo: es lo que el cliente vio
+    // restado. Lo que cambia es de qué bolsillo salió, y eso está en `net`.
     discount,
     riderCost,
-    net: commission + serviceFee + deliveryFee - discount - riderCost,
+    net: commission + serviceFee + deliveryFee - discountDePiki - riderCost,
   };
 }
 

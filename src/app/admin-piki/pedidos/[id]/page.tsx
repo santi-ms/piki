@@ -68,7 +68,7 @@ export default async function AdminPikiOrderDetail(props: {
       `id, order_number, status, payment_method, payment_status,
        subtotal, delivery_fee, total, discount, distance_km,
        cash_service_fee, commission_amount, business_payout,
-       rider_payout_delivery_fee,
+       rider_payout_delivery_fee, discount_by_business,
        created_at, accepted_at, ready_at, rider_arrived_at_business_at,
        picked_up_at, delivered_at, cancelled_at, rejection_reason,
        customer_notes, customer_phone, cash_change_for, delivery_address_snapshot,
