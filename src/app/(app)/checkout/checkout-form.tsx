@@ -221,7 +221,7 @@ export function CheckoutForm({
     if (!code) return;
     setCouponLoading(true);
     try {
-      const result = await validateCouponAction(code, subtotal);
+      const result = await validateCouponAction(code, subtotal, businessId);
       if ("error" in result) {
         toast.error(result.error);
         return;
@@ -254,11 +254,16 @@ export function CheckoutForm({
   const welcomeTriedRef = useRef(false);
   useEffect(() => {
     if (welcomeTriedRef.current) return;
-    if (!hydrated || subtotal <= 0 || appliedCoupon) return;
+    // businessId entra al guard además de a las dependencias: validate_coupon
+    // ahora valida contra el comercio, y el intento se marca como hecho una
+    // sola vez. Si saliera antes de que hidrate el carrito, se gastaría el
+    // único intento con el comercio en null. Con el guard, espera y reintenta
+    // en el render siguiente.
+    if (!hydrated || subtotal <= 0 || appliedCoupon || !businessId) return;
     welcomeTriedRef.current = true;
     (async () => {
       try {
-        const result = await validateCouponAction(WELCOME_COUPON_CODE, subtotal);
+        const result = await validateCouponAction(WELCOME_COUPON_CODE, subtotal, businessId);
         if ("error" in result) return;
         const payload = result.data as CouponValidationResult | null;
         if (!payload?.ok) return;
@@ -273,7 +278,7 @@ export function CheckoutForm({
         // silencioso — no molestar con un error por un cupón automático
       }
     })();
-  }, [hydrated, subtotal, appliedCoupon]);
+  }, [hydrated, subtotal, appliedCoupon, businessId]);
 
   // Antes acá corría un geocoding contra Nominatim que adivinaba la ubicación
   // mientras el cliente escribía. Se eliminó: no interpola alturas, así que
