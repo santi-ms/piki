@@ -38,6 +38,7 @@ type OrderRow = {
   external_delivery: boolean | null;
   external_delivery_cost: number | null;
   rider_payout_delivery_fee: number | null;
+  discount_by_business: boolean | null;
   distance_km: number | null;
   delivered_at: string | null;
   cancelled_at: string | null;
@@ -119,7 +120,7 @@ export default async function MetricasPage() {
   // En una sola línea a propósito: supabase-js infiere las columnas del texto
   // literal, y partirlo en una concatenación le hace perder los tipos.
   const orderCols =
-    "status, total, subtotal, payment_method, delivery_fee, discount, cash_service_fee, commission_amount, business_payout, external_delivery, external_delivery_cost, rider_payout_delivery_fee, distance_km, delivered_at, cancelled_at";
+    "status, total, subtotal, payment_method, delivery_fee, discount, cash_service_fee, commission_amount, business_payout, external_delivery, external_delivery_cost, rider_payout_delivery_fee, discount_by_business, distance_km, delivered_at, cancelled_at";
 
   let todayQ = admin.from("orders").select(orderCols).gte("created_at", todayStart.toISOString());
   let weekQ = admin.from("orders").select(orderCols).gte("created_at", weekStart.toISOString());

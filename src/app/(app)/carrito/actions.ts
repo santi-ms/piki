@@ -140,6 +140,15 @@ export async function checkoutAction(
 export async function validateCouponAction(
   code: string,
   subtotal: number,
+  // De qué comercio es el carrito. Un cupón de un comercio sólo vale ahí; los
+  // de Piki valen en todos. Sin esto, el cupón de la hamburguesería le cortaba
+  // el pago a la pizzería.
+  //
+  // Acepta null porque el carrito puede no haber hidratado todavía. En ese caso
+  // validate_coupon sólo deja pasar los de Piki, que es el lado seguro del
+  // error: como mucho un cupón de comercio no se acepta todavía, nunca se
+  // aplica donde no va.
+  businessId: string | null,
 ): Promise<{ data: unknown } | { error: string }> {
   const supabase = await createClient();
   const {
@@ -157,7 +166,8 @@ export async function validateCouponAction(
   const { data, error } = await supabase.rpc("validate_coupon", {
     p_code: code,
     p_subtotal: subtotal,
-  });
+    p_business_id: businessId,
+  } as never);
   if (error) return { error: error.message };
   return { data };
 }

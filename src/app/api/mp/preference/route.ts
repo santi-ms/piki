@@ -109,6 +109,7 @@ export async function POST(req: NextRequest) {
       .from("orders")
       .select(
         `id, order_number, subtotal, total, commission_amount, discount, delivery_fee,
+         discount_by_business,
          business:businesses!orders_business_id_fkey (
            id, name, mp_access_token, settles_via_platform
          ),
@@ -163,6 +164,19 @@ export async function POST(req: NextRequest) {
     // plata entra por acá y Piki le liquida a quien entregó.
     const deliveryFee = Number(order.delivery_fee ?? 0);
 
+    // Quién bancó el descuento. Lo decidió create_order al crear el pedido y
+    // quedó congelado en la fila: no se vuelve a mirar el cupón, porque entre
+    // que se creó el pedido y este reintento de pago el comercio pudo editarlo
+    // o borrarlo, y el reparto de un pedido viejo cambiaría solo.
+    //
+    // En false —que es TODO lo que existía antes de los cupones del comercio, y
+    // todo pedido sin cupón o con cupón de Piki— las tres cuentas de abajo
+    // quedan idénticas a como estaban: los términos con `discount` se anulan.
+    const discountByBusiness = Boolean(order.discount_by_business);
+    // Lo que el comercio se banca de su propio bolsillo. 0 cuando el cupón es
+    // de Piki.
+    const discountDelComercio = discountByBusiness ? discount : 0;
+
     // Cargo de servicio: lo paga el cliente por el uso de la plataforma y va
     // íntegro a Piki (se suma al marketplace_fee). NO es el costo de procesar
     // el pago: ese lo cobra Mercado Pago y se lo descuenta al comercio, que es
@@ -208,9 +222,17 @@ export async function POST(req: NextRequest) {
     // comercio tiene que cobrar lo mismo que si no hubiera cupón
     // (subtotal − comisión). El envío entra acá porque lo cobra Piki online y
     // después se lo transfiere al rider (rider_payout_delivery_fee).
+    //
+    // Con un cupón DEL COMERCIO ese "menos el descuento" no va. Acá el collector
+    // es el comercio: se queda con lo que pagó el cliente menos este fee. El
+    // descuento ya viene restado de lo que pagó el cliente, así que restarlo
+    // otra vez del fee se lo devuelve — el comercio cobraría igual que sin
+    // cupón y Piki terminaría pagando una promo que no decidió, encima con una
+    // comisión más chica. Restar sólo la parte que banca Piki deja al comercio
+    // en subtotal − su descuento − comisión, que es lo que dice su payout.
     const baseMarketplaceFee = Math.max(
       0,
-      commissionAmount + serviceFee + deliveryFee - discount,
+      commissionAmount + serviceFee + deliveryFee - (discount - discountDelComercio),
     );
 
     // Recupero de la deuda de comisión que el comercio acumuló en pedidos en
@@ -222,7 +244,11 @@ export async function POST(req: NextRequest) {
       businessId: business.id,
       orderId: order.id,
       isPlatformCollector,
-      businessPayout: Math.max(0, subtotal - commissionAmount),
+      // El tope del recupero se calcula sobre lo que el comercio va a cobrar de
+      // verdad. Con un cupón propio eso es menos, y usar el número inflado le
+      // habilitaría a Piki descontarle deuda vieja de plata que nunca va a
+      // ver: justo el caso que RECOVERY_SHARE_HARD_CAP existe para evitar.
+      businessPayout: Math.max(0, subtotal - discountDelComercio - commissionAmount),
     });
 
     const marketplaceFee = baseMarketplaceFee + debtRecovery;
@@ -234,7 +260,13 @@ export async function POST(req: NextRequest) {
     // (collector = comercio); en settles_via_platform Piki cobra todo y ya
     // liquida el neto correcto, y en efectivo el comercio cobra completo del
     // rider — en esos casos el reintegro es 0.
-    const businessCouponReimbursement = isPlatformCollector
+    //
+    // Con un cupón del comercio el reintegro es 0 SIEMPRE: la plata la puso el
+    // comercio, Piki no le debe nada. Sin esta línea, /admin-piki/liquidacion
+    // le pediría al operador que transfiera de verdad plata por una promo que
+    // el comercio decidió solo — y como la comisión nueva es más chica, ese
+    // max(0, …) se dispararía más seguido que hoy, no menos.
+    const businessCouponReimbursement = isPlatformCollector || discountByBusiness
       ? 0
       : Math.max(0, discount - commissionAmount - serviceFee - deliveryFee);
 

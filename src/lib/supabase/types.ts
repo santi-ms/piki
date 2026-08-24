@@ -592,6 +592,7 @@ export type Database = {
       }
       coupons: {
         Row: {
+          business_id: string | null
           code: string
           created_at: string
           description: string | null
@@ -608,6 +609,7 @@ export type Database = {
           value: number
         }
         Insert: {
+          business_id?: string | null
           code: string
           created_at?: string
           description?: string | null
@@ -624,6 +626,7 @@ export type Database = {
           value: number
         }
         Update: {
+          business_id?: string | null
           code?: string
           created_at?: string
           description?: string | null
@@ -639,7 +642,29 @@ export type Database = {
           valid_until?: string | null
           value?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "coupons_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "coupons_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "coupons_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       favorites: {
         Row: {
@@ -847,6 +872,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -903,6 +929,7 @@ export type Database = {
           delivery_charged_online?: boolean
           delivery_fee: number
           discount?: number
+          discount_by_business?: boolean
           distance_km?: number | null
           external_delivery?: boolean
           external_delivery_assigned_at?: string | null
@@ -959,6 +986,7 @@ export type Database = {
           delivery_charged_online?: boolean
           delivery_fee?: number
           discount?: number
+          discount_by_business?: boolean
           distance_km?: number | null
           external_delivery?: boolean
           external_delivery_assigned_at?: string | null
@@ -2118,6 +2146,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2342,6 +2371,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2491,6 +2521,7 @@ export type Database = {
           p_value: number
         }
         Returns: {
+          business_id: string | null
           code: string
           created_at: string
           description: string | null
@@ -2542,6 +2573,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2612,6 +2644,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2690,6 +2723,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2730,6 +2764,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      business_delete_coupon: {
+        Args: { p_business_id: string; p_id: string }
+        Returns: undefined
+      }
       business_extend_prep_time: {
         Args: { p_extra_minutes: number; p_order_id: string }
         Returns: {
@@ -2755,6 +2793,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2824,6 +2863,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2889,6 +2929,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -2954,6 +2995,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -3023,6 +3065,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -3088,6 +3131,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -3128,6 +3172,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      business_top_products: {
+        Args: { p_business_id: string; p_days?: number }
+        Returns: {
+          product_name: string
+          revenue: number
+          units: number
+        }[]
+      }
       business_update_external_rider_cost: {
         Args: { p_cost: number; p_order_id: string }
         Returns: {
@@ -3153,6 +3205,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -3192,6 +3245,22 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      business_upsert_coupon: {
+        Args: {
+          p_business_id: string
+          p_code: string
+          p_description: string
+          p_id?: string
+          p_is_active?: boolean
+          p_max_uses?: number
+          p_max_uses_per_user?: number
+          p_min_order_amount?: number
+          p_type: Database["public"]["Enums"]["coupon_type"]
+          p_valid_until?: string
+          p_value: number
+        }
+        Returns: string
       }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
       cancel_stale_pending_orders: { Args: never; Returns: number }
@@ -3266,6 +3335,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -3378,6 +3448,7 @@ export type Database = {
           viajes: number
         }[]
       }
+      free_delivery_customer_fee: { Args: { p_fee: number }; Returns: number }
       geog_lat: { Args: { g: unknown }; Returns: number }
       geog_lng: { Args: { g: unknown }; Returns: number }
       geometry: { Args: { "": string }; Returns: unknown }
@@ -3852,6 +3923,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -3917,6 +3989,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -3983,6 +4056,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -4048,6 +4122,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -4113,6 +4188,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -4178,6 +4254,7 @@ export type Database = {
           delivery_charged_online: boolean
           delivery_fee: number
           discount: number
+          discount_by_business: boolean
           distance_km: number | null
           external_delivery: boolean
           external_delivery_assigned_at: string | null
@@ -4855,6 +4932,7 @@ export type Database = {
           unidades: number
         }[]
       }
+      trigger_promo_cena_diaria: { Args: never; Returns: number }
       trigger_ruleta_viernes: { Args: never; Returns: number }
       trigger_stale_orders_sweep: { Args: never; Returns: number }
       unlockrows: { Args: { "": string }; Returns: number }
@@ -4876,10 +4954,12 @@ export type Database = {
         }
         Returns: string
       }
-      validate_coupon: {
-        Args: { p_code: string; p_subtotal: number }
-        Returns: Json
-      }
+      validate_coupon:
+        | { Args: { p_code: string; p_subtotal: number }; Returns: Json }
+        | {
+            Args: { p_business_id: string; p_code: string; p_subtotal: number }
+            Returns: Json
+          }
       validate_delivery_distance: {
         Args: { p_address_loc: unknown; p_business_id: string }
         Returns: number

@@ -278,8 +278,8 @@ export default async function RiderOrderDetail(props: {
             <p className="text-body-sm text-on-surface mt-2 bg-surface-container-lowest rounded-lg px-3 py-2">
               ⚠️ El cliente usó un cupón de{" "}
               <strong>{formatARS(Number(order.discount))}</strong>, por eso
-              cobrás menos. Igual quedate con tu envío completo — el descuento
-              lo pone Piki, no vos.
+              cobrás menos. Igual quedate con tu envío completo: el descuento no
+              sale de tu parte.
             </p>
           )}
           <p className="text-label-md text-on-surface-variant mt-2">
