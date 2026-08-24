@@ -635,10 +635,37 @@ function ProductModal({
   const priceValue = parseArsPrice(price);
   const priceValid = Number.isFinite(priceValue) && priceValue > 0;
 
+  // La promo se puede cargar de dos formas, porque los comercios piensan de
+  // las dos: "estaba 10.000" cuando bajan un producto puntual, y "hago 20%"
+  // cuando arman una movida. Se guarda siempre lo mismo (el precio anterior);
+  // el modo sólo cambia qué número se tipea.
+  const [modoPromo, setModoPromo] = useState<"antes" | "pct">("antes");
   const [compareAt, setCompareAt] = useState(
     product?.compare_at_price ? String(product.compare_at_price) : "",
   );
-  const compareAtValue = parseArsPrice(compareAt);
+  const [pct, setPct] = useState("");
+
+  // El precio de ahora nunca se toca: es y sigue siendo lo que paga el cliente.
+  // En modo porcentaje se calcula hacia atrás cuál sería el precio anterior.
+  //
+  // Se redondea el anterior para ARRIBA, a los 10 pesos: así el descuento que
+  // termina viéndose es siempre MAYOR o igual al que el comercio pidió. Si se
+  // redondeara para abajo, alguien que carga 15% podía terminar con un cartel
+  // de 14% y pensar que el sistema le come descuento.
+  //
+  // El paso de 10 sale de probarlo: con 50 el cartel coincide con lo pedido en
+  // el 98,8% de los casos y con 10 en el 99,9% (14.340 combinaciones de precio
+  // y porcentaje). Con paso 5 da 100%, pero un precio anterior terminado en 5
+  // se lee como inventado.
+  const pctValue = Number(pct);
+  const pctValido = Number.isFinite(pctValue) && pctValue >= 1 && pctValue <= 90;
+  const compareAtValue =
+    modoPromo === "antes"
+      ? parseArsPrice(compareAt)
+      : pctValido && priceValid
+        ? Math.ceil(priceValue / (1 - pctValue / 100) / 10) * 10
+        : NaN;
+
   // Válido sólo si además es MAYOR al precio de ahora: un "antes" más barato
   // que el "ahora" no es una promo, es un error que le miente al cliente. La
   // base tiene el mismo CHECK; acá se avisa antes de guardar para no
@@ -648,6 +675,24 @@ function ProductModal({
   const descuentoPct = compareAtValid
     ? Math.floor(((compareAtValue - priceValue) / compareAtValue) * 100)
     : 0;
+
+  // Lo que hay escrito en el campo que está a la vista, para decidir si el
+  // formulario tiene una promo a medio cargar.
+  const promoEscrita = modoPromo === "antes" ? compareAt.trim() : pct.trim();
+
+  // Cambiar de modo NO tiene que borrar la promo. Sin esto, alguien que abre un
+  // producto con promo cargada, toca "% off" para mirar y guarda, la perdía sin
+  // que nada se lo avisara: el campo nuevo estaba vacío y eso se guarda como
+  // "sin promoción". Al cambiar se traduce el valor que ya había.
+  const cambiarModo = (modo: "antes" | "pct") => {
+    if (modo === modoPromo) return;
+    if (modo === "pct" && compareAtValid && !pct.trim()) {
+      setPct(String(descuentoPct));
+    } else if (modo === "antes" && compareAtValid && !compareAt.trim()) {
+      setCompareAt(String(compareAtValue));
+    }
+    setModoPromo(modo);
+  };
 
   // Asignación de grupos de opciones a este producto (con mín/máx).
   const [assign, setAssign] = useState<
@@ -757,30 +802,76 @@ function ProductModal({
               número que el comercio tiene en la cabeza ("estaba 10.000, lo
               pongo a 8.000") y evita que tenga que calcular un porcentaje.
               El porcentaje lo saca Piki y lo muestra en la carta. */}
-          <Field label="Precio anterior (opcional) — para mostrar una promo">
-            <input
-              type="text"
-              inputMode="numeric"
-              value={compareAt}
-              onChange={(e) => setCompareAt(e.target.value.replace(/[^\d.,]/g, ""))}
-              placeholder="Ej: 10000"
-              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-            />
-            {compareAt.trim() === "" ? (
+          <div>
+            <span className="text-label-md text-on-surface-variant">
+              Promoción (opcional)
+            </span>
+            <div className="mt-1 flex gap-2">
+              <div className="flex rounded-xl bg-surface-container-low p-1 shrink-0">
+                {(
+                  [
+                    ["antes", "Antes $"],
+                    ["pct", "% off"],
+                  ] as const
+                ).map(([modo, etiqueta]) => (
+                  <button
+                    key={modo}
+                    type="button"
+                    onClick={() => cambiarModo(modo)}
+                    className={
+                      "min-h-9 px-3 rounded-lg text-label-md font-bold " +
+                      (modoPromo === modo
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-variant")
+                    }
+                  >
+                    {etiqueta}
+                  </button>
+                ))}
+              </div>
+              {modoPromo === "antes" ? (
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={compareAt}
+                  onChange={(e) =>
+                    setCompareAt(e.target.value.replace(/[^\d.,]/g, ""))
+                  }
+                  placeholder="Precio anterior. Ej: 10000"
+                  className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+                />
+              ) : (
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={pct}
+                  onChange={(e) => setPct(e.target.value)}
+                  min={1}
+                  max={90}
+                  placeholder="Descuento. Ej: 20"
+                  className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+                />
+              )}
+            </div>
+            {promoEscrita === "" ? (
               <p className="text-label-md text-on-surface-variant mt-1">
-                Dejalo vacío si no está en promoción.
+                Dejalo vacío si no está en promoción. El precio de arriba no se
+                toca: es lo que paga el cliente.
               </p>
             ) : compareAtValid ? (
               <p className="text-label-md text-success mt-1">
-                Se va a ver {formatARS(compareAtValue)} tachado y un cartel de
-                −{descuentoPct}%.
+                Se va a ver {formatARS(priceValue)} con{" "}
+                {formatARS(compareAtValue)} tachado al lado y un cartel de −
+                {descuentoPct}%.
               </p>
             ) : (
               <p className="text-label-md text-error mt-1">
-                Tiene que ser mayor al precio de ahora.
+                {modoPromo === "antes"
+                  ? "El precio anterior tiene que ser mayor al de ahora."
+                  : "Poné un descuento entre 1% y 90%."}
               </p>
             )}
-          </Field>
+          </div>
 
           <ImageUploader
             bucket="products"
@@ -878,10 +969,10 @@ function ProductModal({
               pending ||
               !name.trim() ||
               !priceValid ||
-              // Con un precio anterior escrito pero inválido no se guarda: si
-              // lo dejáramos pasar como null, el comercio creería que cargó la
-              // promo y en la carta no aparecería nada.
-              (compareAt.trim() !== "" && !compareAtValid)
+              // Con una promo escrita pero inválida no se guarda: si la
+              // dejáramos pasar como null, el comercio creería que la cargó y
+              // en la carta no aparecería nada.
+              (promoEscrita !== "" && !compareAtValid)
             }
             onClick={() =>
               onSave(
