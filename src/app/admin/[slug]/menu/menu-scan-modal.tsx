@@ -459,7 +459,7 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
                                 }
                                 placeholder="Precio"
                                 aria-label={`Precio de ${p.name}`}
-                                className={`w-full bg-surface-container-lowest border rounded-lg px-2 py-1.5 text-body-md font-bold text-right focus:outline-none ${
+                                className={`w-full bg-surface-container-lowest border rounded-lg px-2 py-1.5 text-body-md font-bold text-right focus:outline-none focus:border-primary ${
                                   noPrice
                                     ? "border-error focus:border-error"
                                     : "border-outline-variant/60 focus:border-primary"
