@@ -1,5 +1,23 @@
 -- Cupones que crea el comercio y paga el comercio.
 --
+-- OJO, LEER ANTES DE USAR ESTO COMO REFERENCIA: la función quedó APAGADA el
+-- mismo día. El dueño de Piki decidió que el comercio NO crea cupones —lo que
+-- quería era el precio tachado por producto, que es la migración 136—, así que
+-- 136 le revoca el permiso de ejecución a business_upsert_coupon y
+-- business_delete_coupon, y la pantalla del panel no existe más.
+--
+-- Lo de acá abajo sigue aplicado y es correcto, pero está dormido: sin una fila
+-- en coupons con business_id, la rama nueva de create_order y de la ruta de
+-- Mercado Pago no se ejecuta nunca. Se dejó en vez de revertirlo porque
+-- deshacer la cirugía sobre create_order y sobre el reparto de plata era más
+-- riesgo que dejarlo inerte. Si algún día se retoma, alcanza con volver a dar
+-- el GRANT y rehacer la pantalla.
+--
+-- Lo que NO está dormido y conviene conservar: el índice único sobre
+-- upper(code), que arregla un bug viejo de verdad (validate_coupon buscaba con
+-- upper() contra un índice sensible a mayúsculas, así que con "promo10" y
+-- "PROMO10" cargados agarraba uno cualquiera sin fallar).
+--
 -- Hasta hoy todos los cupones eran de Piki: los creaba sólo el admin y el
 -- descuento salía entero del bolsillo de la plataforma (26 de 123 pedidos,
 -- $67.175). El comercio que quería hacer "10% los martes" tenía que pedirlo.
