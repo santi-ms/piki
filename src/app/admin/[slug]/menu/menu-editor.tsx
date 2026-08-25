@@ -525,8 +525,13 @@ function ProductRow({
     <li className="py-3 flex items-center gap-3">
       {product.image_url ? (
         <div className="relative size-14 rounded-lg overflow-hidden bg-surface-container-high shrink-0">
+          {/* La miniatura, no la original. El cuadro mide 56px y la original
+              tiene 1280 de ancho: 91 kB contra 14 kB, y en la carta de San
+              Telmo son 140 productos — 12,7 MB por abrir la pantalla en vez de
+              2. El egress de Supabase es el límite que primero se toca en este
+              proyecto. Mismo criterio que product-card.tsx. */}
           <Image
-            src={product.image_url}
+            src={product.image_thumb_url || product.image_url}
             alt={product.name}
             fill
             sizes="56px"
