@@ -1,13 +1,29 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/auth";
-import { getMyAddresses, getMyPhone, getCityCenter } from "@/lib/queries";
+import {
+  getMyAddresses,
+  getMyPhone,
+  getCityCenter,
+  getGuestCheckoutEnabled,
+} from "@/lib/queries";
 import { getActiveCitySlug } from "@/lib/city";
 import { CheckoutForm } from "./checkout-form";
 import { getMisCupones } from "@/lib/cupones";
 
 export default async function CheckoutPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/iniciar-sesion?next=/checkout");
+  const [user, invitadoHabilitado] = await Promise.all([
+    getCurrentUser(),
+    getGuestCheckoutEnabled(),
+  ]);
+
+  // Con el pedido sin cuenta apagado, todo sigue igual que siempre: sin sesión
+  // se va a iniciar sesión.
+  if (!user && !invitadoHabilitado) redirect("/iniciar-sesion?next=/checkout");
+
+  // Invitado es tanto el que todavía no tiene sesión como el que ya tiene una
+  // anónima de un pedido anterior. A los dos hay que pedirles nombre, y los dos
+  // pagan sólo con Mercado Pago.
+  const esInvitado = !user || user.is_anonymous === true;
 
   const citySlug = await getActiveCitySlug();
   const [addresses, center, phone, misCupones] = await Promise.all([
@@ -51,6 +67,7 @@ export default async function CheckoutPage() {
       cityName={center.name}
       initialPhone={phone ?? ""}
       misCupones={misCupones}
+      esInvitado={esInvitado}
     />
   );
 }
