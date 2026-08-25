@@ -29,7 +29,14 @@ export async function getMyBusinesses() {
  * propio teléfono. No es un permiso nuevo: por RLS el admin ya podía escribir
  * productos, horarios y datos del comercio; lo único que faltaba era la puerta.
  */
-export async function getMyBusinessBySlug(slug: string) {
+export async function getMyBusinessBySlug(
+  slug: string,
+  // La ubicación sale de una RPC aparte, o sea un viaje MÁS a la base. La
+  // usa una sola pantalla (Configuración, para el mapa) pero se pedía en las
+  // 17 que llaman a esta función. Con el egress al límite, un viaje de más por
+  // carga de pantalla no es gratis.
+  { withLocation = false }: { withLocation?: boolean } = {},
+) {
   const { user, role } = await getCurrentUserWithRole();
   if (!user) return null;
   const supabase = await createClient();
@@ -49,10 +56,11 @@ export async function getMyBusinessBySlug(slug: string) {
   const { data, error } = await q.maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const { data: loc } = await supabase.rpc("get_business_location", {
-    p_business_id: data.id,
-  });
-  const coords = loc as { lat?: number; lng?: number } | null;
+  const coords = withLocation
+    ? ((
+        await supabase.rpc("get_business_location", { p_business_id: data.id })
+      ).data as { lat?: number; lng?: number } | null)
+    : null;
   return {
     ...data,
     // Las columnas de la promo de lanzamiento son más nuevas que los tipos
