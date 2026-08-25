@@ -14,7 +14,11 @@ import {
 } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { isImageFile, toJpegIfHeic } from "@/lib/image-file";
-import { scanMenuAction, importScannedMenuAction } from "./scan-actions";
+import {
+  scanMenuAction,
+  importScannedMenuAction,
+  deshacerImportacionAction,
+} from "./scan-actions";
 
 const MAX_IMAGES = 5;
 
@@ -246,7 +250,30 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
         setError(r.error);
         return;
       }
-      toast.success(`Se cargaron ${r.created} productos.`);
+      // Con "Deshacer" a mano: escanear la carta dos veces —que pasa, porque
+      // la primera vez el comercio no está seguro de que haya salido— dejaba
+      // todo duplicado y sin más salida que borrar producto por producto.
+      const ids = r.ids;
+      toast.success(`Se cargaron ${r.created} productos.`, {
+        duration: 12000,
+        action:
+          ids.length > 0
+            ? {
+                label: "Deshacer",
+                onClick: () => {
+                  void (async () => {
+                    const d = await deshacerImportacionAction(slug, ids);
+                    if ("error" in d) {
+                      toast.error(d.error);
+                      return;
+                    }
+                    toast.success(`Se deshizo: ${d.borrados} productos borrados.`);
+                    router.refresh();
+                  })();
+                },
+              }
+            : undefined,
+      });
       router.refresh();
       onClose();
     });
