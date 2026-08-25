@@ -44,8 +44,17 @@ UPDATE public.categories SET display_order = CASE slug
 END;
 
 -- ── Quiénes se mudan ─────────────────────────────────────────────────────
--- Los seis que el nombre deja sin dudas. El resto queda en Restaurantes, que
--- es donde ya estaban.
+-- La regla la dio el dueño: en Restaurantes va TODO lo que sea comida, menos
+-- las cafeterías.
+--
+-- O sea que Cafe & Deli es merienda, no almuerzo: café, pastelería, churros.
+-- Un lugar de viandas o un almacén de comidas es comida y va a Restaurantes,
+-- aunque no sea un restaurante con mesas — el que busca qué comer tiene que
+-- encontrarlo ahí.
+--
+-- (En la primera pasada mandé a Cafe & Deli también San Telmo Almacén de
+-- Comidas, Vida Comidas Saludables y Buena comida resuelta. Estaba mal y se
+-- corrigió el mismo día; acá ya va la lista buena.)
 --
 -- Se filtra por nombre y no por id para que el archivo se lea; y con
 -- category_id de 'comida' en el WHERE para que, si esto se corriera dos veces
@@ -58,8 +67,5 @@ WHERE category_id = (SELECT id FROM public.categories WHERE slug = 'comida')
   AND name IN (
     'Local cafetería',
     'Dolce Pastelería',
-    '+Que Churros',
-    'San Telmo - Almacen de Comidas',
-    'Vida Comidas Saludables',
-    'Buena comida resuelta'
+    '+Que Churros'
   );
