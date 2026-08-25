@@ -839,17 +839,27 @@ function ProductModal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="bg-surface-container-lowest w-full max-w-md rounded-2xl p-5 shadow-floating max-h-[90dvh] overflow-y-auto outline-none"
+        // Encabezado fijo, cuerpo que scrollea y pie fijo. Antes el panel
+        // entero scrolleaba, así que en el teléfono el botón Guardar quedaba al
+        // final de un formulario largo: había que recorrerlo entero cada vez
+        // para llegar a guardar, y con el teclado abierto ni se veía.
+        className="bg-surface-container-lowest w-full max-w-md rounded-2xl shadow-floating max-h-[90dvh] flex flex-col outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between px-5 pt-5 pb-3 shrink-0">
           <h3 className="text-headline-md font-semibold">
             {product ? "Editar producto" : "Nuevo producto"}
           </h3>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="size-11 -mr-2 rounded-full flex items-center justify-center shrink-0"
+          >
             <X className="size-5" />
           </button>
         </div>
+        <div className="flex-1 overflow-y-auto px-5">
         <div className="space-y-3">
           <Field label="Nombre">
             <input
@@ -1063,7 +1073,8 @@ function ProductModal({
             )}
           </div>
         </div>
-        <div className="flex justify-end gap-2 mt-5">
+        </div>
+        <div className="flex flex-wrap justify-end gap-2 px-5 py-4 shrink-0 border-t border-outline-variant/40 bg-surface-container-lowest rounded-b-2xl pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={onClose}
