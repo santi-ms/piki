@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, getCurrentUserWithRole } from "@/lib/supabase/auth";
-import { orderTotalCharged } from "@/lib/utils";
+import { mpServiceFee, orderTotalCharged } from "@/lib/utils";
 
 export async function getMyBusinesses() {
   const user = await getCurrentUser();
@@ -250,6 +250,22 @@ export type BusinessEarningOrder = {
    * panel, y que dos pedidos iguales se vieran distinto según cómo se pagaron.
    */
   charged: number;
+  /**
+   * Todo lo que separa lo que pagó el cliente de lo que cobra el comercio,
+   * fuera de la comisión: envío + cargo de servicio − el descuento que puso
+   * Piki.
+   *
+   * El descuento RESTA porque cuando el cupón lo pone Piki, el cliente pagó de
+   * menos pero al comercio se le paga igual: esa diferencia la absorbe la
+   * plataforma. Sin ese término la fila no cerraba justo en los pedidos con
+   * cupón (verificado: 7 de 8 filas cerraban, la del cupón se iba por $4.230).
+   * Con un cupón del comercio no resta, porque ahí el descuento ya salió de su
+   * propio pago.
+   *
+   * Puede dar NEGATIVO si el cupón de Piki supera envío + servicio: ahí la
+   * plataforma puso plata de su bolsillo y la celda lo muestra sumando.
+   */
+  otros: number;
 };
 
 export type BusinessEarnings = {
@@ -296,7 +312,8 @@ export async function getBusinessEarnings(
     .from("orders")
     .select(
       `id, order_number, delivered_at, subtotal, total,
-       commission_amount, business_payout, customer_id, payment_method`,
+       commission_amount, business_payout, customer_id, payment_method,
+       delivery_fee, cash_service_fee, discount, discount_by_business`,
     )
     .eq("business_id", businessId)
     .eq("status", "delivered")
@@ -378,6 +395,12 @@ export async function getBusinessEarnings(
     // La misma cuenta que ya usan las otras tres pantallas que muestran un
     // total. utils.ts lo advierte en un comentario desde que existe.
     charged: orderTotalCharged(o),
+    otros:
+      Number(o.delivery_fee ?? 0) +
+      (o.payment_method === "cash"
+        ? Number(o.cash_service_fee ?? 0)
+        : mpServiceFee(Number(o.subtotal ?? 0))) -
+      (o.discount_by_business ? 0 : Number(o.discount ?? 0)),
   }));
 
   return {
@@ -582,6 +605,15 @@ export type BusinessBalance = {
   threshold: number;
   isBlocked: boolean;
   settlesViaPlatform: boolean;
+  /**
+   * Si el comercio tiene por dónde cobrar online.
+   *
+   * Importa para la deuda de efectivo: se salda descontándola del próximo
+   * pedido con Mercado Pago. Un comercio SIN MP conectado nunca va a tener uno,
+   * así que decirle "se descuenta sola" es mandarlo a esperar algo que no
+   * puede pasar — y la deuda lo termina bloqueando.
+   */
+  canCollectMp: boolean;
   deposits: {
     id: string;
     amount: number;
@@ -631,7 +663,7 @@ export async function getBusinessBalance(
         .limit(10),
       supabase
         .from("businesses")
-        .select("settles_via_platform")
+        .select("settles_via_platform, mp_user_id")
         .eq("id", businessId)
         .maybeSingle(),
     ]);
@@ -647,6 +679,9 @@ export async function getBusinessBalance(
     threshold,
     isBlocked: balance > threshold,
     settlesViaPlatform: Boolean(bizRes.data?.settles_via_platform),
+    canCollectMp:
+      bizRes.data?.mp_user_id != null ||
+      Boolean(bizRes.data?.settles_via_platform),
     deposits: (depositsRes.data ?? []).map((d) => ({
       id: d.id,
       amount: Number(d.amount),

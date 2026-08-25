@@ -100,7 +100,12 @@ export default async function BusinessIncomePage(props: {
                 <tr className="text-left text-label-md text-on-surface-variant border-b border-outline-variant/40">
                   <th className="py-2 pr-3 font-semibold">#</th>
                   <th className="py-2 pr-3 font-semibold">Fecha</th>
-                  <th className="py-2 pr-3 font-semibold text-right">Total</th>
+                  <th className="py-2 pr-3 font-semibold text-right">
+                    Pagó el cliente
+                  </th>
+                  <th className="py-2 pr-3 font-semibold text-right">
+                    Envío y servicio
+                  </th>
                   <th className="py-2 pr-3 font-semibold text-right">
                     Comisión Piki
                   </th>
@@ -128,13 +133,24 @@ export default async function BusinessIncomePage(props: {
                           })
                         : "—"}
                     </td>
-                    <td className="py-2 pr-3 text-right">
+                    <td className="py-2 pr-3 text-right tabular-nums">
                       {formatARS(o.charged)}
                     </td>
-                    <td className="py-2 pr-3 text-right text-on-surface-variant">
+                    {/* La columna que faltaba para que la resta cierre de
+                        izquierda a derecha. Sin ella, Pagó el cliente menos
+                        Comisión no daba el Pago al comercio, y la diferencia
+                        parecía una comisión escondida.
+                        Puede dar negativo cuando un cupón de Piki supera envío
+                        + servicio: ahí la plataforma puso plata y se muestra
+                        sumando, no restando. */}
+                    <td className="py-2 pr-3 text-right text-on-surface-variant tabular-nums">
+                      {o.otros >= 0 ? "-" : "+"}
+                      {formatARS(Math.abs(o.otros))}
+                    </td>
+                    <td className="py-2 pr-3 text-right text-on-surface-variant tabular-nums">
                       -{formatARS(o.commission_amount)}
                     </td>
-                    <td className="py-2 text-right font-bold text-primary">
+                    <td className="py-2 text-right font-bold text-primary tabular-nums">
                       {formatARS(o.business_payout)}
                     </td>
                   </tr>
@@ -284,7 +300,8 @@ function TopProductsCard({
       <h2 className="text-headline-md font-semibold">Lo que más vendés</h2>
       <p className="text-body-sm text-on-surface-variant mb-4">
         {clientes} {clientes === 1 ? "cliente distinto" : "clientes distintos"} ·
-        ticket promedio {formatARS(ticket)}
+        ticket promedio {formatARS(ticket)} · los montos son lo vendido, antes
+        de la comisión
       </p>
 
       <ol className="space-y-3">
