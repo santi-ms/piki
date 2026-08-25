@@ -132,7 +132,7 @@ export default async function AdminOrderDetail(props: {
       ) : null}
 
       {order.is_scheduled && order.scheduled_for ? (
-        <section className="bg-tertiary-container/40 border border-outline-variant/40 rounded-2xl p-4 mb-4">
+        <section className="bg-tertiary-container/40 border border-outline-variant/60 rounded-2xl p-4 mb-4">
           <p className="text-label-md text-on-surface-variant">
             Pedido programado
           </p>
@@ -218,7 +218,7 @@ export default async function AdminOrderDetail(props: {
             </li>
           ))}
         </ul>
-        <div className="border-t border-outline-variant/40 mt-3 pt-3 space-y-1 text-body-sm">
+        <div className="border-t border-outline-variant/60 mt-3 pt-3 space-y-1 text-body-sm">
           <Row label="Subtotal" value={formatARS(Number(order.subtotal))} />
           <Row
             label={`Envío${
