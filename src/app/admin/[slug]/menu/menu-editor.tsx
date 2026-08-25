@@ -521,86 +521,102 @@ function ProductRow({
 }) {
   const [confirming, setConfirming] = useState(false);
 
+  // La fila entera abre la edición. Antes había un botón "Editar" de 24px de
+  // alto al lado de otros cuatro controles igual de chicos, y entre los cinco
+  // dejaban al nombre del producto sin ancho. Con la fila tocable, los únicos
+  // controles que quedan al costado son los dos que NO son editar, y los dos
+  // llegan a los 44px del mínimo táctil.
   return (
-    <li className="py-3 flex items-center gap-3">
-      {product.image_url ? (
-        <div className="relative size-14 rounded-lg overflow-hidden bg-surface-container-high shrink-0">
-          {/* La miniatura, no la original. El cuadro mide 56px y la original
-              tiene 1280 de ancho: 91 kB contra 14 kB, y en la carta de San
-              Telmo son 140 productos — 12,7 MB por abrir la pantalla en vez de
-              2. El egress de Supabase es el límite que primero se toca en este
-              proyecto. Mismo criterio que product-card.tsx. */}
-          <Image
-            src={product.image_thumb_url || product.image_url}
-            alt={product.name}
-            fill
-            sizes="56px"
-            className="object-cover"
-          />
-        </div>
-      ) : (
-        <ProductImagePlaceholder size="sm" category={businessCategorySlug} />
-      )}
-      <div className="flex-1 min-w-0">
-        <p className="text-body-md font-semibold line-clamp-1">
-          {product.name}
-        </p>
-        {product.description ? (
-          <p className="text-body-sm text-on-surface-variant line-clamp-1">
-            {product.description}
-          </p>
-        ) : null}
-        <p className="text-body-sm font-bold text-primary">
-          {formatARS(Number(product.price))}
-        </p>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onToggle}
-          className={`text-label-md font-semibold px-2.5 py-1 rounded-full ${
-            product.is_available
-              ? "bg-success-container text-on-success-container"
-              : "bg-surface-container-high text-on-surface"
-          }`}
-        >
-          {product.is_available ? "Disponible" : "Pausado"}
-        </button>
+    <li className="py-1">
+      <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onEdit}
-          className="text-primary font-semibold text-label-md px-2 py-1"
+          className="flex-1 min-w-0 flex items-center gap-3 text-left py-2 min-h-11 piki-pressable"
         >
-          Editar
-        </button>
-        {confirming ? (
-          <span className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="text-label-md text-on-surface-variant px-2 py-1"
-            >
-              No
-            </button>
-            <button
-              type="button"
-              onClick={() => { onDelete(); setConfirming(false); }}
-              className="text-label-md text-error font-semibold bg-error-container/60 px-2.5 py-1 rounded-full"
-            >
-              Eliminar
-            </button>
+          {product.image_url ? (
+            <span className="relative size-14 rounded-lg overflow-hidden bg-surface-container-high shrink-0 block">
+              {/* La miniatura, no la original. El cuadro mide 56px y la
+                  original tiene 1280 de ancho: 91 kB contra 14 kB, y en la
+                  carta de San Telmo son 140 productos — 12,7 MB por abrir la
+                  pantalla en vez de 2. El egress de Supabase es el límite que
+                  primero se toca en este proyecto. Mismo criterio que
+                  product-card.tsx. */}
+              <Image
+                src={product.image_thumb_url || product.image_url}
+                alt=""
+                fill
+                sizes="56px"
+                className="object-cover"
+              />
+            </span>
+          ) : (
+            <ProductImagePlaceholder size="sm" category={businessCategorySlug} />
+          )}
+          <span className="flex-1 min-w-0 block">
+            <span className="block text-body-md font-semibold line-clamp-1">
+              {product.name}
+            </span>
+            {product.description ? (
+              <span className="block text-body-sm text-on-surface-variant line-clamp-1">
+                {product.description}
+              </span>
+            ) : null}
+            <span className="block text-body-sm font-bold text-primary">
+              {formatARS(Number(product.price))}
+            </span>
           </span>
-        ) : (
+        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setConfirming(true)}
-            aria-label="Eliminar producto"
-            className="text-error p-1"
+            onClick={onToggle}
+            aria-pressed={product.is_available}
+            className={`min-h-11 text-label-md font-semibold px-3 rounded-full ${
+              product.is_available
+                ? "bg-success-container text-on-success-container"
+                : "bg-surface-container-high text-on-surface"
+            }`}
+          >
+            {product.is_available ? "Disponible" : "Pausado"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming((v) => !v)}
+            aria-label={`Eliminar ${product.name}`}
+            aria-expanded={confirming}
+            className="size-11 shrink-0 rounded-full text-error flex items-center justify-center"
           >
             <X className="size-4" />
           </button>
-        )}
+        </div>
       </div>
+
+      {/* La confirmación va abajo y a lo ancho, no reemplazando al botón que se
+          acaba de tocar: así el segundo toque nunca cae donde estaba el
+          primero. Mismo criterio que rechazar un pedido. */}
+      {confirming && (
+        <div className="mt-1 mb-2 flex items-center gap-2 rounded-xl bg-error-container/50 px-3 py-2">
+          <span className="flex-1 min-w-0 text-body-sm text-on-error-container">
+            ¿Eliminar este producto?
+          </span>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            className="min-h-11 px-4 rounded-full text-label-md font-semibold text-on-surface-variant"
+          >
+            No
+          </button>
+          <button
+            type="button"
+            onClick={() => { onDelete(); setConfirming(false); }}
+            className="min-h-11 px-4 rounded-full text-label-md font-bold bg-error text-on-error"
+          >
+            Eliminar
+          </button>
+        </div>
+      )}
     </li>
   );
 }
