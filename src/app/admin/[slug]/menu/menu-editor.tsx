@@ -4,11 +4,13 @@ import Image from "next/image";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, X, Loader2, Pencil, Sparkles } from "@/components/icons";
+import { Plus, X, Pencil, Sparkles } from "@/components/icons";
 import { formatARS } from "@/lib/utils";
 import { useModal } from "@/lib/use-modal";
 import { ImageUploader } from "@/components/image-uploader";
 import { ProductImagePlaceholder } from "@/components/product-image-placeholder";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   createCategoryAction,
   renameCategoryAction,
@@ -161,22 +163,24 @@ export function MenuEditor({
             precios antes de guardarlo.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 sm:justify-center">
-            <button
+            <Button
               type="button"
+              size="lg"
               onClick={() => setScanOpen(true)}
-              className="bg-primary text-on-primary font-bold px-6 py-3.5 rounded-full text-body-md shadow-floating flex items-center justify-center gap-2"
+              className="shadow-floating"
             >
               <Sparkles className="size-4" />
               Cargar desde una foto
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
+              size="lg"
               onClick={() => setNewProductCat("")}
-              className="bg-surface-container text-on-surface font-semibold px-6 py-3.5 rounded-full text-body-md flex items-center justify-center gap-2"
             >
               <Plus className="size-4" />
               Agregar un producto
-            </button>
+            </Button>
           </div>
           <p className="text-label-md text-on-surface-variant mt-4">
             Las categorías (Pizzas, Bebidas…) las podés crear después.
@@ -230,13 +234,15 @@ export function MenuEditor({
               entera entra en una pantalla y el campo sería un estorbo. */}
           {products.length >= 12 && (
             <div className="mb-4">
-              <input
+              <Input
                 type="search"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder={`Buscar entre ${products.length} productos`}
                 aria-label="Buscar un producto de tu carta"
-                className="w-full min-h-11 bg-surface-container-lowest border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 text-body-md shadow-card"
+                // El buscador flota sobre el fondo de la página, no adentro de
+                // una tarjeta: conserva la elevación que ya tenía.
+                className="mt-0 bg-surface-container-lowest px-4 shadow-card"
               />
               {buscando && (
                 <p className="text-label-md text-on-surface-variant mt-1.5 px-1">
@@ -259,15 +265,15 @@ export function MenuEditor({
                 if (e.key === "Enter") addCategory();
               }}
             />
-            <button
+            <Button
               type="button"
               onClick={addCategory}
               disabled={pending || !newCategory.trim()}
-              className="shrink-0 bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+              className="shrink-0"
             >
               <Plus className="size-4" />
               Crear
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -449,20 +455,23 @@ function CategoryBlock({
               }}
               className="min-w-0 flex-1 basis-full sm:basis-0 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
             />
-            <button
+            <Button
               type="button"
+              size="sm"
               onClick={() => { onRename(name); setRenaming(false); }}
-              className="shrink-0 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md"
+              className="shrink-0"
             >
               Guardar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => setRenaming(false)}
-              className="shrink-0 text-on-surface-variant px-2 py-1.5 text-label-md"
+              className="shrink-0"
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="flex items-center gap-2 min-w-0">
@@ -490,20 +499,22 @@ function CategoryBlock({
             </button>
             {confirmingDelete ? (
               <span className="flex items-center gap-1">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setConfirmingDelete(false)}
-                  className="text-label-md text-on-surface-variant px-2 py-1.5"
                 >
                   Cancelar
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="danger"
+                  size="sm"
                   onClick={() => { onDelete(); setConfirmingDelete(false); }}
-                  className="text-label-md text-error font-semibold bg-error-container/60 px-3 py-1.5 rounded-full"
                 >
                   Confirmar
-                </button>
+                </Button>
               </span>
             ) : (
               <button
@@ -648,20 +659,20 @@ function ProductRow({
           <span className="flex-1 min-w-0 text-body-sm text-on-error-container">
             ¿Eliminar este producto?
           </span>
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setConfirming(false)}
-            className="min-h-11 px-4 rounded-full text-label-md font-semibold text-on-surface-variant"
           >
             No
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="danger"
             onClick={() => { onDelete(); setConfirming(false); }}
-            className="min-h-11 px-4 rounded-full text-label-md font-bold bg-error text-on-error"
           >
             Eliminar
-          </button>
+          </Button>
         </div>
       )}
     </li>
@@ -861,24 +872,23 @@ function ProductModal({
         </div>
         <div className="flex-1 overflow-y-auto px-5">
         <div className="space-y-3">
-          <Field label="Nombre">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-            />
-          </Field>
+          <Input
+            label="Nombre"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
           <Field label="Descripción (opcional)">
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
+              className="w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 resize-none"
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Precio (ARS)">
-              <input
+            <div>
+              <Input
+                label="Precio (ARS)"
                 type="text"
                 inputMode="numeric"
                 value={price}
@@ -887,24 +897,23 @@ function ProductModal({
                 // type=number que rompía con el punto de miles.
                 onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, ""))}
                 placeholder="Ej: 1500"
-                className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+                error={
+                  price.trim() !== "" && !priceValid
+                    ? "Ingresá un precio válido"
+                    : null
+                }
               />
-              {price.trim() !== "" &&
-                (priceValid ? (
-                  <p className="text-label-md text-success mt-1">
-                    = {formatARS(priceValue)}
-                  </p>
-                ) : (
-                  <p className="text-label-md text-error mt-1">
-                    Ingresá un precio válido
-                  </p>
-                ))}
-            </Field>
+              {price.trim() !== "" && priceValid && (
+                <p className="text-label-md text-success mt-1">
+                  = {formatARS(priceValue)}
+                </p>
+              )}
+            </div>
             <Field label="Categoría">
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+                className="w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <option value="">Sin categoría</option>
                 {categories.map((c) => (
@@ -1077,35 +1086,33 @@ function ProductModal({
         </div>
         </div>
         <div className="flex flex-wrap justify-end gap-2 px-5 py-4 shrink-0 border-t border-outline-variant/60 bg-surface-container-lowest rounded-b-2xl pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 px-4 rounded-full text-body-sm font-semibold text-on-surface-variant bg-surface-container"
-          >
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
-          </button>
+          </Button>
           {/* "Guardar y cargar otro" sólo al CREAR: editando no tiene sentido,
               y ahí el botón único evita elegir. Cargar 40 platos cerraba el
               modal 40 veces. */}
           {!product && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
               disabled={guardarDeshabilitado}
               onClick={() => guardar(true)}
-              className="min-h-11 px-4 rounded-full text-body-sm font-semibold text-primary border border-primary/40 disabled:opacity-60"
+              // Secundario pero en el color de la acción: entre "Cancelar" y
+              // "Guardar" tiene que leerse como el mismo camino que el primario.
+              className="text-primary border-primary/40"
             >
               Guardar y cargar otro
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             disabled={guardarDeshabilitado}
+            loading={pending}
             onClick={() => guardar(false)}
-            className="min-h-11 bg-primary text-on-primary font-bold px-5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
           >
-            {pending && <Loader2 className="size-4 animate-spin" />}
             Guardar
-          </button>
+          </Button>
         </div>
       </div>
     </div>

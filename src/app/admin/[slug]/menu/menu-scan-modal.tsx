@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { formatARS } from "@/lib/utils";
 import { isImageFile, toJpegIfHeic } from "@/lib/image-file";
 import {
@@ -511,60 +512,55 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
         <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] border-t border-outline-variant/60 flex items-center gap-3">
           {!review ? (
             <>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-3 rounded-full text-body-md font-semibold text-on-surface-variant"
-              >
+              <Button type="button" variant="ghost" size="lg" onClick={onClose}>
                 Cancelar
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="primary"
+                size="lg"
+                className="flex-1 py-2 shadow-floating"
                 onClick={scan}
                 disabled={files.length === 0 || scanning}
-                className="flex-1 flex items-center justify-center gap-2 bg-primary text-on-primary rounded-full py-3.5 font-bold text-body-md shadow-floating disabled:opacity-50"
+                loading={scanning}
               >
                 {scanning ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    Leyendo la carta…
-                  </>
+                  "Leyendo la carta…"
                 ) : (
                   <>
                     <Sparkles className="size-4" />
                     Leer carta
                   </>
                 )}
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="lg"
                 onClick={() => {
                   setReview(null);
                   setError(null);
                 }}
                 disabled={importing}
-                className="px-4 py-3 rounded-full text-body-md font-semibold text-on-surface-variant disabled:opacity-50"
               >
                 Volver
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="primary"
+                size="lg"
+                className="flex-1 py-2 shadow-floating"
                 onClick={doImport}
                 disabled={importing || selected.length === 0}
-                className="flex-1 flex items-center justify-center gap-2 bg-primary text-on-primary rounded-full py-3.5 font-bold text-body-md shadow-floating disabled:opacity-50"
+                loading={importing}
               >
-                {importing ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    Guardando…
-                  </>
-                ) : (
-                  `Guardar ${selected.length} producto${selected.length === 1 ? "" : "s"}`
-                )}
-              </button>
+                {importing
+                  ? "Guardando…"
+                  : `Guardar ${selected.length} producto${selected.length === 1 ? "" : "s"}`}
+              </Button>
             </>
           )}
         </div>

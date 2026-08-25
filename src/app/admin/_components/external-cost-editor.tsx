@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bike, Loader2 } from "@/components/icons";
+import { Bike } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatARS } from "@/lib/utils";
 import { updateExternalRiderCostAction } from "../actions";
 
@@ -65,36 +67,32 @@ export function ExternalCostEditor({
             corregilo acá y tu saldo se ajusta solo.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              autoFocus
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Ej: 3500"
-              className="flex-1 min-w-[8rem] bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-            />
-            <button
-              type="button"
-              onClick={save}
-              disabled={pending}
-              className="bg-primary text-on-primary font-bold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
-            >
-              {pending && <Loader2 className="size-4 animate-spin" />}
+            <div className="flex-1 min-w-[8rem]">
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                autoFocus
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="Ej: 3500"
+                className="mt-0"
+              />
+            </div>
+            <Button type="button" onClick={save} loading={pending}>
               Guardar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               onClick={() => {
                 setEditing(false);
                 setValue(cost != null ? String(cost) : "");
               }}
               disabled={pending}
-              className="bg-surface-container text-on-surface-variant font-semibold px-4 py-2 rounded-full text-body-sm disabled:opacity-60"
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         </>
       ) : (
@@ -109,13 +107,19 @@ export function ExternalCostEditor({
                 : "Sin este dato contamos $0 y el envío que cobraste te queda como deuda con Piki."}
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={() => setEditing(true)}
-            className="shrink-0 bg-surface-container-high text-on-surface font-semibold px-4 py-2 rounded-full text-body-sm"
+            // El fondo va explícito: secondary es surface-container-lowest, o
+            // sea el mismo blanco de la tarjeta que lo contiene, y este botón
+            // es la única puerta para cargar el costo del repartidor — el
+            // número con el que se liquida el saldo del comercio. Blanco sobre
+            // blanco no es el lugar para esconderlo.
+            className="shrink-0 bg-surface-container-high"
           >
             {cost != null ? "Corregir" : "Cargar"}
-          </button>
+          </Button>
         </div>
       )}
     </section>
