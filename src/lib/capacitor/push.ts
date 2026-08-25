@@ -14,6 +14,7 @@
 // código sirve para las dos y el servidor no cambia.
 
 import { toast } from "sonner";
+import { prepararAlerta, sonarAlerta } from "@/lib/alerta-sonora";
 import { registerFcmTokenAction } from "@/lib/push/actions";
 
 // Qué pasó al intentar registrar el dispositivo. Se devuelve en vez de sólo
@@ -162,12 +163,22 @@ async function engancharListeners(FirebaseMessaging: ApiFirebaseMessaging) {
   // adentro, y además no necesita un plugin nativo nuevo (que obligaría a otro
   // build y otra revisión de Google). Tocarlo lleva al pedido, igual que
   // tocar la notificación real.
+  // Deja el audio destrabado con el primer toque en pantalla. Tiene que correr
+  // ANTES de que llegue el primer aviso: el navegador no deja sonar nada hasta
+  // que la persona interactuó al menos una vez.
+  prepararAlerta();
+
   await FirebaseMessaging.addListener("notificationReceived", (event) => {
     const n = event.notification;
     const titulo = n?.title?.trim();
     const cuerpo = n?.body?.trim();
     if (!titulo && !cuerpo) return;
     const url = (n?.data as { url?: string } | undefined)?.url;
+    // Con la app en primer plano el sistema no toca nada: el `sound: default`
+    // que manda el servidor sólo aplica cuando la notificación la dibuja él.
+    // Sin esto, un pedido nuevo entraba con un cartelito mudo de 8 segundos, y
+    // el comercio con la cocina andando no se enteraba.
+    sonarAlerta();
     toast(titulo || "Piki", {
       description: cuerpo,
       duration: 8000,
