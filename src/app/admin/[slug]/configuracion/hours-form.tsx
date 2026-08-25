@@ -152,19 +152,20 @@ export function HoursForm({
                 {DAY_NAMES[d.day_of_week]}
               </span>
               <div className="flex items-center gap-3">
-                <label className="flex items-center gap-1 text-label-md">
+                <label className="flex items-center gap-1.5 min-h-11 px-2 -mx-2 rounded-lg text-label-md cursor-pointer">
                   <input
                     type="checkbox"
                     checked={d.is_closed}
                     onChange={(e) => update(idx, { is_closed: e.target.checked })}
-                    className="accent-primary"
+                    aria-label={`${DAY_NAMES[d.day_of_week]} cerrado`}
+                    className="accent-primary size-4"
                   />
                   Cerrado
                 </label>
                 <button
                   type="button"
                   onClick={() => copyToAll(idx)}
-                  className="text-label-md font-semibold text-primary hover:underline"
+                  className="min-h-11 px-2 text-label-md font-semibold text-primary hover:underline"
                   title="Aplicar este día a todos"
                 >
                   Copiar a todos
@@ -175,14 +176,22 @@ export function HoursForm({
             {!d.is_closed && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <TimeInput value={d.o1} onChange={(v) => update(idx, { o1: v })} />
-                  <span className="text-on-surface-variant">→</span>
-                  <TimeInput value={d.c1} onChange={(v) => update(idx, { c1: v })} />
+                  <TimeInput
+                    value={d.o1}
+                    onChange={(v) => update(idx, { o1: v })}
+                    label={`${DAY_NAMES[d.day_of_week]} abre`}
+                  />
+                  <span className="text-on-surface-variant" aria-hidden>→</span>
+                  <TimeInput
+                    value={d.c1}
+                    onChange={(v) => update(idx, { c1: v })}
+                    label={`${DAY_NAMES[d.day_of_week]} cierra`}
+                  />
                   {!d.hasSecond && (
                     <button
                       type="button"
                       onClick={() => update(idx, { hasSecond: true })}
-                      className="ml-1 inline-flex items-center gap-1 text-label-md font-semibold text-primary"
+                      className="ml-1 inline-flex items-center gap-1 min-h-11 px-2 text-label-md font-semibold text-primary"
                     >
                       <Plus className="size-3.5" /> Agregar franja
                     </button>
@@ -190,14 +199,22 @@ export function HoursForm({
                 </div>
                 {d.hasSecond && (
                   <div className="flex items-center gap-2 flex-wrap">
-                    <TimeInput value={d.o2} onChange={(v) => update(idx, { o2: v })} />
-                    <span className="text-on-surface-variant">→</span>
-                    <TimeInput value={d.c2} onChange={(v) => update(idx, { c2: v })} />
+                    <TimeInput
+                      value={d.o2}
+                      onChange={(v) => update(idx, { o2: v })}
+                      label={`${DAY_NAMES[d.day_of_week]} abre de nuevo`}
+                    />
+                    <span className="text-on-surface-variant" aria-hidden>→</span>
+                    <TimeInput
+                      value={d.c2}
+                      onChange={(v) => update(idx, { c2: v })}
+                      label={`${DAY_NAMES[d.day_of_week]} cierra de nuevo`}
+                    />
                     <button
                       type="button"
                       onClick={() => update(idx, { hasSecond: false })}
                       aria-label="Quitar franja"
-                      className="ml-1 inline-flex items-center gap-1 text-label-md font-semibold text-error"
+                      className="ml-1 inline-flex items-center gap-1 min-h-11 px-2 text-label-md font-semibold text-error"
                     >
                       <X className="size-3.5" /> Quitar
                     </button>
@@ -225,16 +242,22 @@ export function HoursForm({
 function TimeInput({
   value,
   onChange,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
+  /** "Lunes abre", "Lunes cierra". Sin esto un lector de pantalla lee
+   *  catorce campos llamados "hora" y no hay forma de saber cuál es cuál. */
+  label: string;
 }) {
   return (
     <input
       type="time"
       value={value}
+      aria-label={label}
       onChange={(e) => onChange(e.target.value)}
-      className="bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-lg px-2 py-1 text-body-sm"
+      // min-h-11: eran 28px de alto, y son catorce por semana.
+      className="min-h-11 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-lg px-3 text-body-sm"
     />
   );
 }
