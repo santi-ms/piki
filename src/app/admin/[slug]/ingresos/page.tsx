@@ -129,7 +129,7 @@ export default async function BusinessIncomePage(props: {
                         : "—"}
                     </td>
                     <td className="py-2 pr-3 text-right">
-                      {formatARS(o.total)}
+                      {formatARS(o.charged)}
                     </td>
                     <td className="py-2 pr-3 text-right text-on-surface-variant">
                       -{formatARS(o.commission_amount)}
@@ -152,16 +152,44 @@ export default async function BusinessIncomePage(props: {
           Ingresos viene a ver números. sticky para que acompañen la tabla. */}
       <aside className="mt-6 lg:mt-0 space-y-3 lg:sticky lg:top-6">
         <h2 className="text-headline-md font-semibold">Cómo cobrás</h2>
+      {/* Dos formas de cobrar, y decir la equivocada rompe la confianza en la
+          pantalla donde el comercio decide si Piki le paga bien.
+          Los comercios `settles_via_platform` NO tienen cuenta de Mercado Pago
+          conectada: cobra Piki el 100% y les liquida aparte. A ellos esta
+          tarjeta les afirmaba que la plata les entraba sola a una cuenta que no
+          tienen — y son justo los que dependen de una transferencia a mano. */}
       <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-5">
-        <p className="text-body-md font-bold mb-1">
-          Cobrás directo en tu cuenta de Mercado Pago.
-        </p>
-        <p className="text-body-sm text-on-surface-variant">
-          Cada pedido entregado se acredita automáticamente en tu cuenta de MP
-          con la comisión de Piki ya descontada. Si tenés comisión pendiente de
-          pedidos en efectivo, también se descuenta ahí. Arriba tenés el
-          desglose por pedido.
-        </p>
+        {business.settles_via_platform ? (
+          <>
+            <p className="text-body-md font-bold mb-1">
+              Piki cobra los pedidos y te liquida aparte.
+            </p>
+            <p className="text-body-sm text-on-surface-variant">
+              Como no tenés una cuenta de Mercado Pago conectada, el pago del
+              cliente entra a la cuenta de Piki y te transferimos lo tuyo, con
+              la comisión ya descontada. Arriba tenés el desglose por pedido.
+              Si querés cobrar directo y que se acredite solo, podés conectar tu
+              cuenta desde Comercio.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-body-md font-bold mb-1">
+              Cobrás directo en tu cuenta de Mercado Pago.
+            </p>
+            <p className="text-body-sm text-on-surface-variant">
+              Cada pedido entregado se acredita automáticamente en tu cuenta de
+              MP con la comisión de Piki ya descontada. Si tenés comisión
+              pendiente de pedidos en efectivo, también se descuenta ahí. Arriba
+              tenés el desglose por pedido.
+            </p>
+            <p className="text-body-sm text-on-surface-variant mt-2">
+              Mercado Pago te cobra aparte su propia comisión por procesar el
+              pago, igual que cuando cobrás con QR en el local. Eso no lo cobra
+              Piki y no aparece en esta tabla.
+            </p>
+          </>
+        )}
       </div>
       <div
         className={
