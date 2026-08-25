@@ -134,13 +134,15 @@ const WELCOME_COUPON_CODE = "Piki2500";
 const getActiveWelcomeCouponId = unstable_cache(
   async (): Promise<string | null> => {
     const supabase = getPublicClient();
-    const { data } = await supabase
-      .from("coupons")
-      .select("id")
-      .eq("code", WELCOME_COUPON_CODE)
-      .eq("is_active", true)
-      .maybeSingle();
-    return data?.id ?? null;
+    // Por RPC y no leyendo la tabla: la policy que dejaba a cualquiera hacer
+    // SELECT sobre `coupons` se cerró, porque con la clave pública que viaja en
+    // la app se podían listar TODOS los códigos activos —incluidos los
+    // RULETA-XXXXXXXX que ganó otra persona— y después usarlos.
+    // welcome_coupon_id devuelve el id de un código puntual y nada más.
+    const { data } = await supabase.rpc("welcome_coupon_id" as never, {
+      p_code: WELCOME_COUPON_CODE,
+    } as never);
+    return (data as string | null) ?? null;
   },
   ["welcome-coupon"],
   { revalidate: 300, tags: [CATALOG_TAGS.coupons] },
