@@ -33,13 +33,30 @@ export function ClosedBanner({
 
   const open = () => {
     startTransition(async () => {
-      const r = await toggleOpenAction(slug, businessId, true);
-      if ("error" in r) {
-        toast.error(r.error);
-        return;
+      try {
+        const r = await toggleOpenAction(slug, businessId, true);
+        if ("error" in r) {
+          toast.error(r.error);
+          return;
+        }
+        // Que la acción no haya fallado NO quiere decir que el comercio haya
+        // quedado abierto: si el horario cargado no cubre este momento, sigue
+        // cerrado para los clientes. Antes acá salía el mensaje verde igual y
+        // el dueño se quedaba esperando pedidos que no iban a entrar.
+        if (r.abierto) {
+          toast.success("Tu comercio ya está abierto");
+        } else {
+          toast.warning("Seguís cerrado: tu horario de hoy no cubre este momento", {
+            description: "Cambialo en Comercio → Horarios de atención.",
+            duration: 9000,
+          });
+        }
+        router.refresh();
+      } catch {
+        // Sin internet la llamada nunca llega y no vuelve ningún error: sin
+        // esto, el botón dejaba de girar y no pasaba nada más.
+        toast.error("No pudimos conectar. Tu comercio sigue cerrado.");
       }
-      toast.success("Tu comercio ya está abierto");
-      router.refresh();
     });
   };
 

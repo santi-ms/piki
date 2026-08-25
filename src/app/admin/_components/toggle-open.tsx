@@ -21,15 +21,29 @@ export function ToggleOpen({
   const onClick = () => {
     startTransition(async () => {
       const next = !isOpen;
-      const r = await toggleOpenAction(slug, businessId, next);
-      if ("error" in r) {
-        toast.error(r.error);
-        return;
+      try {
+        const r = await toggleOpenAction(slug, businessId, next);
+        if ("error" in r) {
+          toast.error(r.error);
+          return;
+        }
+        if (!next) {
+          toast.success("Tu comercio está cerrado");
+        } else if (r.abierto) {
+          toast.success("Tu comercio ya está abierto");
+        } else {
+          // Abrir no siempre abre: si el horario cargado no cubre este momento,
+          // el comercio sigue cerrado para los clientes. Decirlo, y decir dónde
+          // se arregla.
+          toast.warning("Seguís cerrado: tu horario de hoy no cubre este momento", {
+            description: "Cambialo en Comercio → Horarios de atención.",
+            duration: 9000,
+          });
+        }
+        router.refresh();
+      } catch {
+        toast.error("No pudimos conectar. No se pudo cambiar el estado.");
       }
-      toast.success(
-        next ? "Tu comercio ya está abierto" : "Tu comercio está cerrado",
-      );
-      router.refresh();
     });
   };
 
@@ -41,7 +55,7 @@ export function ToggleOpen({
       aria-pressed={isOpen}
       className={`w-full sm:w-auto group flex items-center gap-4 rounded-2xl shadow-card px-5 py-4 transition-colors ${
         isOpen
-          ? "bg-success/15 border border-outline-variant/40"
+          ? "bg-success-container border border-outline-variant/40"
           : "bg-error-container border border-outline-variant/40"
       } disabled:opacity-60`}
     >
@@ -60,7 +74,7 @@ export function ToggleOpen({
       <span className="flex-1 text-left min-w-0">
         <span
           className={`block text-body-md font-bold ${
-            isOpen ? "text-success" : "text-on-error-container"
+            isOpen ? "text-on-success-container" : "text-on-error-container"
           }`}
         >
           {isOpen ? "Abierto · recibís pedidos" : "Cerrado · sin pedidos"}
