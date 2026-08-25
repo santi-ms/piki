@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { orderCode } from "@/lib/order-code";
+import { CuentaRegresiva } from "../../_components/cuenta-regresiva";
 import { notFound } from "next/navigation";
 import {
   getMyBusinessBySlug,
@@ -141,6 +142,19 @@ export default async function AdminOrdersPage(props: {
                           createdAt={o.created_at}
                           status={o.status as string}
                         />
+                        {/* El reloj de los 15 minutos, también acá: en esta
+                            lista se veía "hace 12 min" y nada decía que a los
+                            15 el pedido se cancela solo. */}
+                        {o.status === "pending_business" && (
+                          <span className="text-label-md">
+                            {"· quedan "}
+                            <CuentaRegresiva
+                              createdAt={o.created_at}
+                              minutos={15}
+                              isScheduled={Boolean(o.is_scheduled)}
+                            />
+                          </span>
+                        )}
                       </div>
                       {/* Lo que hay que preparar, sin entrar al detalle. Tres
                           renglones alcanzan para la mayoría; el resto se

@@ -289,27 +289,22 @@ export async function setProductOptionGroupsAction(
   productId: string,
   links: ProductGroupLink[],
 ) {
+  // Por RPC y no con dos llamadas sueltas: el borrado y el alta viven en la
+  // MISMA transacción. Antes eran un DELETE y después un INSERT, así que si el
+  // segundo fallaba el producto quedaba sin sus grupos de opciones — una pizza
+  // sin tamaños, que el cliente puede pedir sin elegir y que le llega al
+  // comercio sin saber cuál preparar. La función además comprueba que los
+  // grupos sean del mismo comercio.
   const supabase = await createClient();
-  const { error: delErr } = await supabase
-    .from("product_option_group_links")
-    .delete()
-    .eq("product_id", productId);
-  if (delErr) return { error: errorLegible(delErr, "panel:menu") };
-
-  if (links.length > 0) {
-    const { error: insErr } = await supabase
-      .from("product_option_group_links")
-      .insert(
-        links.map((l, i) => ({
-          product_id: productId,
-          group_id: l.group_id,
-          min_select: Math.max(0, l.min_select),
-          max_select: Math.max(1, l.max_select),
-          display_order: i,
-        })),
-      );
-    if (insErr) return { error: errorLegible(insErr, "panel:menu") };
-  }
+  const { error } = await supabase.rpc("set_product_option_groups" as never, {
+    p_product_id: productId,
+    p_links: links.map((l) => ({
+      group_id: l.group_id,
+      min_select: l.min_select,
+      max_select: l.max_select,
+    })),
+  } as never);
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
