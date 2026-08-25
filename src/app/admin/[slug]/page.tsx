@@ -263,11 +263,15 @@ export default async function AdminDashboard(props: {
         </div>
       )}
 
-      {/* Ocupa el lugar que deja la checklist cuando ya está todo listo. Es el
-          paso siguiente natural —ya podés vender, ahora que te encuentren— y
-          en celular es la única puerta a Promociones: la barra de abajo ya
-          tiene sus cinco pestañas y no entra una sexta. */}
-      {business.status === "active" && allReady && (
+      {/* En celular ésta es la ÚNICA puerta a Promociones: el link del menú
+          lateral es `hidden md:flex` y la barra de abajo ya tiene sus cinco
+          pestañas.
+          Por eso NO va condicionada a que la checklist esté completa, como
+          estaba antes: así el comercio que recién arranca —el que más necesita
+          que lo encuentren— era justamente el único que no llegaba nunca. Va
+          después de la checklist, no en su lugar: primero poder vender,
+          después difundirse. */}
+      {business.status === "active" && (
         <Link
           href={`/admin/${slug}/promociones`}
           className="mb-6 flex items-center gap-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-0.5 transition-transform piki-pressable"

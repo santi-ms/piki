@@ -18,6 +18,7 @@ import {
 } from "@/components/icons";
 import { LogoutForm } from "@/components/logout-form";
 import { cn } from "@/lib/utils";
+import { usePedidosPendientes } from "./use-pedidos-pendientes";
 
 type Business = { id: string; slug: string; name: string };
 
@@ -44,6 +45,17 @@ export function AdminNav({
     (esAdmin && currentSlug && currentSlug !== "nuevo"
       ? { id: currentSlug, slug: currentSlug, name: currentSlug }
       : undefined);
+
+  // Pedidos esperando que los acepte, en vivo y en TODAS las pantallas del
+  // panel. Antes esto sólo se sabía estando en el tablero o en la lista: el
+  // comercio podía estar cargando la carta mientras un pedido se le
+  // autocancelaba a los 15 minutos, sin que nada se lo dijera. El hook además
+  // suena y vibra cuando el número sube.
+  //
+  // Va con `propio` y no con `current`: para el admin de Piki, `current.id` es
+  // el slug y no un uuid, y además el que tiene que enterarse de un pedido es
+  // el dueño del local, no él.
+  const pendientes = usePedidosPendientes(propio?.id);
 
   return (
     <>
@@ -164,6 +176,7 @@ export function AdminNav({
                 active={pathname.startsWith(`/admin/${current.slug}/pedidos`)}
                 icon={<ListOrdered className="size-4" />}
                 label="Pedidos"
+                badge={pendientes}
               />
               <NavItem
                 href={`/admin/${current.slug}/menu`}
@@ -238,6 +251,7 @@ export function AdminNav({
             active={pathname.startsWith(`/admin/${current.slug}/pedidos`)}
             icon={<ListOrdered className="size-5" />}
             label="Pedidos"
+            badge={pendientes}
           />
           <MobileTab
             href={`/admin/${current.slug}/menu`}
@@ -268,11 +282,14 @@ function NavItem({
   active,
   icon,
   label,
+  badge = 0,
 }: {
   href: string;
   active: boolean;
   icon: React.ReactNode;
   label: string;
+  /** Pedidos esperando. 0 = no se dibuja nada. */
+  badge?: number;
 }) {
   return (
     <li>
@@ -287,6 +304,16 @@ function NavItem({
       >
         {icon}
         {label}
+        {badge > 0 && (
+          <span
+            className={cn(
+              "ml-auto min-w-5 h-5 px-1.5 rounded-full text-label-sm font-black flex items-center justify-center tabular-nums",
+              active ? "bg-on-primary text-primary" : "bg-error text-on-error",
+            )}
+          >
+            {badge}
+          </span>
+        )}
       </Link>
     </li>
   );
@@ -297,23 +324,37 @@ function MobileTab({
   active,
   icon,
   label,
+  badge = 0,
 }: {
   href: string;
   active: boolean;
   icon: React.ReactNode;
   label: string;
+  /** Pedidos esperando. 0 = no se dibuja nada. */
+  badge?: number;
 }) {
   return (
     <Link
       href={href}
+      aria-current={active ? "page" : undefined}
+      aria-label={badge > 0 ? `${label}, ${badge} esperando` : undefined}
       className={cn(
-        "flex-1 flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors",
+        "relative flex-1 flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors",
         active
           ? "text-primary"
           : "text-on-surface-variant",
       )}
     >
-      {icon}
+      <span className="relative">
+        {icon}
+        {/* Sobre el ícono y no al lado: la pestaña mide 75px de ancho en un
+            teléfono chico y una etiqueta al costado empujaría el texto. */}
+        {badge > 0 && (
+          <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10px] font-black flex items-center justify-center tabular-nums">
+            {badge}
+          </span>
+        )}
+      </span>
       {label}
     </Link>
   );
