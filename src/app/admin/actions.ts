@@ -148,15 +148,32 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
   if (withinError) return { error: withinError.message };
   const effectiveOpen = within === null ? true : within;
 
-  const { error } = await supabase
+  // .select() para saber si el UPDATE tocó una fila de verdad. Sin esto, un
+  // comercio que no es el suyo (o un id equivocado) devolvía ok igual, porque
+  // "0 filas afectadas" no es un error de Postgres.
+  const { data: fila, error } = await supabase
     .from("businesses")
     .update({ temporarily_closed: false, is_open_now: effectiveOpen })
     .eq("id", businessId)
-    .eq("owner_id", user.id);
+    .eq("owner_id", user.id)
+    .select("is_open_now")
+    .maybeSingle();
   if (error) return { error: error.message };
+  if (!fila) return { error: "No pudimos abrir tu comercio. Probá de nuevo." };
+
   revalidatePath(`/admin/${slug}`);
   revalidateTag(CATALOG_TAGS.businesses, "max");
-  return { ok: true } as const;
+
+  // Devolver el estado REAL, no "salió bien".
+  //
+  // Cuando el horario cargado no cubre este momento, `effectiveOpen` queda en
+  // false y el comercio sigue cerrado para los clientes. Antes esto devolvía
+  // ok igual, los dos botones cantaban "Tu comercio ya está abierto", y al
+  // refrescar volvía a aparecer el cartel rojo de "Estás cerrado" arriba del
+  // mensaje verde. El dueño se quedaba esperando pedidos que no iban a entrar
+  // y concluía que el panel estaba roto. Había cinco comercios activos justo
+  // en esa situación cuando se encontró.
+  return { ok: true, abierto: fila.is_open_now } as const;
 }
 
 // ── Repartidor propio del comercio ──────────────────────────────────────
