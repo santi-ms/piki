@@ -11,6 +11,7 @@ import { formatARS, formatDateAR, orderTotalCharged } from "@/lib/utils";
 import { comisionEfectiva } from "@/lib/commission";
 import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban, QrCode } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
+import { CuentaRegresiva } from "../_components/cuenta-regresiva";
 import { ClosedBanner } from "../_components/closed-banner";
 import { PushToggle } from "@/components/push-toggle";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
@@ -411,6 +412,20 @@ export default async function AdminDashboard(props: {
                   </div>
                   <p className="text-body-sm text-on-surface-variant">
                     {o.items?.length ?? 0} producto(s) · {minsAgo(o.created_at)}
+                    {/* El reloj de los 15 minutos existía sólo dentro del
+                        detalle. En la lista se veía "hace 12 min" y nada decía
+                        que a los 15 el pedido se cancela solo y el cliente
+                        pierde la compra. */}
+                    {o.status === "pending_business" && (
+                      <>
+                        {" · quedan "}
+                        <CuentaRegresiva
+                          createdAt={o.created_at}
+                          minutos={15}
+                          isScheduled={Boolean(o.is_scheduled)}
+                        />
+                      </>
+                    )}
                   </p>
                   <p className="text-body-md font-bold text-primary mt-1 mb-3">
                     {formatARS(orderTotalCharged(o))}
