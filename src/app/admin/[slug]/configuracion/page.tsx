@@ -97,7 +97,7 @@ export default async function SettingsPage(props: {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant">
+    <h2 className="text-label-md font-semibold uppercase tracking-wide text-on-surface-variant">
       {children}
     </h2>
   );

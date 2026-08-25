@@ -160,7 +160,7 @@ export default async function AdminOrdersPage(props: {
                           renglones alcanzan para la mayoría; el resto se
                           resume para que las tarjetas queden parejas. */}
                       {visibles.length > 0 && (
-                        <ul className="mt-3 pt-3 border-t border-outline-variant/40 space-y-1">
+                        <ul className="mt-3 pt-3 border-t border-outline-variant/60 space-y-1">
                           {visibles.map((it) => (
                             <li
                               key={it.id}
@@ -199,7 +199,7 @@ export default async function AdminOrdersPage(props: {
           {/* Paginación — solo en vista "Todos" cuando hay más de una página */}
           {scope === "all" && totalPages > 1 && (
             <nav
-              className="flex items-center justify-between mt-6 pt-4 border-t border-outline-variant/40"
+              className="flex items-center justify-between mt-6 pt-4 border-t border-outline-variant/60"
               aria-label="Paginación de pedidos"
             >
               <Link

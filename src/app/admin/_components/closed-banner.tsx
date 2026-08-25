@@ -62,7 +62,7 @@ export function ClosedBanner({
 
   if (preLaunch) {
     return (
-      <section className="bg-surface-container-low border border-outline-variant/40 rounded-2xl px-4 py-3 mb-4 flex items-center gap-3">
+      <section className="bg-surface-container-low border border-outline-variant/60 rounded-2xl px-4 py-3 mb-4 flex items-center gap-3">
         <span className="text-xl shrink-0">🚀</span>
         <div className="flex-1 min-w-0">
           <p className="text-body-md font-bold leading-tight">

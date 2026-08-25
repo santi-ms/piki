@@ -51,7 +51,7 @@ export function ExternalCostEditor({
   };
 
   return (
-    <section className="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-5 shadow-card mb-4">
+    <section className="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-5 shadow-card mb-4">
       <h2 className="text-body-md font-bold flex items-center gap-2 mb-1">
         <Bike className="size-4 text-tertiary" />
         Lo que te cobra tu repartidor

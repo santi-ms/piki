@@ -55,8 +55,8 @@ export function ToggleOpen({
       aria-pressed={isOpen}
       className={`w-full sm:w-auto group flex items-center gap-4 rounded-2xl shadow-card px-5 py-4 transition-colors ${
         isOpen
-          ? "bg-success-container border border-outline-variant/40"
-          : "bg-error-container border border-outline-variant/40"
+          ? "bg-success-container border border-outline-variant/60"
+          : "bg-error-container border border-outline-variant/60"
       } disabled:opacity-60`}
     >
       <span
