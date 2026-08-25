@@ -80,6 +80,18 @@ export type PreferenceInput = {
   // al comercio por afuera de MP. `marketplace_fee` no aplica en ese caso
   // (el collector y el marketplace app son la misma cuenta).
   isPlatformCollector?: boolean;
+  /**
+   * Token de seguimiento, sólo para pedidos de invitado.
+   *
+   * De MP se vuelve muy seguido en el navegador del sistema y no adentro de la
+   * app, así que la cookie de sesión no viaja. Un registrado inicia sesión y
+   * listo; un invitado no tiene con qué, y se quedaría sin poder ver un pedido
+   * que ya pagó. Con esto vuelve a /seguimiento, que no necesita sesión.
+   *
+   * Para un registrado va sin definir y las back_urls quedan exactamente como
+   * estaban: no tiene sentido pasear un token que no hace falta.
+   */
+  guestToken?: string | null;
 };
 
 // Crea una preferencia de pago MP usando el token del comercio (o el de la
@@ -109,11 +121,16 @@ export async function createMPPreference(input: PreferenceInput): Promise<{
         unit_price: Number(i.unit_price),
         currency_id: "ARS",
       })),
-      back_urls: {
-        success: `${SITE_URL}/pedidos/${input.orderId}?pago=ok`,
-        failure: `${SITE_URL}/pedidos/${input.orderId}?pago=error`,
-        pending: `${SITE_URL}/pedidos/${input.orderId}?pago=pendiente`,
-      },
+      back_urls: (() => {
+        const base = input.guestToken
+          ? `${SITE_URL}/seguimiento/${input.orderId}?t=${input.guestToken}&pago=`
+          : `${SITE_URL}/pedidos/${input.orderId}?pago=`;
+        return {
+          success: `${base}ok`,
+          failure: `${base}error`,
+          pending: `${base}pendiente`,
+        };
+      })(),
       auto_return: "approved",
       notification_url: `${SITE_URL}/api/mp/webhook`,
       statement_descriptor: "PIKI",
