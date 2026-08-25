@@ -192,8 +192,13 @@ export function PendingOrderBanner({
         </button>
       </div>
 
+      {/* Las capas se OSCURECEN en vez de aclarar. Sobre el naranja del banner,
+          una capa blanca lo llevaba a #CA511A y el texto encima quedaba en
+          3,55:1 — y ésta es la pantalla que se usa apurado y muchas veces al
+          sol, que es justo donde 3,5:1 desaparece. Con negro: 6,4:1 el panel y
+          8,6:1 los chips de motivo. */}
       {showReject && (
-        <div className="mt-3 bg-white/10 rounded-xl p-3 space-y-2">
+        <div className="mt-3 bg-black/12 rounded-xl p-3 space-y-2">
           <p className="text-body-sm font-semibold">
             ¿Por qué no lo podés tomar?
           </p>
@@ -207,10 +212,10 @@ export function PendingOrderBanner({
                 type="button"
                 onClick={() => setReason(preset)}
                 disabled={pending}
-                className={`px-3 py-2 rounded-full text-body-sm font-semibold text-left disabled:opacity-60 ${
+                className={`min-h-11 px-3 rounded-full text-body-sm font-semibold text-left disabled:opacity-60 ${
                   reason === preset
                     ? "bg-surface-container-lowest text-on-surface"
-                    : "bg-white/15 text-on-primary"
+                    : "bg-black/20 text-on-primary"
                 }`}
               >
                 {preset}
@@ -229,7 +234,7 @@ export function PendingOrderBanner({
               type="button"
               onClick={() => setShowReject(false)}
               disabled={pending}
-              className="px-4 py-2 rounded-full text-body-sm font-semibold bg-white/15 text-on-primary"
+              className="min-h-11 px-4 rounded-full text-body-sm font-semibold bg-black/20 text-on-primary"
             >
               Cancelar
             </button>

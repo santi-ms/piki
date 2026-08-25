@@ -31,6 +31,15 @@ export type ComisionEfectiva = {
   promoCiudadPendiente: boolean;
   /** Tarifa de esa promo, aunque todavía no haya arrancado. */
   promoCiudadRate: number | null;
+  /**
+   * Cuándo se termina el beneficio que HOY está fijando el precio.
+   *
+   * Puede ser el de la ciudad o el propio del comercio: manda el que ganó el
+   * min(). La pantalla mostraba siempre el de la ciudad si existía, así que a
+   * un comercio cuyo descuento propio era mejor le anunciaba una fecha que no
+   * era la suya. null = no hay beneficio vigente.
+   */
+  rateHasta: Date | null;
 };
 
 const num = (v: number | string | null | undefined, fallback: number) => {
@@ -70,6 +79,22 @@ export function comisionEfectiva(b: ComercioParaComision): ComisionEfectiva {
     ? Math.min(promoCiudadRate, rateDelComercio)
     : rateDelComercio;
 
+  // Cuál de los dos beneficios fijó el precio. Si empatan, gana el que dura
+  // más: es el que de verdad marca hasta cuándo paga menos.
+  const ganaLaCiudad =
+    promoVigente && promoCiudadRate !== null && promoCiudadRate <= rateDelComercio;
+  const bonusPropioVigente =
+    bonusHasta !== null && bonusHasta.getTime() > ahora && rateDelComercio < standardRate;
+  let rateHasta: Date | null = null;
+  if (ganaLaCiudad && bonusPropioVigente && promoCiudadRate === rateDelComercio) {
+    rateHasta =
+      (promoHasta?.getTime() ?? 0) >= bonusHasta!.getTime() ? promoHasta : bonusHasta;
+  } else if (ganaLaCiudad) {
+    rateHasta = promoHasta;
+  } else if (bonusPropioVigente) {
+    rateHasta = bonusHasta;
+  }
+
   return {
     rate,
     standardRate,
@@ -77,5 +102,6 @@ export function comisionEfectiva(b: ComercioParaComision): ComisionEfectiva {
     promoCiudadHasta: promoVigente ? promoHasta : null,
     promoCiudadPendiente: promoCiudadRate !== null && promoHasta === null,
     promoCiudadRate,
+    rateHasta,
   };
 }
