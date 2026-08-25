@@ -131,9 +131,8 @@ export function HomeClient({
     return () => { cancelled = true; clearTimeout(t); };
   }, [dq]);
 
-  // Solo las categorías que tienen al menos un comercio en esta ciudad. El
-  // mosaico y los chips salen de acá: mostrar "Súper" sin ningún súper es
-  // prometer algo que al tocarlo da una lista vacía.
+  // Las categorías que tienen al menos un comercio en esta ciudad. Los chips y
+  // las dos tarjetas grandes salen de acá.
   //
   // El orden es el de la base (display_order), que ya viene aplicado desde
   // getCategories. Antes se reordenaba acá por cantidad de comercios, y eso
@@ -146,6 +145,19 @@ export function HomeClient({
     }
     return categories.filter((c) => conLocales.has(c.slug));
   }, [businesses, categories]);
+
+  // Los rubros que todavía no tienen ningún comercio en esta ciudad. Van en la
+  // fila con el cartel de "Próximamente", apagados y sin poder tocarse:
+  // mostrarlos cuenta lo que Piki va a ser, pero dejar entrar a una lista vacía
+  // es prometer algo que no está.
+  //
+  // Van DESPUÉS de los disponibles aunque su display_order sea menor. Si se
+  // ordenaran todos juntos, "Otros" —que existe y tiene cinco comercios— caía
+  // último, detrás de seis rubros vacíos. Lo que se puede pedir primero.
+  const categoriasProximamente = useMemo(() => {
+    const conLocales = new Set(categoriasConLocales.map((c) => c.slug));
+    return categories.filter((c) => !conLocales.has(c.slug));
+  }, [categories, categoriasConLocales]);
 
   // Los comercios con el logo cargado, para la fila de acceso directo.
   //
@@ -303,7 +315,7 @@ export function HomeClient({
               })}
             </div>
 
-            {categoriasConLocales.length > 2 && (
+            {categoriasConLocales.length + categoriasProximamente.length > 2 && (
               // Se sale del ancho del contenedor con -mx para que la fila
               // llegue a los dos bordes: si el último rubro queda cortado
               // contra el margen, se lee que hay más y se puede correr.
@@ -328,6 +340,31 @@ export function HomeClient({
                           {cat.name}
                         </p>
                       </button>
+                    );
+                  })}
+
+                  {/* Los que todavía no existen en la ciudad. Es un <div> y no
+                      un <button>: no hay nada que abrir, y un botón que no hace
+                      nada al tocarlo se lee como que la app se colgó. */}
+                  {categoriasProximamente.map((cat) => {
+                    const Icon = categoryIcons[cat.slug] ?? Store;
+                    return (
+                      <div
+                        key={cat.id}
+                        className="bg-surface-container-lowest/60 border border-dashed border-outline-variant rounded-2xl p-3 flex items-center gap-2.5 shrink-0"
+                      >
+                        <div className="size-11 rounded-full bg-surface-container-high flex items-center justify-center shrink-0">
+                          <Icon className="text-on-surface-variant size-5" />
+                        </div>
+                        <div className="pr-1">
+                          <p className="text-body-md font-bold text-on-surface-variant whitespace-nowrap leading-tight">
+                            {cat.name}
+                          </p>
+                          <p className="text-label-md text-on-surface-variant/80 whitespace-nowrap leading-tight">
+                            Próximamente
+                          </p>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
