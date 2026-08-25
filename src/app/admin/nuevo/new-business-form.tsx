@@ -576,7 +576,7 @@ function StepIndicator({
                     ? "bg-success-container text-on-success-container"
                     : active
                       ? "bg-primary text-on-primary"
-                      : "bg-surface-container-high text-on-surface-variant"
+                      : "bg-surface-container-high text-on-surface"
                 }`}
               >
                 {done ? "✓" : n}
@@ -587,7 +587,7 @@ function StepIndicator({
                     ? "text-primary font-semibold"
                     : done
                       ? "text-on-surface-variant"
-                      : "text-on-surface-variant/50"
+                      : "text-on-surface-variant"
                 }`}
               >
                 {s.label}

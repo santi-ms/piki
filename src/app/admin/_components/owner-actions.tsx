@@ -11,6 +11,9 @@ import {
 import { Clock, Loader2 } from "@/components/icons";
 import { ExternalRiderActions } from "./external-rider-actions";
 
+const SIN_RED =
+  "No pudimos conectar. La acción NO se aplicó — probá de nuevo.";
+
 const SUCCESS_LABEL: Record<string, string> = {
   ready: "Marcado como listo",
   delivered: "Pedido entregado",
@@ -47,6 +50,10 @@ export function OwnerActions({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [extraMinutes, setExtraMinutes] = useState<PrepExtension>(10);
+  // "Marcar entregado" cierra la cuenta del pedido y no tiene vuelta atrás: en
+  // efectivo además da la plata por cobrada. Pide un segundo toque, como
+  // rechazar.
+  const [confirmandoEntrega, setConfirmandoEntrega] = useState(false);
 
   const run = (
     fn: () => Promise<{ ok: true } | { error: string }>,
@@ -54,13 +61,21 @@ export function OwnerActions({
   ) => {
     setError(null);
     startTransition(async () => {
-      const r = await fn();
-      if ("error" in r) {
-        setError(r.error);
-        toast.error(r.error);
-      } else {
-        toast.success(SUCCESS_LABEL[key]);
-        router.refresh();
+      try {
+        const r = await fn();
+        if ("error" in r) {
+          setError(r.error);
+          toast.error(r.error);
+        } else {
+          toast.success(SUCCESS_LABEL[key]);
+          router.refresh();
+        }
+      } catch {
+        // Si la llamada nunca llega al servidor (sin señal) no vuelve ningún
+        // error: sin esto el botón dejaba de girar y no pasaba nada más, y el
+        // comercio daba la acción por hecha.
+        setError(SIN_RED);
+        toast.error(SIN_RED);
       }
     });
   };
@@ -68,13 +83,18 @@ export function OwnerActions({
   const extendPrep = (mins: PrepExtension) => {
     setError(null);
     startTransition(async () => {
-      const r = await extendPrepTimeAction(slug, orderId, mins);
-      if ("error" in r) {
-        setError(r.error);
-        toast.error(r.error);
-      } else {
-        toast.success(`Avisamos al cliente: ${mins} min más`);
-        router.refresh();
+      try {
+        const r = await extendPrepTimeAction(slug, orderId, mins);
+        if ("error" in r) {
+          setError(r.error);
+          toast.error(r.error);
+        } else {
+          toast.success(`Avisamos al cliente: ${mins} min más`);
+          router.refresh();
+        }
+      } catch {
+        setError(SIN_RED);
+        toast.error(SIN_RED);
       }
     });
   };
@@ -182,12 +202,16 @@ export function OwnerActions({
             status === "picked_up" ||
             status === "in_transit") && (
             <Btn
-              primary={isExternal}
-              ghost={!isExternal}
-              onClick={() => run(() => markDeliveredAction(slug, orderId), "delivered")}
+              primary={confirmandoEntrega || isExternal}
+              ghost={!confirmandoEntrega && !isExternal}
+              onClick={() =>
+                confirmandoEntrega
+                  ? run(() => markDeliveredAction(slug, orderId), "delivered")
+                  : setConfirmandoEntrega(true)
+              }
               pending={pending}
             >
-              Marcar entregado
+              {confirmandoEntrega ? "¿Ya se lo entregaste?" : "Marcar entregado"}
             </Btn>
           )}
       </div>

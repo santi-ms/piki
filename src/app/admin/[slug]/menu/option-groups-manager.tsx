@@ -302,7 +302,7 @@ function OptionRow({
         className={`text-label-md font-semibold px-2 py-0.5 rounded-full ${
           option.is_available
             ? "bg-success-container text-on-success-container"
-            : "bg-surface-container-high text-on-surface-variant"
+            : "bg-surface-container-high text-on-surface"
         }`}
       >
         {option.is_available ? "Activa" : "Pausada"}
