@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, X, Loader2, Pencil, Sparkles } from "@/components/icons";
@@ -77,12 +77,30 @@ export function MenuEditor({
   const [scanOpen, setScanOpen] = useState(false);
   const [preciosOpen, setPreciosOpen] = useState(false);
 
+  // Filtro por nombre, en el cliente. La lista completa ya está en memoria, así
+  // que no cuesta una consulta más. Con 140 productos —el caso de San Telmo—
+  // encontrar uno para corregirle el precio era scrollear a ojo.
+  const [busqueda, setBusqueda] = useState("");
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.description ?? "").toLowerCase().includes(q),
+    );
+  }, [products, busqueda]);
+
   const grouped = categories.map((c) => ({
     ...c,
-    items: products.filter((p) => p.product_category_id === c.id),
+    items: visibles.filter((p) => p.product_category_id === c.id),
   }));
-  const orphan = products.filter((p) => !p.product_category_id);
-  const menuIsEmpty = categories.length === 0 && orphan.length === 0;
+  const orphan = visibles.filter((p) => !p.product_category_id);
+  // El vacío de "cargá tu carta" mira los productos DE VERDAD, no los
+  // filtrados: si no, buscar algo que no existe te ofrecía escanear la carta de
+  // nuevo sobre una carta llena.
+  const menuIsEmpty = categories.length === 0 && products.length === 0;
+  const buscando = busqueda.trim() !== "";
 
   const run = (
     fn: () => Promise<{ ok: true } | { error: string }>,
@@ -208,6 +226,28 @@ export function MenuEditor({
             </button>
           )}
 
+          {/* Buscador. Aparece recién con 12 productos: con menos, la lista
+              entera entra en una pantalla y el campo sería un estorbo. */}
+          {products.length >= 12 && (
+            <div className="mb-4">
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder={`Buscar entre ${products.length} productos`}
+                aria-label="Buscar un producto de tu carta"
+                className="w-full min-h-11 bg-surface-container-lowest border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 text-body-md shadow-card"
+              />
+              {buscando && (
+                <p className="text-label-md text-on-surface-variant mt-1.5 px-1">
+                  {visibles.length === 0
+                    ? "Ningún producto coincide."
+                    : `${visibles.length} de ${products.length}`}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-card mb-4 flex gap-2">
             <input
               type="text"
@@ -329,7 +369,7 @@ export function MenuEditor({
             setEditingProduct(null);
             setNewProductCat(null);
           }}
-          onSave={(input, links) => {
+          onSave={(input, links, seguirCargando) => {
             setError(null);
             startTransition(async () => {
               const fail = (m: string) => {
@@ -350,8 +390,15 @@ export function MenuEditor({
                 if ("error" in lr) { fail(lr.error ?? "No se pudieron guardar las opciones."); return; }
               }
               toast.success(editingProduct ? "Producto actualizado" : "Producto creado");
-              setEditingProduct(null);
-              setNewProductCat(null);
+              // "Guardar y cargar otro" deja el modal abierto con la misma
+              // categoría preseleccionada. Cargar 40 platos cerraba el modal 40
+              // veces, y cada vez había que volver a buscar el botón, elegir la
+              // categoría de nuevo y bajar hasta el final: era el camino más
+              // largo posible para el trabajo más pesado del onboarding.
+              if (!seguirCargando) {
+                setEditingProduct(null);
+                setNewProductCat(null);
+              }
               router.refresh();
             });
           }}
@@ -639,7 +686,12 @@ function ProductModal({
   allGroups: OptionGroup[];
   initialLinks: { group_id: string; min_select: number; max_select: number }[];
   onClose: () => void;
-  onSave: (input: ProductInput, links: ProductGroupLink[]) => void;
+  onSave: (
+    input: ProductInput,
+    links: ProductGroupLink[],
+    /** true = guardar y dejar el modal listo para el siguiente producto. */
+    seguirCargando?: boolean,
+  ) => void;
   pending: boolean;
 }) {
   const panelRef = useModal(onClose);
@@ -700,6 +752,41 @@ function ProductModal({
   // Lo que hay escrito en el campo que está a la vista, para decidir si el
   // formulario tiene una promo a medio cargar.
   const promoEscrita = modoPromo === "antes" ? compareAt.trim() : pct.trim();
+
+  const guardarDeshabilitado =
+    pending ||
+    !name.trim() ||
+    !priceValid ||
+    // Con una promo escrita pero inválida no se guarda: si la dejáramos pasar
+    // como null, el comercio creería que la cargó y en la carta no aparecería
+    // nada.
+    (promoEscrita !== "" && !compareAtValid);
+
+  const guardar = (seguirCargando: boolean) => {
+    onSave(
+      {
+        name,
+        description,
+        price: priceValue,
+        compare_at_price: compareAtValid ? compareAtValue : null,
+        image_url: imageUrl,
+        image_thumb_url: imageThumbUrl,
+        product_category_id: categoryId || null,
+      },
+      links,
+      seguirCargando,
+    );
+    if (!seguirCargando) return;
+    // Se limpia lo que cambia de un producto al siguiente y se DEJA la
+    // categoría: quien carga de a muchos lo hace por categoría.
+    setName("");
+    setDescription("");
+    setPrice("");
+    setCompareAt("");
+    setPct("");
+    setImageUrl("");
+    setImageThumbUrl(null);
+  };
 
   // Cambiar de modo NO tiene que borrar la promo. Sin esto, alguien que abre un
   // producto con promo cargada, toca "% off" para mirar y guarda, la perdía sin
@@ -980,36 +1067,28 @@ function ProductModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-full text-body-sm font-semibold text-on-surface-variant bg-surface-container"
+            className="min-h-11 px-4 rounded-full text-body-sm font-semibold text-on-surface-variant bg-surface-container"
           >
             Cancelar
           </button>
+          {/* "Guardar y cargar otro" sólo al CREAR: editando no tiene sentido,
+              y ahí el botón único evita elegir. Cargar 40 platos cerraba el
+              modal 40 veces. */}
+          {!product && (
+            <button
+              type="button"
+              disabled={guardarDeshabilitado}
+              onClick={() => guardar(true)}
+              className="min-h-11 px-4 rounded-full text-body-sm font-semibold text-primary border border-primary/40 disabled:opacity-60"
+            >
+              Guardar y cargar otro
+            </button>
+          )}
           <button
             type="button"
-            disabled={
-              pending ||
-              !name.trim() ||
-              !priceValid ||
-              // Con una promo escrita pero inválida no se guarda: si la
-              // dejáramos pasar como null, el comercio creería que la cargó y
-              // en la carta no aparecería nada.
-              (promoEscrita !== "" && !compareAtValid)
-            }
-            onClick={() =>
-              onSave(
-                {
-                  name,
-                  description,
-                  price: priceValue,
-                  compare_at_price: compareAtValid ? compareAtValue : null,
-                  image_url: imageUrl,
-                  image_thumb_url: imageThumbUrl,
-                  product_category_id: categoryId || null,
-                },
-                links,
-              )
-            }
-            className="bg-primary text-on-primary font-bold px-5 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+            disabled={guardarDeshabilitado}
+            onClick={() => guardar(false)}
+            className="min-h-11 bg-primary text-on-primary font-bold px-5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
           >
             {pending && <Loader2 className="size-4 animate-spin" />}
             Guardar

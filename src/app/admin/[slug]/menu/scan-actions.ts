@@ -97,7 +97,8 @@ export type ImportMenuInput = {
 };
 
 export type ImportMenuResult =
-  | { ok: true; created: number }
+  /** `ids` son los productos creados, para poder deshacer la importación. */
+  | { ok: true; created: number; ids: string[] }
   | { error: string };
 
 /**
@@ -197,10 +198,54 @@ export async function importScannedMenuAction(
     }
   }
 
-  const { error: insErr } = await supabase.from("products").insert(rows);
+  // .select("id") para poder deshacer: sin los ids, el comercio que escanea la
+  // carta dos veces —cosa que pasa, porque la primera vez no está seguro de que
+  // haya salido— se queda con todo duplicado y sin forma de volver atrás salvo
+  // borrando producto por producto.
+  const { data: creados, error: insErr } = await supabase
+    .from("products")
+    .insert(rows)
+    .select("id");
   if (insErr) return { error: insErr.message };
 
   revalidatePath(`/admin/${slug}/menu`);
   revalidatePath(`/comercio/${slug}`);
-  return { ok: true, created: rows.length };
+  return {
+    ok: true,
+    created: rows.length,
+    ids: (creados ?? []).map((r) => r.id),
+  };
+}
+
+/**
+ * Deshace una importación: borra los productos que acaba de crear.
+ *
+ * Sólo los que vinieron en la respuesta de la importación, y sólo si siguen
+ * siendo de este comercio — así un id inventado no borra nada ajeno. Las
+ * categorías que se hayan creado quedan: están vacías y no molestan, y si el
+ * comercio las tenía de antes borrarlas sería peor.
+ */
+export async function deshacerImportacionAction(
+  slug: string,
+  ids: string[],
+): Promise<{ ok: true; borrados: number } | { error: string }> {
+  const business = await getMyBusinessBySlug(slug);
+  if (!business) return { error: "No encontramos tu comercio." };
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return { error: "No hay nada que deshacer." };
+  }
+  if (ids.length > 300) return { error: "Demasiados productos." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .delete()
+    .in("id", ids)
+    .eq("business_id", business.id)
+    .select("id");
+  if (error) return { error: error.message };
+
+  revalidatePath(`/admin/${slug}/menu`);
+  revalidatePath(`/comercio/${slug}`);
+  return { ok: true, borrados: (data ?? []).length };
 }
