@@ -72,7 +72,11 @@ type SortKey = "rating" | "fastest" | "name";
 // chicas van solo con nombre: mostrar cuántos locales tiene cada una
 // ("1 local") achicaba la oferta en vez de invitarla.
 const SUBTITULO_CATEGORIA: Record<string, string> = {
-  comida: "Pizzas, rotiserías, café y más",
+  // El slug sigue siendo 'comida' aunque el rubro se llame Restaurantes: está
+  // escrito a mano en la landing y en los textos de SEO, y hay links viejos
+  // con ?cat=comida dando vueltas.
+  comida: "Pizzas, parrillas, rotiserías y más",
+  "cafe-deli": "Cafeterías, pastelerías y viandas",
   farmacia: "Venta libre y cuidado personal",
   otros: "Limpieza, verdulería y más",
   super: "El súper hasta tu puerta",
@@ -126,22 +130,20 @@ export function HomeClient({
     return () => { cancelled = true; clearTimeout(t); };
   }, [dq]);
 
-  // Solo las categorías que tienen al menos un comercio en esta ciudad, con su
-  // conteo, ordenadas de más a menos locales. El mosaico y los chips salen de
-  // acá: mostrar "Súper" sin ningún súper es prometer algo que al tocarlo da
-  // una lista vacía.
+  // Solo las categorías que tienen al menos un comercio en esta ciudad. El
+  // mosaico y los chips salen de acá: mostrar "Súper" sin ningún súper es
+  // prometer algo que al tocarlo da una lista vacía.
+  //
+  // El orden es el de la base (display_order), que ya viene aplicado desde
+  // getCategories. Antes se reordenaba acá por cantidad de comercios, y eso
+  // hacía que el mosaico cambiara solo cada vez que entraba o salía un local:
+  // el rubro de la tarjeta grande dependía del azar en vez de una decisión.
   const categoriasConLocales = useMemo(() => {
-    const cuenta = new Map<string, number>();
+    const conLocales = new Set<string>();
     for (const b of businesses) {
-      if (b.category) {
-        cuenta.set(b.category.slug, (cuenta.get(b.category.slug) ?? 0) + 1);
-      }
+      if (b.category) conLocales.add(b.category.slug);
     }
-    // El conteo no se muestra — solo ordena: la más surtida primero, que es la
-    // que se lleva la tarjeta grande del mosaico.
-    return categories
-      .filter((c) => cuenta.has(c.slug))
-      .sort((a, b) => cuenta.get(b.slug)! - cuenta.get(a.slug)!);
+    return categories.filter((c) => conLocales.has(c.slug));
   }, [businesses, categories]);
 
   // Los comercios con el logo cargado, para la fila de acceso directo.
