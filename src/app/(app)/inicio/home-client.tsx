@@ -76,7 +76,8 @@ const SUBTITULO_CATEGORIA: Record<string, string> = {
   // escrito a mano en la landing y en los textos de SEO, y hay links viejos
   // con ?cat=comida dando vueltas.
   comida: "Pizzas, parrillas, rotiserías y más",
-  "cafe-deli": "Cafeterías, pastelerías y viandas",
+  // Sin "viandas": eso es comida y vive en Restaurantes. Acá va la merienda.
+  "cafe-deli": "Cafeterías, pastelerías y churros",
   farmacia: "Venta libre y cuidado personal",
   otros: "Limpieza, verdulería y más",
   super: "El súper hasta tu puerta",
@@ -264,10 +265,16 @@ export function HomeClient({
             <h2 className="text-headline-md font-bold text-on-surface mb-3">
               ¿Qué buscás?
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {categoriasConLocales.map((cat, i) => {
+            {/* Dos grandes arriba y el resto en una fila que se corre.
+                Antes era una grilla con UNA grande y las demás chicas, y el
+                orden lo decidía cuántos locales tenía cada rubro.
+                Los dos primeros son los que se buscan por hambre —lo que la
+                gente abre Piki para pedir—; el resto son mandados puntuales y
+                no necesitan ocupar pantalla. La fila horizontal además aguanta
+                que aparezcan rubros nuevos sin empujar todo para abajo. */}
+            <div className="grid grid-cols-2 gap-3">
+              {categoriasConLocales.slice(0, 2).map((cat) => {
                 const Icon = categoryIcons[cat.slug] ?? Store;
-                const grande = i === 0;
                 return (
                   <button
                     key={cat.id}
@@ -276,30 +283,17 @@ export function HomeClient({
                       setActiveCategory(cat.slug);
                       window.scrollTo({ top: 0 });
                     }}
-                    className={cn(
-                      "bg-surface-container-lowest rounded-2xl shadow-card text-left p-4 flex items-center gap-3",
-                      grande && "col-span-2",
-                    )}
+                    className="bg-surface-container-lowest rounded-2xl shadow-card text-left p-4 flex flex-col gap-3 piki-pressable"
                   >
-                    <div
-                      className={cn(
-                        "rounded-full bg-primary/10 flex items-center justify-center shrink-0",
-                        grande ? "size-14" : "size-11",
-                      )}
-                    >
-                      <Icon className={cn("text-primary", grande ? "size-7" : "size-5")} />
+                    <div className="size-14 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <Icon className="text-primary size-7" />
                     </div>
                     <div className="min-w-0">
-                      <p
-                        className={cn(
-                          "font-bold text-on-surface",
-                          grande ? "text-body-lg" : "text-body-md",
-                        )}
-                      >
+                      <p className="text-body-lg font-bold text-on-surface">
                         {cat.name}
                       </p>
-                      {grande && SUBTITULO_CATEGORIA[cat.slug] && (
-                        <p className="text-label-md text-on-surface-variant mt-0.5">
+                      {SUBTITULO_CATEGORIA[cat.slug] && (
+                        <p className="text-label-md text-on-surface-variant mt-0.5 line-clamp-2">
                           {SUBTITULO_CATEGORIA[cat.slug]}
                         </p>
                       )}
@@ -308,6 +302,37 @@ export function HomeClient({
                 );
               })}
             </div>
+
+            {categoriasConLocales.length > 2 && (
+              // Se sale del ancho del contenedor con -mx para que la fila
+              // llegue a los dos bordes: si el último rubro queda cortado
+              // contra el margen, se lee que hay más y se puede correr.
+              <div className="overflow-x-auto no-scrollbar -mx-4 md:-mx-12 mt-3">
+                <div className="flex gap-3 px-4 md:px-12 min-w-max">
+                  {categoriasConLocales.slice(2).map((cat) => {
+                    const Icon = categoryIcons[cat.slug] ?? Store;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveCategory(cat.slug);
+                          window.scrollTo({ top: 0 });
+                        }}
+                        className="bg-surface-container-lowest rounded-2xl shadow-card p-3 flex items-center gap-2.5 shrink-0 piki-pressable"
+                      >
+                        <div className="size-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                          <Icon className="text-primary size-5" />
+                        </div>
+                        <p className="text-body-md font-bold text-on-surface whitespace-nowrap pr-1">
+                          {cat.name}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}
