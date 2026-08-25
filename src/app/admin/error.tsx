@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { Button, buttonClasses } from "@/components/ui/button";
 
 export default function AdminSectionError({
   error,
@@ -27,16 +28,17 @@ export default function AdminSectionError({
           Reintentá la acción. Si el problema persiste, escribinos a soporte.
         </p>
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
-          <button
-            type="button"
-            onClick={reset}
-            className="bg-primary text-on-primary font-bold px-5 py-2.5 rounded-full text-body-sm"
-          >
+          <Button type="button" onClick={reset}>
             Reintentar
-          </button>
+          </Button>
+          {/* La secundaria de siempre es blanca, y esta tarjeta también: sin el
+              gris quedaría un botón que se confunde con el fondo. */}
           <Link
             href="/admin"
-            className="bg-surface-container text-on-surface font-semibold px-5 py-2.5 rounded-full text-body-sm"
+            className={buttonClasses({
+              variant: "secondary",
+              className: "bg-surface-container",
+            })}
           >
             Ir al panel
           </Link>

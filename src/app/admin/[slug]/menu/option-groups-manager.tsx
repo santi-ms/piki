@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, X, Pencil } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { formatARS } from "@/lib/utils";
 import {
   createOptionGroupAction,
@@ -86,16 +87,16 @@ export function OptionGroupsManager({
              fila se sale de la pantalla en el celular. */
           className="min-w-0 flex-1 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
         />
-        <button
+        <Button
           type="button"
           disabled={pending || !newGroup.trim()}
           onClick={() =>
             run(() => createOptionGroupAction(slug, businessId, newGroup), () => setNewGroup(""))
           }
-          className="shrink-0 bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+          className="shrink-0"
         >
           <Plus className="size-4" /> Crear
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-4">
@@ -152,8 +153,8 @@ function GroupBlock({
               }}
               className="min-w-0 flex-1 basis-full sm:basis-0 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-1.5 text-headline-md font-semibold"
             />
-            <button type="button" onClick={() => { run(() => renameOptionGroupAction(slug, group.id, name)); setRenaming(false); }} className="shrink-0 bg-primary text-on-primary font-semibold px-3 py-1.5 rounded-full text-label-md">Guardar</button>
-            <button type="button" onClick={() => setRenaming(false)} className="shrink-0 text-on-surface-variant px-2 py-1.5 text-label-md">Cancelar</button>
+            <Button type="button" size="sm" onClick={() => { run(() => renameOptionGroupAction(slug, group.id, name)); setRenaming(false); }} className="shrink-0">Guardar</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(false)} className="shrink-0">Cancelar</Button>
           </div>
         ) : (
           <div className="flex items-center gap-2 min-w-0">
@@ -166,11 +167,11 @@ function GroupBlock({
         {!renaming && (
           confirmDel ? (
             <span className="flex items-center gap-1 shrink-0">
-              <button type="button" onClick={() => setConfirmDel(false)} className="text-label-md text-on-surface-variant px-2 py-1.5">Cancelar</button>
-              <button type="button" onClick={() => { run(() => deleteOptionGroupAction(slug, group.id)); setConfirmDel(false); }} className="text-label-md text-error font-semibold bg-error-container/60 px-3 py-1.5 rounded-full">Confirmar</button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDel(false)}>Cancelar</Button>
+              <Button type="button" variant="danger" size="sm" onClick={() => { run(() => deleteOptionGroupAction(slug, group.id)); setConfirmDel(false); }}>Confirmar</Button>
             </span>
           ) : (
-            <button type="button" onClick={() => setConfirmDel(true)} className="shrink-0 text-error font-semibold px-2 py-1.5 text-label-md">Eliminar</button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDel(true)} className="shrink-0 text-error">Eliminar</Button>
           )
         )}
       </header>
@@ -206,14 +207,18 @@ function GroupBlock({
           onKeyDown={(e) => { if (e.key === "Enter") addOption(); }}
           className="w-24 sm:w-28 shrink-0 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-sm"
         />
-        <button
+        {/* Tonal: la pieza no tiene esa variante, así que la geometría sale de
+            `sm` y el tinte queda a mano. */}
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           disabled={pending || !optName.trim()}
           onClick={addOption}
-          className="shrink-0 bg-primary-container/20 text-primary font-semibold px-3 py-2 rounded-full text-label-md flex items-center gap-1 disabled:opacity-60"
+          className="shrink-0 bg-primary-container/20 text-primary"
         >
           <Plus className="size-3.5" /> Opción
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -252,8 +257,9 @@ function OptionRow({
           placeholder="+$"
           className="w-20 sm:w-24 shrink-0 bg-surface-container-low border border-outline-variant/60 rounded-lg px-2 py-1 text-body-sm"
         />
-        <button
+        <Button
           type="button"
+          size="sm"
           onClick={() => {
             run(
               () =>
@@ -265,11 +271,11 @@ function OptionRow({
               () => setEditing(false),
             );
           }}
-          className="shrink-0 bg-primary text-on-primary px-3 py-1 rounded-full text-label-md font-semibold"
+          className="shrink-0"
         >
           Guardar
-        </button>
-        <button type="button" onClick={() => setEditing(false)} className="shrink-0 text-on-surface-variant text-label-md px-1">Cancelar</button>
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)} className="shrink-0">Cancelar</Button>
       </li>
     );
   }
