@@ -29,7 +29,7 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
             ? "bg-error text-on-error"
             : owing
               ? "bg-tertiary-container/40 text-on-tertiary-container"
-              : "bg-success/15 text-on-surface"
+              : "bg-success-container text-on-success-container"
         }`}
       >
         <p className="text-label-md font-semibold uppercase tracking-wide opacity-90 mb-1 flex items-center gap-2">
@@ -60,7 +60,7 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
                 que cobraste enteros en la puerta. Los descontamos de
                 tu próxima liquidación.
               </>
-            ) : (
+            ) : balance.canCollectMp ? (
               <>
                 Es lo que le corresponde a Piki de tus pedidos en efectivo,
                 que cobraste enteros en la puerta. No tenés que
@@ -69,6 +69,22 @@ export function BusinessBalanceCard({ balance }: { balance: BusinessBalance }) {
                   se descuenta sola de tu próximo pedido con Mercado Pago
                 </span>
                 .
+              </>
+            ) : (
+              /* Sin Mercado Pago conectado, la deuda NO tiene salida: se salda
+                 descontándola de un pedido con MP que este comercio nunca va a
+                 tener. Antes se le decía igual que "se descuenta sola", así que
+                 esperaba algo que no podía pasar mientras el saldo lo acercaba
+                 al bloqueo. */
+              <>
+                Es lo que le corresponde a Piki de tus pedidos en efectivo, que
+                cobraste enteros en la puerta.{" "}
+                <span className="font-semibold">
+                  Como todavía no tenés Mercado Pago conectado, esta deuda no se
+                  descuenta sola
+                </span>
+                : se salda conectando tu cuenta —y ahí sale del primer pedido
+                que cobres— o depositando. Escribinos y lo vemos.
               </>
             )
           ) : (
