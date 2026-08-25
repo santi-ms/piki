@@ -882,6 +882,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -939,6 +940,7 @@ export type Database = {
           external_delivery_note?: string | null
           external_delivery_phone?: string | null
           extra_prep_minutes?: number
+          guest_token?: string
           id?: string
           is_scheduled?: boolean
           last_offered_at?: string | null
@@ -996,6 +998,7 @@ export type Database = {
           external_delivery_note?: string | null
           external_delivery_phone?: string | null
           extra_prep_minutes?: number
+          guest_token?: string
           id?: string
           is_scheduled?: boolean
           last_offered_at?: string | null
@@ -2159,6 +2162,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -2384,6 +2388,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -2586,6 +2591,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -2657,6 +2663,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -2736,6 +2743,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -2806,6 +2814,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -2876,6 +2885,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -2942,6 +2952,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -3008,6 +3019,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -3078,6 +3090,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -3144,6 +3157,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -3218,6 +3232,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -3348,6 +3363,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -3416,6 +3432,7 @@ export type Database = {
       }
       enablelongtransactions: { Args: never; Returns: string }
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean }
+      es_usuario_anonimo: { Args: { p_user: string }; Returns: boolean }
       fleet_deliveries: {
         Args: { p_fleet_id: string; p_limit?: number }
         Returns: {
@@ -3936,6 +3953,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -4002,6 +4020,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -4069,6 +4088,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -4135,6 +4155,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -4201,6 +4222,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -4267,6 +4289,7 @@ export type Database = {
           external_delivery_note: string | null
           external_delivery_phone: string | null
           extra_prep_minutes: number
+          guest_token: string
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
@@ -4301,6 +4324,10 @@ export type Database = {
       search_businesses_by_product: {
         Args: { p_query: string }
         Returns: string[]
+      }
+      seguir_pedido: {
+        Args: { p_order: string; p_token: string }
+        Returns: Json
       }
       set_business_hours: {
         Args: { p_business_id: string; p_rows: Json }
@@ -4967,6 +4994,7 @@ export type Database = {
         Args: { p_address_loc: unknown; p_business_id: string }
         Returns: number
       }
+      welcome_coupon_id: { Args: { p_code: string }; Returns: string }
       wheel_city_ok: { Args: { p_city_slug: string }; Returns: boolean }
       wheel_friday_pending_users: {
         Args: never
