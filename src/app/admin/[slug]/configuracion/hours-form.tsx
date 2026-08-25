@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Plus, X } from "@/components/icons";
+import { Plus, X } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { updateBusinessHoursAction, type HourRow } from "./actions";
 
 const DAY_NAMES: Record<number, string> = {
@@ -226,15 +227,19 @@ export function HoursForm({
         ))}
       </div>
 
-      <button
+      <Button
         type="button"
-        disabled={pending}
+        size="lg"
+        block
+        loading={pending}
         onClick={submit}
-        className="mt-4 w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
+        // `flex` pisa el inline-flex del componente: como inline-level, el
+        // botón arrastra el hueco del descendente de su renglón y deja unos
+        // píxeles muertos abajo. Mismo parche que en settings-form.
+        className="mt-4 flex"
       >
-        {pending && <Loader2 className="size-4 animate-spin" />}
         Guardar horarios
-      </button>
+      </Button>
     </div>
   );
 }

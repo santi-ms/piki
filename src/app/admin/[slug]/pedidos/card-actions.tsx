@@ -3,8 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2 } from "@/components/icons";
-import { buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   acceptOrderAction,
   rejectOrderAction,
@@ -73,9 +72,10 @@ export function CardActions({
     return (
       <div className="mt-3">
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
-            disabled={pending}
+            size="md"
+            loading={pending}
             onClick={() =>
               run(
                 () => acceptOrderAction(slug, orderId),
@@ -83,24 +83,21 @@ export function CardActions({
                 "No pudimos conectar. El pedido sigue SIN aceptar.",
               )
             }
-            className={buttonClasses({ size: "md", className: "flex-1" })}
+            className="flex-1"
           >
-            {pending && <Loader2 className="size-4 animate-spin" />}
             Aceptar
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
+            size="md"
             disabled={pending}
             onClick={() => setEligiendoMotivo((v) => !v)}
             aria-expanded={eligiendoMotivo}
-            className={buttonClasses({
-              variant: "secondary",
-              size: "md",
-              className: "flex-1",
-            })}
+            className="flex-1"
           >
             {eligiendoMotivo ? "Cancelar" : "Rechazar"}
-          </button>
+          </Button>
         </div>
 
         {/* Los motivos aparecen ABAJO y no reemplazando al botón que se acaba
@@ -140,9 +137,11 @@ export function CardActions({
   if (status === "preparing") {
     return (
       <div className="mt-3">
-        <button
+        <Button
           type="button"
-          disabled={pending}
+          size="md"
+          block
+          loading={pending}
           onClick={() =>
             run(
               () => markReadyAction(slug, orderId),
@@ -150,11 +149,9 @@ export function CardActions({
               "No pudimos conectar. El pedido sigue en preparación.",
             )
           }
-          className={buttonClasses({ size: "md", block: true })}
         >
-          {pending && <Loader2 className="size-4 animate-spin" />}
           Listo para retiro
-        </button>
+        </Button>
       </div>
     );
   }

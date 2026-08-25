@@ -42,6 +42,7 @@ export function Modal({
   label,
   size = "sm",
   closeOnBackdrop = true,
+  closeOnDrag = true,
   showClose = true,
   showHandle = true,
   footer,
@@ -81,6 +82,17 @@ export function Modal({
    * es la forma más rápida de que alguien abandone el pedido.
    */
   closeOnBackdrop?: boolean;
+  /**
+   * Arrastrar la hoja hacia abajo cierra. Se apaga por el mismo motivo que
+   * `closeOnBackdrop`, y hay que apagarlo APARTE: son dos puertas distintas al
+   * mismo accidente. El aumento de precios en bloque lo descubrió — tenía el
+   * fondo bloqueado a propósito y el gesto lo dejaba tirar igual, con el
+   * porcentaje y la categoría ya revisados contra la lista.
+   *
+   * Apagarlo también saca la manija: dibujarla es prometer un gesto, y una
+   * manija que no arrastra es peor que ninguna.
+   */
+  closeOnDrag?: boolean;
   footer?: React.ReactNode;
   className?: string;
   /**
@@ -121,6 +133,7 @@ export function Modal({
       label={label}
       size={size}
       closeOnBackdrop={closeOnBackdrop}
+      closeOnDrag={closeOnDrag}
       showClose={showClose}
       showHandle={showHandle}
       footer={footer}
@@ -142,6 +155,7 @@ function ModalContent({
   label,
   size,
   closeOnBackdrop,
+  closeOnDrag,
   showClose,
   showHandle,
   footer,
@@ -157,6 +171,7 @@ function ModalContent({
   label?: string;
   size: "sm" | "md";
   closeOnBackdrop: boolean;
+  closeOnDrag: boolean;
   showClose: boolean;
   showHandle: boolean;
   footer?: React.ReactNode;
@@ -186,7 +201,7 @@ function ModalContent({
   // llegar antes de que React vuelva a renderizar con el estado ya en true.
   // El estado se usa para pintar (la transición); el ref, para decidir.
   const arrastrandoRef = useRef(false);
-  const sePuedeArrastrar = Boolean(onClose);
+  const sePuedeArrastrar = Boolean(onClose) && closeOnDrag;
   // Pasado este recorrido, soltar cierra. Abajo, la hoja vuelve a su lugar.
   const UMBRAL = 96;
 
