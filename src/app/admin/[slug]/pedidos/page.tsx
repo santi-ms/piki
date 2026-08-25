@@ -57,7 +57,7 @@ export default async function AdminOrdersPage(props: {
         <Tab href={`/admin/${slug}/pedidos?scope=all`} active={scope === "all"}>
           Todos
           {scope === "all" && total > 0 && (
-            <span className="ml-1.5 bg-surface-container-high text-on-surface-variant px-1.5 py-0.5 rounded-full text-[11px] font-bold">
+            <span className="ml-1.5 bg-surface-container-high text-on-surface px-1.5 py-0.5 rounded-full text-[11px] font-bold">
               {total}
             </span>
           )}
@@ -272,7 +272,7 @@ const STATUS_BADGE: Record<string, string> = {
   picked_up: "bg-tertiary-container/40 text-on-tertiary-container",
   in_transit: "bg-tertiary-container/40 text-on-tertiary-container",
   delivered: "bg-success-container text-on-success-container",
-  cancelled: "bg-surface-container-high text-on-surface-variant",
+  cancelled: "bg-surface-container-high text-on-surface",
   rejected_by_business: "bg-error-container text-on-error-container",
 };
 const STATUS_LABEL: Record<string, string> = {
@@ -307,7 +307,7 @@ function StatusBadge({
   }
   if (externalBy === "piki") {
     return (
-      <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant whitespace-nowrap">
+      <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface whitespace-nowrap">
         Entrega externa
       </span>
     );

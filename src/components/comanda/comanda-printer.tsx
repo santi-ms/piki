@@ -136,7 +136,7 @@ export function ComandaPrinter({
         </p>
         <p className="text-body-sm text-on-surface-variant mb-3">
           {activo
-            ? "Cada pedido nuevo sale por la impresora de esta computadora."
+            ? "Cada pedido nuevo sale por la impresora de esta computadora, mientras esta pantalla esté abierta."
             : "Sacá la comanda por la impresora apenas entra un pedido, sin mirar la pantalla."}
         </p>
         <button
@@ -152,8 +152,12 @@ export function ComandaPrinter({
         </button>
         {activo && (
           <p className="text-label-md text-on-surface-variant mt-2">
-            Queda guardado solo en este dispositivo. Para que salga sin
-            diálogo, abrí Chrome con la opción <code>--kiosk-printing</code>.
+            {/* La cola vive en esta pantalla: al irse a Menú o Ingresos el
+                componente se desmonta y deja de mirar. Antes eso pasaba en
+                silencio y el comercio creía que la impresora seguía sola. */}
+            Si te vas a otra sección deja de imprimir hasta que volvés. Queda
+            guardado solo en este dispositivo, y para que salga sin diálogo
+            abrí Chrome con la opción <code>--kiosk-printing</code>.
           </p>
         )}
       </div>

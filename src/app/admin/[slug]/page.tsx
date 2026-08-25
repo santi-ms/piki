@@ -527,7 +527,7 @@ const STATUS_BADGE: Record<string, string> = {
   picked_up: "bg-tertiary-container/40 text-on-tertiary-container",
   in_transit: "bg-tertiary-container/40 text-on-tertiary-container",
   delivered: "bg-success-container text-on-success-container",
-  cancelled: "bg-surface-container-high text-on-surface-variant",
+  cancelled: "bg-surface-container-high text-on-surface",
   rejected_by_business: "bg-error-container text-on-error-container",
 };
 
@@ -564,7 +564,7 @@ function StatusBadge({
   }
   if (externalBy === "piki") {
     return (
-      <span className="shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
+      <span className="shrink-0 text-label-md font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface">
         Entrega externa
       </span>
     );
