@@ -231,6 +231,7 @@ function OptionRow({
   run: (fn: () => Promise<{ ok: true } | { error: string }>, onOk?: () => void) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [borrando, setBorrando] = useState(false);
   const [name, setName] = useState(option.name);
   const [price, setPrice] = useState(
     option.price_delta ? String(option.price_delta) : "",
@@ -299,7 +300,8 @@ function OptionRow({
             }),
           )
         }
-        className={`text-label-md font-semibold px-2 py-0.5 rounded-full ${
+        aria-pressed={option.is_available}
+        className={`min-h-11 text-label-md font-semibold px-3 rounded-full ${
           option.is_available
             ? "bg-success-container text-on-success-container"
             : "bg-surface-container-high text-on-surface"
@@ -307,15 +309,43 @@ function OptionRow({
       >
         {option.is_available ? "Activa" : "Pausada"}
       </button>
-      <button type="button" onClick={() => setEditing(true)} className="text-primary font-semibold text-label-md px-1">Editar</button>
       <button
         type="button"
-        onClick={() => run(() => deleteOptionAction(slug, option.id))}
-        aria-label="Eliminar opción"
-        className="text-error p-1"
+        onClick={() => setEditing(true)}
+        className="min-h-11 px-3 text-primary font-semibold text-label-md"
       >
-        <X className="size-4" />
+        Editar
       </button>
+      {/* Borrar una opción era UN toque sin vuelta atrás, mientras que borrar
+          un producto o una categoría pide confirmación. Ahora pide lo mismo. */}
+      {borrando ? (
+        <span className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setBorrando(false)}
+            className="min-h-11 px-3 text-label-md font-semibold text-on-surface-variant"
+          >
+            No
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => run(() => deleteOptionAction(slug, option.id))}
+            className="min-h-11 px-3 rounded-full text-label-md font-bold bg-error text-on-error disabled:opacity-60"
+          >
+            Eliminar
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setBorrando(true)}
+          aria-label={`Eliminar la opción ${option.name}`}
+          className="size-11 shrink-0 rounded-full text-error flex items-center justify-center"
+        >
+          <X className="size-4" />
+        </button>
+      )}
     </li>
   );
 }
