@@ -294,11 +294,18 @@ export default async function AdminDashboard(props: {
       {/* En escritorio el panel deja de ser una tira centrada: los pedidos —que
           es el trabajo real— toman el ancho, y el estado del local, las
           métricas y el aviso de pedidos nuevos pasan a un riel al costado que
-          queda a la vista mientras se scrollea la lista. En celular no cambia
-          nada: sigue siendo una sola columna en el mismo orden de siempre. */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6 lg:items-start">
-        {/* ── Riel lateral (en celular va arriba, como estaba) ── */}
-        <aside className="lg:order-2 lg:sticky lg:top-6 space-y-3">
+          queda a la vista mientras se scrollea la lista.
+          En celular es una sola columna, pero con los pedidos ARRIBA: el
+          contenedor es flex para que `order` valga tambien ahi. Antes el
+          pedido que hay que aceptar quedaba enterrado abajo del estado del
+          local, las metricas y la tarjeta de la impresora. */}
+      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6 lg:items-start">
+        {/* ── Riel lateral (en celular va abajo de los pedidos) ── */}
+        {/* order-2 sin prefijo: en celular el riel también va después de los
+            pedidos. Antes el pedido que hay que aceptar quedaba enterrado
+            abajo del estado del local, las métricas y la tarjeta de la
+            impresora — o sea que el trabajo número uno pedía scrollear. */}
+        <aside className="order-2 lg:sticky lg:top-6 space-y-3">
           {business.status === "active" && business.is_open_now && !preLaunch ? (
             <ToggleOpen
               slug={business.slug}
@@ -338,7 +345,7 @@ export default async function AdminDashboard(props: {
         </aside>
 
         {/* ── Columna principal: los pedidos ── */}
-        <section className="lg:order-1 mt-8 lg:mt-0 min-w-0">
+        <section className="order-1 mb-8 lg:mb-0 lg:mt-0 min-w-0">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-headline-md font-semibold">Pedidos activos</h2>
           <Link
@@ -593,10 +600,14 @@ function SetupItem({
   label: string;
   href: string;
 }) {
-  return (
-    <li className="flex items-center gap-3">
+  // El ítem entero es el link, no sólo el texto y una flechita de 16px. Antes
+  // había dos blancos táctiles distintos —el label y el "Ir →"— y ninguno de
+  // los dos llegaba a los 44px, en la lista que el comercio tiene que recorrer
+  // para poder vender.
+  const contenido = (
+    <>
       <span
-        className={`size-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+        className={`size-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${
           done
             ? "bg-success-container text-on-success-container"
             : "border-2 border-outline-variant/60"
@@ -604,24 +615,33 @@ function SetupItem({
       >
         {done ? "✓" : ""}
       </span>
-      {done ? (
-        <span className="text-body-sm text-on-surface-variant line-through">
-          {label}
+      <span
+        className={
+          done
+            ? "flex-1 min-w-0 text-body-sm text-on-surface-variant line-through"
+            : "flex-1 min-w-0 text-body-sm text-on-surface font-medium"
+        }
+      >
+        {label}
+      </span>
+      {!done && (
+        <span className="text-label-md font-semibold text-primary shrink-0">
+          Ir →
         </span>
+      )}
+    </>
+  );
+
+  return (
+    <li>
+      {done ? (
+        <div className="flex items-center gap-3 min-h-11">{contenido}</div>
       ) : (
         <Link
           href={href}
-          className="text-body-sm text-on-surface font-medium hover:text-primary transition-colors duration-150"
+          className="flex items-center gap-3 min-h-11 -mx-2 px-2 rounded-lg hover:bg-surface-container transition-colors piki-pressable"
         >
-          {label}
-        </Link>
-      )}
-      {!done && (
-        <Link
-          href={href}
-          className="ml-auto text-label-md font-semibold text-primary shrink-0"
-        >
-          Ir →
+          {contenido}
         </Link>
       )}
     </li>
