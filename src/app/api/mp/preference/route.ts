@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
       .from("orders")
       .select(
         `id, order_number, subtotal, total, commission_amount, discount, delivery_fee,
-         discount_by_business,
+         discount_by_business, customer_id, guest_token,
          business:businesses!orders_business_id_fkey (
            id, name, mp_access_token, settles_via_platform
          ),
@@ -270,12 +270,21 @@ export async function POST(req: NextRequest) {
       ? 0
       : Math.max(0, discount - commissionAmount - serviceFee - deliveryFee);
 
+    // Un invitado vuelve de MP muchas veces en el navegador del sistema, sin
+    // la cookie de sesión. Un registrado inicia sesión y ve su pedido; un
+    // invitado no tiene con qué. Sólo a ellos se les manda el token en la
+    // vuelta, para que caigan en /seguimiento en vez de en el login.
+    const { data: esInvitado } = await admin.rpc("es_usuario_anonimo" as never, {
+      p_user: order.customer_id,
+    } as never);
+
     const preference = await createMPPreference({
       orderId: order.id,
       items,
       marketplaceFee,
       businessAccessToken: collectorAccessToken,
       isPlatformCollector,
+      guestToken: esInvitado ? (order.guest_token as string) : null,
     });
 
     // Guardar el ID de preferencia + el reintegro pendiente al comercio.
