@@ -1013,8 +1013,10 @@ function ProductModal({
             </span>
             {allGroups.length === 0 ? (
               <p className="text-body-sm text-on-surface-variant mt-1">
-                Todavía no tenés grupos de opciones. Crealos abajo en
-                &ldquo;Grupos de opciones&rdquo; y después asignalos acá.
+                Todavía no tenés grupos de opciones (tamaños, gustos,
+                agregados). Guardá este producto primero y crealos abajo, en
+                &ldquo;Grupos de opciones&rdquo;: después volvés a abrirlo y los
+                asignás. Si salís ahora sin guardar, perdés lo que escribiste.
               </p>
             ) : (
               <div className="mt-1 space-y-2">
@@ -1074,7 +1076,7 @@ function ProductModal({
           </div>
         </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-2 px-5 py-4 shrink-0 border-t border-outline-variant/40 bg-surface-container-lowest rounded-b-2xl pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-wrap justify-end gap-2 px-5 py-4 shrink-0 border-t border-outline-variant/60 bg-surface-container-lowest rounded-b-2xl pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={onClose}

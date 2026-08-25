@@ -227,7 +227,7 @@ export function PendingOrderBanner({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="O escribí el motivo con tus palabras"
-            className="w-full bg-surface-container-lowest text-on-surface border border-outline-variant/40 focus:outline-none focus:border-primary rounded-xl px-3 py-2 text-body-md resize-none placeholder:text-on-surface-variant"
+            className="w-full bg-surface-container-lowest text-on-surface border border-outline-variant/60 focus:outline-none focus:border-primary rounded-xl px-3 py-2 text-body-md resize-none placeholder:text-on-surface-variant"
           />
           <div className="flex gap-2 justify-end">
             <button

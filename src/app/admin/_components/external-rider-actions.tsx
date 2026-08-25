@@ -148,7 +148,7 @@ export function ExternalRiderActions({
   }
 
   return (
-    <div className="w-full bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-3 mt-2">
+    <div className="w-full bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-3 mt-2">
       <p className="text-body-sm font-semibold mb-1">
         Despachar con tu propio repartidor
       </p>

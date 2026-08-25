@@ -90,7 +90,7 @@ export default async function AdminDashboard(props: {
                 desc="La que ven los clientes en el listado."
               />
             </ul>
-            <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/40 space-y-1">
+            <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/60 space-y-1">
               <p>
                 <strong className="text-on-surface">Comisión:</strong>{" "}
                 {comision.promoCiudadPendiente ? (
@@ -389,7 +389,7 @@ export default async function AdminDashboard(props: {
                 <Link
                   href={`/admin/${slug}/pedidos/${o.id}`}
                   className={`block bg-surface-container-lowest rounded-2xl p-4 shadow-card hover:-translate-y-0.5 transition-transform
-                             lg:rounded-xl lg:p-5 lg:shadow-none lg:border lg:border-outline-variant/70
+                             lg:rounded-xl lg:p-5 lg:shadow-none lg:border lg:border-outline-variant/60
                              lg:hover:translate-y-0 lg:hover:border-primary/60 lg:transition-colors border-l-4 lg:border-l-4 ${
                                o.status === "pending_business"
                                  ? "border-l-error lg:border-l-error"
@@ -484,7 +484,7 @@ function HeroStat({
 }) {
   return (
     <div className="rounded-2xl p-4 shadow-card bg-surface-container-lowest
-                    lg:rounded-xl lg:shadow-none lg:border lg:border-outline-variant/70">
+                    lg:rounded-xl lg:shadow-none lg:border lg:border-outline-variant/60">
       <div className="flex items-start justify-between gap-2 mb-2 lg:mb-1">
         <p className="text-label-md text-on-surface-variant">{label}</p>
         <span className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -517,7 +517,7 @@ function MiniStat({
       className={`rounded-2xl p-4 shadow-card flex items-center justify-between gap-2 lg:rounded-xl lg:py-3 lg:shadow-none ${
         accent
           ? "bg-surface-container-lowest border-2 border-primary/50 lg:border"
-          : "bg-surface-container-lowest lg:border lg:border-outline-variant/70"
+          : "bg-surface-container-lowest lg:border lg:border-outline-variant/60"
       }`}
     >
       <p className="text-body-sm text-on-surface-variant">{label}</p>
