@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAGS } from "@/lib/cache-tags";
+import { errorLegible } from "@/lib/errores-legibles";
 
 export type HourRow = {
   day_of_week: number; // 0 = Sunday, ..., 6 = Saturday (Postgres dow)
@@ -33,7 +34,7 @@ export async function updateBusinessHoursAction(
       is_closed: r.is_closed,
     })),
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:configuracion") };
 
   revalidatePath(`/admin/${slug}/configuracion`);
   revalidatePath(`/comercio/${slug}`);
@@ -95,7 +96,7 @@ export async function updateBusinessSettingsAction(
       return_policy: input.return_policy.trim() || null,
     })
     .eq("id", businessId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:configuracion") };
 
   // Geography column can't be updated via the JS client (postgrest serializes
   // it as the raw type, not as a (lat, lng) pair). Use the dedicated RPC.
@@ -104,7 +105,7 @@ export async function updateBusinessSettingsAction(
     p_lat: input.lat,
     p_lng: input.lng,
   });
-  if (locErr) return { error: locErr.message };
+  if (locErr) return { error: errorLegible(locErr, "panel:configuracion") };
 
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/configuracion`);
