@@ -165,8 +165,22 @@ export default async function AdminDashboard(props: {
     business.settles_via_platform ||
     Boolean((mpRow.data as { mp_user_id?: number | null } | null)?.mp_user_id);
   const hasCover = Boolean(business.cover_url);
-  const hasProducts = (productCountRow.count ?? 0) > 0;
-  const hasHours = (hoursCountRow.count ?? 0) > 0;
+  // Si la consulta FALLA, `count` viene null y esto daba `false` — o sea que el
+  // checklist acusaba "te falta cargar productos" a un comercio con la carta
+  // llena, y encima le escondía la tarjeta de Promociones. Un error de red no
+  // puede leerse como un dato faltante: ante la duda, se asume que está hecho y
+  // el comercio no ve una tarea inventada.
+  const productosDudoso = productCountRow.error != null;
+  const horariosDudoso = hoursCountRow.error != null;
+  if (productosDudoso || horariosDudoso) {
+    console.error(
+      "[panel:tablero] no se pudo verificar el checklist:",
+      productCountRow.error?.message ?? "",
+      hoursCountRow.error?.message ?? "",
+    );
+  }
+  const hasProducts = productosDudoso || (productCountRow.count ?? 0) > 0;
+  const hasHours = horariosDudoso || (hoursCountRow.count ?? 0) > 0;
   const allReady = hasMp && hasCover && hasProducts && hasHours;
   const pasosListos = [hasMp, hasCover, hasProducts, hasHours].filter(Boolean).length;
 
