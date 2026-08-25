@@ -81,6 +81,16 @@ export function OrdersWatcher({
     const SILENCE_MS = 120_000;
     pollTimer = setInterval(() => {
       if (document.visibilityState !== "visible") return;
+      // Un canal SANO no emite nada cuando no pasa nada, así que `lastSignal`
+      // sólo se movía con un pedido de verdad: en un local tranquilo se
+      // cumplían los 2 minutos de silencio y se disparaba un render completo
+      // del servidor —con sus dos llamadas de auth y sus queries— cada dos
+      // minutos, por cada panel abierto, todo el día. Preguntarle al canal si
+      // sigue vivo cuesta nada y distingue "no pasó nada" de "se murió".
+      if (ch && ch.state === "joined") {
+        lastSignal = Date.now();
+        return;
+      }
       if (Date.now() - lastSignal < SILENCE_MS) return;
       lastSignal = Date.now();
       requestRefresh();

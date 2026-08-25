@@ -31,7 +31,11 @@ export function CuentaRegresiva({
 
   useEffect(() => {
     if (isScheduled) return;
-    setNow(Date.now());
+    // El primer valor va en un microtask y no derecho en el cuerpo del efecto:
+    // un setState sincrónico ahí dispara un render en cascada. La diferencia en
+    // pantalla es nula —el microtask corre antes del siguiente frame— y el
+    // reloj arranca igual de rápido.
+    queueMicrotask(() => setNow(Date.now()));
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
   }, [isScheduled]);

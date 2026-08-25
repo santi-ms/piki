@@ -11,7 +11,8 @@ export default async function SettingsPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const business = await getMyBusinessBySlug(slug);
+  // Con la ubicación: es la única pantalla que dibuja el mapa del local.
+  const business = await getMyBusinessBySlug(slug, { withLocation: true });
   if (!business) notFound();
 
   const supabase = await createClient();
