@@ -67,5 +67,7 @@ WHERE category_id = (SELECT id FROM public.categories WHERE slug = 'comida')
   AND name IN (
     'Local cafetería',
     'Dolce Pastelería',
-    '+Que Churros'
+    '+Que Churros',
+    -- El nombre no lo dice: lo confirmó el dueño de Piki, que los conoce.
+    'Jireh el arte del sabor'
   );
