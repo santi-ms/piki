@@ -124,7 +124,7 @@ export function OwnerActions({
             <Btn primary onClick={() => run(() => markReadyAction(slug, orderId), "ready")} pending={pending}>
               Marcar como listo
             </Btn>
-            <div className="w-full mt-2 bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/40">
+            <div className="w-full mt-2 bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/60">
               <p className="text-label-md text-on-surface-variant mb-2 flex items-center gap-1.5">
                 <Clock className="size-4" />
                 Vas a tardar más de lo previsto

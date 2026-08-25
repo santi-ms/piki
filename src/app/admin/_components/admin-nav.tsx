@@ -217,7 +217,7 @@ export function AdminNav({
             comercio se está dando de alta (/admin/nuevo) o espera aprobación
             no había forma de salir de la sesión en desktop. mt-auto lo deja
             abajo de todo también cuando no hay menú arriba. */}
-        <div className="hidden md:block px-3 py-3 mt-auto border-t border-outline-variant/40 space-y-1">
+        <div className="hidden md:block px-3 py-3 mt-auto border-t border-outline-variant/60 space-y-1">
           <Link
             href="/inicio"
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-body-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"

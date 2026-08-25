@@ -97,7 +97,7 @@ export default async function BusinessIncomePage(props: {
           <div className="overflow-x-auto -mx-5 px-5">
             <table className="w-full text-body-sm">
               <thead>
-                <tr className="text-left text-label-md text-on-surface-variant border-b border-outline-variant/40">
+                <tr className="text-left text-label-md text-on-surface-variant border-b border-outline-variant/60">
                   <th className="py-2 pr-3 font-semibold">#</th>
                   <th className="py-2 pr-3 font-semibold">Fecha</th>
                   <th className="py-2 pr-3 font-semibold text-right">
@@ -212,7 +212,7 @@ export default async function BusinessIncomePage(props: {
           "rounded-2xl p-4 border " +
           (bonusActive
             ? "bg-tertiary-container/30 border-tertiary/40"
-            : "bg-surface-container-lowest border-outline-variant/40")
+            : "bg-surface-container-lowest border-outline-variant/60")
         }
       >
         {bonusActive && bonusUntil ? (

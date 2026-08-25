@@ -294,7 +294,7 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-outline-variant/40">
+        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-outline-variant/60">
           <div className="min-w-0">
             <h2 className="text-headline-md font-black text-on-surface leading-tight flex items-center gap-2">
               <Sparkles className="size-5 text-primary shrink-0" />
@@ -441,7 +441,7 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
                           className={`rounded-xl border p-2.5 ${
                             noPrice
                               ? "border-error/50 bg-error-container/30"
-                              : "border-outline-variant/50 bg-surface-container-low"
+                              : "border-outline-variant/60 bg-surface-container-low"
                           } ${p.include ? "" : "opacity-50"}`}
                         >
                           <div className="flex items-start gap-2">
@@ -508,7 +508,7 @@ function ScanContent({ slug, onClose }: { slug: string; onClose: () => void }) {
         </div>
 
         {/* Footer */}
-        <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] border-t border-outline-variant/40 flex items-center gap-3">
+        <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] border-t border-outline-variant/60 flex items-center gap-3">
           {!review ? (
             <>
               <button
