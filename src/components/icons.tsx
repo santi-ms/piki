@@ -55,6 +55,8 @@ import {
   Share2,
   QrCode,
   TicketPercent,
+  Coffee,
+  UtensilsCrossed,
 } from "lucide-react";
 
 export {
@@ -114,10 +116,14 @@ export {
   Share2,
   QrCode,
   TicketPercent,
+  Coffee,
+  UtensilsCrossed,
 };
 
 export const categoryIcons: Record<string, typeof Home> = {
-  comida: Pizza,
+  // El slug sigue siendo "comida"; el rubro se llama Restaurantes.
+  comida: UtensilsCrossed,
+  "cafe-deli": Coffee,
   farmacia: Pill,
   super: ShoppingBag,
   bebidas: Beer,
