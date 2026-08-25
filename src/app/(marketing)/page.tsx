@@ -4,6 +4,7 @@ import {
   Bike,
   ChevronRight,
   Pizza,
+  Coffee,
   Pill,
   ShoppingBag,
   Beer,
@@ -326,7 +327,8 @@ function ComerciosConLogo({
 
 function Categories() {
   const cats = [
-    { name: "Comida", slug: "comida", Icon: Pizza, color: "bg-orange-200 text-orange-800" },
+    { name: "Restaurantes", slug: "comida", Icon: Pizza, color: "bg-orange-200 text-orange-800" },
+    { name: "Cafe & Deli", slug: "cafe-deli", Icon: Coffee, color: "bg-amber-100 text-amber-900" },
     { name: "Farmacia", slug: "farmacia", Icon: Pill, color: "bg-emerald-200 text-emerald-800" },
     { name: "Súper", slug: "super", Icon: ShoppingBag, color: "bg-amber-200 text-amber-800" },
     { name: "Bebidas", slug: "bebidas", Icon: Beer, color: "bg-yellow-200 text-yellow-800" },
