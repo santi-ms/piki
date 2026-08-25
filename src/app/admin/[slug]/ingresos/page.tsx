@@ -32,10 +32,10 @@ export default async function BusinessIncomePage(props: {
   // Puede haber dos beneficios a la vez: el propio del comercio y la promo de
   // lanzamiento de su ciudad. Manda la fecha del que está rigiendo el precio,
   // que es lo único que el comercio necesita saber.
-  const bonusPropioHasta = business.commission_rate_bonus_until
-    ? new Date(business.commission_rate_bonus_until)
-    : null;
-  const bonusUntil = comision.promoCiudadHasta ?? bonusPropioHasta;
+  // La fecha del beneficio que HOY fija el precio, no la de cualquiera que
+  // exista: antes se mostraba siempre la de la ciudad si la había, así que a un
+  // comercio con un descuento propio mejor se le anunciaba una fecha ajena.
+  const bonusUntil = comision.rateHasta;
   const bonusActive = bonusUntil !== null && bonusUntil > new Date();
 
   return (

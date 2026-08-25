@@ -62,7 +62,11 @@ export function MPConnect({ businessId, mpUserId, settlesViaPlatform }: Props) {
           </div>
           <a
             href={`/api/mp/oauth/url?businessId=${businessId}`}
-            className="inline-flex items-center gap-2 bg-[#009EE3] text-white font-bold px-5 py-3 rounded-full text-body-sm"
+            // El celeste de Mercado Pago un escalón más oscuro. Con el original
+            // (#009EE3) el blanco encima da 3,00:1, abajo del piso de 4,5:1, y es
+            // el botón del paso que traba a 12 de 25 comercios. #0072B1 da 5,20:1
+            // y se sigue leyendo como Mercado Pago.
+            className="inline-flex items-center gap-2 min-h-11 bg-[#0072B1] text-white font-bold px-5 rounded-full text-body-sm"
           >
             Conectar mi propia cuenta
           </a>
@@ -70,7 +74,11 @@ export function MPConnect({ businessId, mpUserId, settlesViaPlatform }: Props) {
       ) : (
         <a
           href={`/api/mp/oauth/url?businessId=${businessId}`}
-          className="inline-flex items-center gap-2 bg-[#009EE3] text-white font-bold px-5 py-3 rounded-full text-body-sm"
+          // El celeste de Mercado Pago un escalón más oscuro. Con el original
+            // (#009EE3) el blanco encima da 3,00:1, abajo del piso de 4,5:1, y es
+            // el botón del paso que traba a 12 de 25 comercios. #0072B1 da 5,20:1
+            // y se sigue leyendo como Mercado Pago.
+            className="inline-flex items-center gap-2 min-h-11 bg-[#0072B1] text-white font-bold px-5 rounded-full text-body-sm"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248l-6.54 8.04a.75.75 0 01-1.18-.045l-2.72-3.808a.75.75 0 011.21-.865l2.12 2.968 5.95-7.315a.75.75 0 011.16.945v.08z"/>
