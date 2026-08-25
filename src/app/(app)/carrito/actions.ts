@@ -39,7 +39,23 @@ export type CheckoutInput = {
   newAddress?: NewAddressInput;
   scheduledFor?: string; // ISO timestamp; omit for 'lo antes posible'.
   couponCode?: string;
+  /**
+   * Sólo para pedidos sin cuenta. A un registrado el nombre le sale del perfil;
+   * un invitado no tiene ninguno cargado y saldría como "Usuario" en el panel
+   * del comercio, en la pantalla del repartidor y en el aviso de Telegram.
+   */
+  customerName?: string;
 };
+
+// Un teléfono que no sirve para llamar es un pedido que no se entrega, y con un
+// invitado no hay mail ni historial para rastrearlo. No se puede validar de
+// verdad sin un SMS, pero sí descartar lo obviamente falso: menos de 8 dígitos,
+// o todos los dígitos iguales (000000000, 111111111).
+function telefonoUsable(phone: string): boolean {
+  const digitos = phone.replace(/\D/g, "");
+  if (digitos.length < 8 || digitos.length > 15) return false;
+  return !/^(\d)\1+$/.test(digitos);
+}
 
 export async function checkoutAction(
   input: CheckoutInput,
@@ -55,21 +71,60 @@ export async function checkoutAction(
     return { error: "Elegí una dirección de entrega." };
   }
   const phone = input.phone.trim();
-  if (phone.length < 6) {
-    return { error: "Ingresá un teléfono de contacto válido." };
-  }
-  // Guardamos el teléfono en el perfil (best-effort) para que el próximo
-  // checkout ya venga precargado — no bloquea el pedido si falla.
-  try {
-    await supabase.from("profiles").update({ phone }).eq("id", user.id);
-  } catch (err) {
-    console.error("[checkout] Error guardando teléfono en el perfil:", err);
+  const esInvitado = user.is_anonymous === true;
+
+  if (esInvitado) {
+    // El candado de verdad está en el trigger de orders (migración 138), que es
+    // el único punto por el que pasan todos los caminos. Éste está para dar un
+    // mensaje entendible en vez de un error crudo de Postgres.
+    if (input.paymentMethod !== "mercadopago") {
+      return {
+        error: "Sin cuenta sólo se puede pagar con Mercado Pago. Creá tu cuenta para pagar en efectivo.",
+      };
+    }
+    if (!telefonoUsable(phone)) {
+      return { error: "Ingresá un celular de verdad: sin él no te pueden entregar el pedido." };
+    }
+    const nombre = (input.customerName ?? "").trim().replace(/\s+/g, " ");
+    if (nombre.length < 3) {
+      return { error: "Poné tu nombre para que sepan a quién entregarle." };
+    }
+    // Acá NO es best-effort: el comercio y el repartidor leen el nombre y el
+    // teléfono desde profiles, y un invitado no tiene nada cargado. Si esto
+    // falla y seguimos, sale un pedido a nombre de "Usuario" sin teléfono, que
+    // nadie puede entregar. Se escribe ANTES de crear el pedido.
+    const { error: perfilErr } = await supabase
+      .from("profiles")
+      .update({ full_name: nombre.slice(0, 80), phone })
+      .eq("id", user.id);
+    if (perfilErr) {
+      console.error("[checkout] No se pudo guardar el contacto del invitado:", perfilErr.message);
+      return { error: "No pudimos guardar tus datos de contacto. Probá de nuevo." };
+    }
+  } else {
+    if (phone.length < 6) {
+      return { error: "Ingresá un teléfono de contacto válido." };
+    }
+    // Guardamos el teléfono en el perfil (best-effort) para que el próximo
+    // checkout ya venga precargado — no bloquea el pedido si falla.
+    try {
+      await supabase.from("profiles").update({ phone }).eq("id", user.id);
+    } catch (err) {
+      console.error("[checkout] Error guardando teléfono en el perfil:", err);
+    }
   }
 
-  // 8 pedidos por usuario cada 5 minutos. Un cliente real nunca dispara
-  // tantos checkouts seguidos; frena scripts que prueban cupones/stock a
-  // fuerza bruta creando pedidos.
-  const rl = await rateLimit("checkout", 8, 300, user.id);
+  // 8 pedidos cada 5 minutos. Un cliente real nunca dispara tantos checkouts
+  // seguidos; frena scripts que prueban cupones/stock a fuerza bruta creando
+  // pedidos.
+  //
+  // Para un invitado la clave NO lleva el id de usuario: una cuenta anónima se
+  // descarta y se saca otra, así que contar por usuario es contar por intento y
+  // el límite deja de existir. Sin `extra`, la clave queda sólo por IP, que es
+  // lo más parecido a "el mismo que insiste" que tenemos sin pedirle nada.
+  const rl = esInvitado
+    ? await rateLimit("checkout", 8, 300)
+    : await rateLimit("checkout", 8, 300, user.id);
   if (!rl.ok) {
     return { error: "Estás creando pedidos muy rápido. Esperá un momento." };
   }
