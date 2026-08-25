@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { errorLegible } from "@/lib/errores-legibles";
 
 const guard = (slug: string) => {
   revalidatePath(`/admin/${slug}/menu`);
@@ -32,7 +33,7 @@ export async function createCategoryAction(
       display_order: nextOrder,
       is_active: true,
     });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -48,7 +49,7 @@ export async function renameCategoryAction(
     .from("product_categories")
     .update({ name: name.trim() })
     .eq("id", categoryId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -59,7 +60,7 @@ export async function deleteCategoryAction(slug: string, categoryId: string) {
     .from("product_categories")
     .delete()
     .eq("id", categoryId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -110,7 +111,7 @@ export async function createProductAction(
     })
     .select("id")
     .single();
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true, id: data.id } as const;
 }
@@ -133,7 +134,7 @@ export async function updateProductAction(
       product_category_id: input.product_category_id ?? null,
     })
     .eq("id", productId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -148,7 +149,7 @@ export async function toggleProductAvailableAction(
     .from("products")
     .update({ is_available: isAvailable })
     .eq("id", productId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -156,7 +157,7 @@ export async function toggleProductAvailableAction(
 export async function deleteProductAction(slug: string, productId: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("products").delete().eq("id", productId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -192,7 +193,7 @@ export async function createOptionGroupAction(
     })
     .select("id")
     .single();
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true, id: data.id } as const;
 }
@@ -208,7 +209,7 @@ export async function renameOptionGroupAction(
     .from("product_option_groups")
     .update({ name: name.trim() })
     .eq("id", groupId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -220,7 +221,7 @@ export async function deleteOptionGroupAction(slug: string, groupId: string) {
     .from("product_option_groups")
     .delete()
     .eq("id", groupId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -245,7 +246,7 @@ export async function createOptionAction(
     price_delta: Number.isFinite(input.price_delta) ? input.price_delta : 0,
     display_order: (maxOrder?.display_order ?? 0) + 1,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -265,7 +266,7 @@ export async function updateOptionAction(
       is_available: input.is_available,
     })
     .eq("id", optionId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -276,7 +277,7 @@ export async function deleteOptionAction(slug: string, optionId: string) {
     .from("product_options")
     .delete()
     .eq("id", optionId);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
   guard(slug);
   return { ok: true } as const;
 }
@@ -293,7 +294,7 @@ export async function setProductOptionGroupsAction(
     .from("product_option_group_links")
     .delete()
     .eq("product_id", productId);
-  if (delErr) return { error: delErr.message };
+  if (delErr) return { error: errorLegible(delErr, "panel:menu") };
 
   if (links.length > 0) {
     const { error: insErr } = await supabase
@@ -307,7 +308,7 @@ export async function setProductOptionGroupsAction(
           display_order: i,
         })),
       );
-    if (insErr) return { error: insErr.message };
+    if (insErr) return { error: errorLegible(insErr, "panel:menu") };
   }
   guard(slug);
   return { ok: true } as const;
@@ -356,7 +357,7 @@ export async function bulkPriceUpdateAction(
       p_round_to: input.roundTo,
     } as never,
   );
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:menu") };
 
   guard(slug);
   return { ok: true, updated: Number(data ?? 0) };

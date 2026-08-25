@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { sendEmail } from "@/lib/email/send";
 import { businessSubmittedEmail } from "@/lib/email/templates";
+import { errorLegible } from "@/lib/errores-legibles";
 
 export type CreateBusinessInput = {
   name: string;
@@ -52,7 +53,7 @@ export async function createBusinessAction(input: CreateBusinessInput) {
     p_dni_responsable_url: input.dni_responsable_url,
     p_city_slug: input.city_slug,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:alta") };
   if (!data || !(data as { slug?: string }).slug) {
     return { error: "No se pudo crear el comercio. Intentá de nuevo." };
   }
