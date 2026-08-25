@@ -100,6 +100,13 @@ type Props = {
   // Los cupones que la persona ya tiene ganados. Van como prop y no se piden
   // desde el cliente porque la lista no cambia mientras dura el checkout.
   misCupones: CuponPropio[];
+  /**
+   * Pedido sin cuenta: la persona no tiene sesión, o tiene una anónima de un
+   * pedido anterior. Cambia tres cosas: se le pide el nombre (que a un
+   * registrado le sale del perfil), paga sólo con Mercado Pago, y la sesión
+   * anónima se crea recién al confirmar.
+   */
+  esInvitado: boolean;
 };
 
 export function CheckoutForm({
@@ -109,6 +116,7 @@ export function CheckoutForm({
   cityName,
   initialPhone,
   misCupones,
+  esInvitado,
 }: Props) {
   const router = useRouter();
   const [hydrated, setHydrated] = useState(false);
@@ -149,6 +157,10 @@ export function CheckoutForm({
   );
   const [cashChangeFor, setCashChangeFor] = useState("");
   const [phone, setPhone] = useState(initialPhone);
+  // Sólo para invitados. A un registrado el nombre le sale del perfil, y el
+  // comercio y el repartidor lo leen de ahí; un invitado saldría como
+  // "Usuario", que es lo que handle_new_user pone cuando no hay metadata.
+  const [nombre, setNombre] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -254,6 +266,11 @@ export function CheckoutForm({
   const welcomeTriedRef = useRef(false);
   useEffect(() => {
     if (welcomeTriedRef.current) return;
+    // A un invitado no se le intenta: validate_coupon rechaza a las cuentas
+    // anónimas (migración 138), porque "un cupón por persona" con cuentas
+    // descartables es "un cupón por cada vez que borrás el navegador". Pedirlo
+    // igual sería gastar un viaje al servidor para que conteste que no.
+    if (esInvitado) return;
     // businessId entra al guard además de a las dependencias: validate_coupon
     // ahora valida contra el comercio, y el intento se marca como hecho una
     // sola vez. Si saliera antes de que hidrate el carrito, se gastaría el
@@ -278,7 +295,7 @@ export function CheckoutForm({
         // silencioso — no molestar con un error por un cupón automático
       }
     })();
-  }, [hydrated, subtotal, appliedCoupon, businessId]);
+  }, [hydrated, subtotal, appliedCoupon, businessId, esInvitado]);
 
   // Antes acá corría un geocoding contra Nominatim que adivinaba la ubicación
   // mientras el cliente escribía. Se eliminó: no interpola alturas, así que
@@ -317,7 +334,13 @@ export function CheckoutForm({
           blocked = Boolean(isBlocked);
         }
         if (cancelled) return;
-        const cashAvailable = cashOk && !blocked;
+        // Un invitado NUNCA paga en efectivo, sin importar lo que acepte el
+        // comercio: el pedido nace cocinándose y se cobra en la puerta, y una
+        // cuenta sin dueño que no aparece deja al comercio y al repartidor con
+        // la pérdida. Esto espeja el candado que ya está en el trigger de la
+        // base (migración 138); acá sólo se evita ofrecer algo que el servidor
+        // va a rechazar.
+        const cashAvailable = cashOk && !blocked && !esInvitado;
         setAcceptsCash(cashAvailable);
         // Si el efectivo no está disponible, forzamos MP (por si venía elegido).
         if (!cashAvailable) setPaymentMethod("mercadopago");
@@ -342,7 +365,7 @@ export function CheckoutForm({
     return () => {
       cancelled = true;
     };
-  }, [businessId]);
+  }, [businessId, esInvitado]);
 
   // Re-quote distance + fee whenever the address selection changes.
   useEffect(() => {
@@ -513,6 +536,14 @@ export function CheckoutForm({
     Math.abs(coords.lat - defaultLat) < 0.0001 &&
     Math.abs(coords.lng - defaultLng) < 0.0001;
 
+  // Un invitado puede volver con la sesión anónima de un pedido anterior. En
+  // ese caso NO hay que crear otra: perdería sus pedidos y sumaría una fila
+  // más a auth.users por nada.
+  const haySesion = async () => {
+    const { data } = await createClient().auth.getSession();
+    return Boolean(data.session);
+  };
+
   const submit = () => {
     if (submitLockRef.current) return;
     submitLockRef.current = true;
@@ -523,8 +554,24 @@ export function CheckoutForm({
         timing === "scheduled" && acceptsScheduled
           ? new Date(scheduledLocal).toISOString()
           : undefined;
+      // La cuenta anónima se crea acá y no al abrir el checkout: cada visita
+      // que sólo mira dejaría una fila permanente en auth.users, y esas filas
+      // cuentan como usuarios activos del plan de Supabase. Recién cuando
+      // alguien confirma vale la pena.
+      if (esInvitado && !(await haySesion())) {
+        const { error: anonErr } = await createClient().auth.signInAnonymously();
+        if (anonErr) {
+          setError(
+            "No pudimos continuar sin cuenta. Probá iniciar sesión, o escribinos.",
+          );
+          submitLockRef.current = false;
+          return;
+        }
+      }
+
       const result = await checkoutAction({
         businessId,
+        customerName: esInvitado ? nombre.trim() : undefined,
         items: items.map((i) => ({
           product_id: i.productId,
           quantity: i.quantity,
@@ -670,6 +717,22 @@ export function CheckoutForm({
           </Link>
         }
       />
+
+      {esInvitado && (
+        <Card title="Tu nombre" delay={30} className="mb-4">
+          <input
+            type="text"
+            autoComplete="name"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder="Ej: Ana Gómez"
+            className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2.5 text-body-md"
+          />
+          <p className="text-label-md text-on-surface-variant mt-1.5">
+            Para que el comercio y quien te entrega sepan a quién buscar.
+          </p>
+        </Card>
+      )}
 
       <Card title="Teléfono de contacto" delay={40} className="mb-4">
         <input

@@ -105,6 +105,40 @@ export async function getPreLaunchMode(citySlug?: string | null): Promise<boolea
   return getPreLaunchModeCached(citySlug ?? null);
 }
 
+/**
+ * Si se puede pedir sin cuenta (pagando sólo con Mercado Pago).
+ *
+ * Es un interruptor y no una constante porque prender esto no depende sólo del
+ * código: hace falta habilitar "Anonymous sign-ins" en el panel de Supabase,
+ * poner el CAPTCHA en ese endpoint y bajarle el rate limit. Hasta que esas tres
+ * cosas estén, el flag queda en false y quien no tiene sesión sigue yendo a
+ * iniciar sesión, igual que siempre.
+ *
+ * Ante cualquier error devuelve false: si no podemos confirmar que está
+ * habilitado, el camino seguro es el de siempre.
+ */
+const getGuestCheckoutEnabledCached = unstable_cache(
+  async (): Promise<boolean> => {
+    try {
+      const supabase = getPublicClient();
+      const { data } = await supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "guest_checkout_enabled")
+        .maybeSingle();
+      return data?.value === true;
+    } catch {
+      return false;
+    }
+  },
+  ["guest-checkout-enabled"],
+  { revalidate: 300, tags: [CATALOG_TAGS.settings] },
+);
+
+export async function getGuestCheckoutEnabled(): Promise<boolean> {
+  return getGuestCheckoutEnabledCached();
+}
+
 // Las categorías son fijas: se tocan cuando sumamos un rubro nuevo.
 const getCategoriesCached = unstable_cache(
   async () => {
