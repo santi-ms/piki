@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { toggleOpenAction } from "../actions";
 
 // Sticky red banner shown on the admin dashboard when an approved business
@@ -98,15 +98,17 @@ export function ClosedBanner({
           Los clientes no pueden hacerte pedidos. Tocá el botón para abrir.
         </p>
       </div>
-      <button
+      {/* La secundaria va con los colores dados vuelta: el botón vive sobre el
+          rojo del cartel, así que la pastilla es blanca y la letra roja. */}
+      <Button
         type="button"
+        variant="secondary"
         onClick={open}
-        disabled={pending}
-        className="shrink-0 bg-surface-container-lowest text-error font-bold px-5 py-2.5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
+        loading={pending}
+        className="shrink-0 text-error border-transparent"
       >
-        {pending && <Loader2 className="size-4 animate-spin" />}
         Abrir comercio
-      </button>
+      </Button>
     </section>
   );
 }

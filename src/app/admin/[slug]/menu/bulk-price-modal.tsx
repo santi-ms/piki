@@ -3,9 +3,9 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, X } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { formatARS } from "@/lib/utils";
-import { useModal } from "@/lib/use-modal";
 import { bulkPriceUpdateAction } from "./actions";
 
 type Categoria = { id: string; name: string };
@@ -28,9 +28,11 @@ export function precioNuevo(precio: number, percent: number, roundTo: number): n
   return Math.max(1, Math.round(crudo));
 }
 
-// Envoltorio que no monta nada mientras está cerrado, igual que MenuScanModal:
-// useModal bloquea el scroll del fondo apenas se monta, así que si los hooks
-// corrieran con el modal cerrado la página quedaría trabada sin que se vea nada.
+// Envoltorio que no monta nada mientras está cerrado, igual que MenuScanModal.
+// El scroll y el foco ahora los maneja <Modal>; lo que sostiene el envoltorio
+// es el estado: el porcentaje y la categoría se van con el desmontaje, así que
+// abrir de nuevo arranca en blanco y nadie aplica sin querer el aumento que
+// tipeó hace media hora.
 export function BulkPriceModal({
   open,
   ...props
@@ -64,7 +66,6 @@ function BulkPriceContent({
   const [percent, setPercent] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
   const [roundTo, setRoundTo] = useState(10);
-  const dialogRef = useModal(onClose);
 
   const pct = Number(percent.replace(",", "."));
   const pctValido = Number.isFinite(pct) && pct !== 0 && pct >= -90 && pct <= 200;
@@ -115,151 +116,140 @@ function BulkPriceContent({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Cambiar precios en bloque"
-        className="bg-surface-container-lowest w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92dvh] overflow-y-auto"
-      >
-        <div className="flex items-start justify-between mb-4 gap-3">
-          <div>
-            <h2 className="text-headline-md font-black text-on-surface">
-              Cambiar precios
-            </h2>
-            <p className="text-body-sm text-on-surface-variant">
-              Aplicá un porcentaje a todo el menú o a una categoría.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="shrink-0 size-9 rounded-full hover:bg-surface-container flex items-center justify-center"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-
-        <label className="block mb-3">
-          <span className="text-label-md text-on-surface-variant">Porcentaje</span>
-          <div className="mt-1 flex items-center gap-2">
-            <input
-              type="text"
-              inputMode="decimal"
-              value={percent}
-              onChange={(e) => setPercent(e.target.value)}
-              placeholder="8"
-              className="w-28 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2.5 text-body-lg font-bold"
-            />
-            <span className="text-body-lg font-bold text-on-surface-variant">%</span>
-            <span className="text-body-sm text-on-surface-variant">
-              Para bajar, poné un número negativo.
-            </span>
-          </div>
-        </label>
-
-        <label className="block mb-3">
-          <span className="text-label-md text-on-surface-variant">Aplicar a</span>
-          <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2.5 text-body-md"
-          >
-            <option value="">Todo el menú ({productos.length})</option>
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} (
-                {productos.filter((p) => p.product_category_id === c.id).length})
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="mb-4">
-          <span className="text-label-md text-on-surface-variant">Redondear</span>
-          <div className="mt-1 flex flex-wrap gap-2">
-            {REDONDEOS.map((r) => (
-              <button
-                key={r.valor}
-                type="button"
-                onClick={() => setRoundTo(r.valor)}
-                className={
-                  "px-3 py-1.5 rounded-full text-label-md font-semibold border " +
-                  (roundTo === r.valor
-                    ? "bg-primary text-on-primary border-primary"
-                    : "border-outline-variant/60 text-on-surface-variant hover:bg-surface-container")
-                }
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-label-md text-on-surface-variant mt-1.5">
-            Los productos que valgan menos del doble del redondeo no se redondean,
-            para que el ajuste no les cambie el precio de más.
-          </p>
-        </div>
-
-        {pctValido && alcanzados.length > 0 && (
-          <div className="bg-surface-container rounded-2xl p-4 mb-4">
-            <p className="text-body-sm font-bold text-on-surface mb-2">
-              {alcanzados.length === 1
-                ? "1 producto va a cambiar"
-                : `${alcanzados.length} productos van a cambiar`}
-            </p>
-            <ul className="space-y-1">
-              {muestra.map((p) => (
-                <li
-                  key={p.id}
-                  className="flex items-center justify-between gap-3 text-body-sm"
-                >
-                  <span className="truncate text-on-surface-variant">{p.name}</span>
-                  <span className="shrink-0 tabular-nums">
-                    <span className="text-on-surface-variant line-through">
-                      {formatARS(p.price)}
-                    </span>{" "}
-                    <span className="font-bold text-on-surface">
-                      {formatARS(p.nuevo)}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {preview.length > muestra.length && (
-              <p className="text-label-md text-on-surface-variant mt-2">
-                Y {preview.length - muestra.length} más.
-              </p>
-            )}
-          </div>
-        )}
-
-        <p className="text-label-md text-on-surface-variant mb-4">
-          Esto cambia los precios de una y no se puede deshacer con un botón.
-          Revisá la lista de arriba antes de aplicar.
-        </p>
-
+    <Modal
+      open
+      onClose={onClose}
+      title="Cambiar precios"
+      subtitle="Aplicá un porcentaje a todo el menú o a una categoría."
+      size="md"
+      // Rozar el fondo nunca cerró este modal y sigue sin cerrarlo: perder el
+      // porcentaje y la categoría después de haber revisado la lista de precios
+      // obliga a empezar todo de nuevo. El arrastre se apaga por lo mismo: es
+      // la otra puerta al mismo accidente, y en celular el título es
+      // justamente donde va el dedo para scrollear la lista.
+      closeOnBackdrop={false}
+      closeOnDrag={false}
+      footer={
         <div className="flex justify-end gap-2">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={onClose}
             disabled={pending}
-            className="px-4 py-2.5 rounded-full text-body-sm font-semibold text-on-surface-variant hover:bg-surface-container disabled:opacity-60"
+            className="hover:bg-surface-container"
           >
             Cancelar
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={aplicar}
-            disabled={pending || !pctValido || alcanzados.length === 0}
-            className="px-5 py-2.5 rounded-full text-body-sm font-bold bg-primary text-on-primary disabled:opacity-60 flex items-center gap-2"
+            disabled={!pctValido || alcanzados.length === 0}
+            loading={pending}
           >
-            {pending && <Loader2 className="size-4 animate-spin" />}
             Aplicar
-          </button>
+          </Button>
         </div>
+      }
+    >
+      <label className="block mb-3">
+        <span className="text-label-md text-on-surface-variant">Porcentaje</span>
+        <div className="mt-1 flex items-center gap-2">
+          <input
+            type="text"
+            inputMode="decimal"
+            value={percent}
+            onChange={(e) => setPercent(e.target.value)}
+            placeholder="8"
+            className="w-28 bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2.5 text-body-lg font-bold"
+          />
+          <span className="text-body-lg font-bold text-on-surface-variant">%</span>
+          <span className="text-body-sm text-on-surface-variant">
+            Para bajar, poné un número negativo.
+          </span>
+        </div>
+      </label>
+
+      <label className="block mb-3">
+        <span className="text-label-md text-on-surface-variant">Aplicar a</span>
+        <select
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          className="mt-1 w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          <option value="">Todo el menú ({productos.length})</option>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name} (
+              {productos.filter((p) => p.product_category_id === c.id).length})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="mb-4">
+        <span className="text-label-md text-on-surface-variant">Redondear</span>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {REDONDEOS.map((r) => (
+            <button
+              key={r.valor}
+              type="button"
+              onClick={() => setRoundTo(r.valor)}
+              className={
+                "px-3 py-1.5 rounded-full text-label-md font-semibold border " +
+                (roundTo === r.valor
+                  ? "bg-primary text-on-primary border-primary"
+                  : "border-outline-variant/60 text-on-surface-variant hover:bg-surface-container")
+              }
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-label-md text-on-surface-variant mt-1.5">
+          Los productos que valgan menos del doble del redondeo no se redondean,
+          para que el ajuste no les cambie el precio de más.
+        </p>
       </div>
-    </div>
+
+      {pctValido && alcanzados.length > 0 && (
+        <div className="bg-surface-container rounded-2xl p-4 mb-4">
+          <p className="text-body-sm font-bold text-on-surface mb-2">
+            {alcanzados.length === 1
+              ? "1 producto va a cambiar"
+              : `${alcanzados.length} productos van a cambiar`}
+          </p>
+          <ul className="space-y-1">
+            {muestra.map((p) => (
+              <li
+                key={p.id}
+                className="flex items-center justify-between gap-3 text-body-sm"
+              >
+                <span className="truncate text-on-surface-variant">{p.name}</span>
+                <span className="shrink-0 tabular-nums">
+                  <span className="text-on-surface-variant line-through">
+                    {formatARS(p.price)}
+                  </span>{" "}
+                  <span className="font-bold text-on-surface">
+                    {formatARS(p.nuevo)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {preview.length > muestra.length && (
+            <p className="text-label-md text-on-surface-variant mt-2">
+              Y {preview.length - muestra.length} más.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Sin mb: los botones ya no van acá abajo sino en el footer del modal,
+          que trae su propia línea y su propio aire. */}
+      <p className="text-label-md text-on-surface-variant">
+        Esto cambia los precios de una y no se puede deshacer con un botón.
+        Revisá la lista de arriba antes de aplicar.
+      </p>
+    </Modal>
   );
 }

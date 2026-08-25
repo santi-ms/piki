@@ -8,7 +8,8 @@ import {
   markDeliveredAction,
   extendPrepTimeAction,
 } from "../actions";
-import { Clock, Loader2 } from "@/components/icons";
+import { Clock } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { ExternalRiderActions } from "./external-rider-actions";
 
 const SIN_RED =
@@ -145,15 +146,19 @@ export function OwnerActions({
                     +{opt} min
                   </button>
                 ))}
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => extendPrep(extraMinutes)}
-                  disabled={pending}
-                  className="ml-auto bg-tertiary-container text-on-tertiary-container px-4 py-1.5 rounded-full text-body-sm font-semibold flex items-center gap-2 disabled:opacity-60"
+                  loading={pending}
+                  // text-body-sm porque los chips "+N min" de al lado siguen
+                  // escritos a mano en 14px: sin esto la medida sm los deja en
+                  // 12 y el botón que manda queda más chico que sus opciones.
+                  className="ml-auto bg-tertiary-container text-on-tertiary-container text-body-sm"
                 >
-                  {pending && <Loader2 className="size-4 animate-spin" />}
                   Avisar al cliente
-                </button>
+                </Button>
               </div>
             </div>
           </>
@@ -242,25 +247,24 @@ function Btn({
   danger?: boolean;
   large?: boolean;
 }) {
-  const cls = primary
-    ? "bg-primary text-on-primary"
-    : danger
-    ? "bg-error text-on-error"
+  // El botón de Piki no tiene variante tonal —fondo del contenedor, texto
+  // apagado—, que es lo que eran acá `ghost` y el neutro. Se arma sobre el
+  // ghost, que ya trae la geometría y el mínimo táctil, cambiándole el fondo.
+  const tonal = primary || danger
+    ? undefined
     : ghost
-    ? "bg-surface-container text-on-surface-variant"
+    ? "bg-surface-container"
     : "bg-surface-container-high text-on-surface";
-  const size = large
-    ? "px-6 py-3 text-body-md"
-    : "px-4 py-2 text-body-sm";
   return (
-    <button
+    <Button
       type="button"
+      variant={primary ? "primary" : danger ? "danger" : "ghost"}
+      size={large ? "lg" : "md"}
       onClick={onClick}
-      disabled={pending}
-      className={`${cls} ${size} font-semibold rounded-full flex items-center gap-2 disabled:opacity-60`}
+      loading={pending}
+      className={tonal}
     >
-      {pending && <Loader2 className="size-4 animate-spin" />}
       {children}
-    </button>
+    </Button>
   );
 }

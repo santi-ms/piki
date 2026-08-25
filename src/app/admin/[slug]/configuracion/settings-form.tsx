@@ -5,8 +5,10 @@ import { pedirUbicacion } from "@/lib/geolocate";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, MapPin } from "@/components/icons";
+import { MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { updateBusinessSettingsAction } from "./actions";
 import { cityBounds } from "@/lib/geo";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
@@ -135,18 +137,16 @@ export function SettingsForm({
           onChange={(e) => setB({ ...b, description: e.target.value })}
           rows={3}
           placeholder="Contales a tus clientes qué hacés."
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
+          className="w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 resize-none"
         />
       </Field>
 
-      <Field label="Teléfono de contacto">
-        <input
-          type="tel"
-          value={b.phone}
-          onChange={(e) => setB({ ...b, phone: e.target.value })}
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-        />
-      </Field>
+      <Input
+        label="Teléfono de contacto"
+        type="tel"
+        value={b.phone}
+        onChange={(e) => setB({ ...b, phone: e.target.value })}
+      />
 
       {/* Elegir de la lista llena calle y altura y mueve el pin a la puerta.
           Los campos de abajo quedan editables por si hay que corregir algo, y
@@ -161,32 +161,26 @@ export function SettingsForm({
 
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
-          <Field label="Calle">
-            <input
-              value={b.street}
-              onChange={(e) => setB({ ...b, street: e.target.value })}
-              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-            />
-          </Field>
+          <Input
+            label="Calle"
+            value={b.street}
+            onChange={(e) => setB({ ...b, street: e.target.value })}
+          />
         </div>
         <div className="col-span-1">
-          <Field label="Número">
-            <input
-              value={b.number}
-              onChange={(e) => setB({ ...b, number: e.target.value })}
-              className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-            />
-          </Field>
+          <Input
+            label="Número"
+            value={b.number}
+            onChange={(e) => setB({ ...b, number: e.target.value })}
+          />
         </div>
       </div>
 
-      <Field label="Barrio">
-        <input
-          value={b.neighborhood}
-          onChange={(e) => setB({ ...b, neighborhood: e.target.value })}
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-        />
-      </Field>
+      <Input
+        label="Barrio"
+        value={b.neighborhood}
+        onChange={(e) => setB({ ...b, neighborhood: e.target.value })}
+      />
 
       <ImageUploader
         bucket="businesses"
@@ -239,62 +233,53 @@ export function SettingsForm({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Mínimo del pedido (ARS)">
-          <input
-            type="number"
-            inputMode="numeric"
-            value={b.min_order_amount ?? ""}
-            onChange={(e) =>
-              setB({
-                ...b,
-                min_order_amount:
-                  e.target.value === "" ? null : Number(e.target.value),
-              })
-            }
-            placeholder="0"
-            className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-          />
-        </Field>
-        <Field label="Tiempo de preparación (min)">
-          <input
-            type="number"
-            inputMode="numeric"
-            value={b.avg_prep_time_minutes ?? ""}
-            onChange={(e) =>
-              setB({
-                ...b,
-                avg_prep_time_minutes:
-                  e.target.value === "" ? null : Number(e.target.value),
-              })
-            }
-            placeholder="30"
-            className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
-          />
-        </Field>
-      </div>
-
-      <Field label="Radio máximo de entrega (km, opcional)">
-        <input
+        <Input
+          label="Mínimo del pedido (ARS)"
           type="number"
-          inputMode="decimal"
-          step="0.5"
-          min="0"
-          value={b.delivery_radius_km ?? ""}
+          inputMode="numeric"
+          value={b.min_order_amount ?? ""}
           onChange={(e) =>
             setB({
               ...b,
-              delivery_radius_km:
+              min_order_amount:
                 e.target.value === "" ? null : Number(e.target.value),
             })
           }
-          placeholder="Sin límite (usa la zona de Piki)"
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+          placeholder="0"
         />
-        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
-          Dejá vacío para entregar en toda la zona de Piki. Si seteás un valor,
-          tus pedidos van a llegar como máximo a esa distancia desde tu local.
-        </span>
-      </Field>
+        <Input
+          label="Tiempo de preparación (min)"
+          type="number"
+          inputMode="numeric"
+          value={b.avg_prep_time_minutes ?? ""}
+          onChange={(e) =>
+            setB({
+              ...b,
+              avg_prep_time_minutes:
+                e.target.value === "" ? null : Number(e.target.value),
+            })
+          }
+          placeholder="30"
+        />
+      </div>
+
+      <Input
+        label="Radio máximo de entrega (km, opcional)"
+        type="number"
+        inputMode="decimal"
+        step="0.5"
+        min="0"
+        value={b.delivery_radius_km ?? ""}
+        onChange={(e) =>
+          setB({
+            ...b,
+            delivery_radius_km:
+              e.target.value === "" ? null : Number(e.target.value),
+          })
+        }
+        placeholder="Sin límite (usa la zona de Piki)"
+        hint="Dejá vacío para entregar en toda la zona de Piki. Si seteás un valor, tus pedidos van a llegar como máximo a esa distancia desde tu local."
+      />
 
       <Field label="Política de cambios y devoluciones (opcional)">
         <textarea
@@ -303,7 +288,7 @@ export function SettingsForm({
           rows={3}
           maxLength={400}
           placeholder="Ej: Aceptamos cambios por talle dentro de 7 días. Coordinás conmigo por el chat del pedido."
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md resize-none"
+          className="w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 resize-none"
         />
         <span className="text-label-md text-on-surface-variant mt-1 inline-block">
           Se muestra al cliente en tu comercio. Piki es intermediario: los
@@ -350,16 +335,19 @@ export function SettingsForm({
 
       {/* En desktop el botón no ocupa todo el ancho de la tarjeta doble: un
           botón de un metro es de celular. Va a la derecha, donde termina el
-          recorrido visual del formulario. */}
-      <button
+          recorrido visual del formulario. El `flex` pisa al `inline-flex` del
+          botón: en una caja inline el `ml-auto` no empuja nada y quedaba a la
+          izquierda. */}
+      <Button
         type="button"
-        disabled={pending}
+        size="lg"
+        block
+        loading={pending}
         onClick={submit}
-        className="mt-4 w-full lg:w-fit lg:ml-auto lg:px-10 bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
+        className="mt-4 flex lg:w-fit lg:ml-auto lg:px-10"
       >
-        {pending && <Loader2 className="size-4 animate-spin" />}
         Guardar cambios
-      </button>
+      </Button>
     </div>
   );
 }

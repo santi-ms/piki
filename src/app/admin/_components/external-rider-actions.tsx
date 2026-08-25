@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bike, Loader2, X } from "@/components/icons";
+import { Bike, X } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   assignExternalRiderAction,
   clearExternalRiderAction,
@@ -100,22 +102,21 @@ export function ExternalRiderActions({
           tomar.
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
-          <button
+          <Button
             type="button"
-            disabled={pending}
+            loading={pending}
             onClick={() =>
               run(
                 () => markExternalPickedUpAction(slug, orderId),
                 "Avisamos al cliente que va en camino",
               )
             }
-            className="bg-primary text-on-primary font-bold px-4 py-2.5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
           >
-            {pending && <Loader2 className="size-4 animate-spin" />}
             Salió con el pedido
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
             disabled={pending}
             onClick={() =>
               run(
@@ -123,11 +124,10 @@ export function ExternalRiderActions({
                 "El pedido volvió al pool de riders",
               )
             }
-            className="bg-surface-container text-on-surface-variant font-semibold px-4 py-2.5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
           >
             <X className="size-4" />
             Cancelar y pedir rider de Piki
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -135,15 +135,15 @@ export function ExternalRiderActions({
 
   if (!form) {
     return (
-      <button
+      <Button
         type="button"
+        variant="secondary"
         disabled={pending}
         onClick={() => setForm(true)}
-        className="bg-surface-container-high text-on-surface font-semibold px-4 py-2.5 rounded-full text-body-sm flex items-center gap-2 disabled:opacity-60"
       >
         <Bike className="size-4" />
         Mando mi repartidor
-      </button>
+      </Button>
     );
   }
 
@@ -158,52 +158,49 @@ export function ExternalRiderActions({
         cobre tu repartidor.
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-        <input
+        <Input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Nombre (opcional)"
-          className="bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+          className="mt-0"
         />
-        <input
+        <Input
           type="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="Teléfono (opcional)"
-          className="bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md"
+          className="mt-0"
         />
       </div>
-      <label className="block mb-3">
-        <span className="text-label-md font-semibold text-on-surface">
-          ¿Cuánto te cobra tu repartidor?
-        </span>
-        <input
+      <div className="mb-3">
+        <Input
+          label="¿Cuánto te cobra tu repartidor?"
+          hint={
+            cost.trim()
+              ? "Te lo descontamos de tu saldo con Piki."
+              : "Si lo dejás vacío contamos $0 y el envío que cobraste te queda como deuda con Piki."
+          }
           type="number"
           inputMode="numeric"
           min={0}
           value={cost}
           onChange={(e) => setCost(e.target.value)}
           placeholder="Ej: 3500"
-          className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-3 py-2 text-body-md mt-1"
         />
-        <span className="text-label-md text-on-surface-variant mt-1 block">
-          {cost.trim()
-            ? "Te lo descontamos de tu saldo con Piki."
-            : "Si lo dejás vacío contamos $0 y el envío que cobraste te queda como deuda con Piki."}
-        </span>
-      </label>
+      </div>
       <div className="flex gap-2 justify-end">
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={() => setForm(false)}
           disabled={pending}
-          className="px-4 py-2 rounded-full text-body-sm font-semibold bg-surface-container text-on-surface-variant disabled:opacity-60"
         >
           Cancelar
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          disabled={pending}
+          loading={pending}
           onClick={() =>
             run(
               () =>
@@ -217,11 +214,9 @@ export function ExternalRiderActions({
               "Despachado con tu repartidor",
             )
           }
-          className="bg-primary text-on-primary px-4 py-2 rounded-full text-body-sm font-bold flex items-center gap-2 disabled:opacity-60"
         >
-          {pending && <Loader2 className="size-4 animate-spin" />}
           Confirmar
-        </button>
+        </Button>
       </div>
     </div>
   );

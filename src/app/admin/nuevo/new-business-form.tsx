@@ -5,8 +5,10 @@ import { pedirUbicacion } from "@/lib/geolocate";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronLeft, Loader2, MapPin } from "@/components/icons";
+import { ChevronLeft, MapPin } from "@/components/icons";
 import { ImageUploader } from "@/components/image-uploader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { createBusinessAction } from "./actions";
 import { cityBounds } from "@/lib/geo";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
@@ -245,21 +247,20 @@ export function NewBusinessForm({
         {/* Step 1: Datos básicos */}
         {step === 1 && (
           <>
-            <Field label="Nombre del comercio" required>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={80}
-                placeholder="Ej: Pizzería Don Carlos"
-                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-              />
-            </Field>
+            <Input
+              label="Nombre del comercio"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={80}
+              placeholder="Ej: Pizzería Don Carlos"
+            />
 
             <Field label="Categoría" required>
               <select
                 value={categorySlug}
                 onChange={(e) => setCategorySlug(e.target.value)}
-                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+                className="mt-1 w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <option value="" disabled>
                   Elegí una…
@@ -276,7 +277,7 @@ export function NewBusinessForm({
               <select
                 value={citySlug}
                 onChange={(e) => onPickCity(e.target.value)}
-                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
+                className="mt-1 w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <option value="" disabled>
                   Elegí una…
@@ -289,18 +290,15 @@ export function NewBusinessForm({
               </select>
             </Field>
 
-            <Field label="Teléfono de contacto" required>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+54 9 3755 ..."
-                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-              />
-              <span className="text-label-md text-on-surface-variant mt-1 inline-block">
-                Lo ven los riders para coordinar el retiro.
-              </span>
-            </Field>
+            <Input
+              label="Teléfono de contacto"
+              required
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+54 9 3755 ..."
+              hint="Lo ven los riders para coordinar el retiro."
+            />
           </>
         )}
 
@@ -312,14 +310,14 @@ export function NewBusinessForm({
               Estos datos quedan seguros y solo los usa el equipo de Piki.
             </p>
 
-            <Field label="CUIT / CUIL (opcional)">
-              <input
+            <div>
+              <Input
+                label="CUIT / CUIL (opcional)"
                 type="text"
                 inputMode="numeric"
                 value={cuit}
                 onChange={(e) => setCuit(e.target.value)}
                 placeholder="20-12345678-3"
-                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
               />
               <div className="flex items-center justify-between mt-1">
                 <span className="text-label-md text-on-surface-variant">
@@ -340,7 +338,7 @@ export function NewBusinessForm({
                   );
                 })()}
               </div>
-            </Field>
+            </div>
 
             <div>
               <ImageUploader
@@ -373,35 +371,30 @@ export function NewBusinessForm({
 
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
-                <Field label="Calle" required>
-                  <input
-                    value={street}
-                    onChange={(e) => setStreet(e.target.value)}
-                    placeholder="Ej: Rivadavia"
-                    className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-                  />
-                </Field>
+                <Input
+                  label="Calle"
+                  required
+                  value={street}
+                  onChange={(e) => setStreet(e.target.value)}
+                  placeholder="Ej: Rivadavia"
+                />
               </div>
               <div className="col-span-1">
-                <Field label="Número">
-                  <input
-                    value={number}
-                    onChange={(e) => setNumber(e.target.value)}
-                    placeholder="456"
-                    className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-                  />
-                </Field>
+                <Input
+                  label="Número"
+                  value={number}
+                  onChange={(e) => setNumber(e.target.value)}
+                  placeholder="456"
+                />
               </div>
             </div>
 
-            <Field label="Barrio">
-              <input
-                value={neighborhood}
-                onChange={(e) => setNeighborhood(e.target.value)}
-                placeholder="Ej: Centro"
-                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md"
-              />
-            </Field>
+            <Input
+              label="Barrio"
+              value={neighborhood}
+              onChange={(e) => setNeighborhood(e.target.value)}
+              placeholder="Ej: Centro"
+            />
 
             <div className="space-y-2">
               <div className="bg-surface-container-low rounded-xl px-3 py-2">
@@ -456,7 +449,7 @@ export function NewBusinessForm({
                 rows={3}
                 maxLength={300}
                 placeholder="Contales a tus clientes qué ofrecés, tu especialidad, horarios habituales…"
-                className="mt-1 w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none rounded-xl px-4 py-3 text-body-md resize-y"
+                className="mt-1 w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md border border-outline-variant/60 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 resize-y"
               />
             </Field>
 
@@ -520,33 +513,35 @@ export function NewBusinessForm({
 
         <div className={`flex gap-3 ${step > 1 ? "justify-between" : ""}`}>
           {step > 1 && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={prevStep}
-              className="flex items-center gap-1 text-body-md font-semibold text-on-surface-variant hover:text-on-surface transition-colors px-1 py-1"
+              className="hover:text-on-surface transition-colors"
             >
               <ChevronLeft className="size-4" />
               Volver
-            </button>
+            </Button>
           )}
           {step < STEPS.length ? (
-            <button
+            <Button
               type="button"
+              size="lg"
               onClick={nextStep}
-              className="flex-1 bg-primary text-on-primary font-bold py-3 rounded-full"
+              className="flex-1"
             >
               Siguiente
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
+              size="lg"
               onClick={submit}
-              disabled={pending}
-              className="flex-1 bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-70"
+              loading={pending}
+              className="flex-1"
             >
-              {pending && <Loader2 className="size-4 animate-spin" />}
               Enviar para revisión
-            </button>
+            </Button>
           )}
         </div>
       </div>
