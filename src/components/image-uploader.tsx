@@ -152,8 +152,14 @@ export function ImageUploader({
       toast.error("Tiene que ser una imagen.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("La imagen no puede pesar más de 5 MB.");
+    // El tope de entrada es alto a propósito: una foto de un iPhone moderno
+    // pesa 8-12 MB tal como sale de la cámara, y el comercio no tiene forma de
+    // achicarla desde el teléfono. Antes se rechazaba en 5 MB SIN intentar
+    // comprimirla, o sea que se le decía "no" a la foto más normal del mundo
+    // teniendo el compresor escrito tres líneas más abajo. El límite real es el
+    // de después de comprimir.
+    if (file.size > 30 * 1024 * 1024) {
+      toast.error("Esa imagen es demasiado pesada. Sacale una foto más chica.");
       return;
     }
     setUploading(true);
@@ -167,6 +173,13 @@ export function ImageUploader({
       // y medio que pesa la foto cruda del teléfono.
       const isDoc = bucket === "documents";
       file = await compressImage(file, isDoc ? 1600 : 1280, isDoc ? 0.82 : 0.8);
+      // Recién acá tiene sentido el tope: si después de redimensionar a 1280px
+      // y pasar por WebP todavía pesa 5 MB, algo raro pasa y no la subimos.
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("No pudimos achicar esa imagen. Probá con otra.");
+        setUploading(false);
+        return;
+      }
       const supabase = createClient();
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
       const path = `${folder}/${crypto.randomUUID()}.${ext}`;
