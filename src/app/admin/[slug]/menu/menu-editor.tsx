@@ -561,7 +561,7 @@ function ProductRow({
           className={`text-label-md font-semibold px-2.5 py-1 rounded-full ${
             product.is_available
               ? "bg-success-container text-on-success-container"
-              : "bg-surface-container-high text-on-surface-variant"
+              : "bg-surface-container-high text-on-surface"
           }`}
         >
           {product.is_available ? "Disponible" : "Pausado"}
