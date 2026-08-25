@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { orderTotalCharged } from "@/lib/utils";
 
 export async function getMyBusinesses() {
   const user = await getCurrentUser();
@@ -240,6 +241,15 @@ export type BusinessEarningOrder = {
   total: number;
   commission_amount: number;
   business_payout: number;
+  /**
+   * Lo que el cliente pagó de verdad.
+   *
+   * NO es `total`: en los pedidos de Mercado Pago, orders.total no incluye el
+   * cargo de servicio del 5% (en efectivo sí). Mostrar `total` crudo hacía que
+   * el mismo pedido apareciera con dos montos distintos en dos pantallas del
+   * panel, y que dos pedidos iguales se vieran distinto según cómo se pagaron.
+   */
+  charged: number;
 };
 
 export type BusinessEarnings = {
@@ -286,7 +296,7 @@ export async function getBusinessEarnings(
     .from("orders")
     .select(
       `id, order_number, delivered_at, subtotal, total,
-       commission_amount, business_payout, customer_id`,
+       commission_amount, business_payout, customer_id, payment_method`,
     )
     .eq("business_id", businessId)
     .eq("status", "delivered")
@@ -365,6 +375,9 @@ export async function getBusinessEarnings(
     total: Number(o.total ?? 0),
     commission_amount: Number(o.commission_amount ?? 0),
     business_payout: Number(o.business_payout ?? 0),
+    // La misma cuenta que ya usan las otras tres pantallas que muestran un
+    // total. utils.ts lo advierte en un comentario desde que existe.
+    charged: orderTotalCharged(o),
   }));
 
   return {
