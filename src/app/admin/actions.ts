@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAGS } from "@/lib/cache-tags";
 import {
@@ -9,6 +10,7 @@ import {
   notifyRidersNewPickup,
 } from "@/lib/push/notifications";
 import { refundOrderIfPaid } from "@/lib/orders/refund";
+import { errorLegible } from "@/lib/errores-legibles";
 
 type Result = { ok: true } | { error: string };
 
@@ -25,7 +27,7 @@ async function callRpc(
   const supabase = await createClient();
   const args: Record<string, unknown> = { p_order_id: orderId, ...(extra ?? {}) };
   const { data: order, error } = await supabase.rpc(fn, args as never);
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:pedidos") };
   if (fn === "business_reject_order" && order) await refundOrderIfPaid(order);
   return { ok: true };
 }
@@ -36,12 +38,19 @@ export async function acceptOrderAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   if ("ok" in r) {
-    // Notificamos al cliente y a los riders en paralelo. Cada uno con su
-    // try/catch para que un fallo de una notificación no cancele la otra.
-    try { await notifyCustomer(orderId, "accepted"); }
-    catch (err) { console.error("[acceptOrder] notifyCustomer:", err); }
-    try { await notifyRidersNewPickup(orderId); }
-    catch (err) { console.error("[acceptOrder] notifyRidersNewPickup:", err); }
+    // Los avisos corren DESPUÉS de responderle al comercio (after de
+    // next/server). Antes se esperaban los dos en serie, así que el botón de
+    // "Aceptar" quedaba girando mientras salían el push al cliente y el
+    // broadcast a los repartidores — y aceptar rápido es el trabajo número uno.
+    // Cada uno con su try/catch para que un fallo no cancele al otro.
+    after(async () => {
+      try { await notifyCustomer(orderId, "accepted"); }
+      catch (err) { console.error("[acceptOrder] notifyCustomer:", err); }
+    });
+    after(async () => {
+      try { await notifyRidersNewPickup(orderId); }
+      catch (err) { console.error("[acceptOrder] notifyRidersNewPickup:", err); }
+    });
   }
   return r;
 }
@@ -56,8 +65,10 @@ export async function rejectOrderAction(
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   if ("ok" in r) {
-    try { await notifyCustomer(orderId, "rejected"); }
-    catch (err) { console.error("[rejectOrder] notifyCustomer:", err); }
+    after(async () => {
+      try { await notifyCustomer(orderId, "rejected"); }
+      catch (err) { console.error("[rejectOrder] notifyCustomer:", err); }
+    });
   }
   return r;
 }
@@ -67,8 +78,10 @@ export async function markReadyAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   if ("ok" in r) {
-    try { await notifyCustomer(orderId, "ready"); }
-    catch (err) { console.error("[markReady] notifyCustomer:", err); }
+    after(async () => {
+      try { await notifyCustomer(orderId, "ready"); }
+      catch (err) { console.error("[markReady] notifyCustomer:", err); }
+    });
   }
   return r;
 }
@@ -78,8 +91,10 @@ export async function requestRiderAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   if ("ok" in r) {
-    try { await notifyRidersNewPickup(orderId); }
-    catch (err) { console.error("[requestRider] notifyRidersNewPickup:", err); }
+    after(async () => {
+      try { await notifyRidersNewPickup(orderId); }
+      catch (err) { console.error("[requestRider] notifyRidersNewPickup:", err); }
+    });
   }
   return r;
 }
@@ -89,8 +104,10 @@ export async function markDeliveredAction(slug: string, orderId: string) {
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   if ("ok" in r) {
-    try { await notifyCustomer(orderId, "delivered"); }
-    catch (err) { console.error("[markDelivered] notifyCustomer:", err); }
+    after(async () => {
+      try { await notifyCustomer(orderId, "delivered"); }
+      catch (err) { console.error("[markDelivered] notifyCustomer:", err); }
+    });
   }
   return r;
 }
@@ -105,11 +122,13 @@ export async function extendPrepTimeAction(
     p_order_id: orderId,
     p_extra_minutes: extraMinutes,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:pedidos") };
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/pedidos`);
-  try { await notifyCustomerPrepExtended(orderId, extraMinutes); }
-  catch (err) { console.error("[extendPrepTime] notify:", err); }
+  after(async () => {
+      try { await notifyCustomerPrepExtended(orderId, extraMinutes); }
+      catch (err) { console.error("[extendPrepTime] notify:", err); }
+    });
   return { ok: true };
 }
 
@@ -132,7 +151,7 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
       .update({ temporarily_closed: true, is_open_now: false })
       .eq("id", businessId)
       .eq("owner_id", user.id);
-    if (error) return { error: error.message };
+    if (error) return { error: errorLegible(error, "panel:pedidos") };
     revalidatePath(`/admin/${slug}`);
     // El catálogo del home está cacheado un minuto. Cuando el comercio se
     // cierra a sí mismo no puede esperar ese minuto: tiene que dejar de
@@ -145,7 +164,7 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
     "is_within_business_hours",
     { p_business_id: businessId },
   );
-  if (withinError) return { error: withinError.message };
+  if (withinError) return { error: errorLegible(withinError, "panel:pedidos") };
   const effectiveOpen = within === null ? true : within;
 
   // .select() para saber si el UPDATE tocó una fila de verdad. Sin esto, un
@@ -158,7 +177,7 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
     .eq("owner_id", user.id)
     .select("is_open_now")
     .maybeSingle();
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:pedidos") };
   if (!fila) return { error: "No pudimos abrir tu comercio. Probá de nuevo." };
 
   revalidatePath(`/admin/${slug}`);
@@ -197,7 +216,7 @@ export async function assignExternalRiderAction(
     p_phone: phone?.trim() || undefined,
     p_cost: Number.isFinite(cost) && (cost as number) >= 0 ? cost : undefined,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:pedidos") };
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
@@ -221,7 +240,7 @@ export async function updateExternalRiderCostAction(
     p_order_id: orderId,
     p_cost: cost,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:pedidos") };
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   revalidatePath(`/admin/${slug}/ingresos`);
   return { ok: true };
@@ -235,13 +254,15 @@ export async function clearExternalRiderAction(
   const { error } = await supabase.rpc("business_clear_external_rider", {
     p_order_id: orderId,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:pedidos") };
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
   // Vuelve al pool: los riders tienen que volver a verlo.
-  try { await notifyRidersNewPickup(orderId); }
-  catch (err) { console.error("[clearExternalRider] notifyRidersNewPickup:", err); }
+  after(async () => {
+      try { await notifyRidersNewPickup(orderId); }
+      catch (err) { console.error("[clearExternalRider] notifyRidersNewPickup:", err); }
+    });
   return { ok: true };
 }
 
@@ -253,11 +274,13 @@ export async function markExternalPickedUpAction(
   const { error } = await supabase.rpc("business_mark_external_picked_up", {
     p_order_id: orderId,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: errorLegible(error, "panel:pedidos") };
   revalidatePath(`/admin/${slug}`);
   revalidatePath(`/admin/${slug}/pedidos`);
   revalidatePath(`/admin/${slug}/pedidos/${orderId}`);
-  try { await notifyCustomer(orderId, "in_transit"); }
-  catch (err) { console.error("[markExternalPickedUp] notifyCustomer:", err); }
+  after(async () => {
+      try { await notifyCustomer(orderId, "in_transit"); }
+      catch (err) { console.error("[markExternalPickedUp] notifyCustomer:", err); }
+    });
   return { ok: true };
 }
