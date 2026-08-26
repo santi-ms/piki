@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { Clock } from "@/components/icons";
 import { optionsLabel } from "@/lib/order-options";
 import {
   externalRiderDropoff,
@@ -69,7 +70,8 @@ export default async function AdminPikiOrderDetail(props: {
        subtotal, delivery_fee, total, discount, distance_km,
        cash_service_fee, commission_amount, business_payout,
        rider_payout_delivery_fee, discount_by_business,
-       created_at, accepted_at, ready_at, rider_arrived_at_business_at,
+       created_at, is_scheduled, scheduled_for,
+       accepted_at, ready_at, rider_arrived_at_business_at,
        picked_up_at, delivered_at, cancelled_at, rejection_reason,
        customer_notes, customer_phone, cash_change_for, delivery_address_snapshot,
        mercadopago_payment_id, mp_preference_id,
@@ -118,6 +120,20 @@ export default async function AdminPikiOrderDetail(props: {
               timeStyle: "short",
             })}
           </p>
+          {/* Sin esto, un pedido programado se lee como uno atrasado: entró
+              hace horas y sigue sin salir. El panel del comercio ya lo
+              mostraba; éste no, y es el que se mira cuando algo parece
+              trabado. */}
+          {o.is_scheduled && o.scheduled_for ? (
+            <p className="mt-1 inline-flex items-center gap-1.5 text-label-md font-semibold px-2.5 py-1 rounded-full bg-tertiary-container/40 text-on-tertiary-container">
+              <Clock className="size-3.5" />
+              Programado para{" "}
+              {formatDateTimeAR(o.scheduled_for, {
+                dateStyle: "short",
+                timeStyle: "short",
+              })}
+            </p>
+          ) : null}
         </div>
         <Link
           href="/admin-piki/pedidos"

@@ -80,7 +80,7 @@ export default async function AdminPikiOrdersPage(props: {
   let query = admin
     .from("orders")
     .select(
-      "id, order_number, status, total, subtotal, payment_method, payment_status, created_at, business_id, external_delivery, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
+      "id, order_number, status, total, subtotal, payment_method, payment_status, created_at, is_scheduled, scheduled_for, business_id, external_delivery, customer:profiles!orders_customer_id_fkey(full_name), business:businesses(name, slug), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
     )
     .order("created_at", { ascending: false });
 
@@ -300,6 +300,18 @@ export default async function AdminPikiOrdersPage(props: {
                               timeStyle: "short",
                             })}
                           </span>
+                          {/* Un pedido programado se ve "atrasado" en esta
+                              lista: entró hace tres horas y sigue en preparing.
+                              Sin esta línea, el operador sale a preguntar por
+                              un pedido que está esperando su hora. */}
+                          {o.is_scheduled && o.scheduled_for ? (
+                            <span className="block text-label-md font-semibold text-tertiary">
+                              Para las{" "}
+                              {formatDateTimeAR(o.scheduled_for, {
+                                timeStyle: "short",
+                              })}
+                            </span>
+                          ) : null}
                         </Link>
                       </Td>
                     </tr>
