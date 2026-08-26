@@ -122,7 +122,11 @@ export default async function FlotaPage() {
 
   return (
     <div className="min-h-screen bg-surface">
-      <header className="bg-primary text-on-primary px-4 md:px-8 py-5">
+      {/* pt-safe-5 en vez de py-5: /flota no vive adentro de ningún layout que
+          devuelva el espacio de la isla, así que el encabezado naranja
+          arrancaba a 20px del borde y el nombre de la flota quedaba tapado en
+          cualquier iPhone con isla. */}
+      <header className="bg-primary text-on-primary px-4 md:px-8 pb-5 pt-safe-5">
         <div className="max-w-5xl mx-auto flex items-center gap-3">
           <div className="size-11 rounded-full bg-white/20 flex items-center justify-center shrink-0">
             <Bike className="size-6" />

@@ -217,6 +217,7 @@ html { scroll-behavior: smooth; }
 .pt-safe-4 { padding-top: calc(1rem + env(safe-area-inset-top)); }
 .pt-safe-5 { padding-top: calc(1.25rem + env(safe-area-inset-top)); }
 .pt-safe-6 { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
+.pt-safe-8 { padding-top: calc(2rem + env(safe-area-inset-top)); }
 /* Para posicionar (sticky/absolute) por debajo del safe-area superior:
    `.top-safe` fija un elemento sticky justo debajo de la isla; `.top-safe-4`
    suma 1rem para botones flotantes sobre un hero a pantalla completa. */
