@@ -335,10 +335,13 @@ export function calculateDeliveryFee(params: {
   stepKm?: number;
   farThresholdKm?: number;
   perKmFar?: number;
+  /** Piso: ningún envío sale menos que esto. 0 (el default) = sin piso. */
+  minFee?: number;
 }): number {
   const { distanceKm, baseFee, perKm, baseRadiusKm } = params;
   const stepKm = params.stepKm ?? 1;
   const perKmFar = params.perKmFar ?? perKm;
+  const minFee = params.minFee ?? 0;
   // Sin tramo lejano configurado el umbral queda fuera de cualquier viaje real
   // y toda la distancia se cobra a la tarifa normal, como antes.
   const farThresholdKm = Math.max(
@@ -346,7 +349,7 @@ export function calculateDeliveryFee(params: {
     baseRadiusKm,
   );
 
-  if (distanceKm <= baseRadiusKm) return baseFee;
+  if (distanceKm <= baseRadiusKm) return Math.max(minFee, baseFee);
 
   // Se redondea el excedente antes de escalonar, igual que en la base: la
   // distancia sale de un cálculo geográfico y sin esto un 1,5000001 km cobraba
@@ -359,5 +362,8 @@ export function calculateDeliveryFee(params: {
   if (nearKm > 0) extra += Math.ceil(nearKm / stepKm) * (perKm * stepKm);
   if (farKm > 0) extra += Math.ceil(farKm / stepKm) * (perKmFar * stepKm);
 
-  return Math.ceil((baseFee + extra) / 50) * 50;
+  // El piso se aplica DESPUÉS del redondeo a 50, igual que en la base: si el
+  // piso no fuera múltiplo de 50, redondear encima lo movería y dejaría de ser
+  // el piso configurado.
+  return Math.max(minFee, Math.ceil((baseFee + extra) / 50) * 50);
 }

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { getMyRider, getMyRiderBalance } from "@/lib/rider-queries";
-import { getPlatformRules, stepLabel } from "@/lib/owner-queries";
+import { getPlatformRules, stepLabel, tarifaDeEnvio } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
 
 /**
@@ -29,8 +29,11 @@ export default async function RiderHelpPage() {
   const rules = await getPlatformRules();
   // Ejemplos apenas por encima y por debajo del radio, para que se entienda
   // dónde empieza a sumar. Salen de la misma escala, así que no se despegan.
-  const ejCorto = rules.deliveryBase;
-  const ejLargo = rules.deliveryBase + rules.deliveryPerKm;
+  // Por tarifaDeEnvio y no a mano: `base + perKm` se saltaba el escalonado, el
+  // redondeo a 50 y ahora el piso, así que el rider leía un número que no era
+  // el que iba a cobrar.
+  const ejCorto = tarifaDeEnvio(rules, rules.deliveryBaseRadiusKm);
+  const ejLargo = tarifaDeEnvio(rules, rules.deliveryBaseRadiusKm + 1);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto">
