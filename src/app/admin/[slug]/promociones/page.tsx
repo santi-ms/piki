@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Clock } from "@/components/icons";
+import { EmptyState } from "@/components/empty-state";
 import { getMyBusinessBySlug } from "@/lib/owner-queries";
 import { qrPath } from "@/lib/qr";
 import { CartelQR } from "./cartel-qr";
@@ -37,18 +38,15 @@ export default async function PromocionesPage(props: {
       ) : (
         // Sin esto, un comercio en revisión podía imprimir un cartel que lleva
         // a una página que todavía no existe.
-        <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
-          <div className="size-14 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
-            <Clock className="size-6" />
-          </div>
-          <p className="text-headline-md font-bold mb-2">
-            Todavía no podés imprimir el cartel
-          </p>
-          <p className="text-body-md text-on-surface-variant">
-            Tu comercio tiene que estar activo en Piki para que el código lleve
-            a algún lado. Apenas se active, el cartel aparece acá.
-          </p>
-        </div>
+        //
+        // El reloj va tenido de primary: esto no es "no hay nada", es "todavía
+        // no" — el cartel aparece solo cuando se active. El círculo queda en el
+        // gris de la pieza, que es el que usan todos los vacíos de la app.
+        <EmptyState
+          icon={<Clock className="size-9 text-primary" />}
+          title="Todavía no podés imprimir el cartel"
+          description="Tu comercio tiene que estar activo en Piki para que el código lleve a algún lado. Apenas se active, el cartel aparece acá."
+        />
       )}
     </div>
   );
