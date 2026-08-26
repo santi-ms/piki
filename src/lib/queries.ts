@@ -731,10 +731,20 @@ export async function getBusinessMenu(
           price_delta: Number(o.price_delta),
           display_order: o.display_order as number,
         }));
-      // Grupo opcional (min 0) sin ninguna opción disponible: no hay nada que
-      // mostrar, lo salteamos. Si es obligatorio (min ≥ 1) lo dejamos igual
-      // para que el comercio note que quedó sin opciones activas.
-      if (options.length === 0 && (link.min_select ?? 0) === 0) continue;
+      // Grupo sin ninguna opción disponible: no hay nada que mostrar, se
+      // saltea SIEMPRE — antes esto valía sólo para los opcionales, y los
+      // obligatorios se dejaban pasar "para que el comercio note que quedó sin
+      // opciones activas". Pero el que lo notaba era el cliente, y de la peor
+      // manera: el botón "Agregar" exige cumplir el mínimo de cada grupo, y en
+      // un grupo vacío ese mínimo no se puede cumplir nunca. El producto
+      // quedaba imposible de pedir, con un botón gris y sin explicación. El
+      // comercio no se enteraba de nada: no mira la app del cliente.
+      //
+      // No hace falta crear un grupo vacío para llegar acá: alcanza con pausar
+      // sus opciones, porque `options` ya filtró por is_available.
+      //
+      // El aviso ahora va donde sirve: al comercio, en el editor de la carta.
+      if (options.length === 0) continue;
       (productOptions[link.product_id as string] ??= []).push({
         id: g.id as string,
         name: g.name as string,
