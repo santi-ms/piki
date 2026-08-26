@@ -2,7 +2,11 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, getCurrentUserWithRole } from "@/lib/supabase/auth";
-import { mpServiceFee, orderTotalCharged } from "@/lib/utils";
+import {
+  calculateDeliveryFee,
+  mpServiceFee,
+  orderTotalCharged,
+} from "@/lib/utils";
 
 export async function getMyBusinesses() {
   const user = await getCurrentUser();
@@ -541,6 +545,12 @@ export async function getBusinessTodayStats(businessId: string) {
 // no explicarlo, así que ahora sale del mismo lugar que lo cobra.
 export type PlatformRules = {
   deliveryBase: number;
+  /**
+   * Piso: ningún envío sale menos que esto, aunque la tarifa dé menos. 0 = sin
+   * piso. Es lo que hay que anunciar como "arranca en", no `deliveryBase`,
+   * porque con base 3.000 y piso 3.500 nadie paga nunca 3.000.
+   */
+  deliveryMin: number;
   deliveryBaseRadiusKm: number;
   deliveryPerKm: number;
   // Cada cuánto sube el envío pasado el radio incluido (0.1 = cada 100 m).
@@ -554,6 +564,33 @@ export type PlatformRules = {
   debtThreshold: number;
 };
 
+/**
+ * Lo que paga alguien a `km` de distancia, con las reglas de hoy.
+ *
+ * Existe porque las tres guías que muestran ejemplos de tarifa —la del
+ * comercio, la del rider y la de "sumate como rider"— los calculaban a mano
+ * con `base + km × perKm`. Esa cuenta ignora el escalonado, el tramo lejano,
+ * el redondeo a 50 y ahora también el piso: cuatro formas de anunciar un
+ * precio que después no es el que se cobra.
+ */
+export function tarifaDeEnvio(rules: PlatformRules, km: number): number {
+  return calculateDeliveryFee({
+    distanceKm: km,
+    baseFee: rules.deliveryBase,
+    perKm: rules.deliveryPerKm,
+    baseRadiusKm: rules.deliveryBaseRadiusKm,
+    stepKm: rules.deliveryStepKm,
+    farThresholdKm: rules.deliveryFarThresholdKm ?? undefined,
+    // deliveryPerStepFar viene ya multiplicado por el escalón; acá hace falta
+    // la tarifa por km, que es de donde salió.
+    perKmFar:
+      rules.deliveryPerStepFar !== null
+        ? rules.deliveryPerStepFar / rules.deliveryStepKm
+        : undefined,
+    minFee: rules.deliveryMin,
+  });
+}
+
 export async function getPlatformRules(): Promise<PlatformRules> {
   const supabase = getAdminClient();
   const { data } = await supabase
@@ -566,6 +603,7 @@ export async function getPlatformRules(): Promise<PlatformRules> {
       "delivery_fee_step_km",
       "delivery_fee_far_threshold_km",
       "delivery_fee_per_km_far",
+      "delivery_fee_min",
       "business_debt_block_threshold",
     ]);
   const get = (key: string, fallback: number) => {
@@ -584,6 +622,11 @@ export async function getPlatformRules(): Promise<PlatformRules> {
   const hasFar = Number.isFinite(farThreshold);
   const perKmFar = get("delivery_fee_per_km_far", perKm);
   return {
+    // El piso va APARTE de la base y sin mezclarse con ella: la base es la que
+    // entra en la fórmula (base + km × tarifa) y pisarla con el mínimo daba
+    // precios inflados en los ejemplos de las guías. Para saber lo que paga
+    // alguien de verdad está calculateDeliveryFee, que aplica los dos.
+    deliveryMin: get("delivery_fee_min", 0),
     deliveryBase: get("delivery_fee_base", 3000),
     deliveryBaseRadiusKm: get("delivery_fee_base_radius_km", 1),
     deliveryPerKm: perKm,
