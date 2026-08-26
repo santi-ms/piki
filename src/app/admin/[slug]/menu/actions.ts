@@ -198,6 +198,34 @@ export async function createOptionGroupAction(
   return { ok: true, id: data.id } as const;
 }
 
+export async function createOptionGroupWithOptionsAction(
+  slug: string,
+  businessId: string,
+  name: string,
+  opciones: { name: string; price_delta: number }[],
+) {
+  // Crear el grupo y sus opciones en la MISMA transacción. Con dos llamadas
+  // —crear el grupo, después cargarle las opciones— un fallo en la segunda
+  // deja un grupo vacío, y un grupo vacío asignado como obligatorio deja el
+  // producto imposible de pedir: el botón "Agregar" del cliente exige cumplir
+  // el mínimo de cada grupo, y en uno sin opciones no se puede cumplir nunca.
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(
+    "crear_grupo_de_opciones" as never,
+    {
+      p_business_id: businessId,
+      p_nombre: name,
+      p_opciones: opciones.map((o) => ({
+        name: o.name,
+        price_delta: Number.isFinite(o.price_delta) ? o.price_delta : 0,
+      })),
+    } as never,
+  );
+  if (error) return { error: errorLegible(error, "panel:menu") };
+  guard(slug);
+  return { ok: true, id: data as unknown as string } as const;
+}
+
 export async function renameOptionGroupAction(
   slug: string,
   groupId: string,
