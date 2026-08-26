@@ -31,7 +31,11 @@ export type OptionGroup = {
 
 // Precio con formato AR tolerante (punto = miles, coma = decimal). Acepta
 // negativos (ej. una opción que resta). "" → 0.
-function parsePrice(raw: string): number {
+//
+// Exportada porque el modal de producto también deja crear opciones ahora, y
+// dos parsers de precio que se van separando es exactamente la clase de
+// problema que este panel viene arrastrando.
+export function parsePrice(raw: string): number {
   const neg = raw.trim().startsWith("-");
   const cleaned = raw.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "");
   if (cleaned === "" || cleaned === ".") return 0;

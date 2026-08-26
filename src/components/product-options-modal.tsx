@@ -122,8 +122,14 @@ export function ProductOptionsModal({
     product.price + selectedOptions.reduce((a, o) => a + o.price_delta, 0);
 
   // Falta cumplir el mínimo de algún grupo obligatorio.
+  //
+  // Los grupos sin opciones no cuentan: su mínimo no se puede cumplir ni
+  // queriendo, así que exigirlo deja el botón "Agregar" apagado para siempre y
+  // el producto imposible de pedir. queries.ts ya no los manda, pero la regla
+  // vive también acá: es el último lugar antes de bloquearle la compra a
+  // alguien, y no tiene que depender de que la query de arriba filtre bien.
   const missing = groups.filter(
-    (g) => (selected[g.id]?.length ?? 0) < g.min_select,
+    (g) => g.options.length > 0 && (selected[g.id]?.length ?? 0) < g.min_select,
   );
   const canAdd = missing.length === 0;
 
