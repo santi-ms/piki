@@ -20,11 +20,13 @@ import {
   toggleProductAvailableAction,
   deleteProductAction,
   setProductOptionGroupsAction,
+  createOptionGroupWithOptionsAction,
   type ProductInput,
   type ProductGroupLink,
 } from "./actions";
 import {
   OptionGroupsManager,
+  parsePrice,
   type OptionGroup,
 } from "./option-groups-manager";
 import { MenuScanModal } from "./menu-scan-modal";
@@ -361,6 +363,7 @@ export function MenuEditor({
 
       {(editingProduct || newProductCat !== null) && (
         <ProductModal
+          slug={slug}
           product={editingProduct}
           defaultCategoryId={newProductCat ?? editingProduct?.product_category_id}
           categories={categories}
@@ -680,6 +683,7 @@ function ProductRow({
 }
 
 function ProductModal({
+  slug,
   product,
   defaultCategoryId,
   categories,
@@ -690,6 +694,7 @@ function ProductModal({
   onSave,
   pending,
 }: {
+  slug: string;
   product: Product | null;
   defaultCategoryId?: string | null;
   categories: Category[];
@@ -706,6 +711,7 @@ function ProductModal({
   pending: boolean;
 }) {
   const panelRef = useModal(onClose);
+  const router = useRouter();
   const [name, setName] = useState(product?.name ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
   const [price, setPrice] = useState(String(product?.price ?? ""));
@@ -831,7 +837,94 @@ function ProductModal({
     patch: Partial<{ assigned: boolean; min: number; max: number }>,
   ) => setAssign((cur) => ({ ...cur, [gid]: { ...cur[gid], ...patch } }));
 
-  const links: ProductGroupLink[] = allGroups
+  // Grupos creados sin salir de este modal. Van aparte porque `allGroups` es
+  // una prop del servidor y el router.refresh() que la actualiza tarda: sin
+  // esto, crear un grupo y guardar en el mismo movimiento lo perdía, porque
+  // `links` se arma filtrando la lista del servidor.
+  //
+  // La lista se une por id, así que cuando el refresh llega y el grupo aparece
+  // en `allGroups` no se duplica.
+  const [gruposNuevos, setGruposNuevos] = useState<OptionGroup[]>([]);
+  const grupos = useMemo(
+    () => [
+      ...allGroups,
+      ...gruposNuevos.filter((n) => !allGroups.some((g) => g.id === n.id)),
+    ],
+    [allGroups, gruposNuevos],
+  );
+
+  // Formulario de "crear grupo" adentro del producto. Arranca con dos
+  // renglones porque un grupo de una sola opción no es una elección.
+  const [creandoGrupo, setCreandoGrupo] = useState(false);
+  const [nombreGrupo, setNombreGrupo] = useState("");
+  const [opcionesNuevas, setOpcionesNuevas] = useState([
+    { name: "", precio: "" },
+    { name: "", precio: "" },
+  ]);
+  const [creando, setCreando] = useState(false);
+
+  const cancelarGrupo = () => {
+    setCreandoGrupo(false);
+    setNombreGrupo("");
+    setOpcionesNuevas([
+      { name: "", precio: "" },
+      { name: "", precio: "" },
+    ]);
+  };
+
+  const crearGrupo = async () => {
+    const limpias = opcionesNuevas
+      .map((o) => ({ name: o.name.trim(), price_delta: parsePrice(o.precio) }))
+      .filter((o) => o.name !== "");
+    if (!nombreGrupo.trim()) {
+      toast.error("Ponele un nombre al grupo.");
+      return;
+    }
+    if (limpias.length === 0) {
+      toast.error("Cargá al menos una opción.");
+      return;
+    }
+    setCreando(true);
+    try {
+      const r = await createOptionGroupWithOptionsAction(
+        slug,
+        businessId,
+        nombreGrupo.trim(),
+        limpias,
+      );
+      // Sin el `&& r.error`: con la condición compuesta TypeScript no descarta
+      // la rama de error, y `r.id` seguía siendo string | undefined.
+      if ("error" in r) {
+        toast.error(r.error);
+        return;
+      }
+      const nuevo: OptionGroup = {
+        id: r.id,
+        name: nombreGrupo.trim(),
+        // Va al final, igual que lo ordena la función en la base.
+        display_order: grupos.length + 1,
+        options: limpias.map((o, i) => ({
+          id: `nuevo-${r.id}-${i}`,
+          name: o.name,
+          price_delta: o.price_delta,
+          is_available: true,
+          display_order: i,
+        })),
+      };
+      setGruposNuevos((cur) => [...cur, nuevo]);
+      // Queda asignado y obligatorio de una: si lo estás creando desde el
+      // producto es porque el producto lo necesita. Los mín/máx quedan a la
+      // vista justo abajo para cambiarlos ahí mismo.
+      setA(r.id, { assigned: true, min: 1, max: 1 });
+      cancelarGrupo();
+      toast.success(`Grupo "${nuevo.name}" creado y asignado.`);
+      router.refresh();
+    } finally {
+      setCreando(false);
+    }
+  };
+
+  const links: ProductGroupLink[] = grupos
     .filter((g) => assign[g.id]?.assigned)
     .map((g) => ({
       group_id: g.id,
@@ -1020,17 +1113,19 @@ function ProductModal({
             <span className="text-label-md text-on-surface-variant">
               Opciones (tamaños, gustos, agregados…)
             </span>
-            {allGroups.length === 0 ? (
+            {grupos.length === 0 && !creandoGrupo ? (
               <p className="text-body-sm text-on-surface-variant mt-1">
                 Todavía no tenés grupos de opciones (tamaños, gustos,
-                agregados). Guardá este producto primero y crealos abajo, en
-                &ldquo;Grupos de opciones&rdquo;: después volvés a abrirlo y los
-                asignás. Si salís ahora sin guardar, perdés lo que escribiste.
+                agregados). Podés crear uno acá mismo sin perder lo que
+                escribiste.
               </p>
             ) : (
               <div className="mt-1 space-y-2">
-                {allGroups.map((g) => {
+                {grupos.map((g) => {
                   const a = assign[g.id];
+                  const disponibles = g.options.filter(
+                    (o) => o.is_available,
+                  ).length;
                   return (
                     <div
                       key={g.id}
@@ -1049,6 +1144,18 @@ function ProductModal({
                           {g.options.length === 1 ? "opción" : "opciones"})
                         </span>
                       </label>
+                      {/* El aviso va acá, que es donde el comercio lo puede
+                          arreglar. Antes el cliente se comía un grupo vacío y
+                          el producto no se podía pedir; ahora el cliente ni lo
+                          ve, así que si nadie avisa acá el grupo desaparece de
+                          la app en silencio. */}
+                      {disponibles === 0 && (
+                        <p className="text-label-md text-on-error-container bg-error-container/50 rounded-lg px-2 py-1 mt-1.5">
+                          Este grupo no tiene ninguna opción activa, así que no
+                          se le muestra al cliente. Cargale opciones abajo, en
+                          &ldquo;Grupos de opciones&rdquo;.
+                        </p>
+                      )}
                       {a?.assigned && (
                         <div className="flex items-center gap-2 mt-2 text-label-md text-on-surface-variant">
                           <span>El cliente elige — mín</span>
@@ -1076,11 +1183,111 @@ function ProductModal({
                     </div>
                   );
                 })}
-                <p className="text-label-md text-on-surface-variant">
-                  Ej: Tamaño → mín 1, máx 1. Gustos (½ kg) → mín 3, máx 3.
-                  Agregados → mín 0, máx 5.
-                </p>
+                {grupos.length > 0 && (
+                  <p className="text-label-md text-on-surface-variant">
+                    Ej: Tamaño → mín 1, máx 1. Gustos (½ kg) → mín 3, máx 3.
+                    Agregados → mín 0, máx 5.
+                  </p>
+                )}
               </div>
+            )}
+
+            {/* Crear un grupo sin salir del producto.
+                Antes, para agregarle "Tamaño" a una pizza a mitad de carga
+                había que guardar, cerrar, bajar hasta "Grupos de opciones",
+                crear el grupo, cargarle las opciones, volver a abrir la pizza
+                y asignárselo: siete pasos.
+                El nombre y las opciones se piden JUNTOS a propósito. Un grupo
+                vacío marcado como obligatorio deja el producto imposible de
+                pedir, así que la única forma de crear uno es con al menos una
+                opción adentro — y eso lo garantiza la función en la base, no
+                este formulario. */}
+            {creandoGrupo ? (
+              <div className="mt-2 bg-surface-container-low rounded-xl p-3 space-y-2">
+                <Input
+                  label="Nombre del grupo"
+                  value={nombreGrupo}
+                  onChange={(e) => setNombreGrupo(e.target.value)}
+                  placeholder="Tamaño"
+                  autoFocus
+                />
+                <div className="space-y-2">
+                  <span className="text-label-md text-on-surface-variant">
+                    Opciones (el + o − es lo que le suma o resta al precio)
+                  </span>
+                  {opcionesNuevas.map((o, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <input
+                        value={o.name}
+                        onChange={(e) =>
+                          setOpcionesNuevas((cur) =>
+                            cur.map((x, j) =>
+                              j === i ? { ...x, name: e.target.value } : x,
+                            ),
+                          )
+                        }
+                        placeholder={i === 0 ? "Chica" : "Grande"}
+                        className="flex-1 min-w-0 min-h-11 bg-surface-container-lowest border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2.5 text-body-md"
+                      />
+                      <input
+                        value={o.precio}
+                        onChange={(e) =>
+                          setOpcionesNuevas((cur) =>
+                            cur.map((x, j) =>
+                              j === i ? { ...x, precio: e.target.value } : x,
+                            ),
+                          )
+                        }
+                        inputMode="decimal"
+                        placeholder="0"
+                        aria-label={`Precio extra de la opción ${i + 1}`}
+                        className="w-24 shrink-0 min-h-11 bg-surface-container-lowest border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2.5 text-body-md tabular-nums"
+                      />
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setOpcionesNuevas((cur) => [...cur, { name: "", precio: "" }])
+                    }
+                  >
+                    <Plus className="size-4" />
+                    Agregar otra opción
+                  </Button>
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={cancelarGrupo}
+                    disabled={creando}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={crearGrupo}
+                    loading={creando}
+                  >
+                    Crear y asignar
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setCreandoGrupo(true)}
+                className="mt-2 text-primary"
+              >
+                <Plus className="size-4" />
+                Crear un grupo nuevo
+              </Button>
             )}
           </div>
         </div>
