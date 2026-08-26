@@ -1,0 +1,47 @@
+-- El envío arranca en $3.500 y sube desde el primer metro pasado 1,5 km.
+--
+-- La migración 145 puso un piso de 3.500 dejando la base en 3.000. Cumplía
+-- "mínimo 3.500", pero como efecto dejaba la tarifa PLANA entre 0 y 2,5 km: a
+-- 1,6 km se pagaba lo mismo que a 300 metros, porque hasta ahí la tarifa daba
+-- menos que el piso y ganaba el piso.
+--
+-- Lo que se quiere es que empiece a subir apenas se pasa el radio incluido, y
+-- eso con un piso no se puede: mientras la tarifa dé menos que el piso, el
+-- piso la aplasta. El mínimo tiene que SER la base.
+--
+-- Así que la base pasa a 3.500 y el piso se apaga (0). Un solo número gobierna
+-- el mínimo: dos settings diciendo lo mismo es la forma más segura de que
+-- mañana se desincronicen. La maquinaria del piso queda —el greatest() sigue
+-- en calc_delivery_fee— por si algún día hace falta un mínimo distinto de la
+-- base.
+--
+-- CONSECUENCIA ACEPTADA: esto NO es sólo levantar el piso. Todo viaje de más
+-- de 2,5 km sube $500 respecto de la 145. Es aritmética, no una decisión de
+-- más: si la curva arranca 500 más arriba y mantiene la misma pendiente, queda
+-- 500 más arriba en todo su recorrido. Para que los viajes largos no se movían
+-- habría que bajar además la tarifa por km, que es otra decisión de precios y
+-- no se tomó acá.
+--
+--     km      145      ahora
+--    0,5     3.500     3.500
+--    1,5     3.500     3.500
+--    1,51    3.500     3.550   ← acá empieza a subir
+--    2,0     3.500     3.750
+--    2,5     3.500     4.000
+--    3,0     3.750     4.250
+--    4,0     4.250     4.750
+--    5,0     4.750     5.250
+--    6,0     7.500     8.000
+--
+-- El salto de 5 a 6 km no es de esta migración: pasados los 5 km empieza el
+-- tramo lejano, que cobra 2.750 por km en vez de 500.
+--
+-- No hace falta tocar calc_delivery_fee: ya lee las dos claves.
+--
+-- VERIFICADO: la función de la base y su espejo de TypeScript
+-- (calculateDeliveryFee en src/lib/utils.ts) comparados en 14 distancias de
+-- 0,5 a 7 km, cruzando el radio incluido y el umbral lejano — 14 de 14
+-- idénticos.
+
+UPDATE platform_settings SET value = to_jsonb(3500) WHERE key = 'delivery_fee_base';
+UPDATE platform_settings SET value = to_jsonb(0)    WHERE key = 'delivery_fee_min';
