@@ -71,7 +71,12 @@ export function PendingOrderBanner({
   const [now, setNow] = useState<number>(0);
 
   useEffect(() => {
-    setNow(Date.now());
+    // El primer valor va en un microtask y no derecho en el cuerpo del efecto:
+    // un setState sincrónico ahí dispara un render en cascada, y este banner
+    // se re-renderiza una vez por segundo. En pantalla no se nota la
+    // diferencia —el microtask corre antes del siguiente frame—, así que el
+    // reloj arranca igual de rápido. Mismo criterio que CuentaRegresiva.
+    queueMicrotask(() => setNow(Date.now()));
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
   }, []);
