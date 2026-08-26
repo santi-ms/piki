@@ -1,5 +1,10 @@
 import { notFound } from "next/navigation";
-import { getMyBusinessBySlug, getPlatformRules, stepLabel } from "@/lib/owner-queries";
+import {
+  getMyBusinessBySlug,
+  getPlatformRules,
+  stepLabel,
+  tarifaDeEnvio,
+} from "@/lib/owner-queries";
 import { formatARS, MP_SERVICE_FEE_RATE } from "@/lib/utils";
 import { comisionEfectiva } from "@/lib/commission";
 
@@ -184,7 +189,11 @@ export default async function BusinessHelpPage(props: {
 
       <Block title="El envío">
         <p>
-          Arranca en <Strong>{formatARS(rules.deliveryBase)}</Strong> hasta{" "}
+          {/* El mínimo, no la base: con base 3.000 y piso 3.500 nadie paga
+              nunca 3.000, y esta guía es lo que el comercio le repite al
+              cliente cuando pregunta cuánto sale el envío. */}
+          Arranca en{" "}
+          <Strong>{formatARS(tarifaDeEnvio(rules, 0))}</Strong> hasta{" "}
           {rules.deliveryBaseRadiusKm} km y suma{" "}
           <Strong>{formatARS(rules.deliveryPerStep)}</Strong> por cada{" "}
           {stepLabel(rules.deliveryStepKm)}. Lo cobra Piki y se le paga a quien

@@ -9,7 +9,7 @@ import {
   Mail,
 } from "@/components/icons";
 import { Reveal } from "../_components/reveal";
-import { getPlatformRules } from "@/lib/owner-queries";
+import { getPlatformRules, tarifaDeEnvio } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
 
 // Ejemplos de tarifa para la landing. Salen de la misma escala que ve el
@@ -28,13 +28,16 @@ type EjemplosTarifa = {
 function ejemplosDeTarifa(rules: Awaited<ReturnType<typeof getPlatformRules>>): EjemplosTarifa {
   const km2 = rules.deliveryBaseRadiusKm + 1.5;
   const km3 = rules.deliveryBaseRadiusKm + 3.5;
+  // Por tarifaDeEnvio y no a mano: la cuenta `base + km × perKm` ignoraba el
+  // escalonado, el tramo lejano, el redondeo a 50 y el piso, así que la página
+  // que invita a riders anunciaba números que después no se pagaban.
   return {
     radioKm: rules.deliveryBaseRadiusKm,
-    base: rules.deliveryBase,
+    base: tarifaDeEnvio(rules, rules.deliveryBaseRadiusKm),
     km2,
-    precio2: rules.deliveryBase + 1.5 * rules.deliveryPerKm,
+    precio2: tarifaDeEnvio(rules, km2),
     km3,
-    precio3: rules.deliveryBase + 3.5 * rules.deliveryPerKm,
+    precio3: tarifaDeEnvio(rules, km3),
   };
 }
 
