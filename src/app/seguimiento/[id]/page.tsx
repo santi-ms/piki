@@ -216,7 +216,12 @@ export default async function SeguimientoPage(props: {
 
 function Marco({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-background px-4 py-8">
+    // pt-safe-8 y no py-8: esta pantalla no está dentro de (app), así que no
+    // hereda ninguna barra que le devuelva el espacio de la isla. Con py-8
+    // pelado el "Piki" de arriba quedaba a 32px del borde — abajo de la isla
+    // del iPhone, que se come ~59. Y es la pantalla a la que cae el cliente
+    // volviendo de pagar.
+    <div className="min-h-dvh bg-background px-4 pb-8 pt-safe-8">
       <div className="mx-auto max-w-lg">
         <Link
           href="/inicio"
