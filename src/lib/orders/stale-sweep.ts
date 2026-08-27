@@ -1,6 +1,7 @@
 import "server-only";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { refundOrderIfPaid } from "@/lib/orders/refund";
+import { limiteReclamable } from "@/lib/orders/scheduled";
 import {
   notifyBusinessOrderExpired,
   notifyCustomerAutoCancelled,
@@ -197,8 +198,8 @@ async function reofferUnclaimedPickups(
   const reofferBefore = new Date(now.getTime() - REOFFER_EVERY_MIN * 60_000);
   const giveUpBefore = new Date(now.getTime() - REOFFER_MAX_AGE_MIN * 60_000);
   // Misma ventana que rider_claim_order: un programado recién se puede tomar
-  // dentro de las 2 horas previas a su horario.
-  const claimableUntil = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+  // cuando faltan VENTANA_PROGRAMADO_MIN minutos para su horario.
+  const claimableUntil = limiteReclamable(now);
 
   const { data, error } = await admin
     .from("orders")
