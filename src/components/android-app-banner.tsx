@@ -132,13 +132,11 @@ export function AndroidAppBanner({
           >
             Instalar desde Google Play
           </a>
-          {/* La ficha abre con la cuenta de Google del teléfono, que no siempre
-              es la misma con la que se registraron en Piki. Sin este aviso el
-              error de Play no se entiende. */}
-          <p className="text-label-md mt-2 opacity-80">
-            Estamos en beta: entrá con la misma cuenta de Google que usás en
-            Piki.
-          </p>
+          {/* Acá iba un aviso de "estamos en beta: entrá con la misma cuenta de
+              Google". Tenía sentido durante la prueba cerrada, cuando la ficha
+              sólo abría para los correos cargados como verificadores. La app
+              salió a producción: cualquiera la instala con cualquier cuenta, y
+              la palabra "beta" al lado del botón de instalar sólo frenaba. */}
         </div>
         <button
           type="button"

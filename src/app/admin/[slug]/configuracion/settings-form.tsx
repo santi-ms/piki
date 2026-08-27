@@ -206,7 +206,11 @@ export function SettingsForm({
               type="button"
               onClick={useMyLocation}
               disabled={locating}
-              className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50"
+              // Medía 16px de alto: text-label-md sin padding. Es el control
+              // que fija de dónde sale cada envío, así que tiene que poder
+              // tocarse. Los márgenes negativos compensan el padding para que
+              // la fila siga alineada con el texto de al lado.
+              className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50 -my-3.5 py-3.5 -mr-2 pr-2"
             >
               {locating ? "Localizando…" : "Usar mi ubicación"}
             </button>

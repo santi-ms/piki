@@ -270,7 +270,11 @@ export default async function AdminDashboard(props: {
           {!hasMp && (
             <Link
               href={`/admin/${slug}/configuracion`}
-              className="mt-4 inline-flex bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm"
+              // py-3 y no py-2: con text-body-sm (20px de línea) esto da 44px
+              // justos, el mínimo táctil. Es el botón más importante del panel
+              // para un comercio nuevo —hasta que no lo tocan, los clientes los
+              // ven como «Próximamente»— y medía 36px.
+              className="mt-4 inline-flex items-center bg-primary text-on-primary font-semibold px-5 py-3 rounded-full text-body-sm"
             >
               Conectar Mercado Pago
             </Link>
@@ -365,7 +369,10 @@ export default async function AdminDashboard(props: {
           <h2 className="text-headline-md font-semibold">Pedidos activos</h2>
           <Link
             href={`/admin/${slug}/pedidos`}
-            className="text-body-sm text-primary font-semibold flex items-center gap-1"
+            // El padding agranda el área tocable de 20px a 44px y los márgenes
+            // negativos lo devuelven a su lugar, así el dedo tiene dónde caer
+            // sin que se mueva la fila del encabezado.
+            className="text-body-sm text-primary font-semibold flex items-center gap-1 -my-3 py-3 -mr-2 pr-2"
           >
             Ver todos <ChevronRight className="size-4" />
           </Link>
