@@ -347,8 +347,9 @@ export type ComercioConLogo = {
 // ve alguien que todavía no usó Piki: un número ("8+ comercios") no dice nada,
 // pero el logo de la pizzería que conoce, sí. Por eso el filtro es el mismo que
 // decide si un comercio es pedible en el catálogo — activo, con cuenta para
-// cobrar, con menú cargado, sin pausar y en una ciudad ya lanzada. Un logo que
-// lleva a un comercio al que no se le puede pedir es peor que no mostrar nada.
+// cobrar, con menú cargado, con horarios, sin pausar y en una ciudad ya
+// lanzada. Un logo que lleva a un comercio al que no se le puede pedir es peor
+// que no mostrar nada.
 //
 // La ciudad se filtra con !inner: la landing no sabe dónde está el visitante
 // (todavía no hay cookie), así que se muestran los de las ciudades que operan.
@@ -361,6 +362,7 @@ const getComerciosConLogoCached = unstable_cache(
         `slug, name, logo_url, sort_order,
          mp_user_id, settles_via_platform, admin_paused,
          products ( count ),
+         hours:business_hours ( is_closed ),
          cityRef:cities!inner ( is_pre_launch )`,
       )
       .eq("status", "active")
@@ -379,7 +381,15 @@ const getComerciosConLogoCached = unstable_cache(
         (b) =>
           (Boolean(b.mp_user_id) || Boolean(b.settles_via_platform)) &&
           !b.admin_paused &&
-          (b.products?.[0]?.count ?? 0) > 0,
+          (b.products?.[0]?.count ?? 0) > 0 &&
+          // Y que tenga horarios cargados. Sin ninguna fila, is_open_now queda
+          // en false para siempre y el comercio se ve cerrado: el logo lleva a
+          // una carta donde no se puede pedir, que es justo lo que este filtro
+          // evita en los otros casos. Se pide "algún día abierto" y no
+          // is_open_now a propósito — con is_open_now la fila de la landing
+          // cambiaría según la hora, y una pizzería que cierra a la madrugada
+          // desaparecería de la portada hasta el otro día.
+          (b.hours ?? []).some((h) => !h.is_closed),
       )
       .map((b) => ({ slug: b.slug, name: b.name, logo_url: b.logo_url! }));
   },
