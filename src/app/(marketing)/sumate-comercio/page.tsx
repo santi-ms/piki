@@ -86,13 +86,22 @@ export default async function SumateComercioPage() {
   // entrada vieja sin estas columnas. Sin este control, la franja anunciaba
   // "0% por undefined días" hasta que el caché se renovara.
   const ahora = new Date();
-  const conPromo = (await getCities()).filter((c) => {
-    if (c.launch_commission_rate == null) return false;
-    if (!Number.isFinite(Number(c.launch_commission_rate))) return false;
-    if (!Number.isFinite(Number(c.launch_commission_days))) return false;
-    if (!c.launch_commission_until) return true; // todavía no se lanzó
-    return new Date(c.launch_commission_until) > ahora;
-  });
+  const conPromo = (await getCities())
+    .filter((c) => {
+      if (c.launch_commission_rate == null) return false;
+      if (!Number.isFinite(Number(c.launch_commission_rate))) return false;
+      if (!Number.isFinite(Number(c.launch_commission_days))) return false;
+      if (!c.launch_commission_until) return true; // todavía no se lanzó
+      return new Date(c.launch_commission_until) > ahora;
+    })
+    // La ciudad que se sumó más recientemente va primero: es la que estamos
+    // anunciando ahora, y la que el comerciante que llega por ese anuncio
+    // espera leer al principio. getCities() ordena por nombre, que para esto
+    // dejaba la novedad escondida atrás de la que se abrió hace meses.
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
 
   return (
     <main>

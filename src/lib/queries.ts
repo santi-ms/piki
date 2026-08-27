@@ -41,7 +41,7 @@ const getCitiesCached = unstable_cache(
       .from("cities")
       .select(
         `id, name, slug, province, is_pre_launch, center_lat, center_lng,
-         wheel_enabled, free_delivery_enabled,
+         wheel_enabled, free_delivery_enabled, created_at,
          launch_commission_rate, launch_commission_days, launch_commission_until`,
       )
       .eq("active", true)
@@ -60,6 +60,9 @@ const getCitiesCached = unstable_cache(
           center_lng: number;
           wheel_enabled: boolean;
           free_delivery_enabled: boolean;
+          // Para ordenar los anuncios de apertura por la ciudad más reciente
+          // (ver sumate-comercio). El orden general sigue siendo por nombre.
+          created_at: string;
           // numeric de Postgres viaja como texto en el JSON de PostgREST, así
           // que nunca hay que compararlo contra un número sin convertirlo.
           launch_commission_rate: string | number | null;
