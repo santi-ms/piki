@@ -58,7 +58,7 @@ export function SucursalesCard({
 
       <Link
         href="/admin/nuevo"
-        className="inline-flex items-center gap-2 bg-primary text-on-primary font-semibold px-4 py-2 rounded-full text-body-sm"
+        className="inline-flex items-center gap-2 bg-primary text-on-primary font-semibold px-5 py-3 rounded-full text-body-sm"
       >
         <Plus className="size-4" />
         Agregar sucursal
