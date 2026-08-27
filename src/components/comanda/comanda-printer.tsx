@@ -145,7 +145,7 @@ export function ComandaPrinter({
           className={
             activo
               ? "text-label-md font-semibold text-on-surface-variant"
-              : "bg-primary text-on-primary font-semibold px-4 py-2.5 rounded-full text-body-sm inline-flex items-center gap-2"
+              : "bg-primary text-on-primary font-semibold px-5 py-3 rounded-full text-body-sm inline-flex items-center gap-2"
           }
         >
           {activo ? "Desactivar" : "Activar en esta computadora"}

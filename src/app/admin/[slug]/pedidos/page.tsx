@@ -267,7 +267,10 @@ function Tab({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`px-4 py-1.5 rounded-full text-body-sm font-semibold transition-colors ${
+      // py-3 (no py-1.5): con text-body-sm da 44px, el mínimo táctil. Son los
+      // dos filtros que el comercio toca todo el día desde el teléfono y medían
+      // 32px.
+      className={`px-4 py-3 rounded-full text-body-sm font-semibold transition-colors ${
         active
           ? "bg-surface-container-lowest text-on-surface shadow-card"
           : "text-on-surface-variant hover:text-on-surface"

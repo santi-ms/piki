@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
+import { limiteReclamable } from "@/lib/orders/scheduled";
 
 export async function getMyRider() {
   const user = await getCurrentUser();
@@ -19,11 +20,11 @@ export async function getMyRider() {
 
 export async function getAvailablePickups(cityId?: string | null) {
   const supabase = await createClient();
-  // Scheduled orders only become claimable within 2h of scheduled_for —
-  // otherwise a rider could grab a next-day order the moment the comercio
-  // accepts it, days before it's actually ready. Mirrors the same window
-  // enforced server-side in rider_claim_order.
-  const claimableFrom = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+  // Un programado recién se puede tomar cuando faltan VENTANA_PROGRAMADO_MIN
+  // minutos para su horario: si no, un rider agarraría un pedido de mañana
+  // apenas el comercio lo acepta, o iría al local dos horas antes de que
+  // empiecen a cocinar. Misma ventana que aplica rider_claim_order.
+  const claimableFrom = limiteReclamable().toISOString();
   let query = supabase
     .from("orders")
     .select(

@@ -332,7 +332,7 @@ export function MenuEditor({
               <button
                 type="button"
                 onClick={() => setNewProductCat("")}
-                className="shrink-0 bg-primary-container/20 text-primary font-semibold px-3 py-1.5 rounded-full text-label-md flex items-center gap-1"
+                className="shrink-0 bg-primary-container/20 text-primary font-semibold px-4 py-3.5 rounded-full text-label-md flex items-center gap-1"
               >
                 <Plus className="size-3.5" /> Producto
               </button>
