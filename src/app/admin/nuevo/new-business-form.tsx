@@ -413,7 +413,10 @@ export function NewBusinessForm({
                     type="button"
                     onClick={useMyLocation}
                     disabled={locating}
-                    className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50"
+                    // Mismo caso que en configuración: sin padding medía 16px
+                    // de alto. Los márgenes negativos mantienen la fila donde
+                    // estaba (ver settings-form.tsx).
+                    className="shrink-0 text-label-md font-semibold text-primary disabled:opacity-50 -my-3.5 py-3.5 -mr-2 pr-2"
                   >
                     {locating ? "Localizando…" : "Usar mi ubicación"}
                   </button>
