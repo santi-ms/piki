@@ -355,6 +355,7 @@ export async function getBusinessOrderById(
        external_delivery, external_delivery_by, external_delivery_name,
        external_delivery_phone, external_delivery_cost,
        customer_notes, customer_phone, cash_change_for, rejection_reason,
+       rejected_by, rejected_by_name,
        delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
        rider:riders ( id, vehicle_type, vehicle_plate, user:profiles!riders_user_id_fkey ( full_name, phone ) ),
