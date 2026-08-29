@@ -25,19 +25,23 @@ type Business = { id: string; slug: string; name: string };
 export function AdminNav({
   businesses,
   esAdmin = false,
-  esEmpleado = false,
+  rolPorSlug = {},
 }: {
   businesses: Business[];
   /** El dueño de Piki, que puede entrar al panel de cualquier comercio. */
   esAdmin?: boolean;
   /**
-   * Alguien invitado al equipo, que sólo opera pedidos.
+   * Qué es esta persona en cada uno de sus comercios: "owner" o "staff".
    *
-   * Esconder las secciones es cosmética: quien de verdad bloquea es la RLS —un
-   * empleado no puede escribir products ni businesses ni entrando por URL. Se
-   * las saca del menú para no ofrecerle puertas que la base le va a cerrar.
+   * Va por comercio y no como un solo booleano porque se puede ser dueño de un
+   * local y empleado de otro, y el menú tiene que hablar del local en el que
+   * estás parado.
+   *
+   * Esconder las secciones es cosmética: quien de verdad bloquea es soloDueno()
+   * en cada pantalla, más la RLS. Se las saca del menú para no ofrecerle al
+   * empleado puertas que lo van a rebotar.
    */
-  esEmpleado?: boolean;
+  rolPorSlug?: Record<string, "owner" | "staff" | null>;
 }) {
   const pathname = usePathname();
   // Try to extract current business slug from /admin/[slug]/...
@@ -65,6 +69,10 @@ export function AdminNav({
   // el slug y no un uuid, y además el que tiene que enterarse de un pedido es
   // el dueño del local, no él.
   const pendientes = usePedidosPendientes(propio?.id);
+
+  // El rol del comercio en el que estamos parados. Fuera de un comercio
+  // (/admin, /admin/nuevo) no hay secciones que esconder.
+  const esEmpleado = currentSlug ? rolPorSlug[currentSlug] === "staff" : false;
 
   return (
     <>
@@ -216,7 +224,7 @@ export function AdminNav({
                   <NavItem
                     href={`/admin/${current.slug}/configuracion`}
                     active={pathname.startsWith(`/admin/${current.slug}/configuracion`)}
-                    icon={<User className="size-4" />}
+                    icon={<Store className="size-4" />}
                     label="Comercio"
                   />
                 </>
