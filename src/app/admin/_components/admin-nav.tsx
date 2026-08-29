@@ -25,10 +25,19 @@ type Business = { id: string; slug: string; name: string };
 export function AdminNav({
   businesses,
   esAdmin = false,
+  esEmpleado = false,
 }: {
   businesses: Business[];
   /** El dueño de Piki, que puede entrar al panel de cualquier comercio. */
   esAdmin?: boolean;
+  /**
+   * Alguien invitado al equipo, que sólo opera pedidos.
+   *
+   * Esconder las secciones es cosmética: quien de verdad bloquea es la RLS —un
+   * empleado no puede escribir products ni businesses ni entrando por URL. Se
+   * las saca del menú para no ofrecerle puertas que la base le va a cerrar.
+   */
+  esEmpleado?: boolean;
 }) {
   const pathname = usePathname();
   // Try to extract current business slug from /admin/[slug]/...
@@ -178,30 +187,40 @@ export function AdminNav({
                 label="Pedidos"
                 badge={pendientes}
               />
-              <NavItem
-                href={`/admin/${current.slug}/menu`}
-                active={pathname.startsWith(`/admin/${current.slug}/menu`)}
-                icon={<ShoppingBag className="size-4" />}
-                label="Menú"
-              />
-              <NavItem
-                href={`/admin/${current.slug}/ingresos`}
-                active={pathname.startsWith(`/admin/${current.slug}/ingresos`)}
-                icon={<Wallet className="size-4" />}
-                label="Ingresos"
-              />
-              <NavItem
-                href={`/admin/${current.slug}/promociones`}
-                active={pathname.startsWith(`/admin/${current.slug}/promociones`)}
-                icon={<QrCode className="size-4" />}
-                label="Promociones"
-              />
-              <NavItem
-                href={`/admin/${current.slug}/configuracion`}
-                active={pathname.startsWith(`/admin/${current.slug}/configuracion`)}
-                icon={<User className="size-4" />}
-                label="Comercio"
-              />
+              {!esEmpleado && (
+                <>
+                  <NavItem
+                    href={`/admin/${current.slug}/menu`}
+                    active={pathname.startsWith(`/admin/${current.slug}/menu`)}
+                    icon={<ShoppingBag className="size-4" />}
+                    label="Menú"
+                  />
+                  <NavItem
+                    href={`/admin/${current.slug}/ingresos`}
+                    active={pathname.startsWith(`/admin/${current.slug}/ingresos`)}
+                    icon={<Wallet className="size-4" />}
+                    label="Ingresos"
+                  />
+                  <NavItem
+                    href={`/admin/${current.slug}/promociones`}
+                    active={pathname.startsWith(`/admin/${current.slug}/promociones`)}
+                    icon={<QrCode className="size-4" />}
+                    label="Promociones"
+                  />
+                  <NavItem
+                    href={`/admin/${current.slug}/equipo`}
+                    active={pathname.startsWith(`/admin/${current.slug}/equipo`)}
+                    icon={<User className="size-4" />}
+                    label="Equipo"
+                  />
+                  <NavItem
+                    href={`/admin/${current.slug}/configuracion`}
+                    active={pathname.startsWith(`/admin/${current.slug}/configuracion`)}
+                    icon={<User className="size-4" />}
+                    label="Comercio"
+                  />
+                </>
+              )}
               <NavItem
                 href={`/admin/${current.slug}/ayuda`}
                 active={pathname.startsWith(`/admin/${current.slug}/ayuda`)}
