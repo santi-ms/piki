@@ -145,13 +145,27 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
   } = await supabase.auth.getUser();
   if (!user) return { error: "No autenticado." };
 
+  // Cerrar y abrir van por comercio_abrir_cerrar y no por un UPDATE directo.
+  //
+  // El UPDATE llevaba .eq("owner_id", user.id), así que para el que atiende el
+  // local —y para un segundo dueño, y para el admin de Piki— tocaba CERO filas.
+  // Cero filas no es un error de Postgres: la rama de cerrar no lo miraba,
+  // devolvía ok, y el panel cantaba "Tu comercio está cerrado" con el local
+  // abierto recibiendo pedidos que nadie iba a preparar hasta que se
+  // autocancelaran a los 15 minutos.
+  //
+  // La función pide puede_operar_comercio y toca DOS columnas. Ampliar la
+  // política de UPDATE de businesses habría sido más corto y le habría abierto
+  // al empleado el nombre, la dirección, la comisión y el Mercado Pago.
   if (!open) {
-    const { error } = await supabase
-      .from("businesses")
-      .update({ temporarily_closed: true, is_open_now: false })
-      .eq("id", businessId)
-      .eq("owner_id", user.id);
+    const { data, error } = await supabase.rpc("comercio_abrir_cerrar", {
+      p_business_id: businessId,
+      p_abierto: false,
+    });
     if (error) return { error: errorLegible(error, "panel:pedidos") };
+    if (!(Array.isArray(data) ? data[0] : data)) {
+      return { error: "No pudimos cerrar tu comercio. Probá de nuevo." };
+    }
     revalidatePath(`/admin/${slug}`);
     // El catálogo del home está cacheado un minuto. Cuando el comercio se
     // cierra a sí mismo no puede esperar ese minuto: tiene que dejar de
@@ -160,24 +174,19 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
     return { ok: true } as const;
   }
 
-  const { data: within, error: withinError } = await supabase.rpc(
-    "is_within_business_hours",
-    { p_business_id: businessId },
-  );
-  if (withinError) return { error: errorLegible(withinError, "panel:pedidos") };
-  const effectiveOpen = within === null ? true : within;
-
-  // .select() para saber si el UPDATE tocó una fila de verdad. Sin esto, un
+  // El "¿está dentro del horario cargado?" ya no se pregunta acá: lo resuelve
+  // comercio_abrir_cerrar antes de escribir, así los dos valores se guardan
+  // juntos y se ahorra un viaje a la base.
+  //
+  // Se mira la fila que vuelve para saber si pasó algo de verdad. Sin esto, un
   // comercio que no es el suyo (o un id equivocado) devolvía ok igual, porque
   // "0 filas afectadas" no es un error de Postgres.
-  const { data: fila, error } = await supabase
-    .from("businesses")
-    .update({ temporarily_closed: false, is_open_now: effectiveOpen })
-    .eq("id", businessId)
-    .eq("owner_id", user.id)
-    .select("is_open_now")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("comercio_abrir_cerrar", {
+    p_business_id: businessId,
+    p_abierto: true,
+  });
   if (error) return { error: errorLegible(error, "panel:pedidos") };
+  const fila = Array.isArray(data) ? data[0] : data;
   if (!fila) return { error: "No pudimos abrir tu comercio. Probá de nuevo." };
 
   revalidatePath(`/admin/${slug}`);
@@ -185,7 +194,7 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
 
   // Devolver el estado REAL, no "salió bien".
   //
-  // Cuando el horario cargado no cubre este momento, `effectiveOpen` queda en
+  // Cuando el horario cargado no cubre este momento, is_open_now vuelve en
   // false y el comercio sigue cerrado para los clientes. Antes esto devolvía
   // ok igual, los dos botones cantaban "Tu comercio ya está abierto", y al
   // refrescar volvía a aparecer el cartel rojo de "Estás cerrado" arriba del

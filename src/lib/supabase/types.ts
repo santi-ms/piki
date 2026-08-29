@@ -3407,6 +3407,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      comercio_abrir_cerrar: {
+        Args: { p_abierto: boolean; p_business_id: string }
+        Returns: {
+          is_open_now: boolean
+          temporarily_closed: boolean
+        }[]
+      }
       compute_order_item_options: {
         Args: {
           p_business_id: string

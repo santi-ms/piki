@@ -152,6 +152,38 @@ export async function notifyCustomerPrepExtended(
   }
 }
 
+/**
+ * El aviso del comercio va al dueño Y a quien esté atendiendo el mostrador.
+ *
+ * Todos estos avisos se mandaban sólo a `owner_id`. Con el equipo cargado eso
+ * dejaba sin enterarse justo a la persona que tiene que aceptar el pedido antes
+ * de que se autocancele a los 15 minutos: el dueño puso un empleado para no
+ * estar mirando el teléfono, y el push le seguía llegando sólo a él. Al
+ * empleado no le quedaba más que tener el panel abierto, que es exactamente la
+ * muleta que el push viene a reemplazar.
+ *
+ * Sale de business_staff, donde también están cargados los dueños, así que el
+ * Set desduplica. Si el comercio no tiene equipo esto es el mismo envío de
+ * antes más una consulta sobre índice.
+ */
+async function sendPushToEquipo(
+  businessId: string | null | undefined,
+  ownerId: string,
+  payload: Parameters<typeof sendPushToUser>[1],
+) {
+  const destinatarios = new Set<string>([ownerId]);
+  if (businessId) {
+    const { data } = await getAdminClient()
+      .from("business_staff")
+      .select("user_id")
+      .eq("business_id", businessId);
+    for (const fila of data ?? []) destinatarios.add(fila.user_id);
+  }
+  await Promise.allSettled(
+    [...destinatarios].map((uid) => sendPushToUser(uid, payload)),
+  );
+}
+
 // Notify the business owner that a new order is waiting for them to accept.
 // Sends both the push notification and a WhatsApp nudge (via an n8n
 // webhook) in parallel — the comercio only has 15 minutes to accept before
@@ -167,7 +199,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
          payment_method,
          cash_change_for, customer_notes, customer_phone, delivery_address_snapshot,
          customer:profiles!orders_customer_id_fkey(full_name, phone),
-         business:businesses(slug, owner_id, name, phone, street, number, neighborhood, city),
+         business:businesses(id, slug, owner_id, name, phone, street, number, neighborhood, city),
          items:order_items(product_name, quantity, subtotal, selected_options)`,
       )
       .eq("id", orderId)
@@ -186,7 +218,7 @@ export async function notifyBusinessOwnerNewOrder(orderId: string) {
     const pago = data.payment_method === "cash" ? "Efectivo" : "Mercado Pago";
 
     await Promise.allSettled([
-      sendPushToUser(biz.owner_id, {
+      sendPushToEquipo(biz.id, biz.owner_id, {
         title: `Nuevo pedido #${orderCode(orderId)}`,
         body: `Total ${formatARS(Number(data.total))} — confirmá para empezar.`,
         url: adminUrl,
@@ -305,13 +337,13 @@ export async function notifyBusinessOwnerCancelled(orderId: string) {
     const admin = getAdminClient();
     const { data, error } = await admin
       .from("orders")
-      .select("order_number, business:businesses(slug, owner_id)")
+      .select("order_number, business:businesses(id, slug, owner_id)")
       .eq("id", orderId)
       .maybeSingle();
     if (error || !data) return;
     const biz = Array.isArray(data.business) ? data.business[0] : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
-    await sendPushToUser(biz.owner_id, {
+    await sendPushToEquipo(biz.id, biz.owner_id, {
       title: `Pedido #${orderCode(orderId)} cancelado`,
       body: `El cliente canceló este pedido.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
@@ -371,7 +403,7 @@ export async function notifyBusinessOrderExpired(orderId: string) {
     const { data, error } = await admin
       .from("orders")
       .select(
-        "order_number, payment_method, payment_status, business:businesses(slug, owner_id)",
+        "order_number, payment_method, payment_status, business:businesses(id, slug, owner_id)",
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -383,7 +415,7 @@ export async function notifyBusinessOrderExpired(orderId: string) {
       data.payment_method === "mercadopago" &&
       (data.payment_status === "refunded" || data.payment_status === "paid");
 
-    await sendPushToUser(biz.owner_id, {
+    await sendPushToEquipo(biz.id, biz.owner_id, {
       title: `Perdiste el pedido #${orderCode(orderId)}`,
       body: refunded
         ? "Se canceló solo porque no lo confirmaste a tiempo y le devolvimos la plata al cliente."
@@ -404,7 +436,7 @@ export async function notifyBusinessRiderClaimed(orderId: string) {
     const { data, error } = await admin
       .from("orders")
       .select(
-        "order_number, business:businesses(slug, owner_id), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
+        "order_number, business:businesses(id, slug, owner_id), rider:riders(user:profiles!riders_user_id_fkey(full_name))",
       )
       .eq("id", orderId)
       .maybeSingle();
@@ -418,7 +450,7 @@ export async function notifyBusinessRiderClaimed(orderId: string) {
         : rider.user
       : null;
     const name = riderUser?.full_name ?? "Un rider";
-    await sendPushToUser(biz.owner_id, {
+    await sendPushToEquipo(biz.id, biz.owner_id, {
       title: `Pedido #${orderCode(orderId)}: rider asignado`,
       body: `${name} va a pasar a retirarlo.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
@@ -437,13 +469,13 @@ export async function notifyBusinessOwnerRiderReturned(orderId: string) {
     const admin = getAdminClient();
     const { data, error } = await admin
       .from("orders")
-      .select("order_number, business:businesses(slug, owner_id)")
+      .select("order_number, business:businesses(id, slug, owner_id)")
       .eq("id", orderId)
       .maybeSingle();
     if (error || !data) return;
     const biz = Array.isArray(data.business) ? data.business[0] : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
-    await sendPushToUser(biz.owner_id, {
+    await sendPushToEquipo(biz.id, biz.owner_id, {
       title: `Pedido #${orderCode(orderId)}: el rider lo devolvió`,
       body: `Estamos buscando otro rider. Te avisamos apenas alguien lo tome.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
@@ -461,13 +493,13 @@ export async function notifyBusinessRiderArrived(orderId: string) {
     const admin = getAdminClient();
     const { data, error } = await admin
       .from("orders")
-      .select("order_number, business:businesses(slug, owner_id)")
+      .select("order_number, business:businesses(id, slug, owner_id)")
       .eq("id", orderId)
       .maybeSingle();
     if (error || !data) return;
     const biz = Array.isArray(data.business) ? data.business[0] : data.business;
     if (!biz?.owner_id || !biz?.slug) return;
-    await sendPushToUser(biz.owner_id, {
+    await sendPushToEquipo(biz.id, biz.owner_id, {
       title: `Pedido #${orderCode(orderId)}: el rider llegó`,
       body: `Apenas esté listo, entregáselo.`,
       url: `/admin/${biz.slug}/pedidos/${orderId}`,
@@ -720,7 +752,7 @@ export async function notifyChatMessage(
     const { data: conv, error } = await admin
       .from("chat_conversations")
       .select(
-        "id, user_id, order_id, order:orders(order_number, business:businesses(name, slug, owner_id))",
+        "id, user_id, order_id, order:orders(order_number, business:businesses(id, name, slug, owner_id))",
       )
       .eq("id", conversationId)
       .maybeSingle();
@@ -789,12 +821,20 @@ export async function notifyChatMessage(
     const title = senderIsCustomer
       ? `Nuevo mensaje · Pedido #${orderCode(conv.order_id)}`
       : `${biz.name} te escribió`;
-    await sendPushToUser(recipientId, {
+    const payload = {
       title,
       body: preview.slice(0, 140),
       url,
       tag: `chat:${conversationId}`,
-    });
+    };
+    // Cuando escribe el cliente, el mensaje es sobre un pedido que se está
+    // preparando: le tiene que llegar a quien lo está preparando, no sólo al
+    // dueño. Al revés no: la respuesta del comercio va al cliente y nada más.
+    if (senderIsCustomer) {
+      await sendPushToEquipo(biz.id, recipientId, payload);
+    } else {
+      await sendPushToUser(recipientId, payload);
+    }
   } catch (err) {
     console.error("notifyChatMessage failed", err);
   }

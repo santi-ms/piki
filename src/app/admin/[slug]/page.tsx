@@ -363,17 +363,31 @@ export default async function AdminDashboard(props: {
           ) : null}
 
           {/* Dos por fila en celular, apiladas en el riel. */}
-          <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+          {/* "Recaudado hoy" es plata del dueño, ya neta de comisión, y no hace
+              falta para tomar ni despachar un pedido: es justo lo que la Axion
+              pidió que el empleado no viera. Cuántos pedidos entraron sí lo ve
+              —los está atendiendo—, así que con una sola tarjeta ocupa el ancho.
+              El número lo trae getBusinessTodayStats con service_role, o sea
+              que la base nunca lo va a filtrar: este gate es la única puerta. */}
+          <div
+            className={
+              esDueno
+                ? "grid grid-cols-2 lg:grid-cols-1 gap-3"
+                : "grid grid-cols-1 gap-3"
+            }
+          >
             <HeroStat
               label="Pedidos hoy"
               value={String(stats.totalOrders)}
               icon={<ShoppingBag className="size-5" />}
             />
-            <HeroStat
-              label="Recaudado hoy"
-              value={formatARS(stats.payoutToday)}
-              icon={<Wallet className="size-5" />}
-            />
+            {esDueno && (
+              <HeroStat
+                label="Recaudado hoy"
+                value={formatARS(stats.payoutToday)}
+                icon={<Wallet className="size-5" />}
+              />
+            )}
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
             <MiniStat label="Activos" value={String(stats.activeCount)} accent />
