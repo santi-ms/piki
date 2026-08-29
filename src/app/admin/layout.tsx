@@ -19,15 +19,21 @@ export default async function AdminLayout({
     getCurrentUserWithRole(),
   ]);
 
-  // Si de todos los comercios que ve no es dueño de ninguno, es alguien del
-  // equipo. Se calcula acá y no por pantalla para que el menú lateral sea
-  // consistente en toda la navegación.
-  const esEmpleado =
-    role !== "admin" &&
-    businesses.length > 0 &&
-    (await Promise.all(businesses.map((b) => getRolEnComercio(b.id)))).every(
-      (r) => r === "staff",
-    );
+  // El rol va POR COMERCIO, no uno solo para toda la sesión.
+  //
+  // Antes esto era un booleano: "¿de ninguno de sus comercios es dueño?". Falla
+  // con quien es dueño de un local y empleado de otro —el hijo del dueño que
+  // además atiende en lo del vecino, que en un pueblo pasa—: en el local ajeno
+  // le aparecía el menú completo, y cada sección lo rebotaba de vuelta.
+  //
+  // El layout no sabe en qué comercio está parado (los params son del hijo),
+  // así que se manda el rol de cada uno y AdminNav —que ya saca el slug del
+  // pathname— elige. Sale del mismo Promise.all que había: no cuesta más.
+  const rolPorSlug = Object.fromEntries(
+    await Promise.all(
+      businesses.map(async (b) => [b.slug, await getRolEnComercio(b.id)] as const),
+    ),
+  );
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
@@ -42,7 +48,7 @@ export default async function AdminLayout({
       <AdminNav
         businesses={businesses}
         esAdmin={role === "admin"}
-        esEmpleado={esEmpleado}
+        rolPorSlug={rolPorSlug}
       />
       <main className="flex-1 w-full overflow-x-hidden pb-24 md:pb-12">{children}</main>
     </div>
