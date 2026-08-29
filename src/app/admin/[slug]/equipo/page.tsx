@@ -1,21 +1,14 @@
-import { notFound, redirect } from "next/navigation";
 import { User } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
 import { createClient } from "@/lib/supabase/server";
-import { getMyBusinessBySlug, getRolEnComercio } from "@/lib/owner-queries";
+import { soloDueno } from "@/lib/owner-queries";
 import { EquipoManager } from "./equipo-manager";
 
 export default async function EquipoPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const business = await getMyBusinessBySlug(slug);
-  if (!business) notFound();
-
-  // Un empleado no gestiona el equipo: se lo saca de la pantalla en vez de
-  // mostrarle botones que la base le va a rechazar igual.
-  const rol = await getRolEnComercio(business.id);
-  if (rol === "staff") redirect(`/admin/${slug}`);
+  const business = await soloDueno(slug);
 
   const supabase = await createClient();
   const [{ data: miembros }, { data: codigos }] = await Promise.all([

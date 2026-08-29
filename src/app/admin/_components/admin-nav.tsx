@@ -272,24 +272,39 @@ export function AdminNav({
             label="Pedidos"
             badge={pendientes}
           />
-          <MobileTab
-            href={`/admin/${current.slug}/menu`}
-            active={pathname.startsWith(`/admin/${current.slug}/menu`)}
-            icon={<ShoppingBag className="size-5" />}
-            label="Menú"
-          />
-          <MobileTab
-            href={`/admin/${current.slug}/ingresos`}
-            active={pathname.startsWith(`/admin/${current.slug}/ingresos`)}
-            icon={<Wallet className="size-5" />}
-            label="Ingresos"
-          />
-          <MobileTab
-            href={`/admin/${current.slug}/configuracion`}
-            active={pathname.startsWith(`/admin/${current.slug}/configuracion`)}
-            icon={<Store className="size-5" />}
-            label="Local"
-          />
+          {/* El empleado atiende el mostrador desde el teléfono, así que ésta
+              —y no el menú lateral, que en celular no existe— es la barra que
+              de verdad tiene que respetar el rol. Menú, Ingresos y Local le
+              quedarían todas en una pantalla de "no tenés permiso". */}
+          {esEmpleado ? (
+            <MobileTab
+              href={`/admin/${current.slug}/ayuda`}
+              active={pathname.startsWith(`/admin/${current.slug}/ayuda`)}
+              icon={<BookOpen className="size-5" />}
+              label="Ayuda"
+            />
+          ) : (
+            <>
+              <MobileTab
+                href={`/admin/${current.slug}/menu`}
+                active={pathname.startsWith(`/admin/${current.slug}/menu`)}
+                icon={<ShoppingBag className="size-5" />}
+                label="Menú"
+              />
+              <MobileTab
+                href={`/admin/${current.slug}/ingresos`}
+                active={pathname.startsWith(`/admin/${current.slug}/ingresos`)}
+                icon={<Wallet className="size-5" />}
+                label="Ingresos"
+              />
+              <MobileTab
+                href={`/admin/${current.slug}/configuracion`}
+                active={pathname.startsWith(`/admin/${current.slug}/configuracion`)}
+                icon={<Store className="size-5" />}
+                label="Local"
+              />
+            </>
+          )}
         </nav>
       )}
     </>

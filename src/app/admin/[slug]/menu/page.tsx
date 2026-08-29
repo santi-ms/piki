@@ -1,5 +1,4 @@
-import { notFound } from "next/navigation";
-import { getMyBusinessBySlug } from "@/lib/owner-queries";
+import { soloDueno } from "@/lib/owner-queries";
 import { getBusinessMenu } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { MenuEditor } from "./menu-editor";
@@ -8,8 +7,7 @@ export default async function MenuPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const business = await getMyBusinessBySlug(slug);
-  if (!business) notFound();
+  const business = await soloDueno(slug);
 
   // El editor ve también los productos pausados: es el único lugar desde donde
   // se pueden volver a activar.

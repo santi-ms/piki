@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation";
 import { Clock } from "@/components/icons";
 import { EmptyState } from "@/components/empty-state";
-import { getMyBusinessBySlug } from "@/lib/owner-queries";
+import { soloDueno } from "@/lib/owner-queries";
 import { qrPath } from "@/lib/qr";
 import { CartelQR } from "./cartel-qr";
 
@@ -15,10 +14,9 @@ export default async function PromocionesPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  // getMyBusinessBySlug ya deja pasar al admin de Piki: el que tiene la
-  // impresora para los carteles es él, no los comercios.
-  const business = await getMyBusinessBySlug(slug);
-  if (!business) notFound();
+  // soloDueno deja pasar al admin de Piki: el que tiene la impresora para los
+  // carteles es él, no los comercios.
+  const business = await soloDueno(slug);
 
   const url = `${DOMINIO_PUBLICO}/comercio/${business.slug}`;
   const { d, modulos } = qrPath(url);

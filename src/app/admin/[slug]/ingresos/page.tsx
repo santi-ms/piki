@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { orderCode } from "@/lib/order-code";
-import { notFound } from "next/navigation";
 import { Wallet, TrendingUp, Receipt } from "@/components/icons";
 import {
-  getMyBusinessBySlug,
+  soloDueno,
   getBusinessEarnings,
   getBusinessBalance,
   getBusinessTopProducts,
@@ -17,8 +16,7 @@ export default async function BusinessIncomePage(props: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await props.params;
-  const business = await getMyBusinessBySlug(slug);
-  if (!business) notFound();
+  const business = await soloDueno(slug);
 
   const [earnings, balance, topProducts] = await Promise.all([
     getBusinessEarnings(business.id),

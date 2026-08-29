@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, getCurrentUserWithRole } from "@/lib/supabase/auth";
@@ -78,6 +79,29 @@ export async function getRolEnComercio(
     .eq("user_id", user.id)
     .maybeSingle();
   return vinculo ? "staff" : null;
+}
+
+/**
+ * Pantalla sólo para el dueño: devuelve el comercio, o saca al empleado.
+ *
+ * No es cosmética. Varias consultas del panel corren con getAdminClient()
+ * —service-role— así que la RLS NO las filtra: un empleado que escribiera
+ * /admin/<slug>/ingresos a mano le vería al dueño la facturación, las
+ * liquidaciones y la comisión. Esconder el link del menú no alcanzaba.
+ *
+ * Va acá y no repetido en cada pantalla para que la próxima sección del panel
+ * herede la decisión en vez de olvidársela.
+ */
+export async function soloDueno(
+  slug: string,
+  opciones?: { withLocation?: boolean },
+) {
+  const business = await getMyBusinessBySlug(slug, opciones);
+  if (!business) notFound();
+  if ((await getRolEnComercio(business.id)) === "staff") {
+    redirect(`/admin/${slug}`);
+  }
+  return business;
 }
 
 /**
