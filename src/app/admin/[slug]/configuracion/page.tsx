@@ -1,5 +1,4 @@
-import { notFound } from "next/navigation";
-import { getMyBusinessBySlug, getMyBusinesses } from "@/lib/owner-queries";
+import { soloDueno, getMyBusinesses } from "@/lib/owner-queries";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { SucursalesCard } from "../../_components/sucursales-card";
@@ -12,8 +11,7 @@ export default async function SettingsPage(props: {
 }) {
   const { slug } = await props.params;
   // Con la ubicación: es la única pantalla que dibuja el mapa del local.
-  const business = await getMyBusinessBySlug(slug, { withLocation: true });
-  if (!business) notFound();
+  const business = await soloDueno(slug, { withLocation: true });
 
   const supabase = await createClient();
   const admin = getAdminClient();

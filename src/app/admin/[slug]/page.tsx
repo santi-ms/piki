@@ -5,11 +5,12 @@ import {
   getMyBusinessBySlug,
   getBusinessTodayStats,
   getBusinessOrders,
+  getRolEnComercio,
 } from "@/lib/owner-queries";
 import { getPreLaunchMode } from "@/lib/queries";
 import { formatARS, formatDateAR, orderTotalCharged } from "@/lib/utils";
 import { comisionEfectiva } from "@/lib/commission";
-import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban, QrCode } from "@/components/icons";
+import { ChevronRight, ShoppingBag, Wallet, Clock, X, Ban, QrCode, User } from "@/components/icons";
 import { ToggleOpen } from "../_components/toggle-open";
 import { CuentaRegresiva } from "../_components/cuenta-regresiva";
 import { ClosedBanner } from "../_components/closed-banner";
@@ -30,6 +31,7 @@ export default async function AdminDashboard(props: {
   const isRejected = business.status === "rejected";
   const isSuspended = business.status === "suspended";
   const comision = comisionEfectiva(business);
+  const esDueno = (await getRolEnComercio(business.id)) !== "staff";
 
   if (isPending || isRejected || isSuspended) {
     return (
@@ -228,7 +230,9 @@ export default async function AdminDashboard(props: {
       {/* Checklist de setup. El aviso de Mercado Pago vive acá adentro y no en
           un banner aparte: era el mismo ítem dicho dos veces con dos niveles de
           alarma, y con tres bloques de alerta apilados ninguno se distingue. */}
-      {business.status === "active" && !allReady && (
+      {/* La checklist es del dueño: conectar Mercado Pago, cargar la carta y
+          poner los horarios son todas pantallas que al empleado lo rebotan. */}
+      {esDueno && business.status === "active" && !allReady && (
         <div className="mb-6 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between gap-3 mb-1">
             <p className="text-headline-md font-semibold">
@@ -290,7 +294,7 @@ export default async function AdminDashboard(props: {
           que lo encuentren— era justamente el único que no llegaba nunca. Va
           después de la checklist, no en su lugar: primero poder vender,
           después difundirse. */}
-      {business.status === "active" && (
+      {esDueno && business.status === "active" && (
         <Link
           href={`/admin/${slug}/promociones`}
           className="mb-6 flex items-center gap-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-0.5 transition-transform piki-pressable"
@@ -304,6 +308,31 @@ export default async function AdminDashboard(props: {
             </span>
             <span className="block text-body-sm text-on-surface-variant">
               Imprimí el cartel con tu código QR y pegalo en el mostrador.
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-on-surface-variant shrink-0" />
+        </Link>
+      )}
+
+      {/* Igual que Promociones: en celular ésta es la ÚNICA puerta a Equipo,
+          porque el link del menú lateral es `hidden md:flex` y la barra de
+          abajo ya tiene sus cinco pestañas. Y el dueño que necesita esto —el
+          que tiene gente atendiendo el mostrador— casi siempre está en el
+          teléfono. Un empleado no la ve: la pantalla lo rebota igual. */}
+      {esDueno && business.status === "active" && (
+        <Link
+          href={`/admin/${slug}/equipo`}
+          className="mb-6 flex items-center gap-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card hover:-translate-y-0.5 transition-transform piki-pressable"
+        >
+          <span className="size-11 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <User className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-headline-md font-semibold">
+              Quién atiende el local
+            </span>
+            <span className="block text-body-sm text-on-surface-variant">
+              Sumá a tus empleados: toman pedidos, pero no ven ni cambian precios.
             </span>
           </span>
           <ChevronRight className="size-5 text-on-surface-variant shrink-0" />
