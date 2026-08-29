@@ -3429,6 +3429,8 @@ export type Database = {
           business_id: string
           business_name: string
           business_slug: string
+          mensaje: string
+          ok: boolean
         }[]
       }
       check_rate_limit: {
