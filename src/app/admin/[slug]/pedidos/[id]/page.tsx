@@ -2,7 +2,11 @@ import Link from "next/link";
 import { orderCode } from "@/lib/order-code";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Bike, Wallet } from "@/components/icons";
-import { getMyBusinessBySlug, getBusinessOrderById } from "@/lib/owner-queries";
+import {
+  getMyBusinessBySlug,
+  getBusinessOrderById,
+  getRolEnComercio,
+} from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { optionsLabel } from "@/lib/order-options";
 import {
@@ -26,11 +30,16 @@ export default async function AdminOrderDetail(props: {
   const { slug, id } = await props.params;
   const business = await getMyBusinessBySlug(slug);
   if (!business) notFound();
-  const [order, me] = await Promise.all([
+  const [order, me, rol] = await Promise.all([
     getBusinessOrderById(business.id, id),
     getCurrentUser(),
+    getRolEnComercio(business.id),
   ]);
   if (!order) notFound();
+  // Esta pantalla la usa el empleado sí o sí —es donde acepta y despacha— así
+  // que no la puede cerrar soloDueno(). Lo que se le esconde son los bloques
+  // de plata del dueño, uno por uno.
+  const esDueno = rol !== "staff";
 
   const addr = (order.delivery_address_snapshot ?? {}) as Record<
     string,
@@ -341,7 +350,15 @@ export default async function AdminOrderDetail(props: {
                   de servicio): con delivery externo el repartidor ya se llevó
                   lo suyo del efectivo, así que sumar las dos puntas le anunciaba
                   al comercio más deuda de la que la base le iba a cobrar. */}
-              {order.commission_debtor === "business" &&
+              {/* El neto y la deuda de comisión son del dueño.
+                  Lo de arriba —cuánto cobra el repartidor, cuánto le deja al
+                  local— es lo que el mostrador necesita para controlar la caja,
+                  y se queda. Esto es la venta ya neta y el porcentaje que paga
+                  el comercio: con dos o tres pedidos el empleado arma la
+                  facturación completa del local. Es la misma plata que el
+                  tablero se toma el trabajo de esconderle. */}
+              {esDueno &&
+                order.commission_debtor === "business" &&
                 businessCashDebt(order) > 0 && (
                   <p className="text-on-surface-variant mt-2">
                     De eso te quedan{" "}

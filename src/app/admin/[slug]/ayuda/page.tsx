@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import {
   getMyBusinessBySlug,
   getPlatformRules,
+  getRolEnComercio,
   stepLabel,
   tarifaDeEnvio,
 } from "@/lib/owner-queries";
@@ -30,6 +31,15 @@ export default async function BusinessHelpPage(props: {
   ]);
   if (!business) notFound();
 
+  // Esta pantalla es de las tres que le quedan al empleado en el celular, así
+  // que no la puede cerrar soloDueno(). Pero la mitad de lo que explica es la
+  // plata del dueño —arranca con "una comisión de X% sobre el subtotal", y ese
+  // X es el porcentaje NEGOCIADO de este comercio, no un promedio público— así
+  // que esos bloques se muestran sólo a quien le corresponde. Lo operativo
+  // (cómo se despacha, los tiempos, cuánto sale el envío) queda para todos:
+  // es lo que el mostrador le contesta al cliente.
+  const esDueno = (await getRolEnComercio(business.id)) !== "staff";
+
   // Acá se muestra sólo lo que paga HOY. No se dice hasta cuándo dura la
   // bonificación ni a cuánto sube después: la fecha existe en la base, pero
   // anunciar el salto sería comprometer un precio futuro que todavía no está
@@ -53,6 +63,7 @@ export default async function BusinessHelpPage(props: {
         </p>
       </div>
 
+      {esDueno && (
       <Block title="Poner tu local en marcha">
         <p>
           En el inicio del panel tenés un checklist con lo que te falta. Son
@@ -85,6 +96,7 @@ export default async function BusinessHelpPage(props: {
           cliente cuando entra a tu local.
         </p>
       </Block>
+      )}
 
       <Block title="Ajustes del día a día">
         <p>
@@ -93,6 +105,11 @@ export default async function BusinessHelpPage(props: {
           cuando cerrás un rato, se te complicó la cocina o te quedaste sin
           stock.
         </p>
+        {/* El botón de arriba lo usa el mostrador. Configuración no: al
+            empleado la pantalla lo rebota, así que enumerarle lo que hay
+            adentro es mandarlo a una puerta cerrada. */}
+        {esDueno && (
+        <>
         <p className="mt-2">
           En <Strong>Configuración</Strong> tenés además:
         </p>
@@ -123,15 +140,20 @@ export default async function BusinessHelpPage(props: {
             cliente en tu local.
           </li>
         </ul>
+        </>
+        )}
       </Block>
 
+      {esDueno && (
       <Block title="Lo que te cobra Piki">
         <p>
           Una comisión de <Strong>{rate}%</Strong> sobre el subtotal de cada
           pedido — sólo sobre la mercadería, no sobre el envío.
         </p>
       </Block>
+      )}
 
+      {esDueno && (
       <Block title="Cómo cobrás cada pedido">
         <p className="font-semibold text-on-surface">Con Mercado Pago</p>
         <p>
@@ -168,7 +190,9 @@ export default async function BusinessHelpPage(props: {
           />
         </Example>
       </Block>
+      )}
 
+      {esDueno && (
       <Block title="Tu saldo con Piki">
         <p>
           Lo ves en <Strong>Ingresos</Strong>. Si dice &ldquo;pendiente de
@@ -186,6 +210,7 @@ export default async function BusinessHelpPage(props: {
           nos correspondía. Ese crédito se consume contra lo que debas después.
         </p>
       </Block>
+      )}
 
       <Block title="El envío">
         <p>

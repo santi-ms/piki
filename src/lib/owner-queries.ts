@@ -105,6 +105,24 @@ export async function soloDueno(
 }
 
 /**
+ * Lo mismo que soloDueno(), pero para server actions.
+ *
+ * Una server action no puede hacer redirect() y devolver un error al cliente:
+ * necesita contestar. Devuelve el comercio si es de esta persona, o null.
+ *
+ * Hace falta porque esconder el botón no protege nada — una server action se
+ * puede invocar por POST desde cualquier pantalla, sin pasar nunca por la que
+ * la dibuja. La RLS tapa las que escriben en tablas del comercio; no tapa las
+ * que gastan plata afuera, como el escaneo de carta con IA.
+ */
+export async function comercioSiSoyDueno(slug: string) {
+  const business = await getMyBusinessBySlug(slug);
+  if (!business) return null;
+  if ((await getRolEnComercio(business.id)) === "staff") return null;
+  return business;
+}
+
+/**
  * ¿Esta persona trabaja en algún comercio?
  *
  * El empleado se registra en Piki como cualquier cliente, así que su `role`
