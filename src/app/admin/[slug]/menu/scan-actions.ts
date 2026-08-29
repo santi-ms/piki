@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getMyBusinessBySlug } from "@/lib/owner-queries";
+import { comercioSiSoyDueno } from "@/lib/owner-queries";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import {
@@ -38,8 +38,11 @@ export async function scanMenuAction(
   slug: string,
   images: { data: string; mediaType: string }[],
 ): Promise<ScanMenuResult> {
-  const business = await getMyBusinessBySlug(slug);
-  if (!business) return { error: "No encontramos tu comercio." };
+  // Dueño y no cualquiera del equipo: el escaneo llama a la IA y eso cuesta
+  // plata de verdad. El empleado no ve el botón (Menú lo rebota), pero una
+  // server action se invoca por POST desde donde sea.
+  const business = await comercioSiSoyDueno(slug);
+  if (!business) return { error: "Sólo el dueño puede tocar la carta." };
 
   const user = await getCurrentUser();
   if (!user) return { error: "Tenés que iniciar sesión." };
@@ -110,8 +113,11 @@ export async function importScannedMenuAction(
   slug: string,
   input: ImportMenuInput,
 ): Promise<ImportMenuResult> {
-  const business = await getMyBusinessBySlug(slug);
-  if (!business) return { error: "No encontramos tu comercio." };
+  // Dueño y no cualquiera del equipo: el escaneo llama a la IA y eso cuesta
+  // plata de verdad. El empleado no ve el botón (Menú lo rebota), pero una
+  // server action se invoca por POST desde donde sea.
+  const business = await comercioSiSoyDueno(slug);
+  if (!business) return { error: "Sólo el dueño puede tocar la carta." };
 
   const categories = (input.categories ?? []).filter(
     (c) => c.products?.length > 0,
@@ -229,8 +235,11 @@ export async function deshacerImportacionAction(
   slug: string,
   ids: string[],
 ): Promise<{ ok: true; borrados: number } | { error: string }> {
-  const business = await getMyBusinessBySlug(slug);
-  if (!business) return { error: "No encontramos tu comercio." };
+  // Dueño y no cualquiera del equipo: el escaneo llama a la IA y eso cuesta
+  // plata de verdad. El empleado no ve el botón (Menú lo rebota), pero una
+  // server action se invoca por POST desde donde sea.
+  const business = await comercioSiSoyDueno(slug);
+  if (!business) return { error: "Sólo el dueño puede tocar la carta." };
   if (!Array.isArray(ids) || ids.length === 0) {
     return { error: "No hay nada que deshacer." };
   }
