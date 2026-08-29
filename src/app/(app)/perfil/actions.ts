@@ -88,7 +88,13 @@ export async function requestAccountDeletionAction(): Promise<
  * Toda la validación —que exista, que no esté usado, que no haya vencido, el
  * límite de intentos— vive en `canjear_codigo_equipo`. Repetirla acá sería
  * tener dos verdades: la de la base es la que manda porque es la única que un
- * cliente no puede saltear.
+ * cliente no puede saltear (la RPC se puede llamar derecho por PostgREST, sin
+ * pasar nunca por esta acción).
+ *
+ * Por eso la función DEVUELVE el error en vez de lanzarlo, y acá se lee `ok`:
+ * un `raise exception` revierte la transacción entera, y con ella el conteo de
+ * intentos que el propio freno acababa de anotar. Cada código equivocado
+ * borraba su propia cuenta y el freno no frenaba nada.
  */
 export async function canjearCodigoEquipoAction(code: string) {
   const limpio = code.trim().toUpperCase();
@@ -104,8 +110,11 @@ export async function canjearCodigoEquipoAction(code: string) {
 
   const fila = Array.isArray(data) ? data[0] : data;
   if (!fila) return { error: "No pudimos sumarte. Probá de nuevo." };
+  if (!fila.ok) {
+    return { error: fila.mensaje ?? "No pudimos sumarte. Probá de nuevo." };
+  }
 
   revalidatePath("/admin");
   revalidatePath("/perfil");
-  return { ok: true as const, nombre: (fila as { business_name: string }).business_name };
+  return { ok: true as const, nombre: fila.business_name ?? "tu comercio" };
 }

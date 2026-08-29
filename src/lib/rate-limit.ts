@@ -33,9 +33,16 @@ export async function rateLimit(
   // abierto, cualquiera podía llamar la RPC directo y reiniciar su propio
   // contador — las claves son `<scope>:<ip>[:<extra>]`, derivables sin esfuerzo.
   //
-  // `max` y `windowSeconds` se siguen pasando por compatibilidad, pero los
-  // límites reales están fijos por scope dentro de la función (migración 102):
-  // eran justamente lo que el llamador podía manipular.
+  // Los límites reales están fijos por scope dentro de la función (migración
+  // 102): eran justamente lo que el llamador podía manipular cuando la RPC
+  // estaba abierta a authenticated.
+  //
+  // `max` y `windowSeconds` ya NO se ignoran: para un scope que no esté en esa
+  // tabla, valen los de acá. Antes caían a un 5/300 fijo que nadie eligió, y
+  // había tres scopes fuera de la lista. El peor era "places": pide 60
+  // búsquedas cada 5 minutos y corría a 5, así que a quien está cargando su
+  // dirección se le cortaba el autocompletado al quinto tipeo. Los tres ya
+  // entraron a la tabla, pero el default dejó de mentir para el próximo.
   const supabase = getAdminClient();
   const { data, error } = await supabase.rpc("check_rate_limit", {
     p_key: key,
