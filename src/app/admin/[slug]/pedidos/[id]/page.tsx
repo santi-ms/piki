@@ -97,6 +97,39 @@ export default async function AdminOrderDetail(props: {
         />
       ) : null}
 
+      {/* Quién lo rechazó.
+          Rechazar no es gratis: si el pedido estaba pagado con Mercado Pago,
+          devuelve la plata. Desde que el mostrador lo puede atender un empleado,
+          el dueño necesita poder abrir un pedido perdido y ver quién fue.
+
+          Sin nombre NO se afirma nada. Puede ser una autocancelación del sweep
+          —que también deja un motivo escrito— o uno de los rechazos que ya
+          estaban en la base antes de que existiera esta columna. Decirle "se
+          canceló solo" a un rechazo viejo del propio comercio sería inventar. */}
+      {order.status === "rejected_by_business" && (
+        <div className="mb-4 rounded-2xl border border-error/30 bg-error-container/20 px-5 py-4">
+          {order.rejected_by_name ? (
+            <>
+              <p className="text-body-md font-bold text-on-surface">
+                Lo rechazó {order.rejected_by_name}
+              </p>
+              <p className="text-body-sm text-on-surface-variant mt-0.5">
+                {order.rejection_reason?.trim() || "Sin motivo anotado."}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-body-md font-bold text-on-surface">
+                Pedido rechazado
+              </p>
+              <p className="text-body-sm text-on-surface-variant mt-0.5">
+                {order.rejection_reason?.trim() || "Sin motivo anotado."}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
       <OwnerActions
         slug={slug}
         orderId={order.id}

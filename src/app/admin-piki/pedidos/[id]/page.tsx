@@ -73,6 +73,7 @@ export default async function AdminPikiOrderDetail(props: {
        created_at, is_scheduled, scheduled_for,
        accepted_at, ready_at, rider_arrived_at_business_at,
        picked_up_at, delivered_at, cancelled_at, rejection_reason,
+       rejected_by_name,
        customer_notes, customer_phone, cash_change_for, delivery_address_snapshot,
        mercadopago_payment_id, mp_preference_id,
        refund_failed_at, refund_failure_reason,
@@ -157,9 +158,14 @@ export default async function AdminPikiOrderDetail(props: {
         hasRider={Boolean(rider)}
       />
 
-      {o.rejection_reason ? (
+      {o.rejection_reason || o.rejected_by_name ? (
         <p className="text-body-sm bg-error-container text-on-error-container rounded-2xl p-4">
-          <span className="font-semibold">Motivo:</span> {o.rejection_reason}
+          {/* Sin nombre no se afirma quién: puede ser el sweep o un rechazo
+              anterior a que existiera la columna. */}
+          <span className="font-semibold">
+            {o.rejected_by_name ? `Lo rechazó ${o.rejected_by_name} · ` : "Motivo: "}
+          </span>
+          {o.rejection_reason ?? "sin motivo anotado"}
         </p>
       ) : null}
 

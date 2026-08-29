@@ -1000,6 +1000,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -1058,6 +1060,8 @@ export type Database = {
           ready_at?: string | null
           refund_failed_at?: string | null
           refund_failure_reason?: string | null
+          rejected_by?: string | null
+          rejected_by_name?: string | null
           rejection_reason?: string | null
           rider_arrived_at_business_at?: string | null
           rider_id?: string | null
@@ -1116,6 +1120,8 @@ export type Database = {
           ready_at?: string | null
           refund_failed_at?: string | null
           refund_failure_reason?: string | null
+          rejected_by?: string | null
+          rejected_by_name?: string | null
           rejection_reason?: string | null
           rider_arrived_at_business_at?: string | null
           rider_id?: string | null
@@ -1168,6 +1174,13 @@ export type Database = {
             columns: ["delivery_address_id"]
             isOneToOne: false
             referencedRelation: "addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_rejected_by_fkey"
+            columns: ["rejected_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2280,6 +2293,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2506,6 +2521,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2709,6 +2726,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2781,6 +2800,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2861,6 +2882,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -2932,6 +2955,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -3003,6 +3028,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -3070,6 +3097,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -3137,6 +3166,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -3208,6 +3239,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -3275,6 +3308,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -3350,6 +3385,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -3501,6 +3538,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -4103,6 +4142,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -4170,6 +4211,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -4238,6 +4281,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -4305,6 +4350,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -4372,6 +4419,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
@@ -4439,6 +4488,8 @@ export type Database = {
           ready_at: string | null
           refund_failed_at: string | null
           refund_failure_reason: string | null
+          rejected_by: string | null
+          rejected_by_name: string | null
           rejection_reason: string | null
           rider_arrived_at_business_at: string | null
           rider_id: string | null
