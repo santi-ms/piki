@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email/send";
+import { errorLegible } from "@/lib/errores-legibles";
 
 // Google Play exige una vía de solicitud de borrado de cuenta accesible
 // dentro de la app. No borramos nada acá mismo (hay pedidos, facturación y
@@ -77,4 +79,33 @@ export async function requestAccountDeletionAction(): Promise<
   }
 
   return { ok: true, requestedAt: now };
+}
+
+/**
+ * Canjea el código que le pasó el dueño de un comercio y suma a la persona a
+ * ese equipo.
+ *
+ * Toda la validación —que exista, que no esté usado, que no haya vencido, el
+ * límite de intentos— vive en `canjear_codigo_equipo`. Repetirla acá sería
+ * tener dos verdades: la de la base es la que manda porque es la única que un
+ * cliente no puede saltear.
+ */
+export async function canjearCodigoEquipoAction(code: string) {
+  const limpio = code.trim().toUpperCase();
+  if (limpio.length < 6) {
+    return { error: "El código tiene 6 caracteres." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("canjear_codigo_equipo", {
+    p_code: limpio,
+  });
+  if (error) return { error: errorLegible(error, "perfil:codigo-equipo") };
+
+  const fila = Array.isArray(data) ? data[0] : data;
+  if (!fila) return { error: "No pudimos sumarte. Probá de nuevo." };
+
+  revalidatePath("/admin");
+  revalidatePath("/perfil");
+  return { ok: true as const, nombre: (fila as { business_name: string }).business_name };
 }

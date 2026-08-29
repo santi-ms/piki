@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser, getCurrentUserWithRole } from "@/lib/supabase/auth";
@@ -8,20 +9,100 @@ import {
   orderTotalCharged,
 } from "@/lib/utils";
 
+/**
+ * Qué rol tiene la persona en un comercio.
+ *
+ * `owner` puede todo; `staff` sólo opera pedidos. La distinción la hace de
+ * verdad la base —las políticas de products, horarios y datos del comercio
+ * siguen exigiendo ser dueño, y el panel corre con la sesión del usuario— así
+ * que esto es para decidir qué mostrar, no para proteger nada.
+ */
+export type RolEnComercio = "owner" | "staff";
+
 export async function getMyBusinesses() {
   const user = await getCurrentUser();
   if (!user) return [];
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("businesses")
-    .select(
-      "id, slug, name, cover_url, status, is_open_now, rating_avg, rating_count",
-    )
-    .eq("owner_id", user.id)
-    .order("name");
-  if (error) throw error;
-  return data ?? [];
+  // Los comercios donde soy dueño Y donde soy empleado. Antes esto filtraba
+  // sólo por owner_id, así que un empleado con el vínculo cargado entraba al
+  // panel y no veía ningún local.
+  const [{ data: propios, error: e1 }, { data: comoEmpleado, error: e2 }] =
+    await Promise.all([
+      supabase
+        .from("businesses")
+        .select(
+          "id, slug, name, cover_url, status, is_open_now, rating_avg, rating_count",
+        )
+        .eq("owner_id", user.id),
+      supabase
+        .from("business_staff")
+        .select(
+          `business:businesses!inner (
+             id, slug, name, cover_url, status, is_open_now, rating_avg, rating_count
+           )`,
+        )
+        .eq("user_id", user.id),
+    ]);
+  if (e1) throw e1;
+  if (e2) throw e2;
+
+  const porId = new Map<string, NonNullable<typeof propios>[number]>();
+  for (const b of propios ?? []) porId.set(b.id, b);
+  for (const fila of comoEmpleado ?? []) {
+    const b = fila.business as unknown as NonNullable<typeof propios>[number];
+    if (b) porId.set(b.id, b);
+  }
+  return [...porId.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
+
+/**
+ * ¿Es dueño de este comercio, o un empleado invitado?
+ *
+ * Se pregunta a la base y no se deduce de `owner_id` porque un comercio puede
+ * tener más de un dueño cargado en el equipo.
+ */
+export async function getRolEnComercio(
+  businessId: string,
+): Promise<RolEnComercio | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("es_dueno_comercio", {
+    p_business_id: businessId,
+  });
+  if (data === true) return "owner";
+  const { data: vinculo } = await supabase
+    .from("business_staff")
+    .select("role")
+    .eq("business_id", businessId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  return vinculo ? "staff" : null;
+}
+
+/**
+ * ¿Esta persona trabaja en algún comercio?
+ *
+ * El empleado se registra en Piki como cualquier cliente, así que su `role`
+ * sigue siendo "customer" y ni el cajón lateral ni Perfil le ofrecían el panel:
+ * después de canjear el código no tenía cómo volver a entrar salvo escribiendo
+ * /admin a mano.
+ *
+ * No le tocamos el `role` a "business" —que sería más barato— porque eso lo
+ * echaría del inicio de la app (ver inicio/page.tsx) y el empleado también
+ * pide comida. Es un count sobre índice, sin filas de vuelta, y va cacheado
+ * por request.
+ */
+export const trabajaEnComercio = cache(async (): Promise<boolean> => {
+  const user = await getCurrentUser();
+  if (!user) return false;
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("business_staff")
+    .select("business_id", { count: "exact", head: true })
+    .eq("user_id", user.id);
+  return (count ?? 0) > 0;
+});
 
 /**
  * El comercio del panel, buscado por slug.
@@ -44,7 +125,7 @@ export async function getMyBusinessBySlug(
   const { user, role } = await getCurrentUserWithRole();
   if (!user) return null;
   const supabase = await createClient();
-  let q = supabase
+  const q = supabase
     .from("businesses")
     .select(
       `id, slug, name, description, cover_url, phone, street, number, neighborhood, city,
@@ -56,10 +137,27 @@ export async function getMyBusinessBySlug(
        city_ref:cities ( slug, name, launch_commission_rate, launch_commission_days, launch_commission_until )`,
     )
     .eq("slug", slug);
-  if (role !== "admin") q = q.eq("owner_id", user.id);
   const { data, error } = await q.maybeSingle();
   if (error) throw error;
   if (!data) return null;
+
+  // La puerta del panel.
+  //
+  // OJO: acá NO alcanza con que la consulta de arriba haya devuelto algo. La
+  // política de businesses deja leer CUALQUIER comercio activo —la necesita el
+  // catálogo público— así que sin este chequeo cualquiera con sesión abriría
+  // /admin/<slug> de un local ajeno. Antes lo tapaba el .eq("owner_id"), que
+  // hubo que sacar para que entren los empleados.
+  //
+  // puede_operar_comercio() devuelve true para el dueño, para el equipo y para
+  // el admin de Piki. Adentro del panel, lo que cada uno puede hacer lo sigue
+  // decidiendo la RLS de cada tabla.
+  if (role !== "admin") {
+    const { data: puede } = await supabase.rpc("puede_operar_comercio", {
+      p_business_id: data.id,
+    });
+    if (puede !== true) return null;
+  }
   const coords = withLocation
     ? ((
         await supabase.rpc("get_business_location", { p_business_id: data.id })

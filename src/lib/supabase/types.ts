@@ -181,6 +181,110 @@ export type Database = {
           },
         ]
       }
+      business_staff: {
+        Row: {
+          business_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_staff_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "business_staff_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "business_staff_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_staff_invites: {
+        Row: {
+          business_id: string
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          business_id: string
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          business_id?: string
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_staff_invites_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "business_staff_invites_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "business_staff_invites_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       businesses: {
         Row: {
           accepts_cash: boolean
@@ -3282,6 +3386,14 @@ export type Database = {
       }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
       cancel_stale_pending_orders: { Args: never; Returns: number }
+      canjear_codigo_equipo: {
+        Args: { p_code: string }
+        Returns: {
+          business_id: string
+          business_name: string
+          business_slug: string
+        }[]
+      }
       check_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number }
         Returns: boolean
@@ -3302,6 +3414,11 @@ export type Database = {
           p_product_id: string
         }
         Returns: Json
+      }
+      crear_codigo_equipo: { Args: { p_business_id: string }; Returns: string }
+      crear_grupo_de_opciones: {
+        Args: { p_business_id: string; p_nombre: string; p_opciones: Json }
+        Returns: string
       }
       create_order: {
         Args: {
@@ -3432,6 +3549,7 @@ export type Database = {
       }
       enablelongtransactions: { Args: never; Returns: string }
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean }
+      es_dueno_comercio: { Args: { p_business_id: string }; Returns: boolean }
       es_usuario_anonimo: { Args: { p_user: string }; Returns: boolean }
       fleet_deliveries: {
         Args: { p_fleet_id: string; p_limit?: number }
@@ -3629,6 +3747,13 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      nombres_del_equipo: {
+        Args: { p_business_id: string }
+        Returns: {
+          full_name: string
+          user_id: string
+        }[]
+      }
       phone_is_taken: { Args: { p_phone: string }; Returns: boolean }
       populate_geometry_columns:
         | { Args: { tbl_oid: unknown; use_typmod?: boolean }; Returns: number }
@@ -3670,6 +3795,10 @@ export type Database = {
       }
       postgis_version: { Args: never; Returns: string }
       postgis_wagyu_version: { Args: never; Returns: string }
+      puede_operar_comercio: {
+        Args: { p_business_id: string }
+        Returns: boolean
+      }
       quote_delivery: {
         Args: {
           p_address_id?: string
@@ -4332,6 +4461,10 @@ export type Database = {
       set_business_hours: {
         Args: { p_business_id: string; p_rows: Json }
         Returns: undefined
+      }
+      set_product_option_groups: {
+        Args: { p_links: Json; p_product_id: string }
+        Returns: number
       }
       set_rider_availability: {
         Args: { p_avail: Database["public"]["Enums"]["rider_availability"] }

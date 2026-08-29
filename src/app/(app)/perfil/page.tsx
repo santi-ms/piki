@@ -5,8 +5,10 @@ import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { LogoutForm } from "@/components/logout-form";
 import { PushToggle } from "@/components/push-toggle";
 import { DeleteAccountButton } from "./delete-account-button";
+import { CodigoEquipo } from "./codigo-equipo";
 import { AndroidAppRow } from "@/components/android-app-banner";
 import { shouldInviteToAndroidApp } from "@/lib/native-app";
+import { trabajaEnComercio } from "@/lib/owner-queries";
 import { getMisCupones } from "@/lib/cupones";
 import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
 import { EmptyHero } from "@/components/empty-state";
@@ -67,6 +69,10 @@ export default async function PerfilPage() {
   const name = profile?.full_name ?? "Sin nombre";
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
   const misCupones = await getMisCupones();
+  // El empleado de un comercio entra con su cuenta de cliente: sin esto, el
+  // botón del panel no le aparecería nunca.
+  const enUnComercio =
+    role === "business" || (role === "customer" && (await trabajaEnComercio()));
 
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
@@ -185,6 +191,9 @@ export default async function PerfilPage() {
         </div>
       )}
 
+      {/* ── Trabajás en un comercio ── */}
+      <CodigoEquipo />
+
       {/* ── Descarga de la app ── */}
       <AndroidAppRow enabled={await shouldInviteToAndroidApp(user)} />
 
@@ -221,7 +230,7 @@ export default async function PerfilPage() {
           Panel de Piki
         </Link>
       )}
-      {role === "business" && (
+      {enUnComercio && (
         <Link
           href="/admin"
           className="w-full flex items-center justify-center gap-2 bg-primary text-on-primary font-bold py-3.5 rounded-2xl mb-3 shadow-floating animate-fade-up"

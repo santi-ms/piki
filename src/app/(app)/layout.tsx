@@ -11,6 +11,7 @@ import { RuletaViernesAviso } from "@/components/ruleta-viernes-aviso";
 import { getEstadoRuleta } from "@/lib/ruleta-actions";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { trabajaEnComercio } from "@/lib/owner-queries";
 import { getActiveCitySlug } from "@/lib/city";
 import { getCities } from "@/lib/queries";
 
@@ -38,7 +39,12 @@ export default async function AppLayout({
     esViernes && user
       ? Boolean((await getEstadoRuleta()).viernes?.disponible)
       : false;
-  const isOwner = role === "business";
+  // El empleado de un comercio sigue siendo "customer": el link al panel se lo
+  // damos por el vínculo, no por el rol. Sólo se pregunta cuando el rol no
+  // alcanza, así que a dueños, admins y visitantes no les cuesta una consulta.
+  const isOwner =
+    role === "business" ||
+    (Boolean(user) && role === "customer" && (await trabajaEnComercio()));
   const isAdmin = role === "admin";
   const isRider = role === "rider";
   const ciudad = cities.find((c) => c.slug === citySlug);
