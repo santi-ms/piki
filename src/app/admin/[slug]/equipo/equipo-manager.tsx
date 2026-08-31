@@ -28,6 +28,14 @@ export function EquipoManager({
   // Confirmación en dos pasos para sacar a alguien, igual que en el resto del
   // panel: un toque no puede dejar a un empleado afuera en medio del servicio.
   const [porSacar, setPorSacar] = useState<string | null>(null);
+  // Y lo mismo para anular un código. Estaba en un solo toque, que es peor de
+  // lo que parece: el dueño ya se lo mandó por WhatsApp al empleado, así que
+  // anularlo sin querer manda a alguien a escribir un código muerto.
+  const [porAnular, setPorAnular] = useState<string | null>(null);
+  // Qué código se acaba de copiar. Había un toast, pero aparece en un borde de
+  // la pantalla, lejos del dedo: el dueño no lo asocia al botón que tocó y
+  // vuelve a apretar para asegurarse. El botón mismo tiene que contestar.
+  const [copiado, setCopiado] = useState<string | null>(null);
 
   const generar = () =>
     start(async () => {
@@ -43,9 +51,11 @@ export function EquipoManager({
   const copiar = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      toast.success("Código copiado");
+      setCopiado(code);
+      setTimeout(() => setCopiado((actual) => (actual === code ? null : actual)), 2000);
     } catch {
-      // Sin permiso de portapapeles el código igual está a la vista.
+      // Sin permiso de portapapeles el código igual está a la vista, así que
+      // el toast acá sí sirve: dice qué hacer, no confirma lo que ya se ve.
       toast.message(`Copialo a mano: ${code}`);
     }
   };
@@ -64,6 +74,7 @@ export function EquipoManager({
   const anular = (id: string) =>
     start(async () => {
       const r = await anularCodigoAction(slug, id);
+      setPorAnular(null);
       if ("error" in r) {
         toast.error(r.error);
         return;
@@ -142,7 +153,11 @@ export function EquipoManager({
             <p className="text-label-md text-on-surface-variant mb-1">
               Pasale este código
             </p>
-            <p className="text-headline-lg font-black tracking-[0.2em] text-primary">
+            {/* tracking-widest y no un valor inventado: es el mismo código que
+                se lista abajo, así que se muestra igual en los dos lugares.
+                Antes eran 0.2em acá y 0.15em abajo, dos números elegidos sin
+                razón para el mismo dato. */}
+            <p className="text-headline-lg font-black tracking-widest text-primary">
               {reciente}
             </p>
             <button
@@ -150,7 +165,7 @@ export function EquipoManager({
               onClick={() => copiar(reciente)}
               className="mt-3 inline-flex items-center bg-primary text-on-primary font-semibold px-5 py-3 rounded-full text-body-sm"
             >
-              Copiar
+              {copiado === reciente ? "Copiado" : "Copiar"}
             </button>
           </div>
         )}
@@ -180,7 +195,7 @@ export function EquipoManager({
                 className="bg-surface-container-lowest rounded-2xl px-4 py-3 shadow-card flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <p className="text-body-md font-bold tracking-[0.15em]">
+                  <p className="text-body-md font-bold tracking-widest">
                     {c.code}
                   </p>
                   <p className="text-label-md text-on-surface-variant">
@@ -192,24 +207,43 @@ export function EquipoManager({
                     })}
                   </p>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => copiar(c.code)}
-                    className="text-label-md font-semibold text-primary px-4 py-3"
-                  >
-                    Copiar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => anular(c.id)}
-                    disabled={pendiente}
-                    aria-label={`Anular el código ${c.code}`}
-                    className="text-on-surface-variant px-3 py-3 disabled:opacity-50"
-                  >
-                    <X className="size-4" />
-                  </button>
-                </div>
+                {porAnular === c.id ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => anular(c.id)}
+                      disabled={pendiente}
+                      className="bg-error text-on-error font-semibold px-4 py-3 rounded-full text-label-md disabled:opacity-50"
+                    >
+                      Anular
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPorAnular(null)}
+                      className="text-label-md font-semibold text-on-surface-variant px-3 py-3"
+                    >
+                      No
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => copiar(c.code)}
+                      className="text-label-md font-semibold text-primary px-4 py-3"
+                    >
+                      {copiado === c.code ? "Copiado" : "Copiar"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPorAnular(c.id)}
+                      aria-label={`Anular el código ${c.code}`}
+                      className="text-on-surface-variant px-3 py-3"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
