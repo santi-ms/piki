@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { TopBar } from "@/components/layout/top-bar";
 import { getEstadoRuleta } from "@/lib/ruleta-actions";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
+import { getActiveCitySlug } from "@/lib/city";
+import { getCities } from "@/lib/queries";
 import { RuletaClient } from "./ruleta-client";
 
 export const metadata: Metadata = {
@@ -15,6 +18,22 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RuletaPage() {
+  // Con la ruleta apagada en la ciudad, esta pantalla no existe.
+  //
+  // Esconder la pestaña del menú no alcanzaba: el que tuviera el link guardado,
+  // o al que le hubiera quedado un push viejo, caía igual acá y leía "los
+  // viernes girás por descuentos" — una promesa que ya no se cumple. El cartel
+  // de "todavía no llegó a tu ciudad" tampoco servía: sólo se mostraba con
+  // sesión iniciada, y encima decía que la ruleta funciona en Oberá, que es
+  // justo donde se apagó.
+  //
+  // Mismo criterio que el menú lateral en (app)/layout.tsx, y de la misma
+  // fuente cacheada, así que las dos pantallas no se pueden contradecir.
+  const [citySlug, cities] = await Promise.all([getActiveCitySlug(), getCities()]);
+  if (!cities.find((c) => c.slug === citySlug)?.wheel_enabled) {
+    redirect("/inicio");
+  }
+
   const { user } = await getCurrentUserWithRole();
   const estado = await getEstadoRuleta();
 
