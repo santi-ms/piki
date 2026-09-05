@@ -9,6 +9,20 @@ import { getAdminCityId } from "@/lib/admin-city";
 import { AdminCityBadge } from "./_components/admin-city-badge";
 import { DocPreview } from "./_components/doc-preview";
 
+/**
+ * Cuánto estuvo sin abrir la app, para decidir si vale reactivarlo.
+ *
+ * Vive fuera del componente porque leer el reloj adentro lo vuelve impuro y el
+ * linter lo marca — la página igual se arma en el servidor en cada request.
+ */
+function diasSinEntrar(ultimaVez: string | null): string {
+  if (!ultimaVez) return " · nunca había entrado";
+  const dias = Math.floor(
+    (Date.now() - new Date(ultimaVez).getTime()) / 86_400_000,
+  );
+  return ` · estuvo ${dias} ${dias === 1 ? "día" : "días"} sin entrar`;
+}
+
 export default async function AdminPikiHome() {
   const supabase = getAdminClient();
   // Filtro de ciudad global (null = todas). Comercios y riders tienen city_id.
@@ -24,14 +38,18 @@ export default async function AdminPikiHome() {
     .eq("status", "pending_approval");
   if (cityId) bizPendingQ = bizPendingQ.eq("city_id", cityId);
 
+  // Los que esperan aprobación Y los que piden volver después de que el barrido
+  // los suspendiera por inactividad. Van juntos a propósito: son las dos formas
+  // de "hay alguien esperando que decidas", y se resuelven con el mismo botón.
   let ridersPendingQ = supabase
     .from("riders")
     .select(
-      `id, dni, vehicle_type, vehicle_plate, created_at,
+      `id, dni, vehicle_type, vehicle_plate, created_at, status,
+       suspended_at, reactivation_requested_at, last_seen_at,
        dni_front_url, dni_back_url, license_url, vehicle_photo_url,
        profile:profiles!riders_user_id_fkey(full_name, phone)`,
     )
-    .eq("status", "pending_approval");
+    .or("status.eq.pending_approval,reactivation_requested_at.not.is.null");
   if (cityId) ridersPendingQ = ridersPendingQ.eq("city_id", cityId);
 
   // Se traen los tres datos que deciden si un comercio puede vender de verdad:
@@ -85,6 +103,7 @@ export default async function AdminPikiHome() {
         (r) => r.status === "active" && r.availability === "online",
       ).length,
       ridersPending: rid.filter((r) => r.status === "pending_approval").length,
+      ridersSuspendidos: rid.filter((r) => r.status === "suspended").length,
     };
   });
 
@@ -252,6 +271,15 @@ export default async function AdminPikiHome() {
                       <p className="text-body-md font-semibold">
                         {profile?.full_name ?? "?"}
                       </p>
+                      {/* Un alta nueva y un rider que pide volver se aprueban
+                          con el mismo botón, pero no se deciden igual: en el
+                          segundo ya sabés cuánto estuvo sin aparecer. */}
+                      {r.reactivation_requested_at && (
+                        <p className="text-label-md font-bold text-primary">
+                          Pide que lo habilites de nuevo
+                          {diasSinEntrar(r.last_seen_at)}
+                        </p>
+                      )}
                       <p className="text-body-sm text-on-surface-variant">
                         DNI {r.dni} · {r.vehicle_type}
                         {r.vehicle_plate ? ` · ${r.vehicle_plate}` : ""}

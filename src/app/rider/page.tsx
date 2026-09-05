@@ -13,6 +13,7 @@ import { getCurrentUser } from "@/lib/supabase/auth";
 import { AvailabilityToggle } from "./_components/availability-toggle";
 import { ClaimButton } from "./_components/claim-button";
 import { NewPickupAlert } from "./_components/new-pickup-alert";
+import { PedirReactivacion } from "./_components/pedir-reactivacion";
 import { OrdersWatcher } from "@/components/realtime/orders-watcher";
 import { PushToggle } from "@/components/push-toggle";
 
@@ -23,6 +24,11 @@ export default async function RiderHome() {
   if (rider.status !== "active") {
     const isPending = rider.status === "pending_approval";
     const isRejected = rider.status === "rejected";
+    // Suspendido por no entrar en 15 días, que es distinto de suspendido por
+    // Piki: al primero se le dice el motivo exacto y se le da la puerta para
+    // volver; al segundo no, porque ahí hubo una decisión detrás.
+    const porInactividad =
+      rider.status === "suspended" && rider.suspended_reason === "inactividad";
     return (
       <div className="px-4 py-10 max-w-md mx-auto space-y-5">
         <div className="bg-surface-container-lowest rounded-2xl p-8 shadow-card text-center">
@@ -45,9 +51,19 @@ export default async function RiderHome() {
               "Te avisamos por email apenas te habilitemos para hacer entregas (24-48hs hábiles)."}
             {isRejected &&
               "Si pensás que es un error, escribinos a soporte."}
-            {!isPending && !isRejected &&
+            {porInactividad &&
+              "Tu cuenta de rider fue suspendida ya que hace más de 15 días que no ingresás. Si querés volver a repartir, pedinos que la habilitemos."}
+            {!isPending && !isRejected && !porInactividad &&
               "Contactanos para resolver el motivo."}
           </p>
+
+          {porInactividad && (
+            <div className="mt-5">
+              <PedirReactivacion
+                yaPedido={Boolean(rider.reactivation_requested_at)}
+              />
+            </div>
+          )}
         </div>
 
         {isPending && (
