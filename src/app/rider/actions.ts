@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/auth";
 import { sendEmail } from "@/lib/email/send";
 import { riderSubmittedEmail } from "@/lib/email/templates";
+import { errorLegible } from "@/lib/errores-legibles";
 import {
   notifyCustomer,
   notifyBusinessRiderClaimed,
@@ -250,4 +251,22 @@ export async function saveRiderPayoutDataAction(input: {
 
   revalidatePath("/rider/ganancias");
   return { ok: true } as const;
+}
+
+/**
+ * El rider suspendido por inactividad pide que le devuelvan la cuenta.
+ *
+ * No la reactiva: deja el pedido anotado para que Piki lo mire. Reactivar solo
+ * al que toca el botón sería lo mismo que no suspender a nadie.
+ */
+export async function pedirReactivacionAction() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("rider_pedir_reactivacion");
+  if (error) return { error: errorLegible(error, "rider:reactivacion") };
+
+  const r = data as { ok?: boolean; error?: string; ya_pedido?: boolean } | null;
+  if (!r?.ok) return { error: r?.error ?? "No pudimos enviar el pedido." };
+
+  revalidatePath("/rider");
+  return { ok: true as const, yaPedido: Boolean(r.ya_pedido) };
 }
