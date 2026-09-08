@@ -2,24 +2,36 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ListOrdered, Heart, User, Gift } from "@/components/icons";
+import {
+  Home,
+  ListOrdered,
+  Heart,
+  User,
+  Gift,
+  Sparkles,
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/pedidos", label: "Pedidos", icon: ListOrdered },
+  { href: "/puntos", label: "Puntos", icon: Sparkles },
   { href: "/ruleta", label: "Ruleta", icon: Gift },
   { href: "/favoritos", label: "Favoritos", icon: Heart },
   { href: "/perfil", label: "Perfil", icon: User },
 ];
 
-// `conRuleta` viene del layout, que ya sabe la ciudad elegida: en una ciudad sin
-// ruleta la pestaña no se muestra, para no ofrecer algo que al tocarlo avisa que
-// no está disponible. La pantalla igual se defiende sola por si entran de una
-// URL guardada.
+// La barra tiene lugar para cinco. Puntos y Ruleta se disputan el mismo, y gana
+// la ruleta cuando la ciudad la tiene prendida: es por tiempo limitado, mientras
+// que los puntos están siempre y además cuelgan del perfil. Con las dos apagadas
+// no pasa: hoy ninguna ciudad tiene ruleta.
+//
+// `conRuleta` viene del layout, que ya sabe la ciudad elegida. La pantalla de la
+// ruleta igual se defiende sola por si entran de una URL guardada.
 export function BottomNav({ conRuleta = true }: { conRuleta?: boolean }) {
   const pathname = usePathname();
-  const visibles = conRuleta ? items : items.filter((i) => i.href !== "/ruleta");
+  const ocultar = conRuleta ? "/puntos" : "/ruleta";
+  const visibles = items.filter((i) => i.href !== ocultar);
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest border-t border-outline-variant pb-[env(safe-area-inset-bottom)]">
       <ul className={cn("grid", visibles.length === 5 ? "grid-cols-5" : "grid-cols-4")}>

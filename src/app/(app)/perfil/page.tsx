@@ -10,6 +10,7 @@ import { AndroidAppRow } from "@/components/android-app-banner";
 import { shouldInviteToAndroidApp } from "@/lib/native-app";
 import { trabajaEnComercio } from "@/lib/owner-queries";
 import { getMisCupones } from "@/lib/cupones";
+import { getMiSaldo } from "@/lib/puntos";
 import { etiquetaCupon, vencimientoCupon } from "@/lib/cupon-label";
 import { EmptyHero } from "@/components/empty-state";
 import { buttonClasses } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import {
   LifeBuoy,
   Bell,
   Gift,
+  Sparkles,
 } from "@/components/icons";
 
 export default async function PerfilPage() {
@@ -68,7 +70,10 @@ export default async function PerfilPage() {
 
   const name = profile?.full_name ?? "Sin nombre";
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
-  const misCupones = await getMisCupones();
+  const [misCupones, saldoPuntos] = await Promise.all([
+    getMisCupones(),
+    getMiSaldo(),
+  ]);
   // El empleado de un comercio entra con su cuenta de cliente: sin esto, el
   // botón del panel no le aparecería nunca.
   const enUnComercio =
@@ -132,6 +137,18 @@ export default async function PerfilPage() {
           href="/perfil/direcciones"
           icon={<MapPin className="size-4 text-primary" />}
           label="Mis direcciones"
+        />
+        {/* El saldo va en la fila y no adentro: si hay que entrar para saber
+            cuántos puntos tenés, nadie entra. */}
+        <RowLink
+          href="/puntos"
+          icon={<Sparkles className="size-4 text-primary" />}
+          label="Mis puntos"
+          valor={
+            <span className="text-body-sm font-black tabular-nums text-primary">
+              {saldoPuntos}
+            </span>
+          }
         />
       </div>
 
@@ -288,10 +305,13 @@ function RowLink({
   href,
   icon,
   label,
+  valor,
 }: {
   href: string;
   icon: React.ReactNode;
   label: string;
+  /** Dato que se lee de un vistazo sin entrar, como el saldo de puntos. */
+  valor?: React.ReactNode;
 }) {
   return (
     <Link
@@ -302,7 +322,10 @@ function RowLink({
         {icon}
         {label}
       </span>
-      <ChevronRight className="size-4 text-on-surface-variant shrink-0" />
+      <span className="flex items-center gap-2 shrink-0">
+        {valor}
+        <ChevronRight className="size-4 text-on-surface-variant" />
+      </span>
     </Link>
   );
 }
