@@ -895,6 +895,164 @@ export type Database = {
           },
         ]
       }
+      loyalty_points: {
+        Row: {
+          created_at: string
+          delta: number
+          detalle: string | null
+          id: string
+          motivo: string
+          order_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          delta: number
+          detalle?: string | null
+          id?: string
+          motivo: string
+          order_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          detalle?: string | null
+          id?: string
+          motivo?: string
+          order_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_points_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_points_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_redemptions: {
+        Row: {
+          coupon_id: string | null
+          created_at: string
+          id: string
+          puntos: number
+          reward_id: string
+          user_id: string
+        }
+        Insert: {
+          coupon_id?: string | null
+          created_at?: string
+          id?: string
+          puntos: number
+          reward_id: string
+          user_id: string
+        }
+        Update: {
+          coupon_id?: string | null
+          created_at?: string
+          id?: string
+          puntos?: number
+          reward_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_redemptions_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_redemptions_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "loyalty_rewards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_redemptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_rewards: {
+        Row: {
+          business_id: string | null
+          created_at: string
+          descripcion: string | null
+          id: string
+          is_active: boolean
+          min_order_amount: number | null
+          nombre: string
+          puntos: number
+          stock: number | null
+          tipo: string
+          valor: number | null
+        }
+        Insert: {
+          business_id?: string | null
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          is_active?: boolean
+          min_order_amount?: number | null
+          nombre: string
+          puntos: number
+          stock?: number | null
+          tipo: string
+          valor?: number | null
+        }
+        Update: {
+          business_id?: string | null
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          is_active?: boolean
+          min_order_amount?: number | null
+          nombre?: string
+          puntos?: number
+          stock?: number | null
+          tipo?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_rewards_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_balances"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "business_settlements_summary"
+            referencedColumns: ["business_id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -3445,6 +3603,23 @@ export type Database = {
           ok: boolean
         }[]
       }
+      canjear_premio: { Args: { p_reward_id: string }; Returns: Json }
+      catalogo_de_premios: {
+        Args: never
+        Returns: {
+          comercio_nombre: string
+          comercio_slug: string
+          descripcion: string
+          id: string
+          me_alcanza: boolean
+          min_order_amount: number
+          nombre: string
+          puntos: number
+          stock: number
+          tipo: string
+          valor: number
+        }[]
+      }
       check_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number }
         Returns: boolean
@@ -3775,6 +3950,16 @@ export type Database = {
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
       mark_stale_riders_offline: { Args: never; Returns: number }
+      mi_saldo_de_puntos: { Args: never; Returns: number }
+      mis_movimientos_de_puntos: {
+        Args: never
+        Returns: {
+          created_at: string
+          delta: number
+          detalle: string
+          motivo: string
+        }[]
+      }
       my_addresses: {
         Args: never
         Returns: {
