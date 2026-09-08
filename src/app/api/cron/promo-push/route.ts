@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     url?: string;
     platform?: string;
     tag?: string;
+    user_ids?: string[];
   };
   try {
     body = await req.json();
@@ -48,16 +49,31 @@ export async function POST(req: NextRequest) {
   }
 
   const admin = getAdminClient();
-  let q = admin.from("fcm_tokens").select("user_id");
-  if (body.platform === "ios" || body.platform === "android") {
-    q = q.eq("platform", body.platform);
-  }
-  const { data, error } = await q;
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  let ids: string[];
 
-  const ids = [...new Set((data ?? []).map((r) => r.user_id as string))];
+  if (body.user_ids?.length) {
+    // Envío dirigido: la campaña de reactivación no le habla a todos, le habla
+    // a los que se fueron. Sin esto había que elegir entre no avisarles o
+    // despertar a los 219 que tienen la app.
+    //
+    // Va por usuario y no por token a propósito: sendPushToUsers también mira
+    // push_subscriptions, así que alcanza a quien usa Piki desde el navegador
+    // y nunca aparecería en fcm_tokens.
+    if (body.user_ids.length > 500) {
+      return NextResponse.json({ error: "demasiados_user_ids" }, { status: 400 });
+    }
+    ids = [...new Set(body.user_ids)];
+  } else {
+    let q = admin.from("fcm_tokens").select("user_id");
+    if (body.platform === "ios" || body.platform === "android") {
+      q = q.eq("platform", body.platform);
+    }
+    const { data, error } = await q;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    ids = [...new Set((data ?? []).map((r) => r.user_id as string))];
+  }
   const res = await sendPushToUsers(ids, {
     title: body.title,
     body: body.message,
