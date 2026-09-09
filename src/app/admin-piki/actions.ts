@@ -258,6 +258,50 @@ export async function updateBusinessDniAction(businessId: string, dniUrl: string
 }
 
 
+// Reintenta el reembolso que falló, sin salir del panel. `refundOrderIfPaid`
+// prueba con el token del comercio y, si ese rebota, con el de la plataforma
+// — que es el único que MP acepta en los pagos con split. Si sale bien deja
+// el pedido en 'refunded' y lo saca de la lista; si vuelve a fallar, deja el
+// motivo legible en la fila para saber si conviene insistir o llamar a MP.
+export async function retryRefundAction(
+  orderId: string,
+): Promise<{ ok: true; message: string } | { error: string }> {
+  await assertAdmin();
+  const supabase = getAdminClient();
+
+  const { data: order, error } = await supabase
+    .from("orders")
+    .select("id, business_id, payment_method, payment_status, mercadopago_payment_id")
+    .eq("id", orderId)
+    .single();
+  if (error || !order) {
+    return { error: error?.message ?? "No se encontró el pedido." };
+  }
+  if (order.payment_status === "refunded") {
+    return { error: "Este pedido ya figura como reembolsado." };
+  }
+
+  const outcome = await refundOrderIfPaid(order);
+  revalidatePath("/admin-piki/reembolsos");
+  revalidatePath(`/admin-piki/pedidos/${orderId}`);
+
+  if (!outcome.ok) return { error: outcome.reason };
+
+  try {
+    await notifyCustomer(orderId, "refunded");
+  } catch (err) {
+    console.error("[retryRefund] notifyCustomer:", err);
+  }
+
+  return {
+    ok: true,
+    message:
+      outcome.via === "ya_estaba"
+        ? "El pago ya tenía la devolución hecha en Mercado Pago. Pedido actualizado."
+        : `Reembolso enviado con el token de ${outcome.via}.`,
+  };
+}
+
 // El admin resuelve a mano (desde el dashboard de MP) un reembolso que
 // falló automáticamente, y lo marca acá para sacarlo de la lista de
 // pendientes en /admin-piki/reembolsos.

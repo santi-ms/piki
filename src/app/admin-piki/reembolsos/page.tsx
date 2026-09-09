@@ -3,6 +3,7 @@ import { formatARS, formatDateTimeAR } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import { LifeBuoy } from "@/components/icons";
 import { ResolveRefundButton } from "./resolve-refund-button";
+import { RetryRefundButton } from "./retry-refund-button";
 
 export default async function RefundFailuresPage() {
   const admin = getAdminClient();
@@ -38,8 +39,9 @@ export default async function RefundFailuresPage() {
         <h1 className="text-headline-lg font-bold">Reembolsos fallidos</h1>
         <p className="text-body-sm text-on-surface-variant mt-1">
           Pedidos pagados con Mercado Pago cuyo reembolso automático falló al
-          cancelarse/rechazarse. Hay que reembolsarlos a mano desde el
-          dashboard de Mercado Pago y marcarlos como resueltos acá.
+          cancelarse/rechazarse. Probá primero con “Reintentar reembolso”, que
+          vuelve a pedírselo a Mercado Pago. “Marcar resuelto” es solo para
+          cuando ya devolviste la plata por afuera: no mueve un peso.
         </p>
       </header>
 
@@ -117,7 +119,10 @@ export default async function RefundFailuresPage() {
                       </span>
                     </Td>
                     <Td>
-                      <ResolveRefundButton orderId={o.id} />
+                      <div className="flex flex-col items-start gap-2">
+                        <RetryRefundButton orderId={o.id} />
+                        <ResolveRefundButton orderId={o.id} />
+                      </div>
                     </Td>
                   </tr>
                 );

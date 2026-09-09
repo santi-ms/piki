@@ -17,6 +17,7 @@ type OrderEvent =
   | "in_transit"
   | "delivered"
   | "cancelled"
+  | "refunded"
   | "prep_extended";
 
 const CUSTOMER_COPY: Record<
@@ -64,6 +65,13 @@ const CUSTOMER_COPY: Record<
   cancelled: (n, b) => ({
     title: `Pedido #${n} cancelado`,
     body: `Cancelamos tu pedido en ${b}. Si pagaste, te devolvemos la plata.`,
+  }),
+  // Cierre de un reembolso que no había salido en el momento de la
+  // cancelación. Al cliente ya se le dijo "estamos gestionando tu devolución":
+  // esto es el aviso de que efectivamente salió.
+  refunded: (n) => ({
+    title: `Devolución enviada — pedido #${n}`,
+    body: `Ya te devolvimos la plata. Puede tardar de 24 a 72 hs en aparecer en tu cuenta.`,
   }),
 };
 
