@@ -134,11 +134,38 @@ export async function getMPPayment(paymentId: string) {
   return paymentApi.get({ id: paymentId });
 }
 
-// Reembolsa el pago completo. El pago pertenece a la cuenta MP del comercio
-// (marketplace: el token del comercio fue el collector), así que el
-// reembolso también se emite con ese token, no con el de la plataforma.
-export async function refundMPPayment(paymentId: string, businessAccessToken: string) {
-  const client = getBusinessMPClient(businessAccessToken);
+// Reembolsa el pago completo con el token que se le pase — puede ser el del
+// comercio o el de la plataforma. En un pago con split (`marketplace_fee`) el
+// token del comercio NO alcanza: MP tiene que recuperar también la comisión
+// que ya le pasó a Piki, y la devolución la tiene que iniciar el marketplace.
+// Con el token del comercio responde 500 internal_error y al comercio ni
+// siquiera le aparece el botón en su panel (pedido #207). Por eso
+// `refundOrderIfPaid` prueba con los dos.
+//
+// `idempotencyKey` es lo que impide que un reintento cobre dos veces: MP
+// colapsa las llamadas repetidas que la traen igual en una sola devolución.
+export async function refundMPPayment(
+  paymentId: string,
+  accessToken: string,
+  idempotencyKey?: string,
+) {
+  const client = getBusinessMPClient(accessToken);
   const refundApi = new PaymentRefund(client);
-  return refundApi.total({ payment_id: paymentId });
+  return refundApi.total({
+    payment_id: paymentId,
+    ...(idempotencyKey ? { requestOptions: { idempotencyKey } } : {}),
+  });
+}
+
+// ¿El pago ya tiene plata devuelta? Se consulta con el token de plataforma,
+// igual que el webhook. Sirve como red antes de reintentar con otro token:
+// si el primer intento llegó a MP pero la respuesta se perdió en el camino,
+// reintentar a ciegas devolvería el pago dos veces.
+export async function paymentAlreadyRefunded(paymentId: string): Promise<boolean> {
+  const payment = (await getMPPayment(paymentId)) as {
+    refunds?: unknown[] | null;
+    refunded_amount?: number | null;
+  };
+  if (Array.isArray(payment.refunds) && payment.refunds.length > 0) return true;
+  return Number(payment.refunded_amount ?? 0) > 0;
 }
