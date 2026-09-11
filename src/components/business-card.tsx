@@ -25,6 +25,10 @@ type BusinessCardProps = {
   mpOnly?: boolean;
   /** Horario semanal — habilita "Hasta las 00:30" / "Cerrado · abre 19:00". */
   hours?: FranjaHoraria[] | null;
+  /** Trabaja solo por encargo: toma pedidos en su horario y entrega después. */
+  soloEncargo?: boolean;
+  /** "HH:MM" desde la que entrega, si es por encargo. */
+  entregaDesde?: string | null;
 };
 
 export function BusinessCard({
@@ -44,6 +48,8 @@ export function BusinessCard({
   listIndex = 0,
   mpOnly = false,
   hours = null,
+  soloEncargo = false,
+  entregaDesde = null,
 }: BusinessCardProps) {
   // "¿Llego a pedir?" — la pregunta que abierto/cerrado solo no contesta.
   // Para un comercio pre-launch no aplica: todavía no se le puede pedir nada.
@@ -149,7 +155,16 @@ export function BusinessCard({
             )}
 
             <div className="flex items-center gap-3 text-label-md text-on-surface-variant">
-              {prepTimeMin ? (
+              {/* Por encargo, el tiempo de preparación miente: "30 min" se lee
+                  como "llega en 30 minutos", y llega a la noche. En su lugar
+                  va desde qué hora entrega, que es lo que decide si pido. */}
+              {soloEncargo ? (
+                <span className="flex items-center gap-1 text-on-surface font-semibold">
+                  <Clock className="size-3.5 shrink-0" />
+                  Por encargo
+                  {entregaDesde ? ` · entrega desde ${entregaDesde}` : ""}
+                </span>
+              ) : prepTimeMin ? (
                 <span className="flex items-center gap-1">
                   <Clock className="size-3.5 shrink-0" />
                   {prepTimeMin} min
@@ -161,7 +176,7 @@ export function BusinessCard({
                   Mín. {formatARS(minOrderAmount)}
                 </span>
               ) : null}
-              {!prepTimeMin && !minOrderAmount && (
+              {!soloEncargo && !prepTimeMin && !minOrderAmount && (
                 <span className="flex items-center gap-1">
                   <Clock className="size-3.5 shrink-0" />
                   ~30 min
@@ -169,7 +184,10 @@ export function BusinessCard({
               )}
               {isOpen && horario?.tipo === "cierra" && (
                 <span className="text-success font-semibold">
-                  Hasta las {horario.hora}
+                  {/* Para el que trabaja por encargo, la hora de cierre es
+                      hasta cuándo toma pedidos, no hasta cuándo entrega. */}
+                  {soloEncargo ? "Pedidos hasta las " : "Hasta las "}
+                  {horario.hora}
                 </span>
               )}
             </div>

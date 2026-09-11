@@ -33,6 +33,9 @@ type Business = {
   admin_paused?: boolean | null;
   accepts_cash?: boolean | null;
   sort_order?: number | null;
+  solo_encargo?: boolean | null;
+  // Postgres lo devuelve como "21:00:00"; la tarjeta lo recorta a "21:00".
+  entrega_desde?: string | null;
   // PostgREST devuelve el conteo embebido como products: [{ count: N }].
   products?: { count: number }[] | null;
   hours?: FranjaHoraria[] | null;
@@ -542,6 +545,10 @@ export function HomeClient({
                 listIndex={i}
                 mpOnly={b.accepts_cash === false}
                 hours={b.hours}
+                soloEncargo={Boolean(b.solo_encargo)}
+                entregaDesde={
+                  b.entrega_desde ? String(b.entrega_desde).slice(0, 5) : null
+                }
               />
             ))}
           </div>
