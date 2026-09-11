@@ -56,6 +56,8 @@ export type BusinessSettingsInput = {
   avg_prep_time_minutes: number | null;
   cover_url: string;
   accepts_scheduled: boolean;
+  solo_encargo: boolean;
+  entrega_desde: string | null;
   accepts_cash: boolean;
   delivery_radius_km: number | null;
   return_policy: string;
@@ -77,6 +79,15 @@ export async function updateBusinessSettingsAction(
   ) {
     return { error: "Coordenadas inválidas. Movés el pin en el mapa." };
   }
+  // Por encargo sin hora de entrega es un comercio al que nadie le puede
+  // pedir: create_order rechaza todo hasta que la cargue.
+  const entregaDesde = input.entrega_desde?.trim() || null;
+  if (input.solo_encargo && !entregaDesde) {
+    return { error: "Si trabajás por encargo, cargá a partir de qué hora entregás." };
+  }
+  if (entregaDesde && !/^\d{2}:\d{2}$/.test(entregaDesde)) {
+    return { error: "La hora de entrega tiene que ser HH:MM." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -90,7 +101,11 @@ export async function updateBusinessSettingsAction(
       min_order_amount: input.min_order_amount,
       avg_prep_time_minutes: input.avg_prep_time_minutes,
       cover_url: input.cover_url.trim() || null,
-      accepts_scheduled: input.accepts_scheduled,
+      // Por encargo implica programado: sin esto, el dueño tendría que acordarse
+      // de prender las dos casillas o el checkout no le ofrecería la hora.
+      accepts_scheduled: input.accepts_scheduled || input.solo_encargo,
+      solo_encargo: input.solo_encargo,
+      entrega_desde: input.solo_encargo ? entregaDesde : null,
       accepts_cash: input.accepts_cash,
       delivery_radius_km: input.delivery_radius_km,
       return_policy: input.return_policy.trim() || null,

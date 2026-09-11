@@ -304,6 +304,7 @@ export type Database = {
           description: string | null
           dni_responsable_url: string | null
           email: string | null
+          entrega_desde: string | null
           id: string
           is_open_now: boolean
           location: unknown
@@ -323,6 +324,7 @@ export type Database = {
           return_policy: string | null
           settles_via_platform: boolean
           slug: string
+          solo_encargo: boolean
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
@@ -347,6 +349,7 @@ export type Database = {
           description?: string | null
           dni_responsable_url?: string | null
           email?: string | null
+          entrega_desde?: string | null
           id?: string
           is_open_now?: boolean
           location: unknown
@@ -366,6 +369,7 @@ export type Database = {
           return_policy?: string | null
           settles_via_platform?: boolean
           slug: string
+          solo_encargo?: boolean
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
           street: string
@@ -390,6 +394,7 @@ export type Database = {
           description?: string | null
           dni_responsable_url?: string | null
           email?: string | null
+          entrega_desde?: string | null
           id?: string
           is_open_now?: boolean
           location?: unknown
@@ -409,6 +414,7 @@ export type Database = {
           return_policy?: string | null
           settles_via_platform?: boolean
           slug?: string
+          solo_encargo?: boolean
           sort_order?: number | null
           status?: Database["public"]["Enums"]["business_status"]
           street?: string
@@ -1699,6 +1705,33 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_pushes: {
+        Row: {
+          is_active: boolean
+          mensaje: string
+          slot: string
+          titulo: string
+          ultima_vez: string | null
+          url: string
+        }
+        Insert: {
+          is_active?: boolean
+          mensaje: string
+          slot: string
+          titulo: string
+          ultima_vez?: string | null
+          url?: string
+        }
+        Update: {
+          is_active?: boolean
+          mensaje?: string
+          slot?: string
+          titulo?: string
+          ultima_vez?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -2531,6 +2564,7 @@ export type Database = {
           description: string | null
           dni_responsable_url: string | null
           email: string | null
+          entrega_desde: string | null
           id: string
           is_open_now: boolean
           location: unknown
@@ -2550,6 +2584,7 @@ export type Database = {
           return_policy: string | null
           settles_via_platform: boolean
           slug: string
+          solo_encargo: boolean
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
@@ -2731,6 +2766,7 @@ export type Database = {
           description: string | null
           dni_responsable_url: string | null
           email: string | null
+          entrega_desde: string | null
           id: string
           is_open_now: boolean
           location: unknown
@@ -2750,6 +2786,7 @@ export type Database = {
           return_policy: string | null
           settles_via_platform: boolean
           slug: string
+          solo_encargo: boolean
           sort_order: number | null
           status: Database["public"]["Enums"]["business_status"]
           street: string
@@ -3783,6 +3820,7 @@ export type Database = {
         Returns: number
       }
       enablelongtransactions: { Args: never; Returns: string }
+      enviar_promo_diaria: { Args: { p_slot: string }; Returns: number }
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean }
       es_dueno_comercio: { Args: { p_business_id: string }; Returns: boolean }
       es_usuario_anonimo: { Args: { p_user: string }; Returns: boolean }
@@ -3948,6 +3986,10 @@ export type Database = {
         Args: { p_business_id: string }
         Returns: boolean
       }
+      is_within_business_hours_at: {
+        Args: { p_at: string; p_business_id: string }
+        Returns: boolean
+      }
       longtransactionsenabled: { Args: never; Returns: boolean }
       mark_stale_riders_offline: { Args: never; Returns: number }
       mi_saldo_de_puntos: { Args: never; Returns: number }
@@ -4086,6 +4128,7 @@ export type Database = {
               description: string | null
               dni_responsable_url: string | null
               email: string | null
+              entrega_desde: string | null
               id: string
               is_open_now: boolean
               location: unknown
@@ -4105,6 +4148,7 @@ export type Database = {
               return_policy: string | null
               settles_via_platform: boolean
               slug: string
+              solo_encargo: boolean
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
@@ -4150,6 +4194,7 @@ export type Database = {
               description: string | null
               dni_responsable_url: string | null
               email: string | null
+              entrega_desde: string | null
               id: string
               is_open_now: boolean
               location: unknown
@@ -4169,6 +4214,7 @@ export type Database = {
               return_policy: string | null
               settles_via_platform: boolean
               slug: string
+              solo_encargo: boolean
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
@@ -4215,6 +4261,7 @@ export type Database = {
               description: string | null
               dni_responsable_url: string | null
               email: string | null
+              entrega_desde: string | null
               id: string
               is_open_now: boolean
               location: unknown
@@ -4234,6 +4281,7 @@ export type Database = {
               return_policy: string | null
               settles_via_platform: boolean
               slug: string
+              solo_encargo: boolean
               sort_order: number | null
               status: Database["public"]["Enums"]["business_status"]
               street: string
@@ -5381,6 +5429,13 @@ export type Database = {
           table_name: string
         }
         Returns: string
+      }
+      validar_horario_programado: {
+        Args: {
+          p_business: Database["public"]["Tables"]["businesses"]["Row"]
+          p_scheduled_for: string
+        }
+        Returns: undefined
       }
       validate_coupon:
         | { Args: { p_code: string; p_subtotal: number }; Returns: Json }

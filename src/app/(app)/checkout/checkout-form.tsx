@@ -77,6 +77,22 @@ const AVG_RIDER_SPEED_KMH = 25;
 // siguientes, validate_coupon lo rechaza en silencio y no mostramos nada.
 const WELCOME_COUPON_CODE = "Piki2500";
 
+// La primera entrega posible de un comercio por encargo, como string para el
+// <input type="datetime-local">: hoy a la hora que entregan si todavía llega
+// con los 30 minutos de anticipación que exige create_order, si no mañana.
+// Vive afuera del componente porque usa el reloj, y el linter de React no
+// deja leer Date.now() adentro del render.
+function primeraEntrega(desdeHHMM: string): string {
+  const [hh, mm] = desdeHHMM.split(":").map(Number);
+  const d = new Date();
+  d.setHours(hh, mm, 0, 0);
+  if (d.getTime() < Date.now() + 30 * 60 * 1000) {
+    d.setDate(d.getDate() + 1);
+  }
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 type SavedAddress = {
   id: string;
   label: string;
@@ -192,6 +208,10 @@ export function CheckoutForm({
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
   const [acceptsScheduled, setAcceptsScheduled] = useState(false);
+  // Comercio que trabaja por encargo: toma pedidos en su horario y entrega
+  // después, desde `entregaDesde` ("HH:MM"). Nunca "para ahora".
+  const [soloEncargo, setSoloEncargo] = useState(false);
+  const [entregaDesde, setEntregaDesde] = useState<string | null>(null);
   // Si el comercio acepta efectivo (además de MP). false = solo Mercado Pago.
   const [acceptsCash, setAcceptsCash] = useState(true);
   const [businessLocation, setBusinessLocation] = useState<
@@ -312,13 +332,28 @@ export function CheckoutForm({
     let cancelled = false;
     supabase
       .from("businesses")
-      .select("avg_prep_time_minutes, accepts_scheduled, accepts_cash")
+      .select(
+        "avg_prep_time_minutes, accepts_scheduled, accepts_cash, solo_encargo, entrega_desde",
+      )
       .eq("id", businessId)
       .maybeSingle()
       .then(async ({ data }) => {
         if (cancelled) return;
         setPrepMinutes(data?.avg_prep_time_minutes ?? null);
         setAcceptsScheduled(data?.accepts_scheduled ?? false);
+        const encargo = data?.solo_encargo ?? false;
+        // Postgres devuelve el time como "21:00:00"; el input quiere "21:00".
+        const desde = data?.entrega_desde ? String(data.entrega_desde).slice(0, 5) : null;
+        setSoloEncargo(encargo);
+        setEntregaDesde(desde);
+        if (encargo && desde) {
+          // Por encargo no hay "para ahora": arranca en Programar, apuntando a
+          // la primera entrega posible — hoy a la hora que entregan, o mañana
+          // si hoy ya pasó. El servidor igual valida; esto es para que el
+          // cliente no tenga que adivinar un horario y comerse un rechazo.
+          setTiming("scheduled");
+          setScheduledLocal(primeraEntrega(desde));
+        }
         // Dos motivos para no ofrecer efectivo: que el comercio lo haya
         // apagado, o que su deuda con Piki pase el tope. Lo segundo lo decide
         // business_cash_blocked() en la base, que es la MISMA función que
@@ -551,7 +586,7 @@ export function CheckoutForm({
     startTransition(async () => {
       try {
       const scheduledFor =
-        timing === "scheduled" && acceptsScheduled
+        timing === "scheduled" && (acceptsScheduled || soloEncargo)
           ? new Date(scheduledLocal).toISOString()
           : undefined;
       // La cuenta anónima se crea acá y no al abrir el checkout: cada visita
@@ -919,19 +954,36 @@ export function CheckoutForm({
         )}
       </Card>
 
-      {acceptsScheduled && (
+      {(acceptsScheduled || soloEncargo) && (
         <Card title="¿Cuándo querés recibirlo?" delay={120} className="mb-4">
-          <div className="flex gap-2 mb-3 text-label-md">
-            <Chip active={timing === "now"} onClick={() => setTiming("now")}>
-              Lo antes posible
-            </Chip>
-            <Chip
-              active={timing === "scheduled"}
-              onClick={() => setTiming("scheduled")}
-            >
-              Programar
-            </Chip>
-          </div>
+          {/* Por encargo no se elige "para ahora": el comercio cocina para más
+              tarde. En vez de un chip deshabilitado que hay que explicar, se
+              dice directamente cómo trabaja el comercio. */}
+          {soloEncargo ? (
+            <p className="text-body-sm text-on-surface mb-3">
+              Este comercio trabaja por encargo
+              {entregaDesde ? (
+                <>
+                  : toma el pedido ahora y lo entrega{" "}
+                  <strong>a partir de las {entregaDesde}</strong>.
+                </>
+              ) : (
+                "."
+              )}
+            </p>
+          ) : (
+            <div className="flex gap-2 mb-3 text-label-md">
+              <Chip active={timing === "now"} onClick={() => setTiming("now")}>
+                Lo antes posible
+              </Chip>
+              <Chip
+                active={timing === "scheduled"}
+                onClick={() => setTiming("scheduled")}
+              >
+                Programar
+              </Chip>
+            </div>
+          )}
           {timing === "scheduled" && (
             <div>
               <label className="block">

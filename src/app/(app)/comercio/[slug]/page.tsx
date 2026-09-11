@@ -231,12 +231,31 @@ export default async function BusinessPage(props: {
               }`}
             >
               {business.is_open_now && !comingSoon
-                ? "Abierto"
+                ? business.solo_encargo
+                  ? "Por encargo"
+                  : "Abierto"
                 : comingSoon
                   ? "Próximamente"
                   : "Cerrado"}
             </span>
           </div>
+
+          {/* Un comercio por encargo figura tomando pedidos, pero no entrega
+              ya. Decirlo acá evita que el cliente arme el carrito esperando la
+              comida en 40 minutos y se entere en el checkout. */}
+          {business.solo_encargo && business.is_open_now && !comingSoon && (
+            <p className="text-body-sm text-on-surface mb-3">
+              Toma el pedido ahora y lo entrega{" "}
+              {business.entrega_desde ? (
+                <strong>
+                  a partir de las {String(business.entrega_desde).slice(0, 5)}
+                </strong>
+              ) : (
+                "más tarde"
+              )}
+              . Elegís la hora al confirmar.
+            </p>
+          )}
 
           {/* Descripción */}
           {business.description ? (
