@@ -416,6 +416,7 @@ async function runBusinessesQuery(
       id, slug, name, description, cover_url, logo_url,
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
       is_open_now, status, mp_user_id, settles_via_platform, admin_paused, accepts_cash, sort_order,
+      solo_encargo, entrega_desde,
       category:categories ( slug, name ),
       products ( count ),
       hours:business_hours ( day_of_week, opens_at, closes_at, is_closed )
