@@ -40,6 +40,9 @@ type Business = {
   avg_prep_time_minutes: number | null;
   cover_url: string;
   accepts_scheduled: boolean;
+  solo_encargo: boolean;
+  /** "HH:MM" o null. Sólo tiene sentido con solo_encargo. */
+  entrega_desde: string | null;
   accepts_cash: boolean;
   delivery_radius_km: number | null;
   return_policy: string;
@@ -109,6 +112,8 @@ export function SettingsForm({
         avg_prep_time_minutes: b.avg_prep_time_minutes,
         cover_url: b.cover_url,
         accepts_scheduled: b.accepts_scheduled,
+        solo_encargo: b.solo_encargo,
+        entrega_desde: b.entrega_desde,
         accepts_cash: b.accepts_cash,
         delivery_radius_km: b.delivery_radius_km,
         return_policy: b.return_policy,
@@ -311,6 +316,44 @@ export function SettingsForm({
         />
         Acepto pedidos programados
       </label>
+
+      <div>
+        <label className="flex items-center gap-2 text-body-sm">
+          <input
+            type="checkbox"
+            checked={b.solo_encargo}
+            onChange={(e) => setB({ ...b, solo_encargo: e.target.checked })}
+            className="accent-primary"
+          />
+          Trabajo solo por encargo
+        </label>
+        <span className="text-label-md text-on-surface-variant mt-1 inline-block">
+          Tu horario pasa a ser cuándo tomás pedidos, no cuándo entregás. Nadie
+          te va a poder pedir &ldquo;para ahora&rdquo;.
+        </span>
+        {b.solo_encargo && (
+          <div className="mt-3">
+            <label
+              htmlFor="entrega-desde"
+              className="block text-label-md font-semibold text-on-surface mb-1"
+            >
+              Entrego a partir de las
+            </label>
+            <input
+              id="entrega-desde"
+              type="time"
+              required
+              value={b.entrega_desde ?? ""}
+              onChange={(e) => setB({ ...b, entrega_desde: e.target.value })}
+              className="min-h-11 px-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-body-md text-on-surface focus:outline-2 focus:outline-primary"
+            />
+            <span className="text-label-md text-on-surface-variant mt-1 block">
+              El cliente elige la hora de entrega desde ahí en adelante, y solo
+              en los días que tenés cargados como abiertos.
+            </span>
+          </div>
+        )}
+      </div>
 
       <div>
         <label className="flex items-center gap-2 text-body-sm">

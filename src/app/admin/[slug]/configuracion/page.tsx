@@ -74,6 +74,11 @@ export default async function SettingsPage(props: {
           avg_prep_time_minutes: business.avg_prep_time_minutes,
           cover_url: business.cover_url ?? "",
           accepts_scheduled: business.accepts_scheduled ?? false,
+          solo_encargo: business.solo_encargo ?? false,
+          // Postgres devuelve "21:00:00"; el <input type="time"> quiere "21:00".
+          entrega_desde: business.entrega_desde
+            ? String(business.entrega_desde).slice(0, 5)
+            : null,
           accepts_cash: business.accepts_cash ?? true,
           delivery_radius_km: business.delivery_radius_km,
           return_policy: business.return_policy ?? "",

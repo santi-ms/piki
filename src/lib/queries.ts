@@ -508,6 +508,7 @@ export async function getBusinessBySlug(slug: string) {
       street, number, city, neighborhood,
       avg_prep_time_minutes, min_order_amount, rating_avg, rating_count,
       is_open_now, status, return_policy, mp_user_id, settles_via_platform, admin_paused,
+      solo_encargo, entrega_desde,
       category:categories ( slug, name ),
       cityRef:cities ( slug, is_pre_launch ),
       hours:business_hours ( day_of_week, opens_at, closes_at, is_closed )
