@@ -72,6 +72,16 @@ export function PromoCarousel({
       icono: <Gift className="size-6" />,
     });
   }
+  // Los puntos son la promo permanente desde que se apagó la ruleta. Va
+  // última: lo que vence primero se ve primero, y esto no vence.
+  promos.push({
+    key: "puntos",
+    kicker: "Puntos Piki",
+    titulo: "Cada compra suma puntos",
+    detalle: "Canjealos por premios de Piki y de los comercios",
+    icono: <Sparkles className="size-6" />,
+    href: "/puntos",
+  });
 
   const scroller = useRef<HTMLDivElement>(null);
   const [activa, setActiva] = useState(0);
