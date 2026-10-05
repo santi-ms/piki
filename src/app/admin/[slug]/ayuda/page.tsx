@@ -3,7 +3,6 @@ import {
   getMyBusinessBySlug,
   getPlatformRules,
   getRolEnComercio,
-  stepLabel,
   tarifaDeEnvio,
 } from "@/lib/owner-queries";
 import { formatARS, MP_SERVICE_FEE_RATE } from "@/lib/utils";
@@ -217,24 +216,11 @@ export default async function BusinessHelpPage(props: {
           {/* El mínimo, no la base: con base 3.000 y piso 3.500 nadie paga
               nunca 3.000, y esta guía es lo que el comercio le repite al
               cliente cuando pregunta cuánto sale el envío. */}
-          Arranca en{" "}
-          <Strong>{formatARS(tarifaDeEnvio(rules, 0))}</Strong> hasta{" "}
-          {rules.deliveryBaseRadiusKm} km y suma{" "}
-          <Strong>{formatARS(rules.deliveryPerStep)}</Strong> por cada{" "}
-          {stepLabel(rules.deliveryStepKm)}. Lo cobra Piki y se le paga a quien
-          entrega, así que no entra ni en tu comisión ni en tu liquidación.
+          Arranca en <Strong>{formatARS(tarifaDeEnvio(rules, 0))}</Strong> y
+          depende de la distancia hasta el cliente. Lo cobra Piki y se le paga
+          a quien entrega, así que no entra ni en tu comisión ni en tu
+          liquidación.
         </p>
-        {rules.deliveryFarThresholdKm !== null &&
-          rules.deliveryPerStepFar !== null && (
-            <p className="mt-2">
-              Pasando los {rules.deliveryFarThresholdKm} km el escalón sube a{" "}
-              <Strong>{formatARS(rules.deliveryPerStepFar)}</Strong> por cada{" "}
-              {stepLabel(rules.deliveryStepKm)}. Una entrega lejos se paga la
-              ida y la vuelta, y a la tarifa de siempre no había repartidor que
-              la tomara: el pedido quedaba trabado después de que vos ya lo
-              habías aceptado.
-            </p>
-          )}
       </Block>
 
       <Block title="Quién entrega y qué tenés que hacer">

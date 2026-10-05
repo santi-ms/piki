@@ -16,32 +16,21 @@ import { formatARS } from "@/lib/utils";
 // rider en su app (platform_settings): esta página llegó a prometer "$1.200
 // por entrega" cuando la base real era $3.000 — números escritos a mano acá
 // quedan viejos sin que nadie lo note, y son la oferta de trabajo pública.
+//
+// Sólo se publica desde cuánto arranca el envío. Antes la página mostraba
+// también lo que paga un viaje de 3 y de 5 km: con esos dos puntos cualquiera
+// reconstruye la fórmula de la tarifa, que es interna. Es una página pública,
+// sin login.
 type EjemplosTarifa = {
-  radioKm: number;
   base: number;
-  km2: number;
-  precio2: number;
-  km3: number;
-  precio3: number;
 };
 
 function ejemplosDeTarifa(rules: Awaited<ReturnType<typeof getPlatformRules>>): EjemplosTarifa {
-  const km2 = rules.deliveryBaseRadiusKm + 1.5;
-  const km3 = rules.deliveryBaseRadiusKm + 3.5;
   // Por tarifaDeEnvio y no a mano: la cuenta `base + km × perKm` ignoraba el
   // escalonado, el tramo lejano, el redondeo a 50 y el piso, así que la página
   // que invita a riders anunciaba números que después no se pagaban.
-  return {
-    radioKm: rules.deliveryBaseRadiusKm,
-    base: tarifaDeEnvio(rules, rules.deliveryBaseRadiusKm),
-    km2,
-    precio2: tarifaDeEnvio(rules, km2),
-    km3,
-    precio3: tarifaDeEnvio(rules, km3),
-  };
+  return { base: tarifaDeEnvio(rules, rules.deliveryBaseRadiusKm) };
 }
-
-const km = (n: number) => n.toLocaleString("es-AR");
 
 export const metadata: Metadata = {
   title: { absolute: "Sumate como rider de Piki — Delivery local en Oberá" },
@@ -433,52 +422,23 @@ function Earnings({ tarifa }: { tarifa: EjemplosTarifa }) {
           </p>
         </Reveal>
 
-        <div className="grid sm:grid-cols-3 gap-4">
-          <Reveal>
-            <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-5 text-center">
-              <p className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-                Hasta {km(tarifa.radioKm)} km
-              </p>
-              <p className="text-headline-lg font-black text-tertiary">
-                {formatARS(tarifa.base)}
-              </p>
-              <p className="text-label-md text-on-surface-variant mt-1">
-                por entrega
-              </p>
-            </div>
-          </Reveal>
-          <Reveal delay={80}>
-            <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 text-center">
-              <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-1">
-                {km(tarifa.km2)} km
-              </p>
-              <p className="text-headline-lg font-black text-tertiary">
-                {formatARS(tarifa.precio2)}
-              </p>
-              <p className="text-label-md text-on-surface-variant mt-1">
-                por entrega
-              </p>
-            </div>
-          </Reveal>
-          <Reveal delay={160}>
-            <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-5 text-center">
-              <p className="text-label-md font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-                {km(tarifa.km3)} km
-              </p>
-              <p className="text-headline-lg font-black text-tertiary">
-                {formatARS(tarifa.precio3)}
-              </p>
-              <p className="text-label-md text-on-surface-variant mt-1">
-                por entrega
-              </p>
-            </div>
-          </Reveal>
-        </div>
+        <Reveal>
+          <div className="max-w-xs mx-auto bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 text-center">
+            <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-1">
+              Desde
+            </p>
+            <p className="text-headline-lg font-black text-tertiary">
+              {formatARS(tarifa.base)}
+            </p>
+            <p className="text-label-md text-on-surface-variant mt-1">
+              por entrega, y sube con la distancia
+            </p>
+          </div>
+        </Reveal>
 
-        <Reveal delay={240}>
+        <Reveal delay={120}>
           <p className="text-label-md text-on-surface-variant text-center mt-6">
-            La tarifa vigente, calculada por distancia. El monto exacto de cada
-            pedido lo ves en la app antes de tomarlo.
+            El monto exacto de cada pedido lo ves en la app antes de tomarlo.
           </p>
         </Reveal>
       </div>
@@ -574,7 +534,7 @@ function FAQ({ tarifa }: { tarifa: EjemplosTarifa }) {
     },
     {
       q: "¿Cuánto puedo ganar?",
-      a: `Depende de cuánto tiempo estés online y de la demanda. El envío arranca en ${formatARS(tarifa.base)} por una entrega corta y sube con la distancia — un viaje de ${km(tarifa.km3)} km paga ${formatARS(tarifa.precio3)}. Si estás varias horas por día podés sumar buenas ganancias semanales.`,
+      a: `Depende de cuánto tiempo estés online y de la demanda. El envío arranca en ${formatARS(tarifa.base)} y sube con la distancia. Si estás varias horas por día podés sumar buenas ganancias semanales.`,
     },
     {
       q: "¿Quién paga las pérdidas si se rompe o pierde un pedido?",
