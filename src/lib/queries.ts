@@ -679,16 +679,28 @@ export type MenuOptionGroup = {
 // precio y grupos de opciones). El catálogo que ve el cliente NO lo usa.
 // Las categorías se filtran siempre por is_active: no hay UI que las desactive
 // (borrarlas es un DELETE físico), así que no hay nada oculto que rescatar.
+//
+// `comoComercio` es la vista del dueño: lee los precios que ÉL cargó
+// (base_price) bajo los mismos nombres de siempre, así el editor, el cambio
+// masivo y todo lo que le cuelga se ven exactamente igual. Con el modelo de
+// recargo, `price` es lo que ve y paga el cliente: mostrárselo al dueño le
+// enseñaría sus productos un 10% más caros que como los cargó. El catálogo del
+// cliente NO lo pasa.
 export async function getBusinessMenu(
   businessId: string,
-  { includePaused = false }: { includePaused?: boolean } = {},
+  {
+    includePaused = false,
+    comoComercio = false,
+  }: { includePaused?: boolean; comoComercio?: boolean } = {},
 ) {
   const supabase = await createClient();
 
   let prodsQuery = supabase
     .from("products")
     .select(
-      "id, product_category_id, name, description, price, compare_at_price, image_url, image_thumb_url, is_available, display_order",
+      comoComercio
+        ? "id, product_category_id, name, description, price:base_price, compare_at_price:base_compare_at_price, image_url, image_thumb_url, is_available, display_order"
+        : "id, product_category_id, name, description, price, compare_at_price, image_url, image_thumb_url, is_available, display_order",
     )
     .eq("business_id", businessId)
     .order("display_order");
@@ -724,7 +736,9 @@ export async function getBusinessMenu(
       supabase
         .from("product_option_groups")
         .select(
-          "id, name, display_order, options:product_options(id, name, price_delta, is_available, display_order)",
+          comoComercio
+            ? "id, name, display_order, options:product_options(id, name, price_delta:base_price_delta, is_available, display_order)"
+            : "id, name, display_order, options:product_options(id, name, price_delta, is_available, display_order)",
         )
         .eq("business_id", businessId)
         .order("display_order"),

@@ -101,8 +101,13 @@ export async function createProductAction(
       business_id: businessId,
       name: input.name.trim(),
       description: input.description?.trim() || null,
+      // El precio que cargó el comercio va en base_*; price lo recalcula la base
+      // (con el recargo, si el comercio lo tiene) y acá sólo hace falta para
+      // que el insert sea válido.
       price: input.price,
       compare_at_price: input.compare_at_price ?? null,
+      base_price: input.price,
+      base_compare_at_price: input.compare_at_price ?? null,
       image_url: input.image_url?.trim() || null,
       image_thumb_url: input.image_thumb_url?.trim() || null,
       product_category_id: input.product_category_id ?? null,
@@ -127,8 +132,12 @@ export async function updateProductAction(
     .update({
       name: input.name.trim(),
       description: input.description?.trim() || null,
-      price: input.price,
-      compare_at_price: input.compare_at_price ?? null,
+      // Se escribe el precio DEL COMERCIO. El que ve el cliente lo calcula la
+      // base (products_precio_cliente). Escribir `price` de frente confundía
+      // "cambió el precio" con "tipeó justo el que el cliente ya veía": con
+      // recargo del 10%, subir un producto de $1.000 a $1.100 no se guardaba.
+      base_price: input.price,
+      base_compare_at_price: input.compare_at_price ?? null,
       image_url: input.image_url?.trim() || null,
       image_thumb_url: input.image_thumb_url?.trim() || null,
       product_category_id: input.product_category_id ?? null,
@@ -272,6 +281,7 @@ export async function createOptionAction(
     group_id: groupId,
     name: input.name.trim(),
     price_delta: Number.isFinite(input.price_delta) ? input.price_delta : 0,
+    base_price_delta: Number.isFinite(input.price_delta) ? input.price_delta : 0,
     display_order: (maxOrder?.display_order ?? 0) + 1,
   });
   if (error) return { error: errorLegible(error, "panel:menu") };
@@ -290,7 +300,9 @@ export async function updateOptionAction(
     .from("product_options")
     .update({
       name: input.name.trim(),
-      price_delta: Number.isFinite(input.price_delta) ? input.price_delta : 0,
+      // Precio del comercio; el del cliente lo calcula la base. Ver
+      // updateProductAction.
+      base_price_delta: Number.isFinite(input.price_delta) ? input.price_delta : 0,
       is_available: input.is_available,
     })
     .eq("id", optionId);

@@ -261,7 +261,13 @@ export default async function AdminOrderDetail(props: {
           ))}
         </ul>
         <div className="border-t border-outline-variant/60 mt-3 pt-3 space-y-1 text-body-sm">
-          <Row label="Subtotal" value={formatARS(Number(order.subtotal))} />
+          {/* Lo que suman los ítems de arriba, a los precios que cargó el
+              comercio. Es lo mismo que order.subtotal salvo en los comercios
+              con recargo, donde order.subtotal es lo que pagó el cliente. */}
+          <Row
+            label="Subtotal"
+            value={formatARS(Number(order.base_subtotal))}
+          />
           <Row
             label={`Envío${
               order.distance_km
@@ -274,6 +280,14 @@ export default async function AdminOrderDetail(props: {
             label="Cargo de servicio"
             value={formatARS(mpServiceFee(Number(order.subtotal)))}
           />
+          {/* Sin esta fila, en un comercio con recargo la cuenta de arriba no
+              cierra con el Total. Sólo aparece cuando hay recargo. */}
+          {Number(order.markup_amount) > 0 ? (
+            <Row
+              label="Otros cargos"
+              value={formatARS(Number(order.markup_amount))}
+            />
+          ) : null}
           {Number(order.discount) > 0 ? (
             <Row
               label="Descuento (cupón)"

@@ -13,6 +13,7 @@ export default async function MenuPage(props: {
   // se pueden volver a activar.
   const { categories, products } = await getBusinessMenu(business.id, {
     includePaused: true,
+    comoComercio: true,
   });
   const businessCategorySlug = Array.isArray(business.category)
     ? (business.category[0]?.slug ?? null)
@@ -25,7 +26,9 @@ export default async function MenuPage(props: {
     supabase
       .from("product_option_groups")
       .select(
-        "id, name, display_order, options:product_options(id, name, price_delta, is_available, display_order)",
+        // price_delta:base_price_delta — el precio que cargó el comercio, no el
+        // que ve el cliente (ver getBusinessMenu).
+        "id, name, display_order, options:product_options(id, name, price_delta:base_price_delta, is_available, display_order)",
       )
       .eq("business_id", business.id)
       .order("display_order"),
