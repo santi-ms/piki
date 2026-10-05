@@ -51,10 +51,10 @@ export default function OG() {
             opacity: 0.9,
           }}
         >
-          Menos comisión.
+          Cero comisión.
         </div>
         <div style={{ display: "flex", gap: 24, marginTop: 56 }}>
-          <Pill text="10% de comisión, y nada más" />
+          <Pill text="0% de comisión" />
           <Pill text="Cobrás en efectivo" />
           <Pill text="Sin permanencia" />
         </div>

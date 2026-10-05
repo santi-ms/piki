@@ -108,15 +108,15 @@ export default function TerminosPage() {
         </li>
         <li>
           En los pagos con Mercado Pago el monto se acredita automáticamente
-          en la cuenta del comercio, descontada la comisión de Piki (vía{" "}
+          en la cuenta del comercio, descontado lo que corresponde a Piki (vía{" "}
           <em>marketplace fee</em>). Para recibir pagos, el comercio debe
           conectar su cuenta de MP desde{" "}
           <strong>Configuración → Pagos</strong>.
         </li>
         <li>
           En los pagos en efectivo el comercio cobra el importe completo del
-          pedido y queda debiendo la comisión a Piki. Esa comisión se
-          compensa automáticamente descontándola de los pagos con Mercado
+          pedido y queda debiendo a Piki lo que le corresponde. Ese saldo se
+          compensa automáticamente descontándolo de los pagos con Mercado
           Pago posteriores del mismo comercio, y el comercio puede consultar
           su saldo en todo momento desde <strong>Panel → Ingresos</strong>.
           Piki podrá suspender la disponibilidad del pago en efectivo para un
@@ -138,9 +138,8 @@ export default function TerminosPage() {
         <li>
           Cuando no haya riders disponibles, el comercio puede realizar la
           entrega con su propio repartidor. Piki le reembolsa el importe que le
-          cobre ese repartidor, informado al despachar la entrega. La comisión
-          de Piki sobre el subtotal se aplica igual que en cualquier otro
-          pedido.
+          cobre ese repartidor, informado al despachar la entrega. Lo que le
+          corresponde a Piki se aplica igual que en cualquier otro pedido.
         </li>
       </ul>
 
@@ -166,9 +165,10 @@ export default function TerminosPage() {
           independientes de la comisión de Piki y Piki no las percibe.
         </li>
         <li>
-          Piki cobra al <strong>comercio</strong> una comisión sobre el
-          subtotal de los productos de cada pedido entregado (el subtotal no
-          incluye el costo de envío ni descuentos de cupones aplicados):
+          Piki cobra a los <strong>comercios que se sumaron hasta el 5 de
+          octubre de 2026</strong> una comisión sobre el subtotal de los
+          productos de cada pedido entregado (el subtotal no incluye el costo
+          de envío ni descuentos de cupones aplicados):
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li>
               La comisión estándar vigente es del <strong>10%</strong>. Piki no
@@ -177,6 +177,12 @@ export default function TerminosPage() {
               previo mínimo de <strong>30 días</strong>.
             </li>
           </ul>
+        </li>
+        <li>
+          Los <strong>comercios que se suman a partir del 5 de octubre de
+          2026</strong> no pagan comisión por pedido y cobran el precio que
+          cargan. Si Piki cambiara cómo cobra a los comercios, lo comunicará
+          por email con un aviso previo mínimo de <strong>30 días</strong>.
         </li>
       </ul>
 

@@ -18,7 +18,7 @@ const items = [
   },
   {
     q: "¿Cómo me sumo como comercio?",
-    a: "Te das de alta desde la app o nos escribís. En el día activamos tu cuenta, cargás tu menú y empezás a recibir pedidos. La comisión es transparente y se descuenta del subtotal.",
+    a: "Te das de alta desde la app o nos escribís. En el día activamos tu cuenta, cargás tu menú y empezás a recibir pedidos. No cobramos comisión por pedido: vendés al precio que cargás.",
   },
   {
     q: "¿Cómo me sumo como repartidor?",

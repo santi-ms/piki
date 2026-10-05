@@ -15,12 +15,12 @@ import { getCities } from "@/lib/queries";
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery local en Oberá" },
   description:
-    "Vendé más con el delivery local de tu ciudad. Comisión del 10% y nada más. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
+    "Vendé más con el delivery local de tu ciudad. 0% de comisión: cobrás el precio que cargás. Cobrás directo en Mercado Pago. Sin alta mínima ni permanencia.",
   alternates: { canonical: "/sumate-comercio" },
   openGraph: {
     title: "Sumá tu comercio a Piki",
     description:
-      "Comisión del 10% y nada más · Cobrás directo en Mercado Pago · Sin permanencia",
+      "0% de comisión · Cobrás el precio que cargás · Sin permanencia",
     type: "website",
   },
 };
@@ -38,7 +38,7 @@ const serviceJsonLd = {
   name: "Piki para comercios",
   serviceType: "Plataforma de delivery local",
   description:
-    "Sumá tu comercio a Piki, la app de delivery local de Oberá. Estamos abriendo en El Dorado. Comisión del 10% y nada más. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
+    "Sumá tu comercio a Piki, la app de delivery local de Oberá. Estamos abriendo en El Dorado. 0% de comisión: cobrás el precio que cargás. Cobrás directo en Mercado Pago, sin alta ni permanencia.",
   provider: {
     "@type": "Organization",
     name: "Piki",
@@ -59,9 +59,10 @@ const serviceJsonLd = {
   ],
   offers: {
     "@type": "Offer",
-    // Decía 8 mientras la página visible decía 10: es el número que Google lee
-    // como dato duro de cuánto cobrás. La descripción de abajo ya decía 10.
-    price: "10",
+    // Es el número que Google lee como dato duro de cuánto cobrás: tiene que
+    // decir lo mismo que la página visible. Antes decía 8 mientras la página
+    // decía 10; hoy los comercios nuevos no pagan comisión.
+    price: "0",
     priceCurrency: "ARS",
     priceSpecification: {
       "@type": "UnitPriceSpecification",
@@ -69,11 +70,18 @@ const serviceJsonLd = {
       unitText: "porcentaje del subtotal",
     },
     description:
-      "10% sobre el subtotal de cada pedido entregado. Sin alta ni mantenimiento.",
+      "Sin comisión por pedido: el comercio cobra el precio que carga. Sin alta ni mantenimiento.",
     url: `${SITE_URL}/sumate-comercio`,
   },
   url: `${SITE_URL}/sumate-comercio`,
 };
+
+// La franja "0% los primeros X días" se apagó cuando los comercios nuevos
+// pasaron a no pagar comisión: con 0% de base ya no hay nada que bonificar, y
+// "0% por 30 días" se leería como que el 0% es temporal. El código queda por si
+// se vuelve a usar; con esto en true reaparece la franja de las ciudades que
+// tengan promo cargada en la base.
+const MOSTRAR_PROMO_DE_LANZAMIENTO = false;
 
 export default async function SumateComercioPage() {
   // Ciudades que abren con la comisión bonificada. Entran las que todavía no
@@ -88,6 +96,7 @@ export default async function SumateComercioPage() {
   const ahora = new Date();
   const conPromo = (await getCities())
     .filter((c) => {
+      if (!MOSTRAR_PROMO_DE_LANZAMIENTO) return false;
       if (c.launch_commission_rate == null) return false;
       if (!Number.isFinite(Number(c.launch_commission_rate))) return false;
       if (!Number.isFinite(Number(c.launch_commission_days))) return false;
@@ -125,10 +134,10 @@ export default async function SumateComercioPage() {
 
 /* ─────────────────── PROMO DE LANZAMIENTO POR CIUDAD ─────────────────── */
 
-// El resto de la página dice 10%, que es la tarifa real y tiene que verse. Lo
-// que faltaba era que la bonificación de apertura se viera ANTES: el comercio
+// Hoy apagada (ver MOSTRAR_PROMO_DE_LANZAMIENTO). Cuando la comisión de base
+// era del 10%, esta franja iba ANTES que el resto de la página: el comercio
 // llega acá después de que le prometimos 0% por WhatsApp, y si lo primero que
-// lee es 10% piensa que le vendimos humo.
+// leía era 10% pensaba que le vendimos humo.
 //
 // Sale de la base y no está escrita a mano: cuando la promo de una ciudad se
 // vence, esa ciudad desaparece de acá sola.
@@ -208,14 +217,13 @@ function Hero() {
           <Reveal delay={80}>
             <h1 className="text-[40px] md:text-[60px] font-black leading-[1.05] tracking-tight text-on-surface">
               Más pedidos.{" "}
-              <span className="text-primary">Menos comisión.</span>
+              <span className="text-primary">Cero comisión.</span>
             </h1>
           </Reveal>
           <Reveal delay={160}>
             <p className="mt-5 text-body-lg text-on-surface-variant max-w-md">
-              El delivery local de tu ciudad. Sumá tu comercio y empezá a
-              recibir pedidos online sin pagar lo que te cobran las apps
-              grandes.
+              El delivery local de tu ciudad. Sumá tu comercio y cobrá el
+              precio que cargás, sin pagar comisión por pedido.
             </p>
           </Reveal>
           <Reveal delay={240}>
@@ -283,7 +291,7 @@ function DashboardMockup() {
             <p className="text-label-md text-on-surface-variant">
               Comisión
             </p>
-            <p className="text-headline-md font-black text-tertiary">10%</p>
+            <p className="text-headline-md font-black text-tertiary">0%</p>
           </div>
         </div>
         <div className="bg-surface-container-low rounded-xl p-3">
@@ -309,7 +317,7 @@ function DashboardMockup() {
 
 function Numbers() {
   const stats = [
-    { v: "10%", l: "Comisión, sin costos fijos" },
+    { v: "0%", l: "Comisión por pedido" },
     { v: "$0", l: "Costo de alta" },
     { v: "30 min", l: "Tiempo medio de entrega" },
     { v: "24-48h", l: "Revisión de tu solicitud" },
@@ -404,13 +412,13 @@ function HowItWorks() {
 function WhyPiki() {
   const items = [
     {
-      title: "Comisión clara, sin sorpresas",
-      desc: "10% sobre el subtotal, y nada más: sin alta ni mantenimiento. No tenemos previsto aumentarla, y si algún día pasara, te avisamos con un mes de anticipación.",
+      title: "Cero comisión, precio claro",
+      desc: "No te cobramos comisión por pedido: cargás tus productos con tu precio y ese es el que cobrás. Mercado Pago descuenta aparte su propio costo de cobro.",
       icon: <Receipt className="size-6 text-primary" />,
     },
     {
       title: "Cobrás directo en tu cuenta de MP",
-      desc: "Los pedidos con Mercado Pago se acreditan solos, con la comisión ya descontada. Los de efectivo te los rinde el rider al volver de entregar: te deja el total menos su envío, con tu parte del pedido completa.",
+      desc: "Los pedidos con Mercado Pago se acreditan solos, con el precio completo de tus productos. Los de efectivo te los rinde el rider al volver de entregar: te deja el total menos su envío, con tu parte del pedido completa.",
       icon: <Wallet className="size-6 text-primary" />,
     },
     {
@@ -469,13 +477,13 @@ function Commission() {
       <div className="max-w-3xl mx-auto px-4 md:px-8">
         <Reveal>
           <h2 className="text-headline-lg md:text-headline-xl font-bold text-center mb-3">
-            10% de comisión. Y nada más.
+            0% de comisión.
           </h2>
         </Reveal>
         <Reveal delay={120}>
           <p className="text-body-md text-on-surface-variant text-center mb-10">
-            Sin alta, sin permanencia, sin gastos de mantenimiento. Solo pagás
-            comisión por los pedidos que efectivamente vendés.
+            Sin alta, sin permanencia, sin gastos de mantenimiento. Cobrás el
+            precio que cargaste en cada pedido.
           </p>
         </Reveal>
 
@@ -486,10 +494,10 @@ function Commission() {
                 Comisión
               </p>
               <p className="text-[72px] font-black text-tertiary leading-none">
-                10%
+                0%
               </p>
               <p className="text-body-md text-on-surface-variant mt-3">
-                Durante los primeros 3 meses desde la activación. Sin alta, sin permanencia.
+                Cobrás el precio que cargás. Sin alta, sin permanencia.
               </p>
             </div>
           </Reveal>
@@ -498,12 +506,12 @@ function Commission() {
         <Reveal delay={240}>
           <div className="mt-8 bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/40">
             <p className="text-body-sm text-on-surface-variant">
-              <strong className="text-on-surface">Ejemplo:</strong> un pedido de
-              $10.000 con 10% — se acreditan <strong>$9.000</strong> en tu
-              cuenta de Mercado Pago automáticamente. Los $1.000 restantes son
-              la comisión de Piki. Si el mismo pedido es en efectivo, cobrás
-              los $10.000 en la puerta y esos $1.000 se descuentan solos de tu
-              próximo pedido con Mercado Pago.
+              <strong className="text-on-surface">Ejemplo:</strong> un producto
+              que cargás a $10.000 se acredita completo,{" "}
+              <strong>$10.000</strong>, en tu cuenta de Mercado Pago, menos el
+              costo de cobro de Mercado Pago. Si el pedido es en efectivo,
+              cobrás igual los $10.000 y lo que le corresponde a Piki se
+              descuenta solo de tu próximo pedido con Mercado Pago.
             </p>
           </div>
         </Reveal>
@@ -579,11 +587,11 @@ function FAQ() {
     },
     {
       q: "¿Cuánto cobran de comisión?",
-      a: "10% sobre el subtotal de cada pedido entregado, y nada más: no cobramos alta ni mantenimiento mensual. No tenemos previsto aumentarla — si alguna vez cambiara, te avisamos con un mes de anticipación.",
+      a: "Ninguna. Cobrás el precio que cargás, sin alta ni mantenimiento mensual. Si algún día cambiara cómo cobramos, te avisamos con un mes de anticipación.",
     },
     {
       q: "¿Cuándo cobro lo que vendo?",
-      a: "Con Mercado Pago, en cuanto el cliente paga: se acredita en tu cuenta con la comisión ya descontada. Si el pedido es en efectivo, el rider le cobra el total al cliente y te lo rinde al volver de entregar, menos su costo de envío — tu parte del pedido te llega completa. La comisión te queda pendiente y la descontamos sola de tus próximos pedidos con Mercado Pago; el saldo lo ves siempre en tu panel.",
+      a: "Con Mercado Pago, en cuanto el cliente paga: se acredita en tu cuenta con el precio completo de tus productos (Mercado Pago descuenta su propio costo de cobro). Si el pedido es en efectivo, el rider le cobra el total al cliente y te lo rinde al volver de entregar, menos su costo de envío: tu parte del pedido te llega completa. Lo que le corresponde a Piki te queda pendiente y lo descontamos solo de tus próximos pedidos con Mercado Pago; el saldo lo ves siempre en tu panel.",
     },
     {
       q: "¿Tengo que tener delivery propio?",
@@ -595,7 +603,7 @@ function FAQ() {
     },
     {
       q: "¿Hay permanencia o contrato a largo plazo?",
-      a: "No. Te das de baja cuando quieras desde el panel o escribiéndonos a soporte. Solo pagás comisión sobre lo que vendés.",
+      a: "No. Te das de baja cuando quieras desde el panel o escribiéndonos a soporte. No te cobramos por estar en la plataforma.",
     },
     {
       q: "¿Aceptan locales que recién empiezan o sin local físico?",
@@ -603,7 +611,7 @@ function FAQ() {
     },
     {
       q: "¿Quién paga el envío al cliente?",
-      a: "El cliente, siempre. Si paga online, el envío va incluido en el pago y Piki se lo transfiere al rider; si paga en efectivo, va dentro del total que abona al recibir y el rider lo retiene al rendirte el resto. Es independiente de tu comisión, que se calcula sólo sobre el subtotal. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
+      a: "El cliente, siempre. Si paga online, el envío va incluido en el pago y Piki se lo transfiere al rider; si paga en efectivo, va dentro del total que abona al recibir y el rider lo retiene al rendirte el resto. Es independiente de lo que vos cobrás por tus productos. Si la entrega la hacés con tu propio repartidor, nos avisás cuánto te cobra y te lo reembolsamos.",
     },
   ];
 

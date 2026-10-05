@@ -500,9 +500,8 @@ export function NewBusinessForm({
                 >
                   Política de Privacidad
                 </a>
-                . Entiendo que la comisión es del{" "}
-                <strong>10% sobre el subtotal</strong> de cada pedido
-                entregado, descontada automáticamente.
+                . Entiendo que no pago comisión por pedido y que cobro el
+                precio que cargo.
               </span>
             </label>
           </>
