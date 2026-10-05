@@ -445,7 +445,7 @@ function HowItWorks() {
 
 function ForBusinesses() {
   const benefits = [
-    "10% de comisión, sin costos fijos",
+    "0% de comisión: cobrás el precio que cargás",
     "Los pagos online van directo a tu Mercado Pago",
     "Panel para gestionar menú, pedidos y horarios",
     "Soporte humano local",
@@ -466,8 +466,8 @@ function ForBusinesses() {
               <span className="text-primary">sin pagar de más.</span>
             </h2>
             <p className="text-body-lg text-on-surface-variant mb-8 max-w-md">
-              Una alternativa local a las apps grandes. Pagás menos comisión y
-              cobrás directo, sin intermediarios opacos.
+              Una alternativa local a las apps grandes. Cobrás el precio que
+              cargás y los pagos online van directo a tu Mercado Pago.
             </p>
             <ul className="space-y-3 mb-8">
               {benefits.map((b) => (

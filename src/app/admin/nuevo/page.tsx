@@ -71,17 +71,17 @@ export default async function NewBusinessPage() {
           {/* La comisión, clara y antes del formulario */}
           <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 mb-5">
             <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
-              Comisión única
+              Sin comisión
             </p>
             <div className="flex items-end gap-4 mb-3">
               <div>
-                <p className="text-[52px] font-black text-tertiary leading-none">10%</p>
-                <p className="text-body-sm font-bold text-tertiary">sobre el subtotal, y nada más</p>
+                <p className="text-[52px] font-black text-tertiary leading-none">0%</p>
+                <p className="text-body-sm font-bold text-tertiary">cobrás el precio que cargás</p>
               </div>
             </div>
             <p className="text-body-sm text-on-surface-variant">
-              Sin costo de alta ni mantenimiento mensual: solo pagás comisión
-              por los pedidos que vendés, descontada sola de cada pedido.
+              Sin costo de alta ni mantenimiento mensual: no pagás comisión por
+              los pedidos que vendés.
             </p>
           </div>
 
@@ -101,13 +101,14 @@ export default async function NewBusinessPage() {
               <li className="flex items-start gap-2">
                 <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
                 <span>
-                  En Mercado Pago acreditás el subtotal{" "}
-                  <strong className="text-on-surface">menos la comisión de Piki</strong>,
-                  descontada antes de que veas el dinero. En efectivo, el rider
-                  le cobra al cliente y te rinde el total menos su envío al
-                  volver — tu parte del pedido queda completa. La comisión te
-                  queda pendiente: se descuenta sola de tus próximos pedidos con
-                  MP, y el saldo lo ves siempre en tu panel.
+                  En Mercado Pago acreditás el{" "}
+                  <strong className="text-on-surface">precio completo de tus productos</strong>{" "}
+                  (Mercado Pago descuenta su propio costo de cobro). En
+                  efectivo, el rider le cobra al cliente y te rinde el total
+                  menos su envío al volver, y tu parte del pedido queda
+                  completa. Lo que le corresponde a Piki te queda pendiente: se
+                  descuenta solo de tus próximos pedidos con MP, y el saldo lo
+                  ves siempre en tu panel.
                 </span>
               </li>
               <li className="flex items-start gap-2">
