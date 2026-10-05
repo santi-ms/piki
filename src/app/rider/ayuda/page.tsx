@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
 import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { getMyRider, getMyRiderBalance } from "@/lib/rider-queries";
-import { getPlatformRules, stepLabel, tarifaDeEnvio } from "@/lib/owner-queries";
+import { getPlatformRules, tarifaDeEnvio } from "@/lib/owner-queries";
 import { formatARS } from "@/lib/utils";
 
 /**
@@ -27,13 +27,13 @@ export default async function RiderHelpPage() {
   // radio de 1 km a 3 km, esta guía siguió prometiendo la escala vieja y con
   // ejemplos que ya no daban.
   const rules = await getPlatformRules();
-  // Ejemplos apenas por encima y por debajo del radio, para que se entienda
-  // dónde empieza a sumar. Salen de la misma escala, así que no se despegan.
+  // Sólo se publica desde cuánto arranca el envío. Antes la guía explicaba cuánto
+  // suma cada tramo y daba ejemplos a distintas distancias: con eso se
+  // reconstruye la fórmula de la tarifa, que es interna.
   // Por tarifaDeEnvio y no a mano: `base + perKm` se saltaba el escalonado, el
   // redondeo a 50 y ahora el piso, así que el rider leía un número que no era
   // el que iba a cobrar.
   const ejCorto = tarifaDeEnvio(rules, rules.deliveryBaseRadiusKm);
-  const ejLargo = tarifaDeEnvio(rules, rules.deliveryBaseRadiusKm + 1);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-2xl mx-auto">
@@ -110,23 +110,9 @@ export default async function RiderHelpPage() {
 
       <Block title="Cuánto se paga el envío">
         <p>
-          <Strong>{formatARS(rules.deliveryBase)}</Strong> hasta{" "}
-          {rules.deliveryBaseRadiusKm} km, y{" "}
-          <Strong>{formatARS(rules.deliveryPerStep)}</Strong> más por cada{" "}
-          {stepLabel(rules.deliveryStepKm)}. Así, un viaje de{" "}
-          {rules.deliveryBaseRadiusKm} km paga {formatARS(ejCorto)} y uno de{" "}
-          {rules.deliveryBaseRadiusKm + 1} km paga {formatARS(ejLargo)}.
+          El envío arranca en <Strong>{formatARS(ejCorto)}</Strong> y sube con
+          la distancia.
         </p>
-        {rules.deliveryFarThresholdKm !== null &&
-          rules.deliveryPerStepFar !== null && (
-            <p className="mt-2">
-              Pasando los {rules.deliveryFarThresholdKm} km el escalón sube a{" "}
-              <Strong>{formatARS(rules.deliveryPerStepFar)}</Strong> por cada{" "}
-              {stepLabel(rules.deliveryStepKm)}. Es porque el viaje largo te
-              paga la ida pero lo hacés ida y vuelta, y te deja un rato afuera
-              sin poder encadenar otro pedido.
-            </p>
-          )}
         <p className="mt-2">
           El monto de cada pedido lo ves antes de tomarlo, con la distancia al
           lado.
