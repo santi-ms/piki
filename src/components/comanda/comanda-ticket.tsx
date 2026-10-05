@@ -9,6 +9,10 @@ export type ComandaOrder = {
   status: string;
   payment_method: string | null;
   subtotal: number | string;
+  // Lo que suman los ítems a los precios que cargó el comercio. Es lo que se
+  // imprime en la línea "Subtotal"; `subtotal` sigue siendo lo que pagó el
+  // cliente y es lo que necesita el TOTAL para calcular el cargo de servicio.
+  base_subtotal?: number | string | null;
   delivery_fee: number | string | null;
   total: number | string;
   created_at: string;
@@ -115,7 +119,7 @@ export function ComandaTicket({
       <div className="comanda-fila">
         <span className="comanda-nombre">Subtotal</span>
         <span className="comanda-precio">
-          {formatARS(Number(order.subtotal))}
+          {formatARS(Number(order.base_subtotal ?? order.subtotal))}
         </span>
       </div>
       {order.delivery_fee != null && (

@@ -68,7 +68,7 @@ export default async function AdminPikiOrderDetail(props: {
     .select(
       `id, order_number, status, payment_method, payment_status,
        subtotal, delivery_fee, total, discount, distance_km,
-       cash_service_fee, commission_amount, business_payout,
+       cash_service_fee, commission_amount, markup_amount, business_payout,
        rider_payout_delivery_fee, discount_by_business,
        created_at, is_scheduled, scheduled_for,
        accepted_at, ready_at, rider_arrived_at_business_at,
@@ -381,6 +381,9 @@ export default async function AdminPikiOrderDetail(props: {
         <h2 className="text-headline-md font-semibold mb-3">Tu ganancia</h2>
         <div className="space-y-1 text-body-sm">
           <Row label="Comisión" value={formatARS(margin.commission)} />
+          {margin.markup > 0 && (
+            <Row label="Recargo en precios (0%)" value={formatARS(margin.markup)} />
+          )}
           <Row label="Cargo de servicio" value={formatARS(margin.serviceFee)} />
           <Row label="Envío cobrado" value={formatARS(margin.deliveryFee)} />
           {margin.discount > 0 && (

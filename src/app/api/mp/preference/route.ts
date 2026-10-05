@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     const { data: order, error: orderErr } = await admin
       .from("orders")
       .select(
-        `id, order_number, subtotal, total, commission_amount, discount, delivery_fee,
+        `id, order_number, subtotal, total, commission_amount, markup_amount, discount, delivery_fee,
          discount_by_business, customer_id, guest_token,
          business:businesses!orders_business_id_fkey (
            id, name, mp_access_token, settles_via_platform
@@ -155,7 +155,14 @@ export async function POST(req: NextRequest) {
     }
 
     const subtotal = Number(order.subtotal ?? 0);
-    const commissionAmount = Number(order.commission_amount ?? 0);
+    // Lo que Piki se lleva de los ítems: la comisión y, en los comercios con
+    // recargo, el recargo (ahí la comisión es 0 y el comercio cobra lo que
+    // cargó). Todas las cuentas de abajo —el fee del split, el tope del recupero
+    // de deuda, el reintegro por cupón— trabajan con "lo de Piki", así que se
+    // suman acá una sola vez. Para un comercio sin recargo markup_amount es 0 y
+    // nada cambia.
+    const commissionAmount =
+      Number(order.commission_amount ?? 0) + Number(order.markup_amount ?? 0);
     const discount = Number(order.discount ?? 0);
     // El envío ahora se cobra online junto con todo lo demás. Antes lo pagaba
     // el cliente en mano a quien entregaba, y eso hacía imposible conciliar la

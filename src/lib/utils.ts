@@ -148,6 +148,8 @@ export function orderTotalCharged(order: {
 export type OrderMargin = {
   charged: number;
   commission: number;
+  /** Recargo en los precios de los comercios con comisión 0%. Es de Piki. */
+  markup: number;
   serviceFee: number;
   deliveryFee: number;
   discount: number;
@@ -170,9 +172,12 @@ export function orderMargin(order: {
   // Opcional a propósito: los pedidos anteriores a los cupones del comercio no
   // la traen, y ausente significa lo que valía entonces — lo puso Piki.
   discount_by_business?: boolean | null;
+  // Opcional: ausente o 0 en todo comercio con comisión.
+  markup_amount?: number | string | null;
 }): OrderMargin {
   const charged = orderTotalCharged(order);
   const commission = Number(order.commission_amount ?? 0);
+  const markup = Number(order.markup_amount ?? 0);
   const serviceFee =
     order.payment_method === "cash"
       ? Number(order.cash_service_fee ?? 0)
@@ -187,13 +192,15 @@ export function orderMargin(order: {
   return {
     charged,
     commission,
+    markup,
     serviceFee,
     deliveryFee,
     // Se sigue informando el descuento completo: es lo que el cliente vio
     // restado. Lo que cambia es de qué bolsillo salió, y eso está en `net`.
     discount,
     riderCost,
-    net: commission + serviceFee + deliveryFee - discountDePiki - riderCost,
+    net:
+      commission + markup + serviceFee + deliveryFee - discountDePiki - riderCost,
   };
 }
 

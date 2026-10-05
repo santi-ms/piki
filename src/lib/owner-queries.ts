@@ -284,7 +284,7 @@ export async function getBusinessOrders(
        external_delivery, external_delivery_by,
        customer_notes, cash_change_for, delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
-       items:order_items ( id, product_name, quantity, unit_price, subtotal, selected_options )`,
+       items:order_items ( id, product_name, quantity, unit_price:base_unit_price, subtotal:base_subtotal, selected_options )`,
     )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false });
@@ -345,7 +345,7 @@ export async function getBusinessOrdersPaged(
        external_delivery, external_delivery_by,
        customer_notes, cash_change_for, delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
-       items:order_items ( id, product_name, quantity, unit_price, subtotal, selected_options )`,
+       items:order_items ( id, product_name, quantity, unit_price:base_unit_price, subtotal:base_subtotal, selected_options )`,
       { count: "exact" },
     )
     .eq("business_id", businessId)
@@ -365,7 +365,7 @@ export async function getBusinessOrderById(
     .from("orders")
     .select(
       `id, order_number, status, payment_method, payment_status,
-       subtotal, delivery_fee, rider_payout_delivery_fee, cash_service_fee,
+       subtotal, base_subtotal, markup_amount, delivery_fee, rider_payout_delivery_fee, cash_service_fee,
        total, business_payout, distance_km, created_at, pending_business_at,
        accepted_at, ready_at, delivered_at, cancelled_at,
        is_scheduled, scheduled_for, rider_id, discount, commission_debtor,
@@ -377,7 +377,7 @@ export async function getBusinessOrderById(
        delivery_address_snapshot,
        customer:profiles!orders_customer_id_fkey ( full_name, phone ),
        rider:riders ( id, vehicle_type, vehicle_plate, user:profiles!riders_user_id_fkey ( full_name, phone ) ),
-       items:order_items ( id, product_name, quantity, unit_price, subtotal, product_image_url, selected_options )`,
+       items:order_items ( id, product_name, quantity, unit_price:base_unit_price, subtotal:base_subtotal, product_image_url, selected_options )`,
     )
     .eq("business_id", businessId)
     .eq("id", orderId)
@@ -464,7 +464,7 @@ export async function getBusinessEarnings(
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `id, order_number, delivered_at, subtotal, total,
+      `id, order_number, delivered_at, subtotal, base_subtotal, markup_amount, total,
        commission_amount, business_payout, customer_id, payment_method,
        delivery_fee, cash_service_fee, discount, discount_by_business`,
     )
@@ -500,7 +500,9 @@ export async function getBusinessEarnings(
   const clientes = new Set<string>();
 
   for (const o of rows) {
-    const sub = Number(o.subtotal ?? 0);
+    // Lo vendido a precio del comercio (base_subtotal), no lo que pagó el
+    // cliente por los ítems. Para los comercios de siempre es lo mismo.
+    const sub = Number(o.base_subtotal ?? o.subtotal ?? 0);
     const comm = Number(o.commission_amount ?? 0);
     const payout = Number(o.business_payout ?? 0);
     if (o.customer_id) clientes.add(o.customer_id);
@@ -541,15 +543,20 @@ export async function getBusinessEarnings(
     id: o.id,
     order_number: o.order_number,
     delivered_at: o.delivered_at,
-    subtotal: Number(o.subtotal ?? 0),
+    subtotal: Number(o.base_subtotal ?? o.subtotal ?? 0),
     total: Number(o.total ?? 0),
     commission_amount: Number(o.commission_amount ?? 0),
     business_payout: Number(o.business_payout ?? 0),
     // La misma cuenta que ya usan las otras tres pantallas que muestran un
     // total. utils.ts lo advierte en un comentario desde que existe.
     charged: orderTotalCharged(o),
+    // Todo lo que el cliente pagó y no es del comercio: envío, cargo de
+    // servicio y, en los comercios con recargo, ese recargo. Sumarlo acá es lo
+    // que hace que la fila cierre (cobrado − otros − comisión = te queda) sin
+    // mostrar el recargo como un renglón aparte.
     otros:
       Number(o.delivery_fee ?? 0) +
+      Number(o.markup_amount ?? 0) +
       (o.payment_method === "cash"
         ? Number(o.cash_service_fee ?? 0)
         : mpServiceFee(Number(o.subtotal ?? 0))) -

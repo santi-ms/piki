@@ -169,6 +169,7 @@ export async function importScannedMenuAction(
     name: string;
     description: string | null;
     price: number;
+    base_price: number;
     is_available: boolean;
     display_order: number;
   }[] = [];
@@ -197,7 +198,10 @@ export async function importScannedMenuAction(
         product_category_id: categoryId,
         name: p.name.trim(),
         description: p.description?.trim() || null,
+        // El precio de la carta escaneada es el del comercio; la base calcula
+        // el que ve el cliente.
         price: p.price,
+        base_price: p.price,
         is_available: true,
         display_order: nextProductOrder++,
       });

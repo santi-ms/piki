@@ -319,6 +319,7 @@ export type Database = {
           number: string | null
           owner_id: string
           phone: string
+          pricing_model: string
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
@@ -364,6 +365,7 @@ export type Database = {
           number?: string | null
           owner_id: string
           phone: string
+          pricing_model?: string
           rating_avg?: number | null
           rating_count?: number
           return_policy?: string | null
@@ -409,6 +411,7 @@ export type Database = {
           number?: string | null
           owner_id?: string
           phone?: string
+          pricing_model?: string
           rating_avg?: number | null
           rating_count?: number
           return_policy?: string | null
@@ -1061,6 +1064,8 @@ export type Database = {
       }
       order_items: {
         Row: {
+          base_subtotal: number
+          base_unit_price: number
           created_at: string
           id: string
           notes: string | null
@@ -1074,6 +1079,8 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          base_subtotal: number
+          base_unit_price: number
           created_at?: string
           id?: string
           notes?: string | null
@@ -1087,6 +1094,8 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          base_subtotal?: number
+          base_unit_price?: number
           created_at?: string
           id?: string
           notes?: string | null
@@ -1119,6 +1128,7 @@ export type Database = {
       orders: {
         Row: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -1154,6 +1164,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -1179,6 +1190,7 @@ export type Database = {
         }
         Insert: {
           accepted_at?: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at?: string | null
           business_coupon_reimbursement?: number
           business_id: string
@@ -1214,6 +1226,7 @@ export type Database = {
           id?: string
           is_scheduled?: boolean
           last_offered_at?: string | null
+          markup_amount?: number
           mercadopago_payment_id?: string | null
           mp_preference_id?: string | null
           order_number?: number
@@ -1239,6 +1252,7 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          base_subtotal?: number
           business_coupon_reimbursed_at?: string | null
           business_coupon_reimbursement?: number
           business_id?: string
@@ -1274,6 +1288,7 @@ export type Database = {
           id?: string
           is_scheduled?: boolean
           last_offered_at?: string | null
+          markup_amount?: number
           mercadopago_payment_id?: string | null
           mp_preference_id?: string | null
           order_number?: number
@@ -1556,6 +1571,7 @@ export type Database = {
       }
       product_options: {
         Row: {
+          base_price_delta: number
           created_at: string
           display_order: number
           group_id: string
@@ -1565,6 +1581,7 @@ export type Database = {
           price_delta: number
         }
         Insert: {
+          base_price_delta: number
           created_at?: string
           display_order?: number
           group_id: string
@@ -1574,6 +1591,7 @@ export type Database = {
           price_delta?: number
         }
         Update: {
+          base_price_delta?: number
           created_at?: string
           display_order?: number
           group_id?: string
@@ -1594,6 +1612,8 @@ export type Database = {
       }
       products: {
         Row: {
+          base_compare_at_price: number | null
+          base_price: number
           business_id: string
           compare_at_price: number | null
           created_at: string
@@ -1609,6 +1629,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          base_compare_at_price?: number | null
+          base_price: number
           business_id: string
           compare_at_price?: number | null
           created_at?: string
@@ -1624,6 +1646,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          base_compare_at_price?: number | null
+          base_price?: number
           business_id?: string
           compare_at_price?: number | null
           created_at?: string
@@ -2448,6 +2472,7 @@ export type Database = {
         Args: { p_order_id: string; p_reason?: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -2483,6 +2508,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -2579,6 +2605,7 @@ export type Database = {
           number: string | null
           owner_id: string
           phone: string
+          pricing_model: string
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
@@ -2678,6 +2705,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -2713,6 +2741,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -2781,6 +2810,7 @@ export type Database = {
           number: string | null
           owner_id: string
           phone: string
+          pricing_model: string
           rating_avg: number | null
           rating_count: number
           return_policy: string | null
@@ -2888,6 +2918,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -2923,6 +2954,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -2962,6 +2994,7 @@ export type Database = {
         }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -2997,6 +3030,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3044,6 +3078,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3079,6 +3114,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3117,6 +3153,7 @@ export type Database = {
         Args: { p_extra_minutes: number; p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3152,6 +3189,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3190,6 +3228,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3225,6 +3264,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3259,6 +3299,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3294,6 +3335,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3328,6 +3370,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3363,6 +3406,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3401,6 +3445,7 @@ export type Database = {
         Args: { p_order_id: string; p_reason?: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3436,6 +3481,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3470,6 +3516,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3505,6 +3552,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3547,6 +3595,7 @@ export type Database = {
         Args: { p_cost: number; p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3582,6 +3631,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -3629,6 +3679,10 @@ export type Database = {
         Returns: string
       }
       calc_delivery_fee: { Args: { distance_km: number }; Returns: number }
+      cambiar_modelo_de_cobro: {
+        Args: { p_business_id: string; p_modelo: string }
+        Returns: undefined
+      }
       cancel_stale_pending_orders: { Args: never; Returns: number }
       canjear_codigo_equipo: {
         Args: { p_code: string }
@@ -3719,6 +3773,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -3754,6 +3809,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -4082,6 +4138,10 @@ export type Database = {
       }
       postgis_version: { Args: never; Returns: string }
       postgis_wagyu_version: { Args: never; Returns: string }
+      precio_para_cliente: {
+        Args: { p_base: number; p_modelo: string }
+        Returns: number
+      }
       puede_operar_comercio: {
         Args: { p_business_id: string }
         Returns: boolean
@@ -4143,6 +4203,7 @@ export type Database = {
               number: string | null
               owner_id: string
               phone: string
+              pricing_model: string
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
@@ -4209,6 +4270,7 @@ export type Database = {
               number: string | null
               owner_id: string
               phone: string
+              pricing_model: string
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
@@ -4276,6 +4338,7 @@ export type Database = {
               number: string | null
               owner_id: string
               phone: string
+              pricing_model: string
               rating_avg: number | null
               rating_count: number
               return_policy: string | null
@@ -4347,6 +4410,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -4382,6 +4446,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -4416,6 +4481,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -4451,6 +4517,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -4486,6 +4553,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -4521,6 +4589,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -4555,6 +4624,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -4590,6 +4660,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -4624,6 +4695,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -4659,6 +4731,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number
@@ -4689,11 +4762,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      rider_payout_for_fee: { Args: { p_fee: number }; Returns: number }
       rider_pedir_reactivacion: { Args: never; Returns: Json }
       rider_return_order: {
         Args: { p_order_id: string; p_reason?: string }
         Returns: {
           accepted_at: string | null
+          base_subtotal: number
           business_coupon_reimbursed_at: string | null
           business_coupon_reimbursement: number
           business_id: string
@@ -4729,6 +4804,7 @@ export type Database = {
           id: string
           is_scheduled: boolean
           last_offered_at: string | null
+          markup_amount: number
           mercadopago_payment_id: string | null
           mp_preference_id: string | null
           order_number: number

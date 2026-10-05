@@ -34,6 +34,7 @@ type OrderRow = {
   discount: number | null;
   cash_service_fee: number | null;
   commission_amount: number;
+  markup_amount?: number | null;
   business_payout: number;
   external_delivery: boolean | null;
   external_delivery_cost: number | null;
@@ -56,6 +57,7 @@ function aggregate(rows: OrderRow[]) {
   let cancelled = 0;
   let gmv = 0;
   let commission = 0;
+  let markup = 0;
   let payout = 0;
   let distance = 0;
   let serviceFee = 0;
@@ -73,6 +75,7 @@ function aggregate(rows: OrderRow[]) {
       distance += Number(r.distance_km) || 0;
       const m = orderMargin(r);
       commission += m.commission;
+      markup += m.markup;
       serviceFee += m.serviceFee;
       deliveryFee += m.deliveryFee;
       discount += m.discount;
@@ -89,6 +92,7 @@ function aggregate(rows: OrderRow[]) {
     cancelled,
     gmv,
     commission,
+    markup,
     payout,
     distance,
     serviceFee,
@@ -120,7 +124,7 @@ export default async function MetricasPage() {
   // En una sola línea a propósito: supabase-js infiere las columnas del texto
   // literal, y partirlo en una concatenación le hace perder los tipos.
   const orderCols =
-    "status, total, subtotal, payment_method, delivery_fee, discount, cash_service_fee, commission_amount, business_payout, external_delivery, external_delivery_cost, rider_payout_delivery_fee, discount_by_business, distance_km, delivered_at, cancelled_at";
+    "status, total, subtotal, payment_method, delivery_fee, discount, cash_service_fee, commission_amount, markup_amount, business_payout, external_delivery, external_delivery_cost, rider_payout_delivery_fee, discount_by_business, distance_km, delivered_at, cancelled_at";
 
   let todayQ = admin.from("orders").select(orderCols).gte("created_at", todayStart.toISOString());
   let weekQ = admin.from("orders").select(orderCols).gte("created_at", weekStart.toISOString());
@@ -323,6 +327,7 @@ function Ganancia({
   data: {
     net: number;
     commission: number;
+    markup: number;
     serviceFee: number;
     deliveryFee: number;
     discount: number;
@@ -347,6 +352,11 @@ function Ganancia({
       </p>
       <dl className="space-y-1 text-body-sm border-t border-outline-variant/40 pt-2">
         <Fila label="Comisión" value={formatARS(data.commission)} />
+        {/* Los comercios con comisión 0% no pagan comisión: Piki cobra un
+            recargo en los precios. Sólo aparece si hubo alguno. */}
+        {data.markup > 0 && (
+          <Fila label="Recargo en precios (0%)" value={formatARS(data.markup)} />
+        )}
         <Fila label="Cargo de servicio" value={formatARS(data.serviceFee)} />
         <Fila
           label="Envío (cobrado − pagado)"
