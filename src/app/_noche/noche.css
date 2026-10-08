@@ -1,0 +1,287 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   La base del diseño "de noche": el prototipo de la home y las páginas para
+   sumar comercios y repartidores. Todo cuelga de .proto para que no se filtre
+   al resto del sitio, que sigue con el diseño anterior.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.proto {
+  /* Noche en Oberá: casi negro con tinte de tierra colorada. */
+  --noche: oklch(0.17 0.018 35);
+  --noche-2: oklch(0.215 0.022 36);
+  --tinta: oklch(0.965 0.012 75);
+  --tinta-2: oklch(0.8 0.018 65);
+  --tinta-3: oklch(0.66 0.02 60);
+  /* El naranja de Piki, en dos versiones: la de marca para superficies y una
+     más luminosa para que haga de luz sobre el fondo oscuro. */
+  --naranja-marca: #c43e00;
+  --naranja: oklch(0.7 0.19 45);
+
+  --t-mega: clamp(3.25rem, 7.2vw, 6rem);
+  --t-1: clamp(2.4rem, 4.6vw, 4rem);
+  --t-2: clamp(1.7rem, 2.6vw, 2.3rem);
+
+  --margen: clamp(20px, 6vw, 96px);
+  --salida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  font-family: var(--font-proto), ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  background: var(--noche);
+  color: var(--tinta);
+  min-height: 100vh;
+  /* Texto claro sobre fondo oscuro: un poco más de aire entre líneas. */
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+html:has(.proto),
+body:has(.proto) {
+  background: oklch(0.17 0.018 35);
+}
+
+/* Reglas que pide Lenis (lenis/dist/lenis.css), copiadas acá para no sumar un
+   import global. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* :where() deja esta regla sin peso: sin eso ".proto a" le ganaba a cualquier
+   clase de un solo nombre (.p-btn, .p-tienda, .p-logo...) y todos los links
+   salían del color del texto, incluido el del botón naranja. */
+:where(.proto) a {
+  color: inherit;
+  text-decoration: none;
+}
+.proto :focus-visible {
+  outline: 2px solid var(--naranja);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Títulos: la misma familia, angostada como un cartel pintado. */
+.proto .d {
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+/* ── Botones y enlaces ───────────────────────────────────────────────────── */
+
+.p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--naranja);
+  color: var(--noche);
+  font-weight: 700;
+  font-size: 1rem;
+  transition:
+    transform 0.25s var(--salida),
+    background-color 0.25s;
+}
+.p-btn:hover {
+  transform: translateY(-2px);
+}
+.p-btn:active {
+  transform: translateY(0);
+}
+.p-btn--chico {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 0.95rem;
+}
+.p-btn--linea {
+  background: transparent;
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 1.5px oklch(0.965 0.012 75 / 0.4);
+}
+.p-btn--linea:hover {
+  box-shadow: inset 0 0 0 1.5px var(--tinta);
+}
+.p-btn--noche {
+  background: var(--noche);
+  color: var(--tinta);
+}
+
+/* Placas de tienda: rectángulo redondeado y no píldora, que es la forma que
+   se reconoce como "bajar la app" y las separa de los botones de acción. */
+.p-tienda {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 18px 0 14px;
+  border-radius: 12px;
+  background: var(--tinta);
+  color: var(--noche);
+  transition: transform 0.25s var(--salida);
+}
+.p-tienda:hover {
+  transform: translateY(-2px);
+}
+.p-tienda svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.p-tienda-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.p-tienda-texto small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: oklch(0.42 0.02 40);
+}
+.p-tienda-texto strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.p-enlace {
+  display: inline-block;
+  margin-top: 20px;
+  color: var(--naranja);
+  font-weight: 700;
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 2px;
+}
+
+/* ── Encabezado ──────────────────────────────────────────────────────────── */
+
+/* Absoluto y no fijo: la página tiene una sección naranja y la marca naranja
+   desaparecería encima. Que se vaya con el scroll también deja la historia
+   del pedido sin nada encima. */
+.p-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px var(--margen);
+}
+.p-logo {
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  font-size: 1.9rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--naranja);
+}
+.p-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 32px);
+}
+.p-nav-link {
+  color: var(--tinta-2);
+  font-weight: 600;
+  font-size: 0.98rem;
+  transition: color 0.2s;
+}
+.p-nav-link:hover {
+  color: var(--tinta);
+}
+@media (max-width: 759px) {
+  .p-nav-link {
+    display: none;
+  }
+}
+
+
+/* Recorridos de reparto sobre el mapa (recorridos-de-fondo.tsx) */
+.rf {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rf-ruta {
+  fill: none;
+  stroke: var(--naranja);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px oklch(0.7 0.19 45 / 0.55));
+}
+
+/* ── Pie ─────────────────────────────────────────────────────────────────── */
+
+.p-pie {
+  display: grid;
+  gap: 40px 48px;
+  padding: 56px var(--margen) 32px;
+  border-top: 1px solid oklch(0.965 0.012 75 / 0.1);
+  font-size: 0.95rem;
+  color: var(--tinta-3);
+}
+@media (min-width: 900px) {
+  .p-pie {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+.p-pie-marca p {
+  margin: 10px 0 0;
+  max-width: 24ch;
+}
+.p-pie .p-logo {
+  font-size: 1.6rem;
+}
+.p-pie-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 28px;
+}
+.p-pie-titulo {
+  margin: 0 0 12px;
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+.p-pie ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.p-pie a {
+  transition: color 0.2s;
+}
+.p-pie a:hover {
+  color: var(--tinta);
+}
+.p-pie-base {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding-top: 24px;
+  border-top: 1px solid oklch(0.965 0.012 75 / 0.08);
+  font-size: 0.875rem;
+}
+.p-osm {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proto *,
+  .proto *::before,
+  .proto *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

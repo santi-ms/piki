@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { consultaConMovimiento } from "./movimiento";
+import { consultaConMovimiento } from "../../_noche/movimiento";
 
 export type Cartel = {
   slug: string;

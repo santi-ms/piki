@@ -1,5 +1,5 @@
 /**
- * Cuándo se arman las animaciones del prototipo.
+ * Cuándo se arman las animaciones del diseño nuevo.
  *
  * Se respeta "reducir movimiento" del sistema: con eso activado la página se ve
  * entera y quieta. En desarrollo, `?movimiento` en la URL fuerza las

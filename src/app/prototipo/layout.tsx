@@ -1,20 +1,7 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { bricolage } from "../_noche/fuente";
+import "../_noche/noche.css";
 import "./prototipo.css";
-
-// La tipografía del prototipo se carga sólo acá: el resto del sitio sigue con
-// Inter hasta que se decida si este diseño reemplaza la home.
-//
-// Bricolage Grotesque y no otra de las de siempre: se puede angostar (eje
-// wdth) como un cartel pintado a mano y tiene trampas de tinta que le dan una
-// imperfección cálida. Con opsz el navegador ajusta el dibujo solo según el
-// tamaño, así el mismo archivo sirve para títulos enormes y para texto chico.
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  axes: ["opsz", "wdth"],
-  variable: "--font-proto",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: { absolute: "Piki · Prototipo de inicio" },
