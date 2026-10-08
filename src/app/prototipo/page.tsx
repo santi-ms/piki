@@ -4,6 +4,7 @@ import { ScrollSuave } from "./_components/scroll-suave";
 import { Recorrido } from "./_components/recorrido";
 import { ParedDeCarteles, type Cartel } from "./_components/pared-de-carteles";
 import { RecorridosDeFondo } from "./_components/recorridos-de-fondo";
+import { Tiendas } from "./_components/tiendas";
 
 /**
  * Prototipo de la home pública, para comparar con la actual (/).
@@ -34,9 +35,6 @@ const CARTELES: Cartel[] = [
   { slug: "friar-mayorista", img: "friar", nombre: "Friar", rubro: "Carnes" },
   { slug: "brillex", img: "brillex", nombre: "Brillex", rubro: "Productos de limpieza" },
 ];
-
-const APP_STORE = "https://apps.apple.com/ar/app/piki-delivery-argentina/id6792893418";
-const PLAY_STORE = "https://play.google.com/store/apps/details?id=ar.piki.app";
 
 export default function PrototipoInicio() {
   return (
@@ -124,12 +122,7 @@ export default function PrototipoInicio() {
             <Link href="/inicio" className="p-btn">
               Pedir ahora
             </Link>
-            <a href={APP_STORE} className="p-btn p-btn--linea">
-              Bajala para iPhone
-            </a>
-            <a href={PLAY_STORE} className="p-btn p-btn--linea">
-              Bajala para Android
-            </a>
+            <Tiendas />
           </div>
         </section>
       </main>

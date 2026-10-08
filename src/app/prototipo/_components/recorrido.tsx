@@ -8,6 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { MAPA } from "../_data/mapa";
 import { consultaConMovimiento } from "./movimiento";
+import { Tiendas } from "./tiendas";
 
 /**
  * La primera pantalla: un pedido real cruzando Oberá mientras se baja.
@@ -294,13 +295,14 @@ export function Recorrido() {
           Comida, farmacia, súper y más, de comercios de acá y con repartidores
           de acá.
         </p>
+        {/* Pedir desde la web o bajar la app, como en la home actual. "Sumá tu
+            comercio" no va acá: está en el menú de arriba y tiene su propia
+            sección más abajo, y cuatro botones juntos se pelean entre sí. */}
         <div className="rc-acciones">
           <Link href="/inicio" className="p-btn">
             Pedir ahora
           </Link>
-          <Link href="/sumate-comercio" className="p-btn p-btn--linea">
-            Sumá tu comercio
-          </Link>
+          <Tiendas />
         </div>
         <p className="rc-pista">Seguí bajando: así viaja un pedido.</p>
       </div>
