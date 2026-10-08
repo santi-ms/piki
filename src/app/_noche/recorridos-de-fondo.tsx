@@ -72,7 +72,7 @@ export function RecorridosDeFondo() {
       aria-label="Cuatro recorridos de reparto sobre el mapa de Oberá"
     >
       <image
-        href="/prototipo/obera-calles.svg"
+        href="/noche/obera-calles.svg"
         x="0"
         y="0"
         width={MAPA.ancho}

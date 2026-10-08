@@ -70,6 +70,14 @@ const nextConfig: NextConfig = {
         destination: "/favicon.svg",
         permanent: true,
       },
+      // El diseño nuevo de la home se armó en /prototipo antes de reemplazar
+      // a la anterior. Si alguien guardó o compartió ese link, que llegue a la
+      // home de verdad.
+      {
+        source: "/prototipo",
+        destination: "/",
+        permanent: true,
+      },
     ];
   },
 

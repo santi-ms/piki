@@ -1,14 +1,26 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ScrollSuave } from "../_noche/scroll-suave";
-import { Recorrido } from "./_components/recorrido";
-import { ParedDeCarteles, type Cartel } from "./_components/pared-de-carteles";
+import { Encabezado } from "../_noche/encabezado";
 import { RecorridosDeFondo } from "../_noche/recorridos-de-fondo";
 import { Tiendas } from "../_noche/tiendas";
 import { Pie } from "../_noche/pie";
+import { Recorrido } from "./_inicio/recorrido";
+import { ParedDeCarteles, type Cartel } from "./_inicio/pared-de-carteles";
+import { NativeHomeRedirect } from "./_inicio/native-home-redirect";
+import "./_inicio/inicio.css";
+
+export const metadata: Metadata = {
+  // absolute evita que el template del root layout agregue "· Piki" de más
+  title: { absolute: "Piki — Delivery local en Oberá, Misiones" },
+  description:
+    "Pedí comida, farmacia, súper y más de los comercios de Oberá, con repartidores de acá. Desde la web o desde la app.",
+  alternates: { canonical: "/" },
+};
 
 /**
- * Prototipo de la home pública, para comparar con la actual (/).
+ * La home pública (piki.ar).
  *
  * Es de noche a propósito: dos tercios de los pedidos de Piki entran entre las
  * 20 y las 23, así que la escena real de quien pide es esa. El naranja de la
@@ -40,27 +52,29 @@ const CARTELES: Cartel[] = [
   { slug: "sabor-magico", img: "sabor-magico", nombre: "Sabor Mágico", rubro: "Empanadas" },
 ];
 
-export default function PrototipoInicio() {
+export default function Inicio() {
   return (
     <>
+      {/* En la app nativa redirige al catálogo (/inicio); en web no hace nada */}
+      <NativeHomeRedirect />
       <ScrollSuave />
 
-      <header className="p-header">
-        <Link href="/prototipo" className="p-logo" aria-label="Piki, inicio">
-          piki
+      {/* "Iniciar sesión" va acá y no sólo en el pie: los comercios y los
+          repartidores entran a su panel desde esta página. */}
+      <Encabezado>
+        <Link href="/sumate-comercio" className="p-nav-link">
+          Comercios
         </Link>
-        <nav className="p-nav" aria-label="Principal">
-          <Link href="/sumate-comercio" className="p-nav-link">
-            Comercios
-          </Link>
-          <Link href="/sumate-rider" className="p-nav-link">
-            Repartidores
-          </Link>
-          <Link href="/inicio" className="p-btn p-btn--chico">
-            Pedir ahora
-          </Link>
-        </nav>
-      </header>
+        <Link href="/sumate-rider" className="p-nav-link">
+          Repartidores
+        </Link>
+        <Link href="/iniciar-sesion" className="p-nav-link">
+          Iniciar sesión
+        </Link>
+        <Link href="/inicio" className="p-btn p-btn--chico">
+          Pedir ahora
+        </Link>
+      </Encabezado>
 
       <main>
         <Recorrido />
@@ -90,7 +104,7 @@ export default function PrototipoInicio() {
           </div>
           <figure className="cm-foto">
             <Image
-              src="/prototipo/jireh-frente.webp"
+              src="/noche/jireh-frente.webp"
               alt="Frente de Jireh, el arte del sabor, en Oberá"
               width={900}
               height={1200}

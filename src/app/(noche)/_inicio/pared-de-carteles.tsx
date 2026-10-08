@@ -20,7 +20,7 @@ export type Cartel = {
  *
  * Son las portadas que cada comercio subió a Piki: casi todas son su logo o su
  * cartel, no fotos. Juntas funcionan como una cuadra de locales, que es lo que
- * esta sección quiere decir. Las imágenes viven en /public/prototipo, copiadas
+ * esta sección quiere decir. Las imágenes viven en /public/noche, copiadas
  * y comprimidas, para que la landing no sume tráfico al plan de Supabase.
  *
  * En celular o con movimiento reducido, la pista se recorre con el dedo.
@@ -73,7 +73,7 @@ export function ParedDeCarteles({
           <Link key={c.slug} href={`/comercio/${c.slug}`} className="pc-cartel">
             <span className="pc-foto">
               <Image
-                src={`/prototipo/comercios/${c.img}.webp`}
+                src={`/noche/comercios/${c.img}.webp`}
                 alt={`Cartel de ${c.nombre}`}
                 fill
                 sizes="(min-width: 1024px) 30vw, 80vw"
