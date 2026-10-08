@@ -16,9 +16,9 @@ function LoginForm() {
   const next = params.get("next") ?? "";
 
   return (
-    <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card">
-      <h1 className="text-headline-lg font-bold mb-1">¡Hola de nuevo!</h1>
-      <p className="text-body-sm text-on-surface-variant mb-6">
+    <div>
+      <h1 className="d dia-titulo">¡Hola de nuevo!</h1>
+      <p className="dia-bajada mb-7">
         Iniciá sesión para seguir pidiendo en tu ciudad.
       </p>
 
@@ -54,7 +54,7 @@ function LoginForm() {
             {state.error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" block loading={pending}>
+        <Button type="submit" size="lg" block loading={pending} className="dia-btn">
           Ingresar
         </Button>
       </form>
@@ -76,7 +76,7 @@ function LoginForm() {
         ¿No tenés cuenta?{" "}
         <Link
           href={next ? `/registro?next=${encodeURIComponent(next)}` : "/registro"}
-          className="text-primary font-semibold"
+          className="dia-link"
         >
           Registrate
         </Link>

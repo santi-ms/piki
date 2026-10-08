@@ -11,13 +11,13 @@ export default function ForgotPasswordPage() {
     null,
   );
   return (
-    <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card">
-      <h1 className="text-headline-lg font-bold mb-1">Recuperar contraseña</h1>
-      <p className="text-body-sm text-on-surface-variant mb-6">
+    <div>
+      <h1 className="d dia-titulo">Recuperar contraseña</h1>
+      <p className="dia-bajada mb-7">
         Te mandamos un link a tu email para restablecerla.
       </p>
       {state && "sent" in state ? (
-        <p className="text-body-md bg-primary-container/15 border border-primary-container/40 rounded-lg px-4 py-3">
+        <p className="dia-nota">
           ¡Listo! Revisá tu email para continuar.
         </p>
       ) : (
@@ -37,13 +37,13 @@ export default function ForgotPasswordPage() {
               {state.error}
             </p>
           ) : null}
-          <Button type="submit" size="lg" block loading={pending}>
-          Enviar link
-        </Button>
+          <Button type="submit" size="lg" block loading={pending} className="dia-btn">
+            Enviar link
+          </Button>
         </form>
       )}
       <p className="text-body-sm text-center mt-6 text-on-surface-variant">
-        <Link href="/iniciar-sesion" className="text-primary font-semibold">
+        <Link href="/iniciar-sesion" className="dia-link">
           Volver a iniciar sesión
         </Link>
       </p>
