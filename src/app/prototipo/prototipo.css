@@ -1,0 +1,738 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Prototipo de la home. Todo está colgado de .proto para que nada de esto se
+   filtre al resto del sitio mientras se compara con la home actual.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.proto {
+  /* Noche en Oberá: casi negro con tinte de tierra colorada. */
+  --noche: oklch(0.17 0.018 35);
+  --noche-2: oklch(0.215 0.022 36);
+  --tinta: oklch(0.965 0.012 75);
+  --tinta-2: oklch(0.8 0.018 65);
+  --tinta-3: oklch(0.66 0.02 60);
+  /* El naranja de Piki, en dos versiones: la de marca para superficies y una
+     más luminosa para que haga de luz sobre el fondo oscuro. */
+  --naranja-marca: #c43e00;
+  --naranja: oklch(0.7 0.19 45);
+
+  --t-mega: clamp(3.25rem, 7.2vw, 6rem);
+  --t-1: clamp(2.4rem, 4.6vw, 4rem);
+  --t-2: clamp(1.7rem, 2.6vw, 2.3rem);
+
+  --margen: clamp(20px, 6vw, 96px);
+  --salida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  font-family: var(--font-proto), ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  background: var(--noche);
+  color: var(--tinta);
+  min-height: 100vh;
+  /* Texto claro sobre fondo oscuro: un poco más de aire entre líneas. */
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+html:has(.proto),
+body:has(.proto) {
+  background: oklch(0.17 0.018 35);
+}
+
+/* Reglas que pide Lenis (lenis/dist/lenis.css), copiadas acá para no sumar un
+   import global. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.proto a {
+  color: inherit;
+  text-decoration: none;
+}
+.proto :focus-visible {
+  outline: 2px solid var(--naranja);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Títulos: la misma familia, angostada como un cartel pintado. */
+.proto .d {
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+/* ── Botones y enlaces ───────────────────────────────────────────────────── */
+
+.p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--naranja);
+  color: var(--noche);
+  font-weight: 700;
+  font-size: 1rem;
+  transition:
+    transform 0.25s var(--salida),
+    background-color 0.25s;
+}
+.p-btn:hover {
+  transform: translateY(-2px);
+}
+.p-btn:active {
+  transform: translateY(0);
+}
+.p-btn--chico {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 0.95rem;
+}
+.p-btn--linea {
+  background: transparent;
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 1.5px oklch(0.965 0.012 75 / 0.4);
+}
+.p-btn--linea:hover {
+  box-shadow: inset 0 0 0 1.5px var(--tinta);
+}
+.p-btn--noche {
+  background: var(--noche);
+  color: var(--tinta);
+}
+
+.p-enlace {
+  display: inline-block;
+  margin-top: 20px;
+  color: var(--naranja);
+  font-weight: 700;
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 2px;
+}
+
+/* ── Encabezado ──────────────────────────────────────────────────────────── */
+
+/* Absoluto y no fijo: la página tiene una sección naranja y la marca naranja
+   desaparecería encima. Que se vaya con el scroll también deja la historia
+   del pedido sin nada encima. */
+.p-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px var(--margen);
+}
+.p-logo {
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  font-size: 1.9rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--naranja);
+}
+.p-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 32px);
+}
+.p-nav-link {
+  color: var(--tinta-2);
+  font-weight: 600;
+  font-size: 0.98rem;
+  transition: color 0.2s;
+}
+.p-nav-link:hover {
+  color: var(--tinta);
+}
+@media (max-width: 759px) {
+  .p-nav-link {
+    display: none;
+  }
+}
+
+/* ── Primera pantalla: el recorrido del pedido ───────────────────────────── */
+
+.rc {
+  position: relative;
+  isolation: isolate;
+}
+.rc-mapa {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 100svh;
+  overflow: hidden;
+  z-index: 0;
+}
+.rc-camara {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.rc-calles {
+  object-fit: cover;
+}
+.rc-capa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Velo para que el texto se lea sobre el mapa. En celular cae de arriba hacia
+   abajo; en pantalla grande se apoya sobre la columna del texto. */
+.rc-velo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    oklch(0.17 0.018 35 / 0.1) 0%,
+    oklch(0.17 0.018 35 / 0.78) 58%,
+    var(--noche) 100%
+  );
+}
+@media (min-width: 1024px) {
+  .rc-velo {
+    background:
+      linear-gradient(
+        90deg,
+        var(--noche) 0%,
+        oklch(0.17 0.018 35 / 0.9) 30%,
+        oklch(0.17 0.018 35 / 0.15) 60%,
+        transparent 78%
+      ),
+      linear-gradient(0deg, oklch(0.17 0.018 35 / 0.55), transparent 28%);
+  }
+}
+
+/* Dentro del mapa */
+.rc-capa text {
+  font-family: var(--font-proto), ui-sans-serif, system-ui, sans-serif;
+}
+.rc-calle-nombre {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  fill: var(--tinta-3);
+}
+.rc-lugar {
+  font-size: 15px;
+  font-weight: 600;
+  fill: oklch(0.72 0.07 145);
+}
+.rc-comercio circle {
+  fill: var(--tinta-3);
+}
+.rc-comercio text {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--tinta-3);
+}
+.rc-ruta-guia {
+  fill: none;
+  stroke: oklch(0.7 0.19 45 / 0.3);
+  stroke-width: 3;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+.rc-ruta {
+  fill: none;
+  stroke: var(--naranja);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px oklch(0.7 0.19 45 / 0.65));
+}
+.rc-origen circle {
+  fill: var(--naranja);
+  stroke: var(--noche);
+  stroke-width: 3;
+}
+.rc-destino circle {
+  fill: var(--tinta);
+}
+.rc-destino .rc-destino-onda {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2;
+  opacity: 0;
+}
+.rc-origen text,
+.rc-destino text {
+  font-size: 17px;
+  font-weight: 800;
+  fill: var(--tinta);
+  paint-order: stroke;
+  stroke: var(--noche);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.rc-moto circle {
+  fill: var(--naranja);
+  stroke: var(--tinta);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 8px oklch(0.7 0.19 45 / 0.9));
+}
+/* Sin la versión animada, el recorrido se ve completo y no hay moto que
+   seguir. */
+.rc:not(.is-pinned) .rc-moto,
+.rc:not(.is-pinned) .rc-ruta-guia {
+  display: none;
+}
+
+/* Presentación */
+.rc-intro {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 120px var(--margen) clamp(48px, 9vh, 96px);
+}
+@media (min-width: 1024px) {
+  .rc-intro {
+    justify-content: center;
+  }
+}
+.rc-titulo {
+  font-size: var(--t-mega);
+  margin: 0;
+}
+/* Cada línea sube desde abajo de su propio renglón. Es CSS y no JavaScript a
+   propósito: corre apenas se pinta la página, aunque la conexión venga lenta
+   y el JS tarde en llegar. */
+.rc-linea {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.rc-linea > span {
+  display: block;
+  animation: rc-subir 1.05s var(--salida) both;
+}
+.rc-linea:nth-child(2) > span {
+  animation-delay: 0.09s;
+}
+.rc-linea:nth-child(3) > span {
+  animation-delay: 0.18s;
+}
+.rc-bajada {
+  margin: 28px 0 0;
+  max-width: 34ch;
+  font-size: clamp(1.05rem, 1.3vw, 1.25rem);
+  color: var(--tinta-2);
+  animation: rc-aparecer 0.8s 0.38s var(--salida) both;
+}
+.rc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+  animation: rc-aparecer 0.8s 0.48s var(--salida) both;
+}
+.rc-pista {
+  margin: 40px 0 0;
+  font-size: 0.95rem;
+  color: var(--tinta-3);
+  animation: rc-aparecer 0.8s 0.62s var(--salida) both;
+}
+@keyframes rc-subir {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rc-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Etapas: una debajo de la otra salvo en la versión fija */
+.rc-etapas {
+  position: relative;
+  z-index: 2;
+  list-style: none;
+  margin: 0;
+  max-width: 760px;
+  display: grid;
+  gap: 44px;
+  padding: 24px var(--margen) 44px;
+}
+.rc-hora {
+  display: block;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--naranja);
+}
+.rc-etapa-titulo {
+  font-size: var(--t-2);
+  line-height: 1.02;
+  margin: 6px 0 12px;
+}
+.rc-etapa p {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 1.0625rem;
+  color: var(--tinta-2);
+}
+
+/* Ticket del pedido */
+.rc-ticket {
+  position: relative;
+  z-index: 2;
+  width: min(340px, calc(100% - 40px));
+  margin: 0 var(--margen) 96px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--tinta);
+  color: var(--noche);
+}
+.tk-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid oklch(0.17 0.018 35 / 0.12);
+}
+.tk-logo {
+  border-radius: 10px;
+}
+.tk-cab strong {
+  display: block;
+  font-size: 0.98rem;
+  line-height: 1.2;
+}
+.tk-cab span {
+  font-size: 0.8rem;
+  color: oklch(0.45 0.02 40);
+}
+.tk-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.tk-foto {
+  border-radius: 10px;
+  background: #fff;
+  object-fit: cover;
+}
+.tk-estados {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.tk-estado {
+  position: relative;
+  padding-left: 22px;
+  font-size: 0.9rem;
+  color: oklch(0.5 0.015 45);
+  transition: color 0.25s;
+}
+.tk-estado::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px oklch(0.75 0.015 50);
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.tk-estado.is-hecho {
+  color: var(--noche);
+}
+.tk-estado.is-hecho::before {
+  background: var(--naranja-marca);
+  box-shadow: none;
+}
+.tk-estado.is-actual {
+  font-weight: 700;
+}
+
+/* Versión fija (pantalla grande, con movimiento): todo en un solo cuadro */
+.rc.is-pinned {
+  height: 100vh;
+  overflow: hidden;
+}
+.rc.is-pinned .rc-mapa {
+  height: 100%;
+}
+.rc.is-pinned .rc-intro {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-height: 0;
+  height: 100%;
+}
+.rc.is-pinned .rc-etapas {
+  position: absolute;
+  left: var(--margen);
+  top: 21vh;
+  width: min(38vw, 560px);
+  height: 36vh;
+  padding: 0;
+  display: block;
+}
+.rc.is-pinned .rc-etapa {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+}
+.rc.is-pinned .rc-etapa-titulo {
+  font-size: var(--t-1);
+}
+.rc.is-pinned .rc-ticket {
+  position: absolute;
+  left: var(--margen);
+  bottom: 7vh;
+  margin: 0;
+}
+
+/* ── Pared de carteles ───────────────────────────────────────────────────── */
+
+.pc {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(80px, 12vh, 140px) 0;
+}
+.pc-cab {
+  max-width: 900px;
+  padding: 0 var(--margen);
+}
+.pc-titulo {
+  font-size: var(--t-1);
+  margin: 0;
+}
+.pc-bajada {
+  margin: 16px 0 0;
+  max-width: 40ch;
+  font-size: 1.125rem;
+  color: var(--tinta-2);
+}
+.pc-pista {
+  display: flex;
+  gap: clamp(14px, 1.6vw, 24px);
+  padding: 48px var(--margen) 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.pc-pista::-webkit-scrollbar {
+  display: none;
+}
+.pc-cartel {
+  flex: 0 0 auto;
+  width: min(78vw, 440px);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pc-foto {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--noche-2);
+  margin-bottom: 12px;
+}
+.pc-foto img {
+  object-fit: cover;
+  transition: transform 0.6s var(--salida);
+}
+.pc-cartel:hover .pc-foto img {
+  transform: scale(1.03);
+}
+.pc-nombre {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.pc-rubro {
+  font-size: 0.95rem;
+  color: var(--tinta-3);
+}
+.pc.is-pinned {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
+}
+.pc.is-pinned .pc-pista {
+  width: max-content;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.pc.is-pinned .pc-cartel {
+  width: clamp(320px, 27vw, 460px);
+}
+
+/* ── Comercios ───────────────────────────────────────────────────────────── */
+
+.cm {
+  display: grid;
+  gap: 48px;
+  align-items: center;
+  padding: clamp(80px, 14vh, 160px) var(--margen);
+  background: var(--naranja-marca);
+  color: var(--tinta);
+}
+@media (min-width: 1024px) {
+  .cm {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 6vw;
+  }
+}
+.cm-titulo {
+  font-size: var(--t-mega);
+  margin: 0;
+}
+.cm-bajada {
+  max-width: 30ch;
+  margin: 24px 0 36px;
+  font-size: clamp(1.1rem, 1.4vw, 1.35rem);
+}
+.cm-foto {
+  margin: 0;
+}
+.cm-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.cm-foto figcaption {
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+/* ── Repartidores ────────────────────────────────────────────────────────── */
+
+.rp {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+  padding: clamp(80px, 14vh, 160px) var(--margen);
+}
+@media (min-width: 1024px) {
+  .rp {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 5vw;
+  }
+  /* El mapa va a la izquierda: arriba el texto ya estuvo a la izquierda dos
+     veces seguidas. */
+  .rp-mapa {
+    order: -1;
+  }
+}
+.rp-titulo {
+  font-size: var(--t-1);
+  margin: 0 0 20px;
+}
+.rp-texto p {
+  max-width: 38ch;
+  margin: 0 0 32px;
+  font-size: 1.125rem;
+  color: var(--tinta-2);
+}
+.rp-mapa {
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--noche-2);
+}
+.rf {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rf-ruta {
+  fill: none;
+  stroke: var(--naranja);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px oklch(0.7 0.19 45 / 0.55));
+}
+
+/* ── Cierre y pie ────────────────────────────────────────────────────────── */
+
+.fn {
+  padding: clamp(100px, 18vh, 200px) var(--margen) clamp(80px, 12vh, 140px);
+}
+.fn-titulo {
+  font-size: var(--t-mega);
+  max-width: 16ch;
+  margin: 0 0 36px;
+}
+.fn-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.p-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px 32px;
+  padding: 32px var(--margen) 40px;
+  border-top: 1px solid oklch(0.965 0.012 75 / 0.1);
+  font-size: 0.9rem;
+  color: var(--tinta-3);
+}
+.p-pie .p-logo {
+  font-size: 1.4rem;
+}
+.p-pie-nav {
+  display: flex;
+  gap: 20px;
+}
+.p-pie a:hover {
+  color: var(--tinta);
+}
+.p-osm {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proto *,
+  .proto *::before,
+  .proto *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
