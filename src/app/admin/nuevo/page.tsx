@@ -5,7 +5,9 @@ import { getCities } from "@/lib/queries";
 import { getActiveCitySlug } from "@/lib/city";
 import { getMyBusinesses } from "@/lib/owner-queries";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { bricolage } from "@/app/_noche/fuente";
 import { NewBusinessForm } from "./new-business-form";
+import "@/app/_noche/dia.css";
 
 export default async function NewBusinessPage() {
   const user = await getCurrentUser();
@@ -56,11 +58,11 @@ export default async function NewBusinessPage() {
     : null;
 
   return (
-    <div className="px-4 md:px-8 py-8 max-w-xl mx-auto">
-      <h1 className="text-headline-lg font-bold mb-1">
+    <div className={`${bricolage.variable} dia px-4 md:px-8 py-8 md:py-12 max-w-xl mx-auto`}>
+      <h1 className="d dia-titulo">
         {esSucursal ? "Nueva sucursal" : "Tu comercio"}
       </h1>
-      <p className="text-body-sm text-on-surface-variant mb-5">
+      <p className="dia-bajada mb-8">
         {esSucursal
           ? "Se da de alta con tu misma cuenta y la vas a ver junto a tus otros locales. Tiene su propia carta, horarios y estado de abierto o cerrado."
           : "5 minutos. Te revisamos en 24-48hs y te avisamos por email apenas esté activo."}
@@ -68,41 +70,36 @@ export default async function NewBusinessPage() {
 
       {!esSucursal && (
         <>
-          {/* La comisión, clara y antes del formulario */}
-          <div className="bg-tertiary-container/30 border-2 border-tertiary/40 rounded-2xl p-5 mb-5">
-            <p className="text-label-md font-bold uppercase tracking-wider text-tertiary mb-3">
-              Sin comisión
-            </p>
-            <div className="flex items-end gap-4 mb-3">
-              <div>
-                <p className="text-[52px] font-black text-tertiary leading-none">0%</p>
-                <p className="text-body-sm font-bold text-tertiary">cobrás el precio que cargás</p>
-              </div>
-            </div>
-            <p className="text-body-sm text-on-surface-variant">
+          {/* La comisión, clara y antes del formulario. Es un pedazo de la
+              sección naranja de /sumate-comercio: el comercio llega de ahí. */}
+          <section className="dia-cero">
+            <p className="dia-cero-etiqueta">Sin comisión</p>
+            <p className="d dia-cero-numero">0%</p>
+            <p className="dia-cero-sub">cobrás el precio que cargás</p>
+            <p className="dia-cero-texto">
               Sin costo de alta ni mantenimiento mensual: no pagás comisión por
               los pedidos que vendés.
             </p>
-          </div>
+          </section>
 
           {/* Cómo funciona el dinero — antes del formulario */}
-          <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-5 space-y-3">
-            <p className="text-body-sm font-bold">Cómo recibís el dinero</p>
-            <ul className="text-body-sm text-on-surface-variant space-y-2">
-              <li className="flex items-start gap-2">
-                <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
+          <section className="dia-bloque">
+            <h2 className="d dia-subtitulo">Cómo recibís el dinero</h2>
+            <ol className="dia-numerada">
+              <li>
+                <span className="dia-num">1</span>
                 <span>
-                  El cliente paga el pedido por <strong className="text-on-surface">Mercado Pago</strong>{" "}
+                  El cliente paga el pedido por <strong>Mercado Pago</strong>{" "}
                   antes de que salga el rider, o{" "}
-                  <strong className="text-on-surface">en efectivo</strong> al
+                  <strong>en efectivo</strong> al
                   recibirlo si activás ese medio.
                 </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
+              <li>
+                <span className="dia-num">2</span>
                 <span>
                   En Mercado Pago acreditás el{" "}
-                  <strong className="text-on-surface">precio completo de tus productos</strong>{" "}
+                  <strong>precio completo de tus productos</strong>{" "}
                   (Mercado Pago descuenta su propio costo de cobro). En
                   efectivo, el rider le cobra al cliente y te rinde el total
                   menos su envío al volver, y tu parte del pedido queda
@@ -111,46 +108,56 @@ export default async function NewBusinessPage() {
                   ves siempre en tu panel.
                 </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
+              <li>
+                <span className="dia-num">3</span>
                 <span>
                   El costo de envío lo paga el cliente y es del rider —{" "}
-                  <strong className="text-on-surface">no sale de tu bolsillo.</strong>{" "}
+                  <strong>no sale de tu bolsillo.</strong>{" "}
                   En los pagos online lo cobra Piki y se lo transfiere al rider;
                   en efectivo el rider lo retiene al rendirte. Si no hay riders
                   disponibles podés mandar tu propio repartidor: cargás cuánto
                   te cobra y te lo reembolsamos.
                 </span>
               </li>
-            </ul>
-            <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm space-y-1">
-              <p>
-                <strong className="text-on-surface">Necesitás una cuenta de Mercado Pago.</strong>{" "}
-                La conectás desde tu panel en un clic, una vez que te activemos.
-              </p>
-            </div>
-          </div>
+            </ol>
+            <p className="dia-nota">
+              <strong>Necesitás una cuenta de Mercado Pago.</strong>{" "}
+              La conectás desde tu panel en un clic, una vez que te activemos.
+            </p>
+          </section>
         </>
       )}
 
-      <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-4 mb-5 space-y-2">
-        <p className="text-body-sm font-bold">Qué vamos a pedirte</p>
-        <ul className="text-body-sm text-on-surface-variant space-y-1 list-disc pl-5">
-          <li>Datos del local: nombre, rubro, teléfono y dirección.</li>
+      <section className="dia-bloque">
+        <h2 className="d dia-subtitulo">Qué vamos a pedirte</h2>
+        <ul className="dia-checklist">
           <li>
-            <strong>CUIT/CUIL</strong> si estás inscripto en AFIP (opcional
-            por ahora, recomendado si ya sos monotributista o autónomo).
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>Datos del local: nombre, rubro, teléfono y dirección.</span>
           </li>
           <li>
-            <strong>Foto del DNI</strong> del responsable para verificar
-            identidad.
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>
+              <strong>CUIT/CUIL</strong> si estás inscripto en AFIP (opcional
+              por ahora, recomendado si ya sos monotributista o autónomo).
+            </span>
           </li>
-          <li>Ubicación del local en el mapa (lo usan los riders).</li>
+          <li>
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>
+              <strong>Foto del DNI</strong> del responsable para verificar
+              identidad.
+            </span>
+          </li>
+          <li>
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>Ubicación del local en el mapa (lo usan los riders).</span>
+          </li>
         </ul>
-        <p className="text-label-md text-on-surface-variant pt-1">
+        <p className="dia-letra-chica">
           Tus datos viajan cifrados y solo los ve el equipo de Piki.
         </p>
-      </div>
+      </section>
 
       {/* register_as_business es idempotente por nombre dentro del mismo dueño:
           si ya tiene un comercio que se llama igual, devuelve ese en vez de
@@ -158,29 +165,24 @@ export default async function NewBusinessPage() {
           sucursales significa que dos locales homónimos serían la misma fila
           y el alta parecería no hacer nada. Se avisa antes de que pase. */}
       {esSucursal && (
-        <div className="bg-surface-container-low rounded-2xl p-4 mb-5">
-          <p className="text-body-sm">
-            Poneles nombres distintos a tus locales — por ejemplo
-            &laquo;Rotonda&raquo; y &laquo;Centro&raquo;. Si el nombre coincide
-            con el de una sucursal que ya tenés, te devolvemos esa en lugar de
-            crear una nueva.
-          </p>
-        </div>
+        <p className="dia-nota mb-6">
+          Poneles nombres distintos a tus locales — por ejemplo
+          &laquo;Rotonda&raquo; y &laquo;Centro&raquo;. Si el nombre coincide
+          con el de una sucursal que ya tenés, te devolvemos esa en lugar de
+          crear una nueva.
+        </p>
       )}
 
       {responsibleName && (
-        <div className="bg-surface-container-low rounded-2xl p-4 mb-5">
+        <div className="dia-panel mb-6">
           <p className="text-label-md text-on-surface-variant">
             Responsable del comercio
           </p>
           <p className="text-body-md font-semibold">{responsibleName}</p>
-          <p className="text-label-md text-on-surface-variant mt-1">
+          <p className="dia-letra-chica">
             Este nombre tiene que coincidir con el DNI que vas a subir. Si no
             es así, actualizalo desde{" "}
-            <a
-              href="/perfil/editar"
-              className="text-primary font-semibold underline"
-            >
+            <a href="/perfil/editar" className="dia-link">
               tu perfil
             </a>{" "}
             antes de enviar.
@@ -204,14 +206,12 @@ export default async function NewBusinessPage() {
         }
       />
 
-      <div className="text-label-md text-on-surface-variant mt-5 space-y-1">
-        <p>
-          <strong className="text-on-surface">¿Qué pasa después?</strong>{" "}
-          Revisamos tus datos en 24-48hs hábiles. Mientras tanto podés ir
-          cargando productos y fotos desde tu panel — quedan en borrador hasta
-          que te activamos.
-        </p>
-      </div>
+      <p className="dia-letra-chica mt-6">
+        <strong>¿Qué pasa después?</strong>{" "}
+        Revisamos tus datos en 24-48hs hábiles. Mientras tanto podés ir
+        cargando productos y fotos desde tu panel — quedan en borrador hasta
+        que te activamos.
+      </p>
     </div>
   );
 }

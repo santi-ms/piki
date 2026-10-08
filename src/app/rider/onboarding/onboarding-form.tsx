@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { registerRiderAction } from "../actions";
-import { Loader2, Bike } from "@/components/icons";
+import { Loader2 } from "@/components/icons";
+import { bricolage } from "@/app/_noche/fuente";
+import "@/app/_noche/dia.css";
 import { ImageUploader } from "@/components/image-uploader";
 
 type VehicleType = "moto" | "auto" | "bicicleta" | "a_pie";
@@ -81,84 +83,91 @@ export function OnboardingForm({
   };
 
   return (
-    <div className="px-4 py-8 max-w-md mx-auto">
-      <div className="text-center mb-5">
-        <div className="size-16 mx-auto rounded-full bg-primary text-on-primary flex items-center justify-center mb-3">
-          <Bike className="size-8" />
-        </div>
-        <h1 className="text-headline-lg font-bold">Sumate como rider</h1>
-        <p className="text-body-sm text-on-surface-variant mt-1">
-          5 minutos. Revisamos la documentación en 24-48hs y te avisamos por
-          email apenas estés habilitado.
-        </p>
-      </div>
+    <div className={`${bricolage.variable} dia px-4 py-8 md:py-12 max-w-md mx-auto`}>
+      <h1 className="d dia-titulo">Sumate como rider</h1>
+      <p className="dia-bajada mb-8">
+        5 minutos. Revisamos la documentación en 24-48hs y te avisamos por
+        email apenas estés habilitado.
+      </p>
 
       {/* Cómo ganás plata — lo más importante antes del formulario. Dice lo
           mismo que /rider/ayuda: este bloque quedó una vez con el modelo viejo
           (el envío "siempre se cobra en la puerta") y un rider que le creyera
           cobraba el envío dos veces en los pedidos de Mercado Pago. */}
-      <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-card mb-5 space-y-3">
-        <p className="text-body-sm font-bold">¿Cómo ganás plata?</p>
-        <p className="text-body-sm text-on-surface-variant">
-          <strong className="text-on-surface">Cobrás el costo de envío de cada entrega, y nada más.</strong>{" "}
+      <section className="dia-bloque">
+        <h2 className="d dia-subtitulo">¿Cómo ganás plata?</h2>
+        <p>
+          <strong>Cobrás el costo de envío de cada entrega, y nada más.</strong>{" "}
           La comisión y el cargo de servicio son cosa del comercio con Piki —
           vos no los manejás. Cómo te llega el envío depende de cómo pagó el
           cliente:
         </p>
-        <ul className="text-body-sm text-on-surface-variant space-y-2">
-          <li className="flex items-start gap-2">
-            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">1</span>
+        <ol className="dia-numerada">
+          <li>
+            <span className="dia-num">1</span>
             <span>
-              <strong className="text-on-surface">Pedido en efectivo:</strong>{" "}
+              <strong>Pedido en efectivo:</strong>{" "}
               le cobrás el total al cliente al entregar, te quedás con tu envío
               en el acto y le dejás el resto al comercio.
             </span>
           </li>
-          <li className="flex items-start gap-2">
-            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">2</span>
+          <li>
+            <span className="dia-num">2</span>
             <span>
-              <strong className="text-on-surface">Pedido por Mercado Pago:</strong>{" "}
+              <strong>Pedido por Mercado Pago:</strong>{" "}
               el cliente ya pagó todo online, envío incluido —{" "}
-              <strong className="text-on-surface">no le cobrás nada en la puerta</strong>.
+              <strong>no le cobrás nada en la puerta</strong>.
               Piki te transfiere el envío dentro de las 24-48hs de la entrega.
             </span>
           </li>
-          <li className="flex items-start gap-2">
-            <span className="shrink-0 mt-0.5 size-5 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-black">3</span>
+          <li>
+            <span className="dia-num">3</span>
             <span>
               Cada pedido te dice{" "}
-              <strong className="text-on-surface">antes de tomarlo</strong> si
+              <strong>antes de tomarlo</strong> si
               es en efectivo o por Mercado Pago, y cuánto pagará de envío.
             </span>
           </li>
-        </ul>
-        <div className="bg-primary-container/20 rounded-xl px-3 py-2 text-body-sm">
-          <p className="font-semibold text-on-surface">El costo de envío lo calcula Piki según la distancia.</p>
-          <p className="text-on-surface-variant mt-0.5">
+        </ol>
+        <div className="dia-nota">
+          <p className="font-semibold">El costo de envío lo calcula Piki según la distancia.</p>
+          <p className="mt-0.5">
             Cuanto más lejos entregás, más cobrás. El envío es tuyo completo:
             los cupones de descuento del cliente no lo tocan.
           </p>
         </div>
-      </div>
+      </section>
 
-      <div className="bg-primary-container/20 border border-primary/30 rounded-2xl p-4 mb-5 space-y-2">
-        <p className="text-body-sm font-bold">Qué vamos a pedirte</p>
-        <ul className="text-body-sm text-on-surface-variant space-y-1 list-disc pl-5">
+      <section className="dia-bloque">
+        <h2 className="d dia-subtitulo">Qué vamos a pedirte</h2>
+        <ul className="dia-checklist">
           <li>
-            <strong>DNI</strong> (frente y dorso) para verificar tu identidad.
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>
+              <strong>DNI</strong> (frente y dorso) para verificar tu identidad.
+            </span>
           </li>
           <li>
-            <strong>Licencia de conducir</strong> si vas a usar moto o auto.
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>
+              <strong>Licencia de conducir</strong> si vas a usar moto o auto.
+            </span>
           </li>
-          <li>Tipo y patente del vehículo (si corresponde).</li>
-          <li>Foto del vehículo (opcional, ayuda al cliente a reconocerte).</li>
+          <li>
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>Tipo y patente del vehículo (si corresponde).</span>
+          </li>
+          <li>
+            <span className="dia-casilla" aria-hidden="true" />
+            <span>Foto del vehículo (opcional, ayuda al cliente a reconocerte).</span>
+          </li>
         </ul>
-        <p className="text-label-md text-on-surface-variant pt-1">
+        <p className="dia-letra-chica">
           Las fotos son privadas — solo el equipo de Piki las ve para validar.
         </p>
-      </div>
+      </section>
 
-      <div className="space-y-5 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+      <div className="space-y-5 dia-panel">
         <label className="block">
           <span className="text-label-md text-on-surface-variant">DNI *</span>
           <input
@@ -240,8 +249,8 @@ export function OnboardingForm({
           </label>
         )}
 
-        <div className="border-t border-outline-variant/40 pt-4">
-          <h2 className="text-headline-md font-semibold mb-1">Documentación</h2>
+        <div className="border-t border-outline-variant/40 pt-5">
+          <h2 className="d text-[1.4rem] mb-1">Documentación</h2>
           <p className="text-label-md text-on-surface-variant mb-4">
             Las fotos son privadas — solo el equipo de Piki las ve para validar
             tu identidad.
@@ -304,7 +313,7 @@ export function OnboardingForm({
               href="/legales/terminos"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary font-semibold underline"
+              className="dia-link"
             >
               Términos y Condiciones
             </a>{" "}
@@ -313,7 +322,7 @@ export function OnboardingForm({
               href="/legales/privacidad"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary font-semibold underline"
+              className="dia-link"
             >
               Política de Privacidad
             </a>
@@ -337,21 +346,19 @@ export function OnboardingForm({
           type="button"
           onClick={submit}
           disabled={pending || !acceptedTerms}
-          className="w-full bg-primary text-on-primary font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
+          className="dia-btn w-full flex items-center justify-center gap-2"
         >
           {pending && <Loader2 className="size-4 animate-spin" />}
           Enviar para revisión
         </button>
       </div>
 
-      <div className="text-label-md text-on-surface-variant mt-5">
-        <p>
-          <strong className="text-on-surface">¿Qué pasa después?</strong>{" "}
-          Revisamos tu documentación en 24-48hs hábiles. Te avisamos por email
-          apenas estés habilitado y desde la app podés ponerte online cuando
-          quieras empezar.
-        </p>
-      </div>
+      <p className="dia-letra-chica mt-6">
+        <strong>¿Qué pasa después?</strong>{" "}
+        Revisamos tu documentación en 24-48hs hábiles. Te avisamos por email
+        apenas estés habilitado y desde la app podés ponerte online cuando
+        quieras empezar.
+      </p>
     </div>
   );
 }

@@ -243,7 +243,7 @@ export function NewBusinessForm({
     <div className="space-y-5">
       <StepIndicator current={pasoVisible} steps={pasosVisibles} />
 
-      <div className="space-y-4 bg-surface-container-lowest rounded-2xl p-5 shadow-card">
+      <div className="space-y-4 dia-panel">
         {/* Step 1: Datos básicos */}
         {step === 1 && (
           <>
@@ -460,10 +460,8 @@ export function NewBusinessForm({
                 habilitaremos efectivo". Quedó de la primera etapa: el efectivo
                 funciona hace rato —accepts_cash arranca en true— y el comercio
                 lo prende o apaga desde Configuración. */}
-            <div className="bg-surface-container-low rounded-2xl px-4 py-3 text-body-sm text-on-surface-variant space-y-1">
-              <p className="font-semibold text-on-surface">
-                💳 Cómo cobrás
-              </p>
+            <div className="dia-nota space-y-1">
+              <p className="font-semibold">Cómo cobrás</p>
               <p>
                 Tus clientes pueden pagar por{" "}
                 <strong className="text-on-surface">Mercado Pago</strong> o en{" "}
@@ -487,7 +485,7 @@ export function NewBusinessForm({
                   href="/legales/terminos"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary font-semibold underline"
+                  className="dia-link"
                 >
                   Términos y Condiciones
                 </a>{" "}
@@ -496,7 +494,7 @@ export function NewBusinessForm({
                   href="/legales/privacidad"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary font-semibold underline"
+                  className="dia-link"
                 >
                   Política de Privacidad
                 </a>
@@ -530,7 +528,7 @@ export function NewBusinessForm({
               type="button"
               size="lg"
               onClick={nextStep}
-              className="flex-1"
+              className="flex-1 dia-btn"
             >
               Siguiente
             </Button>
@@ -540,7 +538,7 @@ export function NewBusinessForm({
               size="lg"
               onClick={submit}
               loading={pending}
-              className="flex-1"
+              className="flex-1 dia-btn"
             >
               Enviar para revisión
             </Button>
@@ -558,49 +556,33 @@ function StepIndicator({
   current: number;
   steps: { label: string }[];
 }) {
+  // Los mismos números que los pasos de /sumate-comercio: se prenden de
+  // naranja cuando llegás y la línea se pinta cuando los dejás atrás.
   return (
-    <div className="flex items-start px-1">
+    <ol className="dia-indicador" aria-label="Pasos del alta">
       {steps.map((s, i) => {
         const n = i + 1;
         const done = n < current;
         const active = n === current;
         return (
-          <div key={n} className="flex items-start flex-1">
-            <div className="flex flex-col items-center gap-1 shrink-0 w-16">
-              <div
-                className={`size-7 rounded-full flex items-center justify-center text-label-sm font-bold transition-all duration-300 ${
-                  done
-                    ? "bg-success-container text-on-success-container"
-                    : active
-                      ? "bg-primary text-on-primary"
-                      : "bg-surface-container-high text-on-surface"
-                }`}
-              >
-                {done ? "✓" : n}
-              </div>
-              <span
-                className={`text-label-sm text-center leading-tight ${
-                  active
-                    ? "text-primary font-semibold"
-                    : done
-                      ? "text-on-surface-variant"
-                      : "text-on-surface-variant"
-                }`}
-              >
-                {s.label}
-              </span>
+          <li key={n} className="contents">
+            <div
+              className={`dia-indicador-paso${done ? " is-hecho" : ""}${active ? " is-actual" : ""}`}
+              aria-current={active ? "step" : undefined}
+            >
+              <span className="dia-indicador-n">{done ? "✓" : n}</span>
+              <span>{s.label}</span>
             </div>
             {n < steps.length && (
-              <div
-                className={`flex-1 h-0.5 mt-3.5 transition-colors duration-300 ${
-                  done ? "bg-success" : "bg-outline-variant/40"
-                }`}
+              <span
+                className={`dia-indicador-linea${done ? " is-hecho" : ""}`}
+                aria-hidden="true"
               />
             )}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 

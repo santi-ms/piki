@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 export default function ResetPasswordPage() {
   const [state, action, pending] = useActionState(resetPasswordAction, null);
   return (
-    <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card">
-      <h1 className="text-headline-lg font-bold mb-1">Nueva contraseña</h1>
-      <p className="text-body-sm text-on-surface-variant mb-6">
+    <div>
+      <h1 className="d dia-titulo">Nueva contraseña</h1>
+      <p className="dia-bajada mb-7">
         Elegí una contraseña nueva para tu cuenta.
       </p>
       <form action={action} className="space-y-4">
@@ -34,7 +34,7 @@ export default function ResetPasswordPage() {
             {state.error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" block loading={pending}>
+        <Button type="submit" size="lg" block loading={pending} className="dia-btn">
           Guardar contraseña
         </Button>
       </form>

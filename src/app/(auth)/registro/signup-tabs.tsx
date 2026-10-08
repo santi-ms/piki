@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signupAction } from "../actions";
 import { ShoppingBag, Store, Bike, Mail } from "@/components/icons";
-import { cn } from "@/lib/utils";
 import { GoogleAuthButton } from "../_components/google-auth-button";
 import { AppleAuthButton } from "../_components/apple-auth-button";
 import { ReenviarConfirmacion } from "../_components/reenviar-confirmacion";
@@ -80,12 +79,10 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
 
   if (state && "sent" in state && state.sent) {
     return (
-      <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card text-center">
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary-container">
-          <Mail className="size-6 text-on-primary-container" />
-        </div>
-        <h1 className="text-headline-lg font-bold mb-1">Revisá tu email</h1>
-        <p className="text-body-sm text-on-surface-variant mb-4">
+      <div>
+        <h1 className="d dia-titulo">Revisá tu email</h1>
+        <p className="dia-bajada mb-6">
+          <Mail className="size-4 inline-block mr-1.5 -mt-0.5 text-primary" />
           Te mandamos un link de confirmación a{" "}
           <span className="font-semibold text-on-surface">{state.email}</span>.
           Hacé clic ahí para activar tu cuenta.
@@ -100,7 +97,7 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
         <ReenviarConfirmacion email={state.email} />
         <p className="text-body-sm text-on-surface-variant mt-4">
           ¿Ya lo confirmaste?{" "}
-          <Link href="/iniciar-sesion" className="text-primary font-semibold">
+          <Link href="/iniciar-sesion" className="dia-link">
             Iniciar sesión
           </Link>
           .
@@ -110,39 +107,25 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
   }
 
   return (
-    <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-card">
-      <div
-        role="tablist"
-        aria-label="Tipo de cuenta"
-        className="grid grid-cols-3 gap-1 mb-6 p-1 bg-surface-container-low rounded-full"
-      >
-        {TABS.map(({ key, label, Icon }) => {
-          const active = key === tipo;
-          return (
-            <button
-              key={key}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => setTipo(key)}
-              className={cn(
-                "flex items-center justify-center gap-1.5 py-2 rounded-full text-label-md font-bold transition",
-                active
-                  ? "bg-primary text-on-primary shadow-card"
-                  : "text-on-surface-variant hover:text-on-surface",
-              )}
-            >
-              <Icon className="size-4" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+    <div>
+      <div role="tablist" aria-label="Tipo de cuenta" className="dia-pestanas">
+        {TABS.map(({ key, label, Icon }) => (
+          <button
+            key={key}
+            role="tab"
+            type="button"
+            aria-selected={key === tipo}
+            onClick={() => setTipo(key)}
+            className="dia-pestana"
+          >
+            <Icon className="size-4" />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
-      <h1 className="text-headline-lg font-bold mb-1">{tab.title}</h1>
-      <p className="text-body-sm text-on-surface-variant mb-5">
-        {tab.subtitle}
-      </p>
+      <h1 className="d dia-titulo">{tab.title}</h1>
+      <p className="dia-bajada mb-7">{tab.subtitle}</p>
 
       {tipo === "cliente" && (
         <>
@@ -217,11 +200,7 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
           </span>
         </label>
 
-        {tab.pendingNote && (
-          <p className="text-body-sm text-on-surface-variant bg-primary-container/15 border border-primary-container/40 rounded-lg px-3 py-2">
-            {tab.pendingNote}
-          </p>
-        )}
+        {tab.pendingNote && <p className="dia-nota">{tab.pendingNote}</p>}
 
         {state?.error ? (
           <p className="text-body-sm text-on-error-container bg-error-container rounded-lg px-3 py-2">
@@ -229,14 +208,14 @@ export function SignupTabs({ initial }: { initial: Tipo }) {
           </p>
         ) : null}
 
-        <Button type="submit" size="lg" block loading={pending}>
+        <Button type="submit" size="lg" block loading={pending} className="dia-btn">
           {tab.cta}
         </Button>
       </form>
 
       <p className="text-body-sm text-center mt-6 text-on-surface-variant">
         ¿Ya tenés cuenta?{" "}
-        <Link href="/iniciar-sesion" className="text-primary font-semibold">
+        <Link href="/iniciar-sesion" className="dia-link">
           Iniciar sesión
         </Link>
       </p>

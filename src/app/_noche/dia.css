@@ -1,0 +1,353 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Versión de día del diseño de noche, para las pantallas de registro e
+   inicio de sesión y las altas de comercio y repartidor.
+
+   Son pantallas que también se abren dentro de la app, que es clara de punta
+   a punta: por eso el fondo sigue siendo el de la app y lo que se trae del
+   sitio es la tipografía, el naranja y la forma de los botones. Todo cuelga
+   de .dia.
+
+   Estas reglas van fuera de las capas de Tailwind a propósito: así pisan los
+   colores y bordes de los componentes compartidos (Button, Input) sólo
+   dentro de estas pantallas, sin tocar el resto de la app. La contracara es
+   que también le ganan a cualquier utilidad de Tailwind sobre la misma
+   propiedad: por eso estas clases no fijan los márgenes que las páginas
+   ajustan con mt-* o mb-*.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.dia {
+  --noche: oklch(0.17 0.018 35);
+  --naranja: oklch(0.7 0.19 45);
+  --naranja-marca: #c43e00;
+  --dia-tinta: oklch(0.2 0.012 35);
+  --dia-tinta-2: oklch(0.44 0.015 40);
+  --dia-linea: oklch(0.17 0.018 35 / 0.13);
+  --salida: cubic-bezier(0.16, 1, 0.3, 1);
+
+  font-family: var(--font-proto), ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  color: var(--dia-tinta);
+}
+
+/* Títulos: la misma letra angostada de las páginas de noche. */
+.dia .d {
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.dia-logo {
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  font-size: 1.9rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--naranja-marca);
+}
+.dia-titulo {
+  margin: 0;
+  font-size: clamp(2.2rem, 7vw, 3rem);
+}
+.dia-subtitulo {
+  margin: 0 0 14px;
+  font-size: 1.6rem;
+}
+.dia-bajada {
+  margin-top: 12px;
+  max-width: 44ch;
+  font-size: 1.03rem;
+  line-height: 1.5;
+  color: var(--dia-tinta-2);
+}
+.dia-letra-chica {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--dia-tinta-2);
+}
+.dia-bloque .dia-letra-chica,
+.dia-panel .dia-letra-chica {
+  margin-top: 12px;
+}
+.dia-letra-chica strong {
+  color: var(--dia-tinta);
+}
+
+/* ── Campos ──────────────────────────────────────────────────────────────── */
+
+.dia
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+    select,
+    textarea
+  ) {
+  min-height: 50px;
+  border: 1.5px solid oklch(0.17 0.018 35 / 0.17);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--dia-tinta);
+  font-family: inherit;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.dia
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+    select,
+    textarea
+  ):focus {
+  outline: none;
+  border-color: var(--naranja-marca);
+  box-shadow: 0 0 0 3px oklch(0.7 0.19 45 / 0.28);
+}
+.dia [aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+.dia input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--naranja-marca);
+}
+
+/* ── Botones y links ─────────────────────────────────────────────────────── */
+
+/* El botón principal del sitio: naranja luz con letra oscura. */
+.dia-btn {
+  min-height: 52px;
+  border-radius: 999px;
+  background: var(--naranja);
+  color: var(--noche);
+  box-shadow: none;
+  font-weight: 700;
+  transition: transform 0.25s var(--salida);
+}
+.dia-btn:hover {
+  transform: translateY(-1px);
+}
+.dia-btn:active {
+  transform: none;
+}
+.dia-btn:disabled {
+  opacity: 0.55;
+}
+.dia-link {
+  color: var(--naranja-marca);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* ── Pestañas (cliente / comercio / repartidor) ──────────────────────────── */
+
+.dia-pestanas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 28px;
+  padding: 4px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--dia-linea);
+}
+.dia-pestana {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--dia-tinta-2);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.dia-pestana:hover {
+  color: var(--dia-tinta);
+}
+.dia-pestana[aria-selected="true"] {
+  background: var(--noche);
+  color: #fff;
+}
+
+/* ── Bloques informativos ────────────────────────────────────────────────── */
+
+/* Aviso suave: lo que conviene saber antes de mandar. */
+.dia-nota {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: oklch(0.7 0.19 45 / 0.11);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--dia-tinta);
+}
+
+/* El 0%: un pedazo de la sección naranja de la página de comercios. */
+.dia-cero {
+  margin-bottom: 28px;
+  padding: 24px;
+  border-radius: 14px;
+  background: var(--naranja-marca);
+  color: #fff;
+}
+.dia-cero-etiqueta {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.dia-cero-numero {
+  margin: 6px 0 0;
+  font-size: 4rem;
+}
+.dia-cero-sub {
+  margin: 4px 0 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.dia-cero-texto {
+  margin: 12px 0 0;
+  max-width: 44ch;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* Bloques separados por una línea, sin tarjeta. */
+.dia-bloque {
+  margin-bottom: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--dia-linea);
+}
+/* Sólo el texto suelto del bloque: las notas y la letra chica tienen lo suyo. */
+.dia-bloque > p:not([class]) {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--dia-tinta-2);
+}
+.dia-bloque strong {
+  color: var(--dia-tinta);
+}
+
+/* Lista numerada con los mismos números que los pasos del sitio. */
+.dia-numerada {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.dia-numerada li {
+  display: flex;
+  gap: 14px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--dia-tinta-2);
+}
+.dia-num {
+  flex: 0 0 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--naranja);
+  color: var(--noche);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+/* Lo que hay que tener a mano: casillas, como una lista para tildar. */
+.dia-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.dia-checklist li {
+  display: flex;
+  gap: 12px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--dia-tinta-2);
+}
+.dia-casilla {
+  flex: 0 0 18px;
+  height: 18px;
+  margin-top: 3px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px var(--naranja-marca);
+}
+
+/* El formulario: un panel blanco con borde, sin sombra. */
+.dia-panel {
+  padding: 22px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--dia-linea);
+}
+
+/* Indicador de pasos del alta del comercio. */
+.dia-indicador {
+  display: flex;
+  align-items: flex-start;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dia-indicador-paso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 80px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: var(--dia-tinta-2);
+}
+.dia-indicador-n {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px oklch(0.7 0.19 45 / 0.55);
+  color: var(--naranja-marca);
+  font-weight: 800;
+  font-size: 0.9rem;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.dia-indicador-paso.is-actual {
+  color: var(--dia-tinta);
+  font-weight: 700;
+}
+.dia-indicador-paso.is-actual .dia-indicador-n,
+.dia-indicador-paso.is-hecho .dia-indicador-n {
+  background: var(--naranja);
+  box-shadow: none;
+  color: var(--noche);
+}
+.dia-indicador-linea {
+  flex: 1;
+  height: 2px;
+  margin-top: 15px;
+  background: var(--dia-linea);
+  transition: background-color 0.3s;
+}
+.dia-indicador-linea.is-hecho {
+  background: var(--naranja);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dia *,
+  .dia *::before,
+  .dia *::after {
+    transition: none !important;
+  }
+}
