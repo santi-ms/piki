@@ -13,10 +13,11 @@ import { Tiendas } from "./tiendas";
 /**
  * La primera pantalla: un pedido real cruzando Oberá mientras se baja.
  *
- * Todo sale de datos reales: las calles y el recorrido son de OpenStreetMap
- * (el camino lo calculó OSRM sobre esas calles), La Reina Club OTC es el
- * comercio con más entregas de Piki y la Completa es su producto más pedido.
- * Las horas son de ejemplo: cuentan el ritmo, no prometen un tiempo.
+ * Las calles y el recorrido son reales, de OpenStreetMap (el camino lo calculó
+ * OSRM sobre esas calles). El comercio no: La Burguesía es inventado, para que
+ * la parte más vista del inicio no le haga publicidad a un comercio de Piki por
+ * sobre los demás. Las horas son de ejemplo: cuentan el ritmo, no prometen un
+ * tiempo.
  *
  * Funciona sin JavaScript y en celular: ahí se ve el mapa con el recorrido
  * completo y las cuatro etapas una debajo de la otra. La versión que se fija
@@ -29,12 +30,12 @@ const KM = MAPA.recorridoKm.toLocaleString("es-AR");
 const ETAPAS = [
   {
     hora: "21:04",
-    titulo: "Pedís una Completa en La Reina.",
-    texto: "La hamburguesa más pedida de La Reina en Piki, sin moverte del sillón.",
+    titulo: "Pedís una Completa en La Burguesía.",
+    texto: "La hamburguesa de la casa, sin moverte del sillón.",
   },
   {
     hora: "21:06",
-    titulo: "La Reina la acepta y la empieza a hacer.",
+    titulo: "La Burguesía la acepta y la empieza a hacer.",
     texto: "El comercio confirma tu pedido y te avisamos en el momento.",
   },
   {
@@ -54,7 +55,11 @@ const ESTADOS = ["Pedido recibido", "En preparación", "En camino", "Entregado"]
 // Momento del timeline (en sus unidades) en que arranca cada etapa. El ticket
 // marca el estado a partir de acá, así que tienen que coincidir con las
 // posiciones de abajo.
-const INICIO_ETAPA = [0.6, 2.9, 4.9, 8.4];
+const INICIO_ETAPA = [0.6, 2.9, 5.6, 9.1];
+
+// Dónde queda el local dentro de la mitad derecha de la pantalla cuando la
+// cámara lo encuadra (apuntar(..., 0.68, 0.5)): de ahí se abre la foto.
+const ABRE_EN = "at 36% 50%";
 
 // Caja del recorrido, para encuadrarlo entero cuando sale la moto.
 function cajaDe(d: string) {
@@ -93,6 +98,7 @@ export function Recorrido() {
         const ruta = q(".rc-ruta")[0] as unknown as SVGPathElement;
         const moto = q(".rc-moto")[0] as unknown as SVGGElement;
         const destino = q(".rc-destino-onda")[0] as unknown as SVGCircleElement;
+        const local = q(".rc-local")[0] as HTMLElement;
 
         // La "cámara" es el envoltorio del mapa: se mueve y se acerca con un
         // transform, que corre en la placa de video y no traba el scroll.
@@ -126,6 +132,7 @@ export function Recorrido() {
         gsap.set(ruta, { strokeDasharray: largo, strokeDashoffset: largo });
         gsap.set(moto, { autoAlpha: 0 });
         gsap.set(destino, { transformOrigin: "50% 50%", transformBox: "fill-box" });
+        gsap.set(local, { clipPath: `circle(0% ${ABRE_EN})` });
 
         let tl: gsap.core.Timeline | null = null;
         const marcarEstado = (progreso: number) => {
@@ -143,7 +150,7 @@ export function Recorrido() {
           scrollTrigger: {
             trigger: root,
             start: "top top",
-            end: () => "+=" + window.innerHeight * 4,
+            end: () => "+=" + window.innerHeight * 4.5,
             pin: true,
             scrub: 0.8,
             invalidateOnRefresh: true,
@@ -166,6 +173,10 @@ export function Recorrido() {
           .to(ticket, { autoAlpha: 1, y: 0, duration: 0.6 }, 0.8)
           .to(etapas[0], { autoAlpha: 0, y: -28, duration: 0.5 }, INICIO_ETAPA[1] - 0.3)
           .to(etapas[1], { autoAlpha: 1, y: 0, duration: 0.5 }, INICIO_ETAPA[1])
+          // El local acepta: la foto de la entrada se abre desde su punto en
+          // el mapa y se vuelve a cerrar ahí antes de que salga la moto.
+          .to(local, { clipPath: `circle(125% ${ABRE_EN})`, duration: 0.9 }, INICIO_ETAPA[1] + 0.1)
+          .to(local, { clipPath: `circle(0% ${ABRE_EN})`, ease: "power2.in", duration: 0.5 }, INICIO_ETAPA[2] - 0.6)
           .to(etapas[1], { autoAlpha: 0, y: -28, duration: 0.5 }, INICIO_ETAPA[2] - 0.3)
           .to(etapas[2], { autoAlpha: 1, y: 0, duration: 0.5 }, INICIO_ETAPA[2])
           .to(
@@ -176,10 +187,10 @@ export function Recorrido() {
               scale: () => zoomRecorrido(),
               duration: 1.2,
             },
-            4.7,
+            INICIO_ETAPA[2] - 0.2,
           )
-          .set(moto, { autoAlpha: 1 }, 5.4)
-          .to(ruta, { strokeDashoffset: 0, ease: "none", duration: 2.6 }, 5.4)
+          .set(moto, { autoAlpha: 1 }, INICIO_ETAPA[2] + 0.5)
+          .to(ruta, { strokeDashoffset: 0, ease: "none", duration: 2.6 }, INICIO_ETAPA[2] + 0.5)
           .to(
             moto,
             {
@@ -187,7 +198,7 @@ export function Recorrido() {
               ease: "none",
               duration: 2.6,
             },
-            5.4,
+            INICIO_ETAPA[2] + 0.5,
           )
           .to(etapas[2], { autoAlpha: 0, y: -28, duration: 0.5 }, INICIO_ETAPA[3] - 0.3)
           .to(etapas[3], { autoAlpha: 1, y: 0, duration: 0.5 }, INICIO_ETAPA[3])
@@ -256,7 +267,7 @@ export function Recorrido() {
             <g className="rc-origen">
               <circle cx={MAPA.origen.x} cy={MAPA.origen.y} r="9" />
               <text x={MAPA.origen.x + 15} y={MAPA.origen.y + 5}>
-                La Reina
+                La Burguesía
               </text>
             </g>
             <g className="rc-destino">
@@ -277,6 +288,16 @@ export function Recorrido() {
           </svg>
         </div>
         <div className="rc-velo" />
+      </div>
+
+      {/* Sólo en la versión fija; en la otra la foto va dentro de su etapa. */}
+      <div className="rc-local">
+        <Image
+          src="/prototipo/la-burguesia-frente.webp"
+          alt="Entrada de La Burguesía, de noche"
+          fill
+          sizes="50vw"
+        />
       </div>
 
       <div className="rc-intro">
@@ -308,11 +329,21 @@ export function Recorrido() {
       </div>
 
       <ol className="rc-etapas">
-        {ETAPAS.map((e) => (
+        {ETAPAS.map((e, i) => (
           <li key={e.hora} className="rc-etapa">
             <span className="rc-hora">{e.hora}</span>
             <h2 className="d rc-etapa-titulo">{e.titulo}</h2>
             <p>{e.texto}</p>
+            {i === 1 && (
+              <Image
+                src="/prototipo/la-burguesia-frente.webp"
+                alt="Entrada de La Burguesía, de noche"
+                width={1086}
+                height={1448}
+                sizes="(min-width: 640px) 340px, 90vw"
+                className="rc-local-chica"
+              />
+            )}
           </li>
         ))}
       </ol>
@@ -320,21 +351,21 @@ export function Recorrido() {
       <div className="rc-ticket">
         <div className="tk-cab">
           <Image
-            src="/prototipo/la-reina-logo.webp"
+            src="/prototipo/la-burguesia-logo.webp"
             alt=""
             width={40}
             height={40}
             className="tk-logo"
           />
           <div>
-            <strong>La Reina Club OTC</strong>
+            <strong>La Burguesía</strong>
             <span>Oberá · Pedido de ejemplo</span>
           </div>
         </div>
         <div className="tk-item">
           <Image
-            src="/prototipo/la-reina-completa.webp"
-            alt="Hamburguesa Completa de La Reina"
+            src="/prototipo/la-burguesia-completa.webp"
+            alt="Hamburguesa Completa"
             width={64}
             height={64}
             className="tk-foto"

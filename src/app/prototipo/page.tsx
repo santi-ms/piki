@@ -14,26 +14,29 @@ import { Tiendas } from "./_components/tiendas";
  * marca hace de luz (la del local, la de la moto) sobre una base casi negra
  * con tinte de tierra colorada.
  *
- * Todo lo que se ve es material de Piki y de Oberá: el mapa sale de
- * OpenStreetMap, los carteles son las portadas que subieron los comercios y la
- * única foto de un local es la que subió Jireh. No hay emojis ni fotos de stock.
+ * Casi todo es material de Piki y de Oberá: el mapa sale de OpenStreetMap, los
+ * carteles son las portadas que subieron los comercios y la única foto de un
+ * local es la que subió Jireh. La excepción es el comercio del recorrido de
+ * arriba, que es inventado para no destacar a uno real por sobre los demás.
+ * No hay emojis ni fotos de stock.
  */
 
 // El rubro sale de lo que dice el propio cartel de cada comercio, no de una
-// categoría genérica.
+// categoría genérica. El orden alterna rubros para que se vea la variedad
+// desde el primer cartel, y no pone primero a ningún comercio en particular.
 const CARTELES: Cartel[] = [
-  { slug: "la-reina-club-otc", img: "la-reina", nombre: "La Reina", rubro: "Hamburguesas y parrilla" },
-  { slug: "san-telmo-almacen-de-comidas", img: "san-telmo", nombre: "San Telmo", rubro: "Almacén de comidas" },
-  { slug: "su-sabor", img: "su-sabor", nombre: "Su'Sabor", rubro: "Milanesas y más" },
   { slug: "rotiseria-margarita-parrilla-oscar", img: "parrilla-oscar", nombre: "Rotisería Margarita", rubro: "Rotisería" },
-  { slug: "local-cafeteria", img: "local-cafeteria", nombre: "Local", rubro: "Café y bar" },
-  { slug: "poketo", img: "poketo", nombre: "Poketo", rubro: "Poketería y café" },
-  { slug: "sabor-magico", img: "sabor-magico", nombre: "Sabor Mágico", rubro: "Empanadas" },
   { slug: "farmacia-salud", img: "farmacia-salud", nombre: "Farmacia Salud", rubro: "Farmacia" },
-  { slug: "dolce-pasteleria", img: "dolce", nombre: "Dolce", rubro: "Pastelería" },
+  { slug: "poketo", img: "poketo", nombre: "Poketo", rubro: "Poketería y café" },
   { slug: "bruma-alfajores", img: "bruma", nombre: "Bruma", rubro: "Alfajores artesanales" },
-  { slug: "friar-mayorista", img: "friar", nombre: "Friar", rubro: "Carnes" },
+  { slug: "san-telmo-almacen-de-comidas", img: "san-telmo", nombre: "San Telmo", rubro: "Almacén de comidas" },
   { slug: "brillex", img: "brillex", nombre: "Brillex", rubro: "Productos de limpieza" },
+  { slug: "su-sabor", img: "su-sabor", nombre: "Su'Sabor", rubro: "Milanesas y más" },
+  { slug: "dolce-pasteleria", img: "dolce", nombre: "Dolce", rubro: "Pastelería" },
+  { slug: "la-reina-club-otc", img: "la-reina", nombre: "La Reina", rubro: "Hamburguesas y parrilla" },
+  { slug: "local-cafeteria", img: "local-cafeteria", nombre: "Local", rubro: "Café y bar" },
+  { slug: "friar-mayorista", img: "friar", nombre: "Friar", rubro: "Carnes" },
+  { slug: "sabor-magico", img: "sabor-magico", nombre: "Sabor Mágico", rubro: "Empanadas" },
 ];
 
 export default function PrototipoInicio() {
