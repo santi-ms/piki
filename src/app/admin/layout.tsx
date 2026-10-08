@@ -5,6 +5,8 @@ import { AdminNav } from "./_components/admin-nav";
 import { CapacitorPushInit } from "@/components/capacitor-push-init";
 import { AndroidAppBanner } from "@/components/android-app-banner";
 import { shouldInviteToAndroidApp } from "@/lib/native-app";
+import { bricolage } from "@/app/_noche/fuente";
+import "@/app/_noche/dia.css";
 
 export default async function AdminLayout({
   children,
@@ -36,7 +38,10 @@ export default async function AdminLayout({
   );
 
   return (
-    <div className="min-h-dvh flex flex-col md:flex-row bg-background">
+    // dia-app: el estilo del sitio nuevo aplicado al panel (ver
+    // _noche/dia.css). Va en el contenedor de todo el panel para que las
+    // pantallas cambien juntas sin tocar cada una.
+    <div className={`${bricolage.variable} dia-app min-h-dvh flex flex-col md:flex-row bg-background`}>
       {/* Inicia FCM push en la app Android (no-op en navegador) */}
       <CapacitorPushInit />
       {/* Con el panel cerrado no hay forma de enterarse de un pedido nuevo: el

@@ -344,6 +344,75 @@
   background: var(--naranja);
 }
 
+/* ── Panel del comercio (.dia-app) ───────────────────────────────────────────
+   Es una herramienta de trabajo, no una página para leer: acá la letra del
+   sitio va sólo en el título de cada pantalla, y los textos, botones y
+   números siguen en la de la app, que se lee mejor en pantallas cargadas. Lo
+   demás se trae entero: el naranja de los botones, las tarjetas sin sombra y
+   los campos blancos. Se hace desde las clases que ya usan las pantallas, así
+   todo el panel cambia junto sin reescribir cada una. */
+
+.dia-app {
+  --noche: oklch(0.17 0.018 35);
+  --naranja: oklch(0.7 0.19 45);
+  --naranja-marca: #c43e00;
+  --dia-linea: oklch(0.17 0.018 35 / 0.11);
+}
+.dia-app h1 {
+  font-family: var(--font-proto), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  font-variation-settings: "wdth" 80;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+.dia-app .dia-logo {
+  font-size: 1.6rem;
+}
+
+/* El naranja lleno pasa al del sitio, y la letra de encima pasa a oscura en
+   el mismo movimiento: blanco sobre este naranja no llega al contraste
+   mínimo. Sólo donde el fondo naranja y la letra van juntos, porque la misma
+   clase de letra blanca también se usa sobre fondos oscuros. */
+.dia-app .bg-primary {
+  background-color: var(--naranja);
+}
+.dia-app .bg-primary.text-on-primary,
+.dia-app .bg-primary .text-on-primary {
+  color: var(--noche);
+}
+.dia-app .bg-primary [class*="border-on-primary"] {
+  border-color: oklch(0.17 0.018 35 / 0.45);
+}
+
+/* Tarjetas sin sombra: un borde fino, como los bloques del registro. */
+.dia-app .shadow-card {
+  box-shadow: inset 0 0 0 1px var(--dia-linea);
+}
+.dia-app .bg-primary.shadow-card {
+  box-shadow: none;
+}
+
+/* Campos blancos con el foco naranja. El borde de reposo no se toca: así
+   sigue mandando el rojo de los campos con error. */
+.dia-app
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"]),
+    select,
+    textarea
+  ) {
+  background-color: #fff;
+}
+.dia-app
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"]),
+    select,
+    textarea
+  ):focus {
+  outline: none;
+  border-color: var(--naranja-marca);
+  box-shadow: 0 0 0 3px oklch(0.7 0.19 45 / 0.28);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dia *,
   .dia *::before,
