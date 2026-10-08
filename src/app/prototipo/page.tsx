@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ScrollSuave } from "./_components/scroll-suave";
+import { ScrollSuave } from "../_noche/scroll-suave";
 import { Recorrido } from "./_components/recorrido";
 import { ParedDeCarteles, type Cartel } from "./_components/pared-de-carteles";
-import { RecorridosDeFondo } from "./_components/recorridos-de-fondo";
-import { Tiendas } from "./_components/tiendas";
+import { RecorridosDeFondo } from "../_noche/recorridos-de-fondo";
+import { Tiendas } from "../_noche/tiendas";
+import { Pie } from "../_noche/pie";
 
 /**
  * Prototipo de la home pública, para comparar con la actual (/).
@@ -130,17 +131,7 @@ export default function PrototipoInicio() {
         </section>
       </main>
 
-      <footer className="p-pie">
-        <span className="p-logo">piki</span>
-        <span>Hecho en Oberá, Misiones.</span>
-        <nav aria-label="Legales" className="p-pie-nav">
-          <Link href="/legales/terminos">Términos</Link>
-          <Link href="/legales/privacidad">Privacidad</Link>
-          <Link href="/contacto">Contacto</Link>
-        </nav>
-        {/* Atribución obligatoria de la licencia de OpenStreetMap (ODbL). */}
-        <span className="p-osm">Mapa: © colaboradores de OpenStreetMap</span>
-      </footer>
+      <Pie conMapa />
     </>
   );
 }

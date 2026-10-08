@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { MAPA } from "../_data/mapa";
+import { MAPA } from "./mapa";
 import { consultaConMovimiento } from "./movimiento";
 
 /**

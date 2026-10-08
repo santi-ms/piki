@@ -6,9 +6,9 @@ import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
-import { MAPA } from "../_data/mapa";
-import { consultaConMovimiento } from "./movimiento";
-import { Tiendas } from "./tiendas";
+import { MAPA } from "../../_noche/mapa";
+import { consultaConMovimiento } from "../../_noche/movimiento";
+import { Tiendas } from "../../_noche/tiendas";
 
 /**
  * La primera pantalla: un pedido real cruzando Oberá mientras se baja.
