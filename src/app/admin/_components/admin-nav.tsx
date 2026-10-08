@@ -83,12 +83,9 @@ export function AdminNav({
               breadcrumb roto. La salida a la app queda explícita abajo, junto
               a cerrar sesión. En mobile el chevron sigue siendo la única
               vuelta atrás, así que ahí queda. */}
-          <Link
-            href="/inicio"
-            className="text-headline-md text-primary font-black flex items-center gap-1"
-          >
+          <Link href="/inicio" className="dia-logo flex items-center gap-1">
             <ChevronLeft className="size-4 md:hidden" />
-            Piki
+            piki
           </Link>
           {/* Con una sola sucursal el nombre es un cartel; con varias tiene que
               ser el switcher, porque en mobile no hay sidebar y la barra de
