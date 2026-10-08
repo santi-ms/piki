@@ -233,7 +233,7 @@ function Hero() {
       <figure className="sc-hero-foto">
         <div className="sc-hero-marco">
           <Image
-            src="/prototipo/la-burguesia-frente.webp"
+            src="/noche/la-burguesia-frente.webp"
             alt="Entrada de La Burguesía de noche, con la luz del local prendida"
             width={1086}
             height={1448}

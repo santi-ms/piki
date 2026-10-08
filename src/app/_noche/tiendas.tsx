@@ -2,7 +2,7 @@
  * Placas para bajar la app, en el formato que todo el mundo reconoce (logo,
  * "Descargar en" chico arriba y el nombre de la tienda abajo).
  *
- * Son claras y no negras como las de la home actual: el prototipo es de noche
+ * Son claras y no negras como las del diseño anterior: la home es de noche
  * y una placa negra desaparece sobre ese fondo. Apple y Google publican sus
  * placas en versión clara justamente para fondos oscuros.
  *

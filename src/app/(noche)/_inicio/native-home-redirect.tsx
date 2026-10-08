@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
+
+// Estar o no en la app nativa no cambia mientras la página está abierta: no
+// hay nada a qué suscribirse.
+const sinCambios = () => () => {};
 
 // En la app nativa (iOS/Android) la landing de marketing NO debe ser la
 // primera pantalla: sus CTAs principales llevan a /registro, y App Review
@@ -13,24 +17,27 @@ import { Capacitor } from "@capacitor/core";
 // registro. En web no renderiza nada y la landing se muestra normal (SEO).
 export function NativeHomeRedirect() {
   const router = useRouter();
-  // Arranca en false (igual que el render del server, que no tiene Capacitor)
-  // para no generar mismatch de hidratación; se corrige apenas monta.
-  const [native, setNative] = useState(false);
+  // En el server (y al hidratar) da false, igual que antes de Capacitor;
+  // useSyncExternalStore pasa al valor real apenas monta sin generar mismatch
+  // de hidratación.
+  const native = useSyncExternalStore(
+    sinCambios,
+    () => Capacitor.isNativePlatform(),
+    () => false,
+  );
 
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) {
-      setNative(true);
-      router.replace("/inicio");
-    }
-  }, [router]);
+    if (native) router.replace("/inicio");
+  }, [native, router]);
 
   if (!native) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
-      <span className="text-[30px] font-black text-primary leading-none tracking-tight">
-        piki
-      </span>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      style={{ background: "var(--noche)" }}
+    >
+      <span className="p-logo">piki</span>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // Generado a partir de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL) y OSRM.
-// Coordenadas en el mismo sistema que public/prototipo/obera-calles.svg (viewBox 0 0 1600 1263).
+// Coordenadas en el mismo sistema que public/noche/obera-calles.svg (viewBox 0 0 1600 1263).
 // Se armó una sola vez (07/10/2026) bajando las calles y parques del centro de
 // Oberá desde Overpass y los recorridos desde el servidor público de OSRM. Para
 // cambiar el recorrido hay que volver a pedir esos datos: no editar a mano.

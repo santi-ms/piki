@@ -189,7 +189,7 @@ function Hero({ tarifa }: { tarifa: EjemplosTarifa }) {
     <section className="sr-hero">
       <div className="sr-mapa" aria-hidden="true">
         <svg viewBox={`0 0 ${MAPA.ancho} ${MAPA.alto}`} preserveAspectRatio="xMidYMid slice">
-          <image href="/prototipo/obera-calles.svg" x="0" y="0" width={MAPA.ancho} height={MAPA.alto} />
+          <image href="/noche/obera-calles.svg" x="0" y="0" width={MAPA.ancho} height={MAPA.alto} />
           {RUTAS.map((d, i) => (
             <path key={i} className="sr-ruta" d={d} pathLength={1} />
           ))}

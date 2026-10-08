@@ -224,7 +224,7 @@ export function Recorrido() {
       <div className="rc-mapa" aria-hidden="true">
         <div className="rc-camara">
           <Image
-            src="/prototipo/obera-calles.svg"
+            src="/noche/obera-calles.svg"
             alt=""
             fill
             priority
@@ -293,7 +293,7 @@ export function Recorrido() {
       {/* Sólo en la versión fija; en la otra la foto va dentro de su etapa. */}
       <div className="rc-local">
         <Image
-          src="/prototipo/la-burguesia-frente.webp"
+          src="/noche/la-burguesia-frente.webp"
           alt="Entrada de La Burguesía, de noche"
           fill
           sizes="50vw"
@@ -336,7 +336,7 @@ export function Recorrido() {
             <p>{e.texto}</p>
             {i === 1 && (
               <Image
-                src="/prototipo/la-burguesia-frente.webp"
+                src="/noche/la-burguesia-frente.webp"
                 alt="Entrada de La Burguesía, de noche"
                 width={1086}
                 height={1448}
@@ -351,7 +351,7 @@ export function Recorrido() {
       <div className="rc-ticket">
         <div className="tk-cab">
           <Image
-            src="/prototipo/la-burguesia-logo.webp"
+            src="/noche/la-burguesia-logo.webp"
             alt=""
             width={40}
             height={40}
@@ -364,7 +364,7 @@ export function Recorrido() {
         </div>
         <div className="tk-item">
           <Image
-            src="/prototipo/la-burguesia-completa.webp"
+            src="/noche/la-burguesia-completa.webp"
             alt="Hamburguesa Completa"
             width={64}
             height={64}
