@@ -446,6 +446,23 @@ html.lenis body {
   color: var(--tinta-2);
 }
 
+/* Entrada del local. En la versión fija ocupa la mitad derecha y se abre desde
+   el punto del local en el mapa; en la otra va debajo del texto de su etapa. */
+.rc-local {
+  display: none;
+}
+.rc-local img {
+  object-fit: cover;
+}
+.rc-local-chica {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin-top: 20px;
+  border-radius: 14px;
+}
+
 /* Ticket del pedido */
 .rc-ticket {
   position: relative;
@@ -562,6 +579,17 @@ html.lenis body {
   left: var(--margen);
   bottom: 7vh;
   margin: 0;
+}
+.rc.is-pinned .rc-local {
+  display: block;
+  position: absolute;
+  inset: 0 0 0 50%;
+  z-index: 1;
+  /* El borde izquierdo se funde con el mapa en vez de cortar en seco. */
+  mask-image: linear-gradient(90deg, transparent, #000 14%);
+}
+.rc.is-pinned .rc-local-chica {
+  display: none;
 }
 
 /* ── Pared de carteles ───────────────────────────────────────────────────── */
