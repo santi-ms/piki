@@ -50,7 +50,10 @@ html.lenis body {
   overflow: hidden;
 }
 
-.proto a {
+/* :where() deja esta regla sin peso: sin eso ".proto a" le ganaba a cualquier
+   clase de un solo nombre (.p-btn, .p-tienda, .p-logo...) y todos los links
+   salían del color del texto, incluido el del botón naranja. */
+:where(.proto) a {
   color: inherit;
   text-decoration: none;
 }
@@ -108,6 +111,42 @@ html.lenis body {
 .p-btn--noche {
   background: var(--noche);
   color: var(--tinta);
+}
+
+/* Placas de tienda: rectángulo redondeado y no píldora, que es la forma que
+   se reconoce como "bajar la app" y las separa de los botones de acción. */
+.p-tienda {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 18px 0 14px;
+  border-radius: 12px;
+  background: var(--tinta);
+  color: var(--noche);
+  transition: transform 0.25s var(--salida);
+}
+.p-tienda:hover {
+  transform: translateY(-2px);
+}
+.p-tienda svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.p-tienda-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.p-tienda-texto small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: oklch(0.42 0.02 40);
+}
+.p-tienda-texto strong {
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 .p-enlace {
@@ -343,6 +382,13 @@ html.lenis body {
   gap: 12px;
   margin-top: 32px;
   animation: rc-aparecer 0.8s 0.48s var(--salida) both;
+}
+/* En celular, "Pedir ahora" ocupa su renglón y las dos tiendas van juntas
+   abajo, en vez de quedar una tienda sola en un renglón. */
+@media (max-width: 639px) {
+  .rc-acciones .p-btn {
+    flex: 1 0 100%;
+  }
 }
 .rc-pista {
   margin: 40px 0 0;
