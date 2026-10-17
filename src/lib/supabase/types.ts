@@ -3731,6 +3731,10 @@ export type Database = {
           temporarily_closed: boolean
         }[]
       }
+      en_cierre_nocturno: {
+        Args: { p_at?: string }
+        Returns: boolean
+      }
       compute_order_item_options: {
         Args: {
           p_business_id: string
