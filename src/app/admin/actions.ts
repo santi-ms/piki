@@ -201,7 +201,15 @@ export async function toggleOpenAction(slug: string, businessId: string, open: b
   // mensaje verde. El dueño se quedaba esperando pedidos que no iban a entrar
   // y concluía que el panel estaba roto. Había cinco comercios activos justo
   // en esa situación cuando se encontró.
-  return { ok: true, abierto: fila.is_open_now } as const;
+  //
+  // De 00:30 a 9:00 tampoco abre aunque el horario lo cubra (cierre nocturno
+  // de la plataforma, sin repartidores). El panel tiene que decir eso y no
+  // mandarlo a cambiar un horario que está bien.
+  if (!fila.is_open_now) {
+    const { data: noche } = await supabase.rpc("en_cierre_nocturno");
+    if (noche) return { ok: true, abierto: false, cierreNocturno: true } as const;
+  }
+  return { ok: true, abierto: fila.is_open_now, cierreNocturno: false } as const;
 }
 
 // ── Repartidor propio del comercio ──────────────────────────────────────

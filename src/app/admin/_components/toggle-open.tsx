@@ -31,6 +31,11 @@ export function ToggleOpen({
           toast.success("Tu comercio está cerrado");
         } else if (r.abierto) {
           toast.success("Tu comercio ya está abierto");
+        } else if (r.cierreNocturno) {
+          toast.warning("Piki no toma pedidos de 00:30 a 9:00", {
+            description: "No hay repartidores en ese horario. Desde las 9 vas a poder recibir pedidos.",
+            duration: 9000,
+          });
         } else {
           // Abrir no siempre abre: si el horario cargado no cubre este momento,
           // el comercio sigue cerrado para los clientes. Decirlo, y decir dónde
