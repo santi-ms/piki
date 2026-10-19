@@ -22,8 +22,10 @@ export default async function LiquidacionPage() {
 
   // Filtro de ciudad global: riders por city_id; pedidos y facturación por sus
   // comercios (los pedidos no tienen city_id). null = todas las ciudades.
-  const cityId = await getAdminCityId();
-  const cityBizIds = await getAdminCityBusinessIds();
+  const [cityId, cityBizIds] = await Promise.all([
+    getAdminCityId(),
+    getAdminCityBusinessIds(),
+  ]);
 
   let ridersQ = supabase
     .from("riders")
@@ -61,6 +63,22 @@ export default async function LiquidacionPage() {
     .order("delivered_at", { ascending: true });
   if (cityBizIds) bizReimbQ = bizReimbQ.in("business_id", cityBizIds);
 
+  let settlementsQ = supabase
+    .from("business_settlements_summary")
+    .select(
+      "business_id, business_name, slug, total_settled_lifetime, total_settled_month, total_settled_today, delivered_count_lifetime",
+    )
+    .order("total_settled_month", { ascending: false });
+  let bizBalancesQ = supabase
+    .from("business_balances")
+    .select("business_id, business_name, slug, commission_owed, recovered_via_mp, deposited, balance");
+  // Acotar en la base evita descargar saldos de todas las ciudades para
+  // después descartarlos en JavaScript.
+  if (cityBizIds) {
+    settlementsQ = settlementsQ.in("business_id", cityBizIds);
+    bizBalancesQ = bizBalancesQ.in("business_id", cityBizIds);
+  }
+
   const [
     balancesRes,
     ridersRes,
@@ -80,17 +98,10 @@ export default async function LiquidacionPage() {
         .select("value")
         .eq("key", "rider_debt_block_threshold")
         .maybeSingle(),
-      supabase
-        .from("business_settlements_summary")
-        .select(
-          "business_id, business_name, slug, total_settled_lifetime, total_settled_month, total_settled_today, delivered_count_lifetime",
-        )
-        .order("total_settled_month", { ascending: false }),
+      settlementsQ,
       freeDeliveryQ,
       bizReimbQ,
-      supabase
-        .from("business_balances")
-        .select("business_id, business_name, slug, commission_owed, recovered_via_mp, deposited, balance"),
+      bizBalancesQ,
       supabase
         .from("platform_settings")
         .select("value")

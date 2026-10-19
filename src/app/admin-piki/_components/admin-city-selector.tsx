@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { MapPin } from "@/components/icons";
 import { setAdminCityAction } from "../actions";
 
@@ -16,7 +15,6 @@ export function AdminCitySelector({
   current: string | null;
   collapsed?: boolean;
 }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
 
   if (collapsed) {
@@ -39,8 +37,9 @@ export function AdminCitySelector({
         onChange={(e) => {
           const slug = e.target.value;
           start(async () => {
+            // La acción guarda la cookie y revalida el layout; Next ya
+            // devuelve la sección actualizada en esa misma respuesta.
             await setAdminCityAction(slug);
-            router.refresh();
           });
         }}
         className="w-full bg-white/10 text-white text-body-sm rounded-lg px-2 py-1.5 border border-white/10 focus:outline-none focus:border-white/30 disabled:opacity-50"
