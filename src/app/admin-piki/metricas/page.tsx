@@ -26,6 +26,7 @@ function startOfTodayAR(): Date {
 }
 
 type OrderRow = {
+  created_at: string;
   status: string;
   total: number;
   subtotal: number;
@@ -118,17 +119,39 @@ export default async function MetricasPage() {
 
   // Filtro de ciudad global. Los pedidos se filtran por sus comercios; los
   // comercios y riders por city_id. null = todas las ciudades.
-  const cityId = await getAdminCityId();
-  const cityBizIds = await getAdminCityBusinessIds();
+  const [cityId, cityBizIds] = await Promise.all([
+    getAdminCityId(),
+    getAdminCityBusinessIds(),
+  ]);
 
   // En una sola línea a propósito: supabase-js infiere las columnas del texto
   // literal, y partirlo en una concatenación le hace perder los tipos.
   const orderCols =
-    "status, total, subtotal, payment_method, delivery_fee, discount, cash_service_fee, commission_amount, markup_amount, business_payout, external_delivery, external_delivery_cost, rider_payout_delivery_fee, discount_by_business, distance_km, delivered_at, cancelled_at";
+    "created_at, status, total, subtotal, payment_method, delivery_fee, discount, cash_service_fee, commission_amount, markup_amount, business_payout, external_delivery, external_delivery_cost, rider_payout_delivery_fee, discount_by_business, distance_km, delivered_at, cancelled_at";
 
-  let todayQ = admin.from("orders").select(orderCols).gte("created_at", todayStart.toISOString());
-  let weekQ = admin.from("orders").select(orderCols).gte("created_at", weekStart.toISOString());
-  let monthQ = admin.from("orders").select(orderCols).gte("created_at", monthStart.toISOString());
+  // Una sola lectura para las tres ventanas. Al principio del mes la semana
+  // puede empezar en el mes anterior, así que usamos la fecha más antigua.
+  const since = new Date(Math.min(weekStart.getTime(), monthStart.getTime()));
+  async function getOrders() {
+    const rows: OrderRow[] = [];
+    const pageSize = 1000;
+    // Supabase limita las respuestas: paginar impide mostrar ganancias
+    // incompletas cuando la ventana tiene más de mil pedidos.
+    for (let offset = 0; ; offset += pageSize) {
+      let query = admin
+        .from("orders")
+        .select(orderCols)
+        .gte("created_at", since.toISOString())
+        .order("created_at")
+        .order("id")
+        .range(offset, offset + pageSize - 1);
+      if (cityBizIds) query = query.in("business_id", cityBizIds);
+      const { data, error } = await query;
+      if (error) return { data: null, error };
+      rows.push(...(data ?? []));
+      if (!data || data.length < pageSize) return { data: rows, error: null };
+    }
+  }
   let bizActiveQ = admin
     .from("businesses")
     .select("id", { count: "exact", head: true })
@@ -145,9 +168,6 @@ export default async function MetricasPage() {
     .in("status", ACTIVE_ORDER_STATUSES);
 
   if (cityBizIds) {
-    todayQ = todayQ.in("business_id", cityBizIds);
-    weekQ = weekQ.in("business_id", cityBizIds);
-    monthQ = monthQ.in("business_id", cityBizIds);
     ordersActiveQ = ordersActiveQ.in("business_id", cityBizIds);
   }
   if (cityId) {
@@ -155,17 +175,15 @@ export default async function MetricasPage() {
     ridersOnlineQ = ridersOnlineQ.eq("city_id", cityId);
   }
 
-  const [todayOrders, weekOrders, monthOrders, bizActive, ridersOnline, ordersActive] =
-    await Promise.all([todayQ, weekQ, monthQ, bizActiveQ, ridersOnlineQ, ordersActiveQ]);
+  const [orders, bizActive, ridersOnline, ordersActive] =
+    await Promise.all([getOrders(), bizActiveQ, ridersOnlineQ, ordersActiveQ]);
 
   // Mismo motivo que en liquidación: con `?? []`, una consulta caída da todos
   // los tiles en cero, que es indistinguible de un día sin ventas. Acá es peor
   // que en liquidación, porque la única razón para abrir esta pantalla es
   // comparar contra lo normal — y un cero falso parece una caída del negocio.
   const fallas: string[] = [
-    ["pedidos de hoy", todayOrders.error],
-    ["pedidos de la semana", weekOrders.error],
-    ["pedidos del mes", monthOrders.error],
+    ["pedidos", orders.error],
     ["comercios activos", bizActive.error],
     ["riders online", ridersOnline.error],
     ["pedidos en curso", ordersActive.error],
@@ -195,9 +213,10 @@ export default async function MetricasPage() {
     );
   }
 
-  const today = aggregate((todayOrders.data ?? []) as OrderRow[]);
-  const week = aggregate((weekOrders.data ?? []) as OrderRow[]);
-  const month = aggregate((monthOrders.data ?? []) as OrderRow[]);
+  const rows = orders.data ?? [];
+  const today = aggregate(rows.filter((o) => Date.parse(o.created_at) >= todayStart.getTime()));
+  const week = aggregate(rows.filter((o) => Date.parse(o.created_at) >= weekStart.getTime()));
+  const month = aggregate(rows.filter((o) => Date.parse(o.created_at) >= monthStart.getTime()));
 
   return (
     <div className="space-y-10">

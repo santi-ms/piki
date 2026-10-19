@@ -75,7 +75,10 @@ export default async function AdminPikiOrdersPage(props: {
 
   // Filtro de ciudad global: los pedidos no tienen city_id, así que
   // filtramos por los comercios de esa ciudad (null = todas).
-  const cityBizIds = await getAdminCityBusinessIds();
+  const [cityBizIds, cityId] = await Promise.all([
+    getAdminCityBusinessIds(),
+    getAdminCityId(),
+  ]);
 
   let query = admin
     .from("orders")
@@ -101,22 +104,22 @@ export default async function AdminPikiOrdersPage(props: {
     query = query.eq("status", status as (typeof ORDER_STATUSES)[number]);
   }
 
-  const { data, error } = await query;
-  const rows = data ?? [];
-
   // Conteo inicial de repartidores conectados. Se calcula en el servidor para
   // que el badge no arranque vacío y parpadee; después se mantiene solo por
   // realtime (ver RidersOnlineBadge). Se filtra por la ciudad elegida en el
   // panel: mostrar riders de otra ciudad no dice nada sobre si estos pedidos
   // se van a poder despachar.
-  const cityId = await getAdminCityId();
   let ridersQuery = admin
     .from("riders")
     .select("availability")
     .eq("status", "active")
     .in("availability", ["online", "on_delivery"]);
   if (cityId) ridersQuery = ridersQuery.eq("city_id", cityId);
-  const { data: ridersData } = await ridersQuery;
+  const [{ data, error }, { data: ridersData }] = await Promise.all([
+    query,
+    ridersQuery,
+  ]);
+  const rows = data ?? [];
   const ridersOnline =
     ridersData?.filter((r) => r.availability === "online").length ?? 0;
   const ridersOnDelivery =

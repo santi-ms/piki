@@ -1,5 +1,11 @@
 # Piki E2E tests
 
+## Admin performance regression tests
+
+Run `npm run test:admin` to check metrics date boundaries, city filtering,
+pagination beyond 1,000 orders, query failures, and parallel order/rider loading.
+These tests use controlled data and make no requests to production.
+
 Playwright suite covering the critical happy paths.
 
 ## Running
