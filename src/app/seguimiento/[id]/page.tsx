@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { getPublicClient } from "@/lib/supabase/public";
 import { orderCode } from "@/lib/order-code";
 import { formatARS, formatDateTimeAR } from "@/lib/utils";
+import { RefreshStatus } from "./refresh-status";
+
+export const dynamic = "force-dynamic";
 
 // Seguimiento de un pedido SIN sesión, con el token que viaja en el link.
 //
@@ -172,6 +175,10 @@ export default async function SeguimientoPage(props: {
           <p className="mt-1 text-body-sm opacity-90">{seg.rejection_reason}</p>
         )}
       </div>
+      <p className="text-body-sm text-on-surface-variant">
+        Pago: {seg.payment_status === "paid" ? "acreditado" : seg.payment_status === "refunded" ? "reembolsado" : seg.payment_status === "failed" ? "no completado" : "pendiente de acreditación"}
+      </p>
+      <RefreshStatus updatedAt={new Date().toISOString()} closed={cerrado} />
 
       {seg.is_scheduled && seg.scheduled_for && !cerrado && (
         <p className="mb-5 text-body-sm text-on-surface-variant">
@@ -230,6 +237,9 @@ function Marco({ children }: { children: React.ReactNode }) {
           Piki
         </Link>
         {children}
+        <Link href="/contacto" className="mt-6 inline-flex min-h-11 items-center text-body-md font-semibold text-primary">
+          Necesito ayuda con mi pedido
+        </Link>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, useSyncExternalStore } from "react";
 import { pedirUbicacion } from "@/lib/geolocate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +21,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { usablePhone, usableGuestName } from "@/lib/checkout-validation";
+import { readCheckoutDraft, saveCheckoutDraft, removeCheckoutDraft } from "@/lib/checkout-draft";
 import { PageHeader } from "@/components/ui/page-header";
 
 // Leaflet touches `window` at import time and is only needed when the
@@ -32,6 +34,10 @@ const LocationPicker = dynamic(
     })),
   { ssr: false },
 );
+
+const subscribeHydration = () => () => {};
+const clientHydrated = () => true;
+const serverHydrated = () => false;
 
 type DeliveryQuote =
   | { status: "idle" }
@@ -108,6 +114,8 @@ type SavedAddress = {
 };
 
 type Props = {
+  userId: string | null;
+  citySlug: string;
   addresses: SavedAddress[];
   defaultLat: number;
   defaultLng: number;
@@ -126,6 +134,8 @@ type Props = {
 };
 
 export function CheckoutForm({
+  userId,
+  citySlug,
   addresses,
   defaultLat,
   defaultLng,
@@ -135,8 +145,7 @@ export function CheckoutForm({
   esInvitado,
 }: Props) {
   const router = useRouter();
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useSyncExternalStore(subscribeHydration, clientHydrated, serverHydrated);
 
   const items = useCart((s) => s.items);
   const businessId = useCart((s) => s.businessId);
@@ -144,6 +153,12 @@ export function CheckoutForm({
   const businessSlug = useCart((s) => s.businessSlug);
   const clear = useCart((s) => s.clear);
   const minOrder = useCart((s) => s.businessMinOrder);
+
+  const [schedulingNow, setSchedulingNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setSchedulingNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Trackeamos InitiateCheckout una vez cuando el cliente entra al checkout
   // con items en el carrito. Sirve para Meta Pixel optimization.
@@ -204,6 +219,60 @@ export function CheckoutForm({
   // after React's next render, leaving a small window where two fast clicks
   // could both fire the action. The ref flips synchronously.
   const submitLockRef = useRef(false);
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
+  const [contactTouched, setContactTouched] = useState({ name: false, phone: false });
+  const draftKey = `piki-checkout:v1:${userId ?? "guest"}:${citySlug}:${businessId ?? "none"}`;
+  const recoveryKey = `piki-payment:v1:${userId ?? "guest"}:${businessId ?? "none"}`;
+  const [loadedDraftKey, setLoadedDraftKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!hydrated || !businessId) return;
+    const draft = readCheckoutDraft(draftKey);
+    if (draft) {
+      // Restaurar una sesión externa requiere una única sincronización al montar.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPhone(draft.phone); setNombre(draft.nombre); setNotes(draft.notes);
+      setAddressMode(draft.addressMode); setSavedId(draft.savedId);
+      setNa(draft.na); setCoords(draft.coords);
+      setCoordsFromGoogle(draft.coordsFromGoogle); setCoordsManual(draft.coordsManual);
+    }
+    let cancelled = false;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(recoveryKey) ?? "null");
+      if (saved?.expiresAt > Date.now() && typeof saved.orderId === "string" && /^[0-9a-f-]{36}$/i.test(saved.orderId)) {
+        createClient().from("orders").select("status").eq("id", saved.orderId).maybeSingle().then(({ data, error: readError }) => {
+          if (cancelled) return;
+          // Si falla la red, conservar la recuperación: nunca invitar a duplicar.
+          if (readError || data?.status === "pending_payment") setPendingOrderId(saved.orderId);
+          else { setPendingOrderId(null); removeCheckoutDraft(recoveryKey); }
+          setLoadedDraftKey(draftKey);
+        });
+        return () => { cancelled = true; };
+      } else { sessionStorage.removeItem(recoveryKey); }
+    } catch { /* Recuperación opcional si el navegador bloquea almacenamiento. */ }
+    setLoadedDraftKey(draftKey);
+  }, [hydrated, businessId, draftKey, recoveryKey]);
+  useEffect(() => {
+    if (loadedDraftKey !== draftKey || !businessId || pendingOrderId) return;
+    saveCheckoutDraft(draftKey, { phone, nombre, notes, addressMode, savedId, na, coords, coordsFromGoogle, coordsManual });
+  }, [loadedDraftKey, draftKey, businessId, pendingOrderId, phone, nombre, notes, addressMode, savedId, na, coords, coordsFromGoogle, coordsManual]);
+
+  const openPayment = async (orderId: string) => {
+    try {
+      const response = await fetch("/api/mp/preference", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.checkoutUrl) {
+        setError(data.error ?? "No pudimos abrir Mercado Pago. Tu pedido está guardado; podés reintentar el pago.");
+        return;
+      }
+      window.location.href = data.checkoutUrl;
+    } catch {
+      setError("Se cortó la conexión. Tu pedido está guardado; reintentá el pago cuando vuelva la señal.");
+    } finally { submitLockRef.current = false; }
+  };
+
 
   const [quote, setQuote] = useState<DeliveryQuote>({ status: "idle" });
   const [prepMinutes, setPrepMinutes] = useState<number | null>(null);
@@ -405,6 +474,8 @@ export function CheckoutForm({
   // Re-quote distance + fee whenever the address selection changes.
   useEffect(() => {
     if (!businessId) {
+      // La cotización se invalida al cambiar el recurso externo consultado.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setQuote({ status: "idle" });
       return;
     }
@@ -505,7 +576,7 @@ export function CheckoutForm({
     subtotal,
   ]);
 
-  if (!hydrated) {
+  if (!hydrated || (businessId && loadedDraftKey !== draftKey)) {
     return (
       <div className="max-w-2xl mx-auto px-4 pt-safe-6 pb-28 space-y-4">
         <div className="flex items-center gap-3 mb-6">
@@ -519,6 +590,25 @@ export function CheckoutForm({
             <div className="h-12 w-full rounded-xl bg-surface-container-high animate-shimmer" />
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (pendingOrderId) {
+    return (
+      <div className="max-w-lg mx-auto px-4 pt-safe-5 pb-28">
+        <PageHeader title="Continuar con el pago" backHref="/pedidos" />
+        <div className="rounded-2xl bg-surface-container-lowest p-5 space-y-4">
+          <p className="text-body-md">Tu pedido ya está creado. Podés abrir Mercado Pago otra vez sin crear otro pedido.</p>
+          {error && <p role="alert" className="text-body-sm rounded-xl bg-error-container text-on-error-container p-3">{error}</p>}
+          <button type="button" disabled={pending} className={buttonClasses({ className: "w-full", size: "lg" })} onClick={() => {
+            if (submitLockRef.current) return;
+            submitLockRef.current = true; setError(null);
+            startTransition(() => openPayment(pendingOrderId));
+          }}>{pending ? "Abriendo Mercado Pago…" : "Reintentar pago"}</button>
+          <Link className="min-h-11 flex items-center justify-center text-primary font-semibold" href={`/pedidos/${pendingOrderId}`}>Ver estado del pedido</Link>
+          <Link className="min-h-11 flex items-center justify-center text-on-surface-variant" href="/contacto">Necesito ayuda</Link>
+        </div>
       </div>
     );
   }
@@ -643,34 +733,23 @@ export function CheckoutForm({
         return;
       }
 
-      // Pago con Mercado Pago: crear preferencia y redirigir a MP
       if (result && "orderId" in result) {
-        try {
-          const prefRes = await fetch("/api/mp/preference", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderId: result.orderId }),
-          });
-          const prefData = await prefRes.json();
-          if (!prefRes.ok || !prefData.checkoutUrl) {
-            setError(prefData.error ?? "No pudimos iniciar el pago con Mercado Pago.");
-            submitLockRef.current = false;
-            return;
-          }
-          // No limpiamos el carrito antes del redirect: si el pago falla o el
-          // usuario cancela en MP, el carrito sigue disponible para reintentar.
-          // MpPaymentBanner lo limpia cuando vuelve con ?pago=ok.
-          window.location.href = prefData.checkoutUrl;
-        } catch {
-          setError("Error de conexión al iniciar el pago. Verificá tu red e intentá de nuevo.");
-          submitLockRef.current = false;
+        removeCheckoutDraft(draftKey);
+        if (paymentMethod === "cash") {
+          clear();
+          router.push(`/pedidos/${result.orderId}?nuevo=1`);
+          return;
         }
+        setPendingOrderId(result.orderId);
+        // La sesión anónima puede haberse creado en este mismo intento.
+        const { data: sessionData } = await createClient().auth.getSession();
+        const currentRecoveryKey = `piki-payment:v1:${sessionData.session?.user.id ?? userId ?? "guest"}:${businessId}`;
+        try {
+          sessionStorage.setItem(currentRecoveryKey, JSON.stringify({ orderId: result.orderId, expiresAt: Date.now() + 45 * 60 * 1000 }));
+        } catch { /* La recuperación en memoria sigue disponible. */ }
+        await openPayment(result.orderId);
         return;
       }
-
-      // Fallback (pago en efectivo): limpiar carrito y refrescar
-      clear();
-      router.refresh();
       } catch (err) {
         // Sin esto, cualquier corte de red durante checkoutAction (o una fecha
         // inválida al armar scheduledFor) dejaba submitLockRef en true para
@@ -687,8 +766,8 @@ export function CheckoutForm({
   };
 
   // Datetime-local input bounds for scheduling (30min → 7 days).
-  const minScheduled = new Date(Date.now() + 30 * 60 * 1000);
-  const maxScheduled = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const minScheduled = new Date(schedulingNow + 30 * 60 * 1000);
+  const maxScheduled = new Date(schedulingNow + 7 * 24 * 60 * 60 * 1000);
   const toLocal = (d: Date) => {
     const pad = (n: number) => n.toString().padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -703,7 +782,7 @@ export function CheckoutForm({
   const newAddressValid =
     addressMode === "new"
       ? na.street.trim().length > 0 && !usingDefaultCoords
-      : true;
+      : addresses.some((address) => address.id === savedId);
   // Dirección guardada elegida que quedó con el pin en el centro: create_order
   // la va a rechazar, así que la frenamos acá y le decimos al cliente cómo
   // arreglarla, en vez de dejarlo confirmar y comerse el error.
@@ -715,7 +794,8 @@ export function CheckoutForm({
   const quoteReady = quote.status === "ok";
   // El rider necesita poder contactar al cliente si no encuentra la
   // dirección — muchas cuentas nunca cargaron teléfono al registrarse.
-  const phoneValid = phone.trim().length >= 6;
+  const phoneValid = usablePhone(phone);
+  const nameValid = !esInvitado || usableGuestName(nombre);
   // El mínimo del comercio se comparaba SÓLO en create_order, así que el pedido
   // moría en el último tap con el mensaje crudo de Postgres ("El monto mínimo de
   // este comercio es 8000.00", sin signo peso ni separador de miles). Se compara
@@ -727,6 +807,7 @@ export function CheckoutForm({
     newAddressValid &&
     !savedAtCenter &&
     phoneValid &&
+    nameValid &&
     quoteReady &&
     faltaParaMinimo === 0;
 
@@ -756,6 +837,12 @@ export function CheckoutForm({
       {esInvitado && (
         <Card title="Tu nombre" delay={30} className="mb-4">
           <input
+            id="checkout-name"
+            aria-label="Tu nombre"
+            aria-invalid={contactTouched.name && !nameValid}
+            aria-describedby="checkout-name-help"
+            onBlur={() => setContactTouched((previous) => ({ ...previous, name: true }))}
+            maxLength={80}
             type="text"
             autoComplete="name"
             value={nombre}
@@ -763,7 +850,8 @@ export function CheckoutForm({
             placeholder="Ej: Ana Gómez"
             className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2.5 text-body-md"
           />
-          <p className="text-label-md text-on-surface-variant mt-1.5">
+          <p id="checkout-name-help" className="text-body-sm text-on-surface-variant mt-1.5">
+            {contactTouched.name && !nameValid ? "Ingresá tu nombre (al menos 3 letras). " : ""}
             Para que el comercio y quien te entrega sepan a quién buscar.
           </p>
         </Card>
@@ -771,6 +859,13 @@ export function CheckoutForm({
 
       <Card title="Teléfono de contacto" delay={40} className="mb-4">
         <input
+          id="checkout-phone"
+          aria-label="Teléfono de contacto"
+          autoComplete="tel"
+          aria-invalid={contactTouched.phone && !phoneValid}
+          aria-describedby="checkout-phone-help"
+          onBlur={() => setContactTouched((previous) => ({ ...previous, phone: true }))}
+          maxLength={40}
           type="tel"
           inputMode="tel"
           value={phone}
@@ -778,8 +873,11 @@ export function CheckoutForm({
           placeholder="Ej: 3755123456"
           className="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl px-3 py-2.5 text-body-md"
         />
-        <p className="text-label-md text-on-surface-variant mt-1.5">
-          Por si el rider necesita contactarte para encontrar tu dirección.
+        <p id="checkout-phone-help" role={contactTouched.phone && !phoneValid ? "alert" : undefined}
+          className={`text-body-sm mt-1.5 ${contactTouched.phone && !phoneValid ? "text-error" : "text-on-surface-variant"}`}>
+          {contactTouched.phone && !phoneValid
+            ? "Ingresá un teléfono de 8 a 15 dígitos, con código de área."
+            : "Por si el rider necesita contactarte para encontrar tu dirección."}
         </p>
       </Card>
 
@@ -1386,7 +1484,7 @@ export function CheckoutForm({
       )}
 
       {error && (
-        <p className="text-body-sm text-on-error-container bg-error-container rounded-xl px-4 py-3 mb-4">
+        <p role="alert" className="text-body-sm text-on-error-container bg-error-container rounded-xl px-4 py-3 mb-4">
           {error}
         </p>
       )}
@@ -1400,6 +1498,11 @@ export function CheckoutForm({
           disabled={pending}
           onClick={() => {
             if (!canSubmit) {
+              setContactTouched({ name: true, phone: true });
+              if (!nameValid || !phoneValid) {
+                document.getElementById(!nameValid ? "checkout-name" : "checkout-phone")?.focus();
+                return;
+              }
               if (faltaParaMinimo > 0) {
                 toast.error(
                   `Te faltan ${formatARS(faltaParaMinimo)} para el mínimo de ${businessName ?? "este comercio"}.`,
@@ -1435,6 +1538,8 @@ export function CheckoutForm({
           ) : !canSubmit ? (
             faltaParaMinimo > 0
               ? `Te faltan ${formatARS(faltaParaMinimo)}`
+              : !nameValid
+              ? "Ingresá tu nombre"
               : !phoneValid
               ? "Ingresá tu teléfono"
               : savedAtCenter

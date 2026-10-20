@@ -62,103 +62,16 @@ export default async function NewBusinessPage() {
       <h1 className="d dia-titulo">
         {esSucursal ? "Nueva sucursal" : "Tu comercio"}
       </h1>
-      <p className="dia-bajada mb-8">
+      <p className="dia-bajada mb-3">
         {esSucursal
           ? "Se da de alta con tu misma cuenta y la vas a ver junto a tus otros locales. Tiene su propia carta, horarios y estado de abierto o cerrado."
           : "5 minutos. Te revisamos en 24-48hs y te avisamos por email apenas esté activo."}
       </p>
 
-      {!esSucursal && (
-        <>
-          {/* La comisión, clara y antes del formulario. Es un pedazo de la
-              sección naranja de /sumate-comercio: el comercio llega de ahí. */}
-          <section className="dia-cero">
-            <p className="dia-cero-etiqueta">Sin comisión</p>
-            <p className="d dia-cero-numero">0%</p>
-            <p className="dia-cero-sub">cobrás el precio que cargás</p>
-            <p className="dia-cero-texto">
-              Sin costo de alta ni mantenimiento mensual: no pagás comisión por
-              los pedidos que vendés.
-            </p>
-          </section>
-
-          {/* Cómo funciona el dinero — antes del formulario */}
-          <section className="dia-bloque">
-            <h2 className="d dia-subtitulo">Cómo recibís el dinero</h2>
-            <ol className="dia-numerada">
-              <li>
-                <span className="dia-num">1</span>
-                <span>
-                  El cliente paga el pedido por <strong>Mercado Pago</strong>{" "}
-                  antes de que salga el rider, o{" "}
-                  <strong>en efectivo</strong> al
-                  recibirlo si activás ese medio.
-                </span>
-              </li>
-              <li>
-                <span className="dia-num">2</span>
-                <span>
-                  En Mercado Pago acreditás el{" "}
-                  <strong>precio completo de tus productos</strong>{" "}
-                  (Mercado Pago descuenta su propio costo de cobro). En
-                  efectivo, el rider le cobra al cliente y te rinde el total
-                  menos su envío al volver, y tu parte del pedido queda
-                  completa. Lo que le corresponde a Piki te queda pendiente: se
-                  descuenta solo de tus próximos pedidos con MP, y el saldo lo
-                  ves siempre en tu panel.
-                </span>
-              </li>
-              <li>
-                <span className="dia-num">3</span>
-                <span>
-                  El costo de envío lo paga el cliente y es del rider —{" "}
-                  <strong>no sale de tu bolsillo.</strong>{" "}
-                  En los pagos online lo cobra Piki y se lo transfiere al rider;
-                  en efectivo el rider lo retiene al rendirte. Si no hay riders
-                  disponibles podés mandar tu propio repartidor: cargás cuánto
-                  te cobra y te lo reembolsamos.
-                </span>
-              </li>
-            </ol>
-            <p className="dia-nota">
-              <strong>Necesitás una cuenta de Mercado Pago.</strong>{" "}
-              La conectás desde tu panel en un clic, una vez que te activemos.
-            </p>
-          </section>
-        </>
-      )}
-
-      <section className="dia-bloque">
-        <h2 className="d dia-subtitulo">Qué vamos a pedirte</h2>
-        <ul className="dia-checklist">
-          <li>
-            <span className="dia-casilla" aria-hidden="true" />
-            <span>Datos del local: nombre, rubro, teléfono y dirección.</span>
-          </li>
-          <li>
-            <span className="dia-casilla" aria-hidden="true" />
-            <span>
-              <strong>CUIT/CUIL</strong> si estás inscripto en AFIP (opcional
-              por ahora, recomendado si ya sos monotributista o autónomo).
-            </span>
-          </li>
-          <li>
-            <span className="dia-casilla" aria-hidden="true" />
-            <span>
-              <strong>Foto del DNI</strong> del responsable para verificar
-              identidad.
-            </span>
-          </li>
-          <li>
-            <span className="dia-casilla" aria-hidden="true" />
-            <span>Ubicación del local en el mapa (lo usan los riders).</span>
-          </li>
-        </ul>
-        <p className="dia-letra-chica">
-          Tus datos viajan cifrados y solo los ve el equipo de Piki.
-        </p>
-      </section>
-
+      <p className="text-body-sm text-on-surface-variant mb-5">
+        {verificacionPrevia?.dni_responsable_url ? "Ya tenemos tu verificación. Completá los datos y la ubicación del nuevo local." : "Tené a mano el DNI del responsable y la dirección del local."}{" "}
+        Sin costo de alta ni mantenimiento.
+      </p>
       {/* register_as_business es idempotente por nombre dentro del mismo dueño:
           si ya tiene un comercio que se llama igual, devuelve ese en vez de
           crear otro. Está para que un doble submit no duplique, pero con
@@ -173,29 +86,13 @@ export default async function NewBusinessPage() {
         </p>
       )}
 
-      {responsibleName && (
-        <div className="dia-panel mb-6">
-          <p className="text-label-md text-on-surface-variant">
-            Responsable del comercio
-          </p>
-          <p className="text-body-md font-semibold">{responsibleName}</p>
-          <p className="dia-letra-chica">
-            Este nombre tiene que coincidir con el DNI que vas a subir. Si no
-            es así, actualizalo desde{" "}
-            <a href="/perfil/editar" className="dia-link">
-              tu perfil
-            </a>{" "}
-            antes de enviar.
-          </p>
-        </div>
-      )}
-
       <NewBusinessForm
         categories={categories ?? []}
         cities={cities}
         defaultCitySlug={activeCitySlug ?? cities[0]?.slug ?? "obera"}
         userId={user.id}
         initialPhone={profilePhone}
+        responsibleName={responsibleName}
         verificacionPrevia={
           verificacionPrevia?.dni_responsable_url
             ? {
@@ -205,6 +102,104 @@ export default async function NewBusinessPage() {
             : null
         }
       />
+      <details className="mt-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+        <summary className="min-h-11 flex items-center cursor-pointer text-body-md font-semibold">
+          Requisitos y cómo recibís el dinero
+        </summary>
+        <div className="mt-4">
+          {!esSucursal && (
+            <>
+              {/* Condiciones económicas consultables durante el alta. */}
+              <section className="dia-cero">
+                <p className="dia-cero-etiqueta">Sin comisión</p>
+                <p className="d dia-cero-numero">0%</p>
+                <p className="dia-cero-sub">cobrás el precio que cargás</p>
+                <p className="dia-cero-texto">
+                  Sin costo de alta ni mantenimiento mensual: no pagás comisión por
+                  los pedidos que vendés.
+                </p>
+              </section>
+
+              {/* Detalle de cobros y liquidaciones. */}
+              <section className="dia-bloque">
+                <h2 className="d dia-subtitulo">Cómo recibís el dinero</h2>
+                <ol className="dia-numerada">
+                  <li>
+                    <span className="dia-num">1</span>
+                    <span>
+                      El cliente paga el pedido por <strong>Mercado Pago</strong>{" "}
+                      antes de que salga el rider, o{" "}
+                      <strong>en efectivo</strong> al
+                      recibirlo si activás ese medio.
+                    </span>
+                  </li>
+                  <li>
+                    <span className="dia-num">2</span>
+                    <span>
+                      En Mercado Pago acreditás el{" "}
+                      <strong>precio completo de tus productos</strong>{" "}
+                      (Mercado Pago descuenta su propio costo de cobro). En
+                      efectivo, el rider le cobra al cliente y te rinde el total
+                      menos su envío al volver, y tu parte del pedido queda
+                      completa. Lo que le corresponde a Piki te queda pendiente: se
+                      descuenta solo de tus próximos pedidos con MP, y el saldo lo
+                      ves siempre en tu panel.
+                    </span>
+                  </li>
+                  <li>
+                    <span className="dia-num">3</span>
+                    <span>
+                      El costo de envío lo paga el cliente y es del rider —{" "}
+                      <strong>no sale de tu bolsillo.</strong>{" "}
+                      En los pagos online lo cobra Piki y se lo transfiere al rider;
+                      en efectivo el rider lo retiene al rendirte. Si no hay riders
+                      disponibles podés mandar tu propio repartidor: cargás cuánto
+                      te cobra y te lo reembolsamos.
+                    </span>
+                  </li>
+                </ol>
+                <p className="dia-nota">
+                  <strong>Necesitás una cuenta de Mercado Pago.</strong>{" "}
+                  La conectás desde tu panel en un clic, una vez que te activemos.
+                </p>
+              </section>
+            </>
+          )}
+
+          <section className="dia-bloque">
+            <h2 className="d dia-subtitulo">Qué vamos a pedirte</h2>
+            <ul className="dia-checklist">
+              <li>
+                <span className="dia-casilla" aria-hidden="true" />
+                <span>Datos del local: nombre, rubro, teléfono y dirección.</span>
+              </li>
+              <li>
+                <span className="dia-casilla" aria-hidden="true" />
+                <span>
+                  <strong>CUIT/CUIL</strong> si estás inscripto en AFIP (opcional
+                  por ahora, recomendado si ya sos monotributista o autónomo).
+                </span>
+              </li>
+              <li>
+                <span className="dia-casilla" aria-hidden="true" />
+                <span>
+                  <strong>Foto del DNI</strong> del responsable para verificar
+                  identidad.
+                </span>
+              </li>
+              <li>
+                <span className="dia-casilla" aria-hidden="true" />
+                <span>Ubicación del local en el mapa (lo usan los riders).</span>
+              </li>
+            </ul>
+            <p className="dia-letra-chica">
+              Tus datos viajan cifrados y solo los ve el equipo de Piki.
+            </p>
+          </section>
+
+
+        </div>
+      </details>
 
       <p className="dia-letra-chica mt-6">
         <strong>¿Qué pasa después?</strong>{" "}

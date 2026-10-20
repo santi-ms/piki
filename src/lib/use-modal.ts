@@ -2,76 +2,72 @@
 
 import { useEffect, useRef } from "react";
 
-/**
- * El comportamiento que todo modal necesita y que ninguno de los doce de la app
- * tenía: cerrar con Escape, bloquear el scroll de atrás, atrapar el foco
- * adentro y devolverlo al elemento que lo abrió.
- *
- * Sin esto, con teclado se podía tabular desde el modal hacia la página de
- * abajo y quedarse sin forma de volver ni de cerrar; y en mobile el fondo
- * scrolleaba detrás del modal, que es de las cosas que más rápido delatan que
- * algo está mal armado.
- *
- * Uso: el ref va en el panel interno (el que NO es el fondo oscuro), y ese
- * panel necesita `tabIndex={-1}` para poder recibir el foco inicial.
- *
- *   const panelRef = useModal(onClose);
- *   <div className="fixed inset-0 …" onClick={onClose}>
- *     <div ref={panelRef} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
- */
+// Sólo el diálogo superior captura el teclado. El scroll se restaura cuando
+// se cierra el último, incluso si los diálogos se desmontan en distinto orden.
+const panels: HTMLDivElement[] = [];
+let bodyStyle: { overflow: string; paddingRight: string } | null = null;
+
 export function useModal(onClose: () => void) {
   const panelRef = useRef<HTMLDivElement>(null);
-  // onClose suele venir como arrow inline, o sea distinta en cada render. Si
-  // fuera dependencia del efecto, el modal volvería a bloquear el scroll y a
-  // mover el foco en cada tecleo.
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
-    const abrioEl = document.activeElement as HTMLElement | null;
-
-    // Bloqueo del scroll de atrás. Compensamos el ancho de la barra que
-    // desaparece para que la página no pegue un salto lateral al abrir.
-    const { overflow, paddingRight } = document.body.style;
-    const barra = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = "hidden";
-    if (barra > 0) document.body.style.paddingRight = `${barra}px`;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
+    const panel = panelRef.current;
+    if (!panel) return;
+    const opener = document.activeElement as HTMLElement | null;
+    if (panels.length === 0) {
+      bodyStyle = { overflow: document.body.style.overflow, paddingRight: document.body.style.paddingRight };
+      const gutter = window.innerWidth - document.documentElement.clientWidth;
+      document.body.style.overflow = "hidden";
+      if (gutter > 0) document.body.style.paddingRight = `${gutter}px`;
+    }
+    panels.push(panel);
+    const isTop = () => panels[panels.length - 1] === panel;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isTop()) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
         onCloseRef.current();
         return;
       }
-      if (e.key !== "Tab") return;
-      const panel = panelRef.current;
-      if (!panel) return;
-      const focusables = panel.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusables.length === 0) return;
-      const primero = focusables[0];
-      const ultimo = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === primero) {
-        e.preventDefault();
-        ultimo.focus();
-      } else if (!e.shiftKey && document.activeElement === ultimo) {
-        e.preventDefault();
-        primero.focus();
+      if (event.key !== "Tab") return;
+      const controls = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href], button, input, select, textarea, [tabindex]',
+      )).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert], [hidden], [aria-hidden="true"]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+      if (!controls.length) {
+        event.preventDefault(); panel.focus(); return;
+      }
+      const active = document.activeElement;
+      const index = controls.indexOf(active as HTMLElement);
+      if (index === -1 || (event.shiftKey && index === 0) || (!event.shiftKey && index === controls.length - 1)) {
+        event.preventDefault();
+        (event.shiftKey ? controls[controls.length - 1] : controls[0]).focus();
       }
     };
+    const onFocusIn = (event: FocusEvent) => {
+      if (isTop() && !panel.contains(event.target as Node)) panel.focus();
+    };
     document.addEventListener("keydown", onKeyDown);
-    panelRef.current?.focus();
-
+    document.addEventListener("focusin", onFocusIn);
+    panel.focus();
     return () => {
+      const wasTop = isTop();
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = overflow;
-      document.body.style.paddingRight = paddingRight;
-      // Devolver el foco a donde estaba: si no, el lector de pantalla queda
-      // parado al principio del documento después de cerrar.
-      abrioEl?.focus?.();
+      document.removeEventListener("focusin", onFocusIn);
+      panels.splice(panels.indexOf(panel), 1);
+      if (!panels.length && bodyStyle) {
+        document.body.style.overflow = bodyStyle.overflow;
+        document.body.style.paddingRight = bodyStyle.paddingRight;
+        bodyStyle = null;
+      }
+      if (wasTop) {
+        const next = panels[panels.length - 1];
+        if (opener?.isConnected && (!next || next.contains(opener))) opener.focus();
+        else next?.focus();
+      }
     };
   }, []);
-
   return panelRef;
 }

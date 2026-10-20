@@ -9,6 +9,8 @@ import {
   getMisMovimientos,
   proximoPremio,
 } from "@/lib/puntos";
+import { getActiveCitySlug } from "@/lib/city";
+import { getCities } from "@/lib/queries";
 import { Catalogo } from "./catalogo";
 
 export const metadata = { title: "Mis puntos · Piki" };
@@ -23,7 +25,8 @@ function fecha(iso: string) {
 }
 
 export default async function PuntosPage() {
-  const user = await getCurrentUser();
+  const [user, citySlug, cities] = await Promise.all([getCurrentUser(), getActiveCitySlug(), getCities()]);
+  const conRuleta = Boolean(cities.find((city) => city.slug === citySlug)?.wheel_enabled);
   const haySesion = Boolean(user);
 
   const [saldo, catalogo, movimientos] = await Promise.all([
@@ -42,12 +45,17 @@ export default async function PuntosPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 pt-safe-5 pb-10">
       <h1 className="text-headline-lg font-black text-on-surface">
-        Mis puntos
+        Beneficios
       </h1>
       <p className="text-body-sm text-on-surface-variant mt-0.5">
         {COMO_SE_GANAN} Se acreditan cuando te llega el pedido.
       </p>
 
+      {conRuleta && <Link href="/ruleta" className="mt-4 min-h-11 flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+        <Gift className="size-6 text-primary" />
+        <span><span className="block font-semibold text-body-md">Ruleta Piki</span><span className="text-body-sm text-on-surface-variant">Consultá tus giros y premios disponibles</span></span>
+      </Link>}
+      <h2 className="text-headline-md font-bold mt-6">Mis puntos</h2>
       {/* ── Saldo ──
           El número solo no dice nada: 552 puntos es mucho o poco según para
           qué alcanza. Por eso el saldo va pegado a lo que falta para el

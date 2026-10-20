@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@/components/icons";
 import { useModal } from "@/lib/use-modal";
 import { cn } from "@/lib/utils";
+
+const subscribeHydration = () => () => {};
+const clientHydrated = () => true;
+const serverHydrated = () => false;
 
 /**
  * El modal de Piki: hoja desde abajo en el celular, tarjeta centrada en
@@ -105,6 +109,7 @@ export function Modal({
   // `montado` es lo que hay en el DOM; `open` es lo que quiere el que llama.
   // Se separan sólo para que la salida se pueda animar: cuando open pasa a
   // false el modal sigue montado hasta que la animación termina.
+  const hydrated = useSyncExternalStore(subscribeHydration, clientHydrated, serverHydrated);
   const [montado, setMontado] = useState(open);
   // Ajuste durante el render (el patrón que documenta React para estado
   // derivado de props): en un efecto llegaría un frame tarde y el modal
@@ -121,7 +126,7 @@ export function Modal({
     return () => clearTimeout(t);
   }, [open, montado]);
 
-  if (!montado || typeof document === "undefined") return null;
+  if (!montado || !hydrated) return null;
 
   return createPortal(
     <ModalContent

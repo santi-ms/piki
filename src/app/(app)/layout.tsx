@@ -50,15 +50,6 @@ export default async function AppLayout({
   const ciudad = cities.find((c) => c.slug === citySlug);
   const cityName = ciudad?.name;
   const cityProvince = ciudad?.province;
-  // La ruleta corre solo en las ciudades habilitadas. Sale de getCities(), que
-  // ya viene cacheada, así que decidirlo acá no cuesta una consulta más — y en
-  // las demás pantallas evita ofrecer una pestaña que no lleva a ningún lado.
-  //
-  // Sin ciudad elegida NO se muestra. Antes se asumía Oberá y se mostraba
-  // igual, lo que estaba bien cuando Oberá era la única ciudad con ruleta y la
-  // tenía prendida: al apagarla, esa suposición dejaba la pestaña colgada para
-  // todo el que todavía no eligió dónde está.
-  const conRuleta = Boolean(ciudad?.wheel_enabled);
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-background">
@@ -81,7 +72,6 @@ export default async function AppLayout({
         isRider={isRider}
         cityName={cityName}
         cityProvince={cityProvince}
-        conRuleta={conRuleta}
       />
       {/* `clip` y no `hidden`: los dos recortan el desborde horizontal, que es
           para lo que estaba puesto, pero `hidden` en un eje obliga al navegador
@@ -95,7 +85,7 @@ export default async function AppLayout({
         <div className="flex-1">{children}</div>
         <AppFooter />
       </main>
-      <BottomNav conRuleta={conRuleta} />
+      <BottomNav />
       <CartFab />
       {/* Sin señal la app no decía nada y los toques simplemente no pasaban
           nada, que se lee como "se colgó". Piki se usa caminando y en moto. */}

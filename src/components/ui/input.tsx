@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,6 +29,9 @@ export function Input({
   hint?: string;
   error?: string | null;
 }) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const descriptionId = `${inputId}-help`;
   return (
     <label className="block">
       {label && (
@@ -38,7 +42,8 @@ export function Input({
       )}
       <input
         {...props}
-        id={id}
+        id={inputId}
+        aria-describedby={[props["aria-describedby"], (error || hint) ? descriptionId : null].filter(Boolean).join(" ") || undefined}
         aria-invalid={error ? true : undefined}
         className={cn(
           "mt-1 w-full min-h-11 bg-surface-container-low rounded-xl px-3 py-2.5 text-body-md",
@@ -51,6 +56,8 @@ export function Input({
       />
       {(error || hint) && (
         <span
+          id={descriptionId}
+          role={error ? "alert" : undefined}
           className={cn(
             "text-label-md mt-1 inline-block",
             error ? "text-on-error-container" : "text-on-surface-variant",

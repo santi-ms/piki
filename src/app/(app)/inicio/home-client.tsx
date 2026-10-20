@@ -211,7 +211,13 @@ export function HomeClient({
       // los que están abiertos, aunque tenga menor sort_order.
       const openDiff = Number(Boolean(b.is_open_now)) - Number(Boolean(a.is_open_now));
       if (openDiff !== 0) return openDiff;
-      // Orden manual (menor primero) antes de aplicar rating/rapidez/nombre.
+      // Un filtro elegido por el cliente tiene prioridad sobre el orden editorial.
+      if (sort === "fastest") {
+        const timeDiff = (a.avg_prep_time_minutes ?? Number.MAX_SAFE_INTEGER)
+          - (b.avg_prep_time_minutes ?? Number.MAX_SAFE_INTEGER);
+        if (timeDiff !== 0) return timeDiff;
+      }
+      // A igual tiempo, o sin filtro de rapidez, mantenemos el orden editorial.
       // Sin sort_order asignado, peso intermedio: así se puede empujar un
       // comercio al tope (valor chico) o al fondo (valor grande).
       const soA = a.sort_order ?? SORT_ORDER_DEFAULT;
@@ -221,9 +227,6 @@ export function HomeClient({
         const diff = Number(b.rating_avg ?? -1) - Number(a.rating_avg ?? -1);
         if (diff !== 0) return diff;
         return (b.rating_count ?? 0) - (a.rating_count ?? 0);
-      }
-      if (sort === "fastest") {
-        return (a.avg_prep_time_minutes ?? 999) - (b.avg_prep_time_minutes ?? 999);
       }
       return a.name.localeCompare(b.name, "es");
     });
@@ -246,6 +249,7 @@ export function HomeClient({
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-on-surface-variant pointer-events-none" />
           <input
             type="search"
+            aria-label="Buscar comercios, platos y productos"
             value={q}
             onChange={(e) => {
               const v = e.target.value;
@@ -253,7 +257,7 @@ export function HomeClient({
               if (v.trim().length < 2) setProductMatchIds(null);
             }}
             placeholder="Comercios, platos y productos"
-            className="w-full bg-surface-container-lowest border-none focus:outline-none rounded-full pl-12 pr-4 py-3 text-body-md shadow-lg placeholder:text-on-surface-variant/50"
+            className="w-full bg-surface-container-lowest border-none focus:outline-none rounded-full pl-12 pr-4 py-3 text-body-md shadow-lg placeholder:text-on-surface-variant"
           />
         </div>
         </div>
@@ -619,9 +623,10 @@ function CategoryChip({
   return (
     <button
       type="button"
+      aria-pressed={isActive}
       onClick={onClick}
       className={cn(
-        "flex items-center gap-1.5 px-3.5 py-2 rounded-full text-label-md font-semibold whitespace-nowrap transition-colors shrink-0",
+        "min-h-11 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-label-md font-semibold whitespace-nowrap transition-colors shrink-0",
         isActive
           ? "bg-primary text-on-primary"
           : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high border border-outline-variant",
@@ -645,9 +650,10 @@ function FilterChip({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "px-3.5 py-1.5 rounded-full text-label-md font-semibold transition-colors border",
+        "min-h-11 px-3.5 py-1.5 rounded-full text-label-md font-semibold transition-colors border",
         active
           ? "bg-primary text-on-primary border-primary"
           : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:border-outline",

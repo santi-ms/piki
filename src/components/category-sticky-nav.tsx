@@ -41,7 +41,6 @@ export function CategoryStickyNav({ categories }: { categories: Cat[] }) {
     if (!nav) return;
     const active = nav.querySelector<HTMLElement>("[data-active=true]");
     if (!active) return;
-    const navLeft = nav.scrollLeft;
     const navWidth = nav.offsetWidth;
     const elLeft = active.offsetLeft;
     const elWidth = active.offsetWidth;
@@ -71,7 +70,8 @@ export function CategoryStickyNav({ categories }: { categories: Cat[] }) {
                 const el = document.getElementById(`cat-${c.id}`);
                 if (el instanceof HTMLDetailsElement) el.open = true;
               }}
-              className={`shrink-0 px-4 py-1.5 rounded-full text-label-md font-semibold transition-colors duration-150 ${
+              aria-current={active ? "location" : undefined}
+              className={`min-h-11 inline-flex items-center shrink-0 px-4 py-1.5 rounded-full text-label-md font-semibold transition-colors duration-150 ${
                 active
                   ? "bg-primary text-on-primary"
                   : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"

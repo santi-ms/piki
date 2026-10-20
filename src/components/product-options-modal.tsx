@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Plus, Minus, Check } from "@/components/icons";
@@ -15,6 +16,7 @@ type ModalProduct = {
   id: string;
   name: string;
   price: number;
+  description?: string | null;
   image_url?: string | null;
   image_thumb_url?: string | null;
 };
@@ -47,12 +49,14 @@ export function ProductOptionsModal({
   business,
   product,
   groups,
+  isOpen = true,
 }: {
   open: boolean;
   onClose: () => void;
   business: CartBusiness;
   product: ModalProduct;
   groups: MenuOptionGroup[];
+  isOpen?: boolean;
 }) {
   const add = useCart((s) => s.add);
   const [selected, setSelected] = useState<Record<string, string[]>>(() =>
@@ -131,7 +135,7 @@ export function ProductOptionsModal({
   const missing = groups.filter(
     (g) => g.options.length > 0 && (selected[g.id]?.length ?? 0) < g.min_select,
   );
-  const canAdd = missing.length === 0;
+  const canAdd = isOpen && missing.length === 0;
 
   const confirm = () => {
     if (!canAdd) return;
@@ -159,17 +163,18 @@ export function ProductOptionsModal({
       // forma más rápida de que alguien abandone el pedido. Escape y la X
       // cierran siempre; el fondo, sólo mientras no haya nada elegido.
       closeOnBackdrop={!eligioAlgo}
+      closeOnDrag={!eligioAlgo}
       title={product.name}
-      subtitle={`Desde ${formatARS(product.price)}`}
+      subtitle={`${groups.some((g) => g.options.some((o) => o.price_delta !== 0)) ? "Desde " : ""}${formatARS(product.price)}`}
       size="md"
-      footer={
+      footer={isOpen ? (
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1 bg-surface-container rounded-full p-0.5 shrink-0">
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
               aria-label="Quitar uno"
-              className="size-10 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center border border-outline-variant/60 piki-pressable"
+              className="size-11 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center border border-outline-variant/60 piki-pressable"
             >
               <Minus className="size-4" />
             </button>
@@ -180,7 +185,7 @@ export function ProductOptionsModal({
               type="button"
               onClick={() => setQty((q) => Math.min(99, q + 1))}
               aria-label="Agregar uno"
-              className="size-10 rounded-full bg-primary text-on-primary flex items-center justify-center piki-pressable"
+              className="size-11 rounded-full bg-primary text-on-primary flex items-center justify-center piki-pressable"
             >
               <Plus className="size-4" />
             </button>
@@ -201,9 +206,13 @@ export function ProductOptionsModal({
             )}
           </button>
         </div>
-      }
+      ) : (
+        <p role="status" className="text-body-sm text-on-surface-variant">El comercio no está recibiendo pedidos para este producto ahora. Podés consultar sus opciones y volver cuando esté disponible.</p>
+      )}
     >
       <div className="space-y-5">
+        {product.image_url && <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container"><Image src={product.image_url} alt={product.name} fill sizes="(max-width: 640px) 90vw, 400px" className="object-contain" /></div>}
+        {product.description && <p className="text-body-md text-on-surface-variant whitespace-pre-line">{product.description}</p>}
         {groups.map((g) => {
           const cur = selected[g.id] ?? [];
           const incomplete = cur.length < g.min_select;
@@ -241,6 +250,7 @@ export function ProductOptionsModal({
                         <button
                           type="button"
                           disabled={disabled}
+                          aria-pressed={isSel}
                           onClick={() => toggle(g, o.id)}
                           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-colors ${
                             isSel
