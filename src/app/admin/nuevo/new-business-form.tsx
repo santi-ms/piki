@@ -41,6 +41,7 @@ export function NewBusinessForm({
   defaultCitySlug,
   userId,
   initialPhone,
+  responsibleName,
   verificacionPrevia,
 }: {
   categories: Category[];
@@ -48,6 +49,7 @@ export function NewBusinessForm({
   defaultCitySlug: string;
   userId: string;
   initialPhone?: string | null;
+  responsibleName?: string | null;
   // CUIT y DNI del alta anterior del mismo dueño. La verificación es de la
   // persona, no del local: al agregar una sucursal se reusa y el paso de
   // Verificación no se muestra.
@@ -340,6 +342,10 @@ export function NewBusinessForm({
               </div>
             </div>
 
+            {responsibleName && <p className="text-body-sm text-on-surface-variant">
+              Responsable: <strong className="text-on-surface">{responsibleName}</strong>. Tiene que coincidir con el DNI.
+              {" "}<a href="/perfil/editar" className="text-primary underline">Corregir mi nombre</a>
+            </p>}
             <div>
               <ImageUploader
                 bucket="documents"

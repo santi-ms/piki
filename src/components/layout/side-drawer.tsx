@@ -10,17 +10,13 @@ import {
   Store,
   Bike,
   Gift,
-  Sparkles,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
-// Acá entran las dos: es una lista vertical y no se pelean por un lugar como en
-// la barra de abajo.
 const items = [
   { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/pedidos", label: "Pedidos", icon: ListOrdered },
-  { href: "/puntos", label: "Puntos", icon: Sparkles },
-  { href: "/ruleta", label: "Ruleta", icon: Gift },
+  { href: "/beneficios", label: "Beneficios", icon: Gift },
   { href: "/favoritos", label: "Favoritos", icon: Heart },
   { href: "/perfil", label: "Perfil", icon: User },
 ];
@@ -31,7 +27,6 @@ export function SideDrawer({
   isRider = false,
   cityName,
   cityProvince,
-  conRuleta = true,
 }: {
   isOwner?: boolean;
   isAdmin?: boolean;
@@ -41,11 +36,8 @@ export function SideDrawer({
   // Libres son de Corrientes, y decirles "Misiones" es lo primero que nota
   // alguien de ahí.
   cityProvince?: string;
-  // Igual que en la barra de abajo: en una ciudad sin ruleta no se muestra.
-  conRuleta?: boolean;
 }) {
   const pathname = usePathname();
-  const visibles = conRuleta ? items : items.filter((i) => i.href !== "/ruleta");
   return (
     <nav className="hidden md:flex flex-col h-screen sticky top-0 w-72 shrink-0 bg-surface-container-low border-r border-outline-variant/60 py-6 px-3 z-40">
       <div className="px-4 mb-6">
@@ -57,13 +49,14 @@ export function SideDrawer({
         </p>
       </div>
       <ul className="flex-1 space-y-1">
-        {visibles.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active =
-            href === "/inicio" ? pathname === "/inicio" : pathname.startsWith(href);
+            href === "/beneficios" ? ["/beneficios", "/puntos", "/ruleta"].some((path) => pathname.startsWith(path)) : href === "/inicio" ? pathname === "/inicio" : pathname.startsWith(href);
           return (
             <li key={href}>
               <Link
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 px-4 py-2.5 rounded-lg text-body-md transition-colors",
                   active

@@ -9,8 +9,7 @@ import { cn } from "@/lib/utils";
  * ahí adentro como `PillButton`, tenía la letra un tercio más grande que
  * todos los demás.
  *
- * min-h-9 (36px) es el piso: un chip es más chico que un botón por naturaleza,
- * pero abajo de eso se vuelve difícil de acertar con el dedo.
+ * Área táctil mínima de 44px, incluso cuando la etiqueta es compacta.
  */
 export function Chip({
   active = false,
@@ -28,7 +27,7 @@ export function Chip({
       {...props}
       aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full",
+        "inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full",
         "text-label-md font-semibold whitespace-nowrap shrink-0 border",
         active
           ? "bg-primary text-on-primary border-primary"

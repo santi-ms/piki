@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { usablePhone, usableGuestName } from "@/lib/checkout-validation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
@@ -47,19 +47,9 @@ export type CheckoutInput = {
   customerName?: string;
 };
 
-// Un teléfono que no sirve para llamar es un pedido que no se entrega, y con un
-// invitado no hay mail ni historial para rastrearlo. No se puede validar de
-// verdad sin un SMS, pero sí descartar lo obviamente falso: menos de 8 dígitos,
-// o todos los dígitos iguales (000000000, 111111111).
-function telefonoUsable(phone: string): boolean {
-  const digitos = phone.replace(/\D/g, "");
-  if (digitos.length < 8 || digitos.length > 15) return false;
-  return !/^(\d)\1+$/.test(digitos);
-}
-
 export async function checkoutAction(
   input: CheckoutInput,
-): Promise<{ error: string } | { orderId: string } | never> {
+): Promise<{ error: string } | { orderId: string }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -82,11 +72,11 @@ export async function checkoutAction(
         error: "Sin cuenta sólo se puede pagar con Mercado Pago. Creá tu cuenta para pagar en efectivo.",
       };
     }
-    if (!telefonoUsable(phone)) {
+    if (!usablePhone(phone)) {
       return { error: "Ingresá un celular de verdad: sin él no te pueden entregar el pedido." };
     }
     const nombre = (input.customerName ?? "").trim().replace(/\s+/g, " ");
-    if (nombre.length < 3) {
+    if (!usableGuestName(nombre)) {
       return { error: "Poné tu nombre para que sepan a quién entregarle." };
     }
     // Acá NO es best-effort: el comercio y el repartidor leen el nombre y el
@@ -102,7 +92,7 @@ export async function checkoutAction(
       return { error: "No pudimos guardar tus datos de contacto. Probá de nuevo." };
     }
   } else {
-    if (phone.length < 6) {
+    if (!usablePhone(phone)) {
       return { error: "Ingresá un teléfono de contacto válido." };
     }
     // Guardamos el teléfono en el perfil (best-effort) para que el próximo
@@ -180,13 +170,9 @@ export async function checkoutAction(
 
   revalidatePath("/pedidos", "page");
 
-  // Para pagos con MP no redirigimos acá — el cliente llama a /api/mp/preference
-  // con el orderId y luego redirige a la URL de MP.
-  if (input.paymentMethod === "mercadopago") {
-    return { orderId: data as unknown as string };
-  }
-
-  redirect(`/pedidos/${data}?nuevo=1`);
+  // El cliente decide si abre MP o navega al seguimiento; ambos caminos
+  // reciben el identificador antes de iniciar una navegación.
+  return { orderId: data as unknown as string };
 }
 
 // Valida un cupón del lado del server (antes se llamaba validate_coupon

@@ -67,3 +67,11 @@ npx playwright test --ui
 # Trace viewer after a failed run
 npx playwright show-trace test-results/<failed-test>/trace.zip
 ```
+
+## UX regression tests
+
+Run `node --test tests/ux-regressions.mjs` for preparation-time sorting,
+closed-product detail, expiring checkout drafts, shared contact validation,
+payment retry after a failed preference request and reload, and tracking
+refresh lifecycle. These tests use controlled data and do not create real
+orders or payments.

@@ -16,10 +16,10 @@ import { CardActions } from "./card-actions";
 
 export default async function AdminOrdersPage(props: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ scope?: "all" | "active"; p?: string }>;
+  searchParams: Promise<{ scope?: "all" | "active"; p?: string; stage?: string }>;
 }) {
   const { slug } = await props.params;
-  const { scope = "active", p = "0" } = await props.searchParams;
+  const { scope = "active", p = "0", stage = "all" } = await props.searchParams;
   const page = Math.max(0, parseInt(p, 10) || 0);
 
   const business = await getMyBusinessBySlug(slug);
@@ -37,6 +37,21 @@ export default async function AdminOrdersPage(props: {
     orders = await getBusinessOrders(business.id, "active");
   }
 
+  const stages = [
+    { key: "all", label: "Todos los activos", statuses: [] as string[] },
+    { key: "accept", label: "Por aceptar", statuses: ["pending_business"] },
+    { key: "prepare", label: "En preparación", statuses: ["preparing"] },
+    { key: "ready", label: "Listos", statuses: ["ready_for_pickup", "awaiting_rider"] },
+    { key: "delivery", label: "En reparto", statuses: ["picked_up", "in_transit"] },
+  ];
+  const selectedStage = stages.find((item) => item.key === stage) ?? stages[0];
+  const visibleOrders = scope === "active" && selectedStage.key !== "all"
+    ? orders.filter((order) => selectedStage.statuses.includes(order.status))
+    : orders;
+
+  // Tiempo de esta respuesta dinámica del servidor, compartido por todas las filas.
+  // eslint-disable-next-line react-hooks/purity
+  const renderedAt = Date.now();
   const totalPages = scope === "all" ? Math.ceil(total / ORDERS_PAGE_SIZE) : 1;
   const baseUrl = `/admin/${slug}/pedidos?scope=all`;
 
@@ -65,12 +80,23 @@ export default async function AdminOrdersPage(props: {
         </Tab>
       </div>
 
-      {orders.length === 0 ? (
+      {scope === "active" && orders.length > 0 && (
+        <nav aria-label="Filtrar pedidos por etapa" className="flex flex-wrap gap-2 mb-5">
+          {stages.map((item) => {
+            const count = item.key === "all" ? orders.length : orders.filter((order) => item.statuses.includes(order.status)).length;
+            return <Link key={item.key} href={`/admin/${slug}/pedidos?stage=${item.key}`} aria-current={selectedStage.key === item.key ? "page" : undefined}
+              className={`min-h-11 inline-flex items-center gap-2 rounded-full border px-3 text-body-sm font-semibold ${selectedStage.key === item.key ? "bg-primary text-on-primary border-primary" : "bg-surface-container-lowest border-outline-variant text-on-surface-variant"}`}>
+              {item.label}<span className="tabular-nums">{count}</span>
+            </Link>;
+          })}
+        </nav>
+      )}
+      {visibleOrders.length === 0 ? (
         <EmptyState
           icon={<Receipt className="size-9" />}
           title={
             scope === "active"
-              ? "No hay pedidos activos"
+              ? selectedStage.key === "all" ? "No hay pedidos activos" : `No hay pedidos en «${selectedStage.label}»`
               : "Todavía no hay pedidos"
           }
           description={
@@ -85,7 +111,7 @@ export default async function AdminOrdersPage(props: {
               acciones, y una sola columna en un monitor era una tira con
               margen muerto a los costados. */}
           <ul className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:items-start">
-            {orders.map((o) => {
+            {visibleOrders.map((o) => {
               const items = o.items ?? [];
               const visibles = items.slice(0, 3);
               const resto = items.length - visibles.length;
@@ -141,6 +167,7 @@ export default async function AdminOrdersPage(props: {
                         <ElapsedLabel
                           createdAt={o.created_at}
                           status={o.status as string}
+                          now={renderedAt}
                         />
                         {/* El reloj de los 15 minutos, también acá: en esta
                             lista se veía "hace 12 min" y nada decía que a los
@@ -350,13 +377,15 @@ function StatusBadge({
 function ElapsedLabel({
   createdAt,
   status,
+  now,
 }: {
   createdAt: string;
   status: string;
+  now: number;
 }) {
   const mins = Math.max(
     0,
-    Math.floor((Date.now() - new Date(createdAt).getTime()) / 60_000),
+    Math.floor((now - new Date(createdAt).getTime()) / 60_000),
   );
   const label = mins < 1 ? "recién" : `hace ${mins} min`;
   const urgent = status === "pending_business" && mins > 5;

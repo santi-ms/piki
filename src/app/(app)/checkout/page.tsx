@@ -61,6 +61,9 @@ export default async function CheckoutPage() {
 
   return (
     <CheckoutForm
+      key={`${user?.id ?? "guest"}:${citySlug ?? "none"}`}
+      userId={user?.id ?? null}
+      citySlug={citySlug ?? "none"}
       addresses={cityAddresses}
       defaultLat={center.lat}
       defaultLng={center.lng}

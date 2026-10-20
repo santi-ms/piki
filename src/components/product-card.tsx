@@ -102,16 +102,6 @@ export function ProductCard({
       imageUrl: product.image_thumb_url || product.image_url,
     });
 
-  // Con opciones, la fila entera abre el modal. Antes lo único que se podía
-  // tocar era el + de 44px sobre la foto: el nombre, la descripción, el precio
-  // y la foto no hacían nada, y en un teléfono la reacción natural al ver una
-  // hamburguesa con "Desde $12.000" es tocarla para ver qué incluye.
-  //
-  // Sin opciones NO se hace tocable a propósito: ahí no hay nada que abrir, y
-  // la única acción posible sería agregar al carrito — que es exactamente lo
-  // que no querés que pase por rozar la pantalla mientras scrolleás una carta
-  // de 139 productos.
-  const filaAbrible = isOpen && hasOptions;
 
   const texto = (
     <>
@@ -174,17 +164,14 @@ export function ProductCard({
   return (
     <div className="flex items-start gap-4 py-4">
       {/* ── Texto ── */}
-      {filaAbrible ? (
-        <button
-          type="button"
-          onClick={openModal}
-          className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5 text-left piki-pressable"
-        >
-          {texto}
-        </button>
-      ) : (
-        <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">{texto}</div>
-      )}
+      <button
+        type="button"
+        onClick={openModal}
+        aria-label={`Ver detalle de ${product.name}`}
+        className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5 text-left piki-pressable"
+      >
+        {texto}
+      </button>
 
       {/* ── Imagen + botón ── */}
       <div className="shrink-0 flex flex-col items-center gap-2">
@@ -198,17 +185,9 @@ export function ProductCard({
               una violación formal de ARIA. Un div no es enfocable, así que la
               contradicción no existe: el teclado llega por el texto, el dedo
               por donde quiera. */}
-          {filaAbrible ? (
-            <div
-              onClick={openModal}
-              aria-hidden="true"
-              className={`${cuadroFoto} cursor-pointer`}
-            >
-              {foto}
-            </div>
-          ) : (
-            <div className={cuadroFoto}>{foto}</div>
-          )}
+          <div onClick={openModal} aria-hidden="true" className={`${cuadroFoto} cursor-pointer`}>
+            {foto}
+          </div>
 
           {/* Contador (arriba-izq) cuando el producto con opciones ya está en
               el carrito — como puede haber varias combinaciones, solo mostramos
@@ -278,15 +257,14 @@ export function ProductCard({
         )}
       </div>
 
-      {hasOptions && (
-        <ProductOptionsModal
-          open={modalOpen}
-          onClose={() => setModalOpen(false)}
-          business={business}
-          product={product}
-          groups={optionGroups!}
-        />
-      )}
+      <ProductOptionsModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        business={business}
+        product={product}
+        groups={optionGroups ?? []}
+        isOpen={isOpen}
+      />
     </div>
   );
 }

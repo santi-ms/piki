@@ -124,23 +124,6 @@ export default async function RiderHome() {
         filter="status=neq.pending_payment"
       />
       <NewPickupAlert count={pickups.length} />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <PushToggle label="Avisarme cuando haya pedidos" />
-        <Link
-          href="/rider/ganancias"
-          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-4 min-h-[44px] rounded-full"
-        >
-          <Wallet className="size-4" />
-          Mis ganancias
-        </Link>
-        <Link
-          href="/rider/ayuda"
-          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-4 min-h-[44px] rounded-full"
-        >
-          <BookOpen className="size-4" />
-          Cómo funciona
-        </Link>
-      </div>
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-headline-lg font-bold">
@@ -180,7 +163,7 @@ export default async function RiderHome() {
                       Pedido #{orderCode(o.id)}
                     </p>
                     <span className="text-label-md font-semibold px-2 py-0.5 rounded-full bg-primary text-on-primary">
-                      {o.status === "picked_up" ? "Retirado" : "En camino"}
+                      {o.status === "preparing" ? "En preparación" : o.status === "ready_for_pickup" || o.status === "awaiting_rider" ? "Listo para retirar" : "En camino"}
                     </span>
                   </div>
                   <p className="text-body-sm text-on-surface-variant">
@@ -189,12 +172,33 @@ export default async function RiderHome() {
                   <p className="text-body-md font-bold text-primary mt-1">
                     +{formatARS(Number(o.rider_payout_delivery_fee))}
                   </p>
+                  <p className="text-body-sm font-semibold mt-2">
+                    {o.status === "preparing" ? "Esperá la confirmación del comercio" : o.status === "ready_for_pickup" || o.status === "awaiting_rider" ? "Ver retiro y cómo llegar" : "Ver entrega, contacto y cobro"}
+                  </p>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <PushToggle label="Avisarme cuando haya pedidos" />
+        <Link
+          href="/rider/ganancias"
+          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-4 min-h-[44px] rounded-full"
+        >
+          <Wallet className="size-4" />
+          Mis ganancias
+        </Link>
+        <Link
+          href="/rider/ayuda"
+          className="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/60 hover:bg-surface-container text-body-sm font-semibold px-4 min-h-[44px] rounded-full"
+        >
+          <BookOpen className="size-4" />
+          Cómo funciona
+        </Link>
+      </div>
 
       <section>
         <h2 className="text-headline-md font-semibold mb-3">

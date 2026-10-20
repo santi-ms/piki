@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import { TopBar } from "@/components/layout/top-bar";
 import { CityPickerModal } from "@/components/city-picker-modal";
 import { HomeClient } from "./home-client";
@@ -27,28 +27,13 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const { user, role } = await getCurrentUserWithRole();
 
-  // Comercios, admins de plataforma y riders tienen su propio panel — no
-  // deberían ver el home de clientes.
-  if (user && role === "admin") redirect("/admin-piki");
-  if (user && role === "business") redirect("/admin");
-  if (user && role === "rider") redirect("/rider");
-
-  // El dueño de una flota de reparto (DKD) también: entra y cae en /flota,
-  // igual que el comercio cae en el suyo. Cuenta tanto la flota ya enlazada
-  // como la pendiente por email (migración 129) — así el primer login del
-  // dueño ya lo deja en su panel sin que nadie le pase un link. La consulta
-  // va con la clave de servicio porque owner_user_id y owner_email no son
-  // legibles por la API pública.
-  if (user) {
-    const { data: flotaPropia } = await getAdminClient()
-      .from("fleets")
-      .select("id")
-      .or(
-        `owner_user_id.eq.${user.id},and(owner_user_id.is.null,owner_email.eq."${(user.email ?? "").toLowerCase()}")`,
-      )
-      .limit(1)
-      .maybeSingle();
-    if (flotaPropia) redirect("/flota");
+  let panelHref = role === "admin" ? "/admin-piki" : role === "business" ? "/admin" : role === "rider" ? "/rider" : null;
+  let panelLabel = role === "admin" ? "Panel de Piki" : role === "business" ? "Mi comercio" : "Repartir";
+  if (user && !panelHref) {
+    const { data: fleet } = await getAdminClient().from("fleets").select("id")
+      .or(`owner_user_id.eq.${user.id},and(owner_user_id.is.null,owner_email.eq."${(user.email ?? "").toLowerCase()}")`)
+      .limit(1).maybeSingle();
+    if (fleet) { panelHref = "/flota"; panelLabel = "Mi flota"; }
   }
 
   const citySlug = await getActiveCitySlug();
@@ -89,6 +74,12 @@ export default async function HomePage() {
   return (
     <div>
       <TopBar address={addressDisplay} cityName={activeCity?.name} />
+      {panelHref && (
+        <nav aria-label="Cambiar de actividad" className="flex items-center justify-between gap-3 px-4 md:px-12 py-2 bg-surface-container-lowest border-b border-outline-variant">
+          <span className="text-body-sm font-semibold">Estás en Pedir</span>
+          <Link href={panelHref} className="min-h-11 inline-flex items-center text-body-sm font-semibold text-primary">Ir a {panelLabel}</Link>
+        </nav>
+      )}
       {!citySlug && <CityPickerModal cities={cities} />}
       {/* Sin <Suspense>: para cuando se arma este JSX el Promise.all de arriba
           ya se resolvió y HomeClient recibe props listas, así que no había nada
