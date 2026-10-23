@@ -12,6 +12,11 @@ import { Requisitos } from "../_components/requisitos";
 import { Preguntas } from "../_components/preguntas";
 import { Cierre } from "../_components/cierre";
 
+// Se arma en cada visita y no al compilar: lee las ciudades de la base, y si
+// la base está caída o restringida al desplegar, el build entero fallaba (y
+// con él cualquier cambio urgente, como el aviso de mantenimiento).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { absolute: "Sumá tu comercio a Piki — Delivery local en Oberá" },
   description:
