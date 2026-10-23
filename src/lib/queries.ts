@@ -85,22 +85,29 @@ const getPreLaunchModeCached = unstable_cache(
   async (citySlug: string | null): Promise<boolean> => {
     const supabase = getPublicClient();
     if (citySlug) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("cities")
         .select("is_pre_launch")
         .eq("slug", citySlug)
         .maybeSingle();
+      // Un error se tira y no cae al flag global: el global está en true, y
+      // si la consulta de la ciudad falla (base caída) todo el catálogo
+      // quedaba en "Próximamente" —y guardado en el caché— aun siendo Oberá
+      // una ciudad ya lanzada.
+      if (error) throw error;
       if (data) return data.is_pre_launch;
     }
     // fallback al flag global
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("platform_settings")
       .select("value")
       .eq("key", "pre_launch_mode")
       .maybeSingle();
+    if (error) throw error;
     return data?.value === true;
   },
-  ["pre-launch-mode"],
+  // v2: descarta el "pre-lanzamiento" que la caída de la base dejó guardado.
+  ["pre-launch-mode-v2"],
   { revalidate: 300, tags: [CATALOG_TAGS.cities] },
 );
 
