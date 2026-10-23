@@ -296,29 +296,36 @@ const getBusinessesCached = unstable_cache(
 
     let categoryId: string | undefined;
     if (categorySlug) {
-      const { data: cat } = await supabase
+      const { data: cat, error: catError } = await supabase
         .from("categories")
         .select("id")
         .eq("slug", categorySlug)
         .maybeSingle();
+      // Un error se tira y no se confunde con "no existe": lo que devuelve
+      // esta función se guarda en el caché, y una lista vacía por un fallo de
+      // la base quedaba mostrando "0 comercios" hasta que el caché se renovara.
+      if (catError) throw catError;
       if (!cat) return [];
       categoryId = cat.id;
     }
 
     let cityId: string | undefined;
     if (citySlug) {
-      const { data: city } = await supabase
+      const { data: city, error: cityError } = await supabase
         .from("cities")
         .select("id")
         .eq("slug", citySlug)
         .maybeSingle();
+      if (cityError) throw cityError;
       if (!city) return [];
       cityId = city.id;
     }
 
     return runBusinessesQuery(supabase, categoryId, cityId);
   },
-  ["businesses"],
+  // v2: descarta las listas vacías que quedaron guardadas durante la caída
+  // de la base (exceed_egress_quota, octubre de 2026).
+  ["businesses-v2"],
   { revalidate: 60, tags: [CATALOG_TAGS.businesses] },
 );
 
