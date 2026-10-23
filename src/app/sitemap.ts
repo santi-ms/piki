@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
 
+// En cada pedido y no al compilar: si la base no responde al desplegar, el
+// sitemap quedaba publicado sin los comercios hasta el próximo deploy.
+export const dynamic = "force-dynamic";
+
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://piki.ar";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
