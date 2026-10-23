@@ -14,12 +14,17 @@ import { getCurrentUserWithRole } from "@/lib/supabase/auth";
 import { trabajaEnComercio } from "@/lib/owner-queries";
 import { getActiveCitySlug } from "@/lib/city";
 import { getCities } from "@/lib/queries";
+import { MODO_MANTENIMIENTO } from "@/lib/mantenimiento";
+import { Mantenimiento } from "@/components/mantenimiento";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Antes de cualquier consulta: si la base está caída, lo que sigue falla.
+  if (MODO_MANTENIMIENTO) return <Mantenimiento />;
+
   const [{ user, role }, citySlug, cities] = await Promise.all([
     getCurrentUserWithRole(),
     getActiveCitySlug(),
