@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { SocialLogin } from "@capgo/capacitor-social-login";
@@ -12,6 +12,12 @@ import {
   tokenTieneNonce,
 } from "@/lib/social-login";
 import { Loader2 } from "@/components/icons";
+
+// La plataforma no cambia mientras la página está abierta. En el servidor no
+// hay Capacitor, así que arranca en false y se corrige al hidratar sin mismatch.
+const noSubscribe = () => () => {};
+const isIOSPlatform = () => Capacitor.getPlatform() === "ios";
+const serverIsIOS = () => false;
 
 // "Iniciar sesión con Apple" — SOLO iOS nativo.
 //
@@ -28,24 +34,25 @@ import { Loader2 } from "@/components/icons";
 // de iPhone/iPad, así que con el modo nativo alcanza para cumplir la 4.8.
 export function AppleAuthButton({ next }: { next?: string }) {
   const router = useRouter();
-  const [isIOS, setIsIOS] = useState(false);
+  const isIOS = useSyncExternalStore(noSubscribe, isIOSPlatform, serverIsIOS);
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Último `next` para que el handler (creado una vez) vea el valor actual.
   const nextRef = useRef(next);
-  nextRef.current = next;
+  useEffect(() => {
+    nextRef.current = next;
+  }, [next]);
 
   useEffect(() => {
     // getPlatform() es "ios" | "android" | "web". El botón es exclusivo de iOS.
-    if (Capacitor.getPlatform() !== "ios") return;
-    setIsIOS(true);
+    if (!isIOS) return;
     ensureSocialLoginInit()
       .then(() => setReady(true))
       .catch((err) => {
         console.error("[apple-auth] SocialLogin.initialize falló:", err);
       });
-  }, []);
+  }, [isIOS]);
 
   const handleSignIn = useCallback(async () => {
     setError(null);

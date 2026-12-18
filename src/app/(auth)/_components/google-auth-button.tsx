@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
@@ -13,6 +13,12 @@ import {
   tokenTieneNonce,
 } from "@/lib/social-login";
 import { Loader2 } from "@/components/icons";
+
+// La plataforma no cambia mientras la página está abierta. En el servidor no
+// hay Capacitor, así que arranca en false y se corrige al hidratar sin mismatch.
+const noSubscribe = () => () => {};
+const isNativePlatform = () => Capacitor.isNativePlatform();
+const serverIsNative = () => false;
 
 // Google Identity Services (GIS) + signInWithIdToken. We use the One Tap
 // programmatic API (id.prompt()) instead of renderButton because:
@@ -86,12 +92,10 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   // no un script web. Arranca en false (igual que en el server, que no tiene
   // Capacitor) para no generar un mismatch de hidratación, y se corrige
   // apenas monta.
-  const [isNative, setIsNative] = useState(false);
+  const isNative = useSyncExternalStore(noSubscribe, isNativePlatform, serverIsNative);
   const [nativeReady, setNativeReady] = useState(false);
   useEffect(() => {
-    const native = Capacitor.isNativePlatform();
-    setIsNative(native);
-    if (!native || !CLIENT_ID) return;
+    if (!isNative || !CLIENT_ID) return;
     // iOS usa el SDK nativo de Google (GIDSignIn) con su propio Client ID
     // atado al bundle ID — Android sigue usando Credential Manager con el
     // webClientId de siempre.
@@ -111,13 +115,15 @@ export function GoogleAuthButton({ next }: { next?: string }) {
       .catch((err) => {
         console.error("[google-auth] SocialLogin.initialize falló:", err);
       });
-  }, []);
+  }, [isNative]);
   const fallbackRef = useRef<HTMLDivElement>(null);
   const nonceRef = useRef<{ raw: string; hashed: string } | null>(null);
   const initialisedRef = useRef(false);
   // Latest `next` value so the callback (registered once) sees current value.
   const nextRef = useRef(next);
-  nextRef.current = next;
+  useEffect(() => {
+    nextRef.current = next;
+  }, [next]);
 
   // Intercambia un ID token de Google por una sesión de Supabase. El nonce
   // es opcional a nivel de tipo porque Supabase no lo exige, pero tanto el
