@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { Printer } from "@/components/icons";
 import { useComandaPrint } from "./use-comanda-print";
 import type { ComandaOrder } from "./comanda-ticket";
@@ -22,6 +22,41 @@ const claveImpresas = (businessId: string) => `piki:comandas-impresas:${business
 
 // Alcanza para varios días de pedidos y evita que la clave crezca sin techo.
 const MAX_RECORDADAS = 200;
+
+// Si la impresión automática está prendida en esta computadora. Vive en
+// localStorage; si no se puede escribir ahí, el valor queda en memoria mientras
+// la página siga abierta.
+const activoEnMemoria = new Map<string, boolean>();
+const oyentesActivo = new Set<() => void>();
+
+function suscribirActivo(cb: () => void) {
+  oyentesActivo.add(cb);
+  return () => {
+    oyentesActivo.delete(cb);
+  };
+}
+
+function leerActivo(businessId: string): boolean {
+  const enMemoria = activoEnMemoria.get(businessId);
+  if (enMemoria !== undefined) return enMemoria;
+  try {
+    return localStorage.getItem(claveActivo(businessId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function escribirActivo(businessId: string, valor: boolean) {
+  try {
+    localStorage.setItem(claveActivo(businessId), valor ? "1" : "0");
+  } catch {
+    // Ver comentario de guardarImpresas.
+    activoEnMemoria.set(businessId, valor);
+  }
+  oyentesActivo.forEach((cb) => cb());
+}
+
+const activoEnElServidor = () => false;
 
 function leerImpresas(businessId: string): string[] {
   try {
@@ -57,7 +92,15 @@ export function ComandaPrinter({
   orders: ComandaOrder[];
 }) {
   const { imprimir, imprimiendo, portal } = useComandaPrint(businessName);
-  const [activo, setActivo] = useState(false);
+  const leerActivoDeEsteComercio = useCallback(
+    () => leerActivo(businessId),
+    [businessId],
+  );
+  const activo = useSyncExternalStore(
+    suscribirActivo,
+    leerActivoDeEsteComercio,
+    activoEnElServidor,
+  );
   // Refs y no estado: se consultan y actualizan dentro de los efectos que
   // deciden qué encolar, y como estado provocarían un render por cada comanda.
   const impresasRef = useRef<Set<string>>(new Set());
@@ -65,11 +108,6 @@ export function ComandaPrinter({
 
   useEffect(() => {
     impresasRef.current = new Set(leerImpresas(businessId));
-    try {
-      setActivo(localStorage.getItem(claveActivo(businessId)) === "1");
-    } catch {
-      setActivo(false);
-    }
   }, [businessId]);
 
   const marcarImpresa = useCallback(
@@ -87,12 +125,7 @@ export function ComandaPrinter({
 
   const alternar = useCallback(() => {
     const nuevo = !activo;
-    setActivo(nuevo);
-    try {
-      localStorage.setItem(claveActivo(businessId), nuevo ? "1" : "0");
-    } catch {
-      // Ver comentario de guardarImpresas.
-    }
+    escribirActivo(businessId, nuevo);
     // Al prender, los pedidos que ya estaban en pantalla quedan marcados como
     // impresos. Si no, activar el switch un mediodía con cuatro pedidos
     // abiertos escupe las cuatro comandas de golpe.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { MapPin, Bike, ShoppingBag, X } from "@/components/icons";
 
 const STORAGE_KEY = "piki-welcomed-v1";
@@ -10,24 +10,39 @@ const STORAGE_KEY = "piki-welcomed-v1";
  * Se muestra una sola vez después del primer login y no vuelve a aparecer.
  * Guardado en localStorage (sin request al servidor).
  */
-export function WelcomeScreen({ userName }: { userName?: string | null }) {
-  const [visible, setVisible] = useState(false);
+// Estado guardado en localStorage. Si no se puede escribir (modo privado
+// restrictivo), el cierre se recuerda en memoria mientras la página siga abierta.
+const oyentes = new Set<() => void>();
+let cerradaEnMemoria = false;
 
-  useEffect(() => {
-    try {
-      if (!localStorage.getItem(STORAGE_KEY)) {
-        setVisible(true);
-      }
-    } catch {
-      // localStorage no disponible (SSR, modo privado restrictivo)
-    }
-  }, []);
+function subscribe(cb: () => void) {
+  oyentes.add(cb);
+  return () => {
+    oyentes.delete(cb);
+  };
+}
+
+function debeMostrarse(): boolean {
+  if (cerradaEnMemoria) return false;
+  try {
+    return !localStorage.getItem(STORAGE_KEY);
+  } catch {
+    // localStorage no disponible (modo privado restrictivo)
+    return false;
+  }
+}
+
+const enElServidor = () => false;
+
+export function WelcomeScreen({ userName }: { userName?: string | null }) {
+  const visible = useSyncExternalStore(subscribe, debeMostrarse, enElServidor);
 
   const dismiss = () => {
     try {
       localStorage.setItem(STORAGE_KEY, "1");
     } catch {}
-    setVisible(false);
+    cerradaEnMemoria = true;
+    oyentes.forEach((cb) => cb());
   };
 
   if (!visible) return null;
