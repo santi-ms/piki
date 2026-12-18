@@ -313,9 +313,13 @@ export function TrackingHero({
   // Inicializa en 0 (matchea SSR), refresca al hidratar.
   const [now, setNow] = useState(0);
   useEffect(() => {
-    setNow(Date.now());
-    const i = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(i);
+    const tick = () => setNow(Date.now());
+    const t = setTimeout(tick, 0);
+    const i = setInterval(tick, 30_000);
+    return () => {
+      clearTimeout(t);
+      clearInterval(i);
+    };
   }, []);
 
   if (status === "cancelled" || status === "rejected_by_business") return null;

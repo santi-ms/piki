@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Plus,
   Minus,
@@ -20,10 +20,15 @@ import { Modal } from "@/components/ui/modal";
 import { useCart } from "@/lib/cart-store";
 import { formatARS, mpServiceFee } from "@/lib/utils";
 
+// El carrito vive en localStorage: hasta hidratar se muestra el estado del
+// servidor (vacío) para no generar un mismatch.
+const subscribeHydration = () => () => {};
+const clientHydrated = () => true;
+const serverHydrated = () => false;
+
 export default function CartPage() {
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useSyncExternalStore(subscribeHydration, clientHydrated, serverHydrated);
   const [confirmClear, setConfirmClear] = useState(false);
-  useEffect(() => setHydrated(true), []);
 
   const items = useCart((s) => s.items);
   const businessName = useCart((s) => s.businessName);
