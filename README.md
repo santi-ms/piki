@@ -89,8 +89,12 @@ Todas están listadas y comentadas en [`.env.example`](.env.example). Para levan
 | `npm run build` | Build de producción |
 | `npm run start` | Sirve el build de producción |
 | `npm run lint` | ESLint con la configuración de Next.js |
+| `npm run typecheck` | Chequeo de tipos de TypeScript |
+| `npm test` | Tests de regresión con `node:test` |
 | `npm run test:e2e` | Tests E2E con Playwright (ver [`tests/README.md`](tests/README.md)) |
-| `npm run test:admin` | Tests de regresión de rendimiento del panel de administración |
+| `npm run test:admin` | Solo los tests de rendimiento del panel de administración |
+
+Cada push a `main` y cada pull request corren lint, tipos y tests en GitHub Actions (`.github/workflows/ci.yml`).
 
 ## Apps móviles
 
