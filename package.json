@@ -7,8 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "test:admin": "node --test tests/admin-performance.mjs"
+    "test:admin": "node --test tests/admin-performance.mjs",
+    "test": "node --test tests/admin-performance.mjs tests/ux-regressions.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
