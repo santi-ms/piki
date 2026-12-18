@@ -45,13 +45,19 @@ export function BusinessSearch({
   const [productMatchIds, setProductMatchIds] = useState<Set<string> | null>(
     null,
   );
+  // Con menos de 2 letras no se busca por producto y los resultados viejos se
+  // descartan. Se ajusta durante el render (estado derivado de otro estado),
+  // no en un efecto, para no pintar un frame con los matches anteriores.
+  const queryCorta = dq.trim().length < 2;
+  const [eraCorta, setEraCorta] = useState(queryCorta);
+  if (queryCorta !== eraCorta) {
+    setEraCorta(queryCorta);
+    if (queryCorta) setProductMatchIds(null);
+  }
 
   useEffect(() => {
     const needle = dq.trim();
-    if (needle.length < 2) {
-      setProductMatchIds(null);
-      return;
-    }
+    if (needle.length < 2) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       const ids = await searchByProductServerAction(needle);
