@@ -159,7 +159,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-on-background">
         <script
           type="application/ld+json"
-          // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         {children}

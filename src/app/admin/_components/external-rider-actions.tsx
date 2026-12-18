@@ -31,7 +31,6 @@ export function ExternalRiderActions({
   riderAssigned,
   isExternal,
   externalBy,
-  externalCost,
   externalName,
 }: {
   slug: string;

@@ -264,7 +264,6 @@ async function main() {
     const cola = [...pendientes.entries()].map(([clave, v]) => [clave, { ...v, intentos: 0 }]);
     const total = cola.length;
     let hechos = 0;
-    let fallidos = 0;
     const worker = async () => {
       let page = await ctx.newPage();
       let navegaciones = 0;
@@ -294,7 +293,6 @@ async function main() {
             navegaciones = 0;
             await sleep(3000);
           } else {
-            fallidos++;
             console.log(`[!] descartado ${item.url.slice(0, 60)}: ${e.message.split('\n')[0]}`);
           }
         }

@@ -770,9 +770,6 @@ export async function notifyChatMessage(
     // admin; route accordingly.
     if (!conv.order_id) {
       const senderIsCustomer = senderId === conv.user_id;
-      let recipientId: string | null;
-      let url: string;
-      let title: string;
       if (senderIsCustomer) {
         // Find the (single) admin to push to. Multiple admins: push to all.
         const { data: admins } = await admin
@@ -799,10 +796,10 @@ export async function notifyChatMessage(
         return;
       }
       // Sender is admin → push to the conversation owner (the customer).
-      recipientId = conv.user_id;
+      const recipientId: string | null = conv.user_id;
       if (!recipientId || recipientId === senderId) return;
-      url = `/perfil/soporte`;
-      title = `Equipo Piki te respondió`;
+      const url = `/perfil/soporte`;
+      const title = `Equipo Piki te respondió`;
       await sendPushToUser(recipientId, {
         title,
         body: preview.slice(0, 140),
