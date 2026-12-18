@@ -22,7 +22,6 @@ export default function OG() {
           background: "linear-gradient(135deg, #ea580c 0%, #ff7a1f 100%)",
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
           width={560}

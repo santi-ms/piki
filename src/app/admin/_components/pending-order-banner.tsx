@@ -34,7 +34,6 @@ export function PendingOrderBanner({
   slug,
   orderId,
   createdAt,
-  paymentStatus,
   isScheduled = false,
   scheduledFor = null,
 }: {
