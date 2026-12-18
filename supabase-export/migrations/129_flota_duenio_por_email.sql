@@ -22,4 +22,5 @@ REVOKE SELECT ON public.fleets FROM anon, authenticated;
 GRANT SELECT (id, slug, name, city_id, active, created_at)
   ON public.fleets TO anon, authenticated;
 
+-- En producción acá va el mail real del dueño; en el repo queda uno de ejemplo.
 UPDATE public.fleets SET owner_email = 'duenio@example.com' WHERE slug = 'dkd';
